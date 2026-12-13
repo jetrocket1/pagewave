@@ -30,7 +30,12 @@ sealed partial class Bookrest : Form {
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         bool first;
-        using (var single = new Mutex(true, @"Local\Bookrest-Bookrest", out first)) {
+#if TEST
+        const string instance = @"Local\Pagewave-IntegrationTests";
+#else
+        const string instance = @"Local\Bookrest-Bookrest";
+#endif
+        using (var single = new Mutex(true, instance, out first)) {
             if (first) Application.Run(new Bookrest());
             else MessageBox.Show("Pagewave or Bookrest is already open. Check the taskbar.", "Pagewave");
         }

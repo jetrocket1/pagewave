@@ -2,7 +2,19 @@
 
 Pagewave is a Windows audiobook player with a virtual bookshelf, an EPUB reader and support for Google Drive, Audiobookshelf and Jellyfin.
 
-## Build and launch
+## Install on Windows
+
+1. Download **Pagewave-1.0.0-Setup-x64.exe** from [GitHub Releases](https://github.com/jetrocket1/pagewave/releases/latest). Sign in with an account that has access to the repository.
+2. Close Pagewave if it is running. Open the installer, choose whether to add a desktop shortcut and select **Install**.
+3. Open **Pagewave** from the Start menu. If you used the portable build, your shelves and positions carry over on the same Windows account.
+
+The installer targets Windows 10 version 1809 or newer and Windows 11 on x64 with .NET Framework 4.8 or later. It installs for the current user under `%LOCALAPPDATA%\Programs\Pagewave` by default. Keep the PC online if prerequisites are missing. Setup installs [Microsoft's WebView2 Evergreen Runtime](https://learn.microsoft.com/microsoft-edge/webview2/concepts/distribution) if needed. If FFmpeg or FFprobe is absent from PATH, Setup downloads [Gyan's FFmpeg 9.1 essentials build](https://github.com/GyanD/codexffmpeg/releases/tag/9.1), verifies its SHA-256 hash and installs both tools privately with Pagewave.
+
+This release is unsigned. Windows may show an unknown-publisher warning. To check the download, run `Get-FileHash .\Pagewave-1.0.0-Setup-x64.exe -Algorithm SHA256` in PowerShell and compare it with the checksum on the release.
+
+For updates, run the newer installer over the same installation. To uninstall, select **Pagewave** in Windows Settings → Apps. Setup leaves your books, progress, cached downloads and saved connections under the original profile path. Disconnect services in the app first if you want to clear their saved sign-ins.
+
+## Build and launch from source
 
 On Windows x64, install the Edge WebView2 runtime and make FFmpeg and FFprobe available on PATH. From the repository root, run the following in PowerShell.
 
@@ -43,10 +55,8 @@ Choose a title to stream or use **Download** to keep a copy on this PC. Tick mul
 
 Local audio stays in its original location. Keep external drives connected while listening. Pagewave reuses `%LOCALAPPDATA%\Bookrest` to retain existing libraries. Back up library.json, Reader and Downloads while the app is closed. The previous save is library.json.bak. Removing a library entry or detaching an EPUB leaves the cached files on disk. Credentials in Connections are protected with Windows DPAPI for the signed-in Windows user.
 
-The Windows x64 build uses .NET Framework, Edge WebView2, FFprobe and FFmpeg available on this PC. FFprobe and FFmpeg are external dependencies. A different PC needs them installed on PATH or beside the executable. This build is unsigned.
-
 ## Development
 
-Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File build.ps1` from the project root to rebuild. The script fetches Microsoft's WebView2 SDK from NuGet when absent. The SDK licence and notices are included with the executable.
+To package a release, set the version fields in `AssemblyInfo.cs` and run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File installer/build.ps1` from the project root. This stages the application separately under `build/package`, prepares a portable [Inno Setup](https://jrsoftware.org/) compiler and verifies the Microsoft bootstrapper's publisher. The installer and SHA-256 file are written to `build/release`. The SDK licence and notices are included with the executable. Keep the same AppId in `installer/Pagewave.iss` for upgrades.
 
-Run `node --test tests/library.test.js` for grouping and position tests. For a muted integration test, run tests/fixtures.ps1, tests/epub.ps1 and build.ps1 with -Test. Run `node tests/services.mjs`, then launch build/preview/Pagewave.exe with the argument `reopen`. Check build/preview/results.txt for PASS and REOPEN PASS. Tests use generated books, mock services and a separate profile under build/preview. The Drive mock supplies a test token without launching Google sign-in. Close any running copy of Pagewave before testing.
+Run `node --test tests/library.test.js` for grouping and position tests. For a muted integration test, run tests/fixtures.ps1, tests/epub.ps1 and build.ps1 with -Test. Run `node tests/services.mjs`, then launch build/preview/Pagewave.exe with the argument `reopen`. Check build/preview/results.txt for PASS and REOPEN PASS. Tests use generated books, mock services and a separate profile under build/preview. The Drive mock supplies a test token without launching Google sign-in.

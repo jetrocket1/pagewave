@@ -17,8 +17,9 @@ static class Audio {
     public class AudioInfo { public Format format; public Chapter[] chapters; public StreamInfo[] streams; }
 
     static string Tool(string name) {
-        var parts = Environment.GetEnvironmentVariable("PATH").Split(';').ToList();
-        parts.Add(AppDomain.CurrentDomain.BaseDirectory);
+        string local = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, name+".exe");
+        if (File.Exists(local)) return local;
+        var parts = (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';').ToList();
         var winget = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Microsoft","WinGet","Packages");
         if (Directory.Exists(winget))
             foreach (var dir in Directory.GetDirectories(winget,"Gyan.FFmpeg_*"))

@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+  paint:'M12 3a9 9 0 0 0 0 18c3 0 3-2 2-3.5S14 14 16 14h2c5 0 4-11-6-11ZM7 12h.1M10 8h.1M15 8h.1',
   speed:'M4 19a10 10 0 1 1 16 0H4zM12 14l5-6M5 13h1M12 6v1M7 8l1 1M18 13h1',
   bookcase:'M3 3h18v18H3zM3 12h18M7 7v5M10 6v6M15 6l2 6M8 17h8M8 20h8',
   left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',
@@ -275,6 +276,7 @@ document.addEventListener('click',e=>{
   switch(action){
     case 'nav':return navigate(id);
     case 'updates':return showUpdates();
+    case 'customise':return customise();
     case 'all':return navigate('all');
     case 'clear':return navigate(page);
     case 'add':return popup(el,[['files','Choose files','file'],['folder','Add folder','folder'],['combine','Combine files as one book','chapters'],['separate','One book per file','library'],['connections','Browse connections','cloud']]);
@@ -360,6 +362,8 @@ document.addEventListener('click',e=>{
 host.addEventListener('message',({data})=>{
   if(data.type==='load'){
     Object.assign(state,JSON.parse(data.contents));
+    state.look=normaliseLook(state.look);
+    applyLook();
     state.books.forEach(Library.detectSeries);
     if(state.bookcase?.home)page='case';
     render();setupPlayer();startUpdates(data.updates);

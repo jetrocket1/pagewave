@@ -2,14 +2,14 @@
 #caseActions,#caseTools,.caseArrows,.caseScale,#caseTools label,.pickCase,.pickFilters,.pickFilters label,.rowEdit,#pickList label{display:flex;align-items:center}
 #caseActions{gap:12px}
 #caseActions [data-do=caseStyle]{padding:10px 12px;font-size:14px}
-#caseActions [aria-pressed=true]{background:#dce9da;color:#204839;box-shadow:none}
-#caseTools{padding:12px var(--gutter);gap:16px;min-height:60px;flex-wrap:wrap;border-bottom:1px solid var(--line);font-size:14px;background:#f2efe5}
+#caseActions [aria-pressed=true]{background:var(--active);color:var(--ink);box-shadow:none}
+#caseTools{padding:12px var(--gutter);gap:16px;min-height:60px;flex-wrap:wrap;border-bottom:1px solid var(--line);font-size:14px;background:var(--hover)}
 #caseTools label,.pickFilters label{gap:7px;white-space:nowrap;cursor:pointer}
 .caseHint,.caseName{flex:1;min-width:80px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .caseHint{white-space:normal;color:var(--muted)}
 .caseScale{width:clamp(180px,18vw,240px)}
 .caseScale output{font-variant-numeric:tabular-nums;font-size:13px;width:36px;text-align:right}
-#caseTools select,.pickCase select,#caseFormat{font-weight:600;padding:7px 8px;background:#fffdf7;border-radius:6px;border:1px solid var(--line)}
+#caseTools select,.pickCase select,#caseFormat{font-weight:600;padding:7px 8px;background:var(--controls);border-radius:6px;border:1px solid var(--line)}
 #caseTools .caseText{font-size:14px;color:var(--green);gap:5px}
 #caseTools button:hover{color:var(--terra)}
 #caseTools .icon{width:30px;height:30px}
@@ -93,12 +93,12 @@ dialog:has(#addCase){width:534px}
 .pickCase,.pickFilters{gap:10px;font-size:14px}
 .pickCase select,#caseFormat{margin-right:auto}
 .pickCase button{padding:8px 16px}
-.pickCase [aria-pressed=true]{background:#dfebdf;color:var(--pine)}
+.pickCase [aria-pressed=true]{background:var(--active);color:var(--ink)}
 .pickFilters{margin-block:18px;justify-content:space-between}
-#pickQuery{padding:9px 12px;border-radius:7px;background:#f1efe6;flex:1;min-width:0}
+#pickQuery{padding:9px 12px;border-radius:7px;background:var(--hover);flex:1;min-width:0}
 #pickList{max-height:40vh;overflow:auto}
 #pickList label{gap:10px;padding:9px 6px;border-top:1px solid var(--line);cursor:pointer}
-#pickList label:hover,#pickDecor button:hover{background:#f3f0e3}
+#pickList label:hover,#pickDecor button:hover{background:var(--hover)}
 #pickList .meta{flex:1}
 #pickList .cover{flex:none;width:42px}
 #pickList svg{color:var(--terra);fill:currentColor;width:16px}

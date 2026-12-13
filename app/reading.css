@@ -7,7 +7,7 @@ body:has(#reader:not([hidden])) :is(main,aside){display:none}
 #reader{grid-column:1/-1;display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0}
 .readingTools,.pageNav{padding:14px var(--gutter);border-bottom:1px solid var(--line);font-size:14px}
 .readingTools button,.pageNav button,.services button:not(.primary){padding:8px 10px}
-.readingTools button:hover,.pageNav button:hover,.services button:not(.primary):hover{background:#e9e8dc}
+.readingTools button:hover,.pageNav button:hover,.services button:not(.primary):hover{background:var(--hover)}
 .readingTools button[aria-pressed=true]{background:#d9e8da;color:var(--pine)}
 #sectionSelect{flex:1;max-width:420px;margin:0 auto;min-width:100px;text-overflow:ellipsis;padding:9px 6px}
 #readingMode{padding:8px;background:#efede4;border-radius:7px;font-weight:600}

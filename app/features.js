@@ -102,12 +102,12 @@ function showSeries(query){
 
 function applyAppearance(){
   document.body.dataset.paper=state.theme;
+  applyLook();
   $('reader').style.setProperty('--measure',state.margin+'em');
   $('reader').style.setProperty('--pageWidth',(96-(44-state.margin)*1.25)+'%');
 }
 function appearance(){
-  modal('Reading appearance','<div class="themes">'+['paper','sepia','dark'].map(t=>
-    '<button type="button" data-do="theme" data-theme="'+t+'" aria-pressed="'+(state.theme===t)+'"><span>Aa</span>'+t+'</button>').join('')+
+  modal('Reading appearance','<div class="themes">'+paperChoices()+
     '</div><label class="marginLabel" for="margin">Side margins</label><input id="margin" type="range" min="0" max="22" value="'+(44-state.margin)+'">'+
     '<div class="marginEnds"><small>Narrow</small><small>Wide</small></div>'+
     '<label class="turnChoice"><input type="checkbox" id="turns" '+(state.turns?'checked':'')+'>Animate page turns</label>'+

@@ -51,6 +51,7 @@ async function toggleMini(){
   try{
     mini=await call('miniPlayer');
     document.body.classList.toggle('mini',mini);
+    applyLook();
     $('compact').title=(mini?'Restore Pagewave':'Mini player')+' (Ctrl+Shift+M)';
     $('compact').innerHTML=icon(mini?'expand':'compact');
     updatePlayer();

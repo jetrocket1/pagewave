@@ -158,16 +158,56 @@ sealed partial class Bookrest {
         await Check("state.rate===1.25 && !errors.length");
         File.AppendAllText(Path.Combine(home,"results.txt"),"SPEED PASS\n");
     }
+    async Task AppearanceTest(){
+        await Js("state.sort='rating';navigate('all');window.rootEl=document.documentElement;window.chooseLook=s=>dialog.querySelector('button[data-scheme='+s+']').click();$('customise').click()");
+        await Check("dialog.open && dialog.querySelectorAll('button[data-scheme]').length===8 && rootEl.dataset.scheme==='Evergreen'");
+        await Js("chooseLook('Coast');$('boards').click();$('coverSize').value=230;$('coverSize').dispatchEvent(new Event('input'));saved()");
+        await Check("rootEl.dataset.scheme==='Coast' && state.look.scheme==='Evergreen' && state.look.boards && rootEl.classList.contains('noBoards') && document.querySelector('.grid .jacket').offsetWidth>=218");
+        await Shot("look-small");
+        await Check("$('lookPanel').scrollHeight<=$('lookPanel').clientHeight && $('boards').getBoundingClientRect().bottom<dialog.querySelector('.actions').getBoundingClientRect().top");
+        await Js("dialog.querySelector('.secondary').click()");
+        await WaitJs("!dialog.open && rootEl.dataset.scheme==='Evergreen' && !rootEl.classList.contains('noBoards')");
+        ClientSize=new Size(1280,840);
+        await Task.Delay(250);
+        await Js("$('customise').click();chooseLook('Orchid');dialog.querySelector('[data-font=modern]').click();$('coverSize').value=175;$('coverSize').dispatchEvent(new Event('input'))");
+        await Check("rootEl.dataset.tone==='dark' && $('lookPanel').scrollWidth<=$('lookPanel').clientWidth && rootEl.classList.contains('modern')");
+        await Shot("colours");
+        await Check("document.querySelector('aside').scrollHeight<=document.querySelector('aside').clientHeight");
+        await Js("navigate('case')");
+        await Shot("appearance-bookcase");
+        await Js("navigate('all')");
+        await Js("$('customColour').value='#110011';$('customColour').dispatchEvent(new Event('input'))");
+        await Check("rootEl.style.getPropertyValue('--green')!=='#110011'");
+        await Js("chooseLook('Midnight');$('customColour').value='#81c9ed';$('customColour').dispatchEvent(new Event('input'));$('boards').click();dialog.querySelector('form').requestSubmit()");
+        await Check("state.look.scheme==='Midnight' && state.look.accent==='#81c9ed' && state.look.covers===175 && !state.look.boards && state.look.modern && state.theme==='sepia'");
+        await Shot("midnight");
+        await Js("$('customise').click();$('resetLook').click()");
+        await Check("rootEl.dataset.scheme==='Evergreen' && $('boards').checked && $('coverSize').value==='157'");
+        await Js("dialog.close()");
+        await WaitJs("rootEl.dataset.scheme==='Midnight' && rootEl.classList.contains('noBoards')");
+        await Js("navigate('stats')");
+        await Shot("stats-dark");
+        await Js("navigate('case')");
+        await Check("state.bookcase.home && !errors.length");
+        File.AppendAllText(Path.Combine(home,"results.txt"),"APPEARANCE PASS\n");
+    }
     async Task RunTests() {
         web.IsMuted=true;
         if(Environment.GetCommandLineArgs().Length>1&&Environment.GetCommandLineArgs()[1]=="case"){
             await Task.Delay(350);await BookcaseTest();Close();return;
+        }
+        if(Environment.GetCommandLineArgs().Length>1&&Environment.GetCommandLineArgs()[1]=="look"){
+            await Task.Delay(400);
+            await Js("window.errors=[];state.look=normaliseLook();applyLook();state.view='grid';state.theme='sepia';state.bookcase.home=true;render()");
+            ClientSize=new Size(840,580);
+            await Task.Delay(200);await AppearanceTest();Close();return;
         }
         if (Environment.GetCommandLineArgs().Length>1) {
             await Task.Delay(400);
             await Check("page==='case' && state.bookcase.home && state.bookcase.scale===95 && document.querySelectorAll('.spine').length===4 && state.bookcase.rows.flatMap(r=>r.items).some(i=>i.size===120)");
             await Check("!state.autoUpdates && !updateTask && !updateError");
             await Check("state.rate===1.25 && audio.defaultPlaybackRate===1.25 && speedRange.value==='1.25'");
+            await Check("state.look.scheme==='Midnight' && state.look.accent==='#81c9ed' && state.look.covers===175 && !state.look.boards && state.look.modern && document.documentElement.dataset.tone==='dark'");
             await Check("!state.autoNext && book(state.upNext[0]).title==='Solstice' && state.soundLevel===.25 && !mini && !sleepPlan");
             await Check("current().pos>=12 && state.books.some(b=>b.shelves.length===1) && audio.paused && current().reader.section===1");
             await Check("current().rating===6 && state.books.some(b=>b.dnf && b.rating===3)");
@@ -182,13 +222,19 @@ sealed partial class Bookrest {
             ClientSize=new Size(900,580);
             await WaitJs("reading.page===1 && reading.page===pageOf(resumeWord)");
             await Check("wordRect(resumeWord).left>=leaf.getBoundingClientRect().left && wordRect(resumeWord).right<=leaf.getBoundingClientRect().right");
+            await Check("document.documentElement.dataset.tone==='light' && document.body.dataset.paper==='sepia'");
+            await Js("appearance();dialog.querySelector('[data-theme=app]').click()");
+            await Check("document.documentElement.dataset.tone==='dark' && document.body.dataset.paper==='app' && current().reader.word===resumeWord");
+            await Shot("match-app");
+            await Js("dialog.querySelector('[data-theme=sepia]').click();dialog.close();leaveReader()");
+            await Check("document.documentElement.dataset.tone==='dark' && state.theme==='sepia'");
             File.AppendAllText(Path.Combine(home,"results.txt"),"REOPEN PASS\n");
             Close();
             return;
         }
         File.WriteAllText(Path.Combine(home,"results.txt"),"Running\n");
         await Task.Delay(450);
-        await Js("delete state.bookcase;page='all';configureSpeeds(false);setSpeed(1)");
+        await Js("delete state.bookcase;page='all';state.look=normaliseLook();applyLook();configureSpeeds(false);setSpeed(1)");
         await Js("window.errors=[];window.onerror=(m,s,l)=>errors.push(m+' '+l);state.books=[];state.shelves=[];state.current=null;state.view='grid';state.fontSize=21;state.readingMode='pages';state.sort='recent';state.activity={days:{},completed:{},goals:{}};state.margin=32;state.theme='paper';state.turns=true;render();updatePlayer()");
         if(Environment.GetEnvironmentVariable("TEST_PORT")!=null)await UpdateTest();
         await Js("state.upNext=[];state.autoNext=true;state.scene='off';state.volume=.85;state.bedBookmark=true;state.fadeSleep=true;render()");
@@ -403,6 +449,7 @@ sealed partial class Bookrest {
         await Check("current().pos>=12");
         await BookcaseTest();
         await SpeedTest();
+        await AppearanceTest();
         File.AppendAllText(Path.Combine(home,"results.txt"),"PASS\n");
         Close();
     }

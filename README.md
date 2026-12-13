@@ -26,6 +26,12 @@ Windows 10 (1809+) or Windows 11, x64. No account is needed for local books or u
 
 Already using Pagewave v1.3.0 or later? Open **Updates → Check now** to get the latest version.
 
+## Choose your colours
+
+Open [**Appearance**](docs/guide.md#customise-pagewave) to try eight light and dark schemes, pick a custom accent and resize your covers. You can hide the wooden shelves in the library grid and keep your display bookcase just as you arranged it.
+
+[![Pagewave with the Orchid scheme and a live preview of the appearance settings](docs/images/appearance.png)](docs/guide.md#customise-pagewave)
+
 ## Read along or find a line you remember
 
 Open a book, choose **Attach EPUB** and turn on **Follow audio**. Pagewave highlights the current paragraph and turns the page as you listen. Turn a page yourself to read ahead, then switch following back on to catch up.

@@ -78,27 +78,27 @@ body[data-paper] dialog #scenePanel .sceneChoices button:hover,body[data-paper] 
 body[data-paper] dialog #scenePanel .sceneChoices button:hover{outline:2px solid var(--green);outline-offset:3px}
 
 /* The same player and audio element stay mounted when the Windows form is pinned. */
-body.mini{display:block;background:#142f2a;--green:#a3d9b6;--muted:#b6ccc2;--ink:#fff9e8}
+body.mini{display:block;background:var(--pine);--green:var(--gold);--muted:#ffffffc9;--ink:#fff9f2}
 body.mini :is(aside,main,#reader,#chapterBtn,#sleep,#soundscapes){display:none}
-body.mini #player{height:100vh;width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:1fr auto;gap:9px 12px;padding:12px 18px;background:linear-gradient(125deg,#224b40,#122c29);color:var(--ink)}
+body.mini #player{height:100vh;width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:1fr auto;gap:9px 12px;padding:12px 18px;background:linear-gradient(125deg,color-mix(in srgb,var(--pine),white 6%),var(--pine));color:var(--ink)}
 .mini #now{grid-column:1/-1;grid-row:1;padding-right:44px;gap:14px}
 .mini #now .cover{width:54px}
 .mini #now strong{font:18px Georgia,serif}
 .mini #now span{margin-top:4px}
 .mini .transport{display:contents}
 .mini .controls{justify-content:flex-start;gap:7px;grid-column:1;grid-row:2}
-.mini #compact{position:absolute;right:15px;top:12px;color:#fee4ad}
+.mini #compact{position:absolute;right:15px;top:12px;color:var(--gold)}
 .mini .timeline{grid-column:1/-1;grid-row:3;margin:0;gap:8px}
 .mini .timeline span{min-width:0;font-size:11px}
-.mini .round{background:#f6d19b;color:#1c3e32;width:38px;height:38px}
+.mini .round{background:var(--gold);color:var(--pine);width:38px;height:38px}
 .mini .sound{grid-column:2;grid-row:2;min-width:130px}
 .mini #volume{width:64px}
 .mini #rate{background:#ffffff1f}
-.mini #speedPanel{inset:0;margin:auto;padding:5px 14px;--paper:#152d27;--line:#527568;--hover:#33594f;background:#1d3c34}
+.mini #speedPanel{inset:0;margin:auto;padding:5px 14px;--paper:var(--pine);--line:#ffffff4d;--hover:#ffffff19;--track:#ffffff55;background:var(--pine)}
 .mini #speedHeading,.mini #speedValue{font-size:18px}
 .mini .speedAdjust,.mini .speedInfo{margin:4px 0}
 .mini #speedPresets button,.mini .speedAdjust button{height:26px}
 .mini #player button:hover{background-color:#ffffff1f;color:#fff}
-.mini #player input::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--green) var(--fill),#567167 var(--fill))}
+.mini #player input::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--green) var(--fill),#ffffff4d var(--fill))}
 body.mini #status{bottom:4px;max-width:98%;width:max-content;padding:6px 10px;font-size:12px}
 body.mini #drop{display:none}

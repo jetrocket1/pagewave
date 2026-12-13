@@ -4,6 +4,7 @@
 
 - [Install or update](#install-on-windows)
 - [Import your audiobooks](#import-your-audiobooks)
+- [Customise Pagewave](#customise-pagewave)
 - [Arrange your bookcase](#my-bookcase)
 - [Read along with an EPUB](#read-along-with-an-epub)
 - [Listen while you work or fall asleep](#listening-tools)
@@ -59,6 +60,19 @@ Pagewave reads unencrypted audio including MP3 and M4B. Codec support depends on
 
 For exceptions, choose **Add books → Combine files as one book** or **One book per file**. Pagewave skips already imported paths. Regrouping an existing book requires removing the library entry and importing again. **This resets its saved progress**, so note your position first.
 
+## Customise Pagewave
+
+Select **Appearance** in the library sidebar. Try a few combinations while a book plays. **Save** keeps your choices on this PC. **Cancel** or **Esc** restores the last saved look. To return to the original settings, choose **Reset → Save**.
+
+![The Appearance panel showing the Orchid colour scheme, accent controls and shelf options](images/appearance.png)
+
+- **Colour scheme** changes the library, playback controls, mini player and menus. The light choices are Evergreen, Coast, Blush and Honey. For a darker library, try Midnight, Orchid, Ember or Graphite.
+- **Accent colour** changes buttons, links and progress bars. Choose **Auto** for the scheme’s own accent, select a swatch or use the multicoloured **+** to pick your own. Pagewave may lighten or darken it to keep text readable.
+- **Headings** switches between Classic and Modern. Your EPUB text keeps its reading font and size.
+- **Shelf view** adjusts the size of book covers in the library grid. The number of books per row depends on the window width. Clear **Show wooden shelves** to display covers on a plain background. These controls leave the layout and finish of **My bookcase** alone.
+
+To use the same colours when reading, open an EPUB and select **Reading appearance → Match app**.
+
 ## My bookcase
 
 Open **My bookcase** to create a display separate from your regular shelves. The first time, Pagewave chooses up to twelve favourites and books rated five or six stars. After that, you choose what stays on display.
@@ -78,7 +92,9 @@ Click a displayed book to open it. Taking it off the bookcase leaves it in your 
 
 Open the audiobook’s details and choose **Attach EPUB**. Select a local, unencrypted EPUB with readable XHTML text. **Read & listen** opens it again later. The reader shows text and headings and omits images and publisher layouts. Reading and listening positions are saved separately.
 
-**Pages** fits the text to the window. Turn pages with Previous and Next, the mouse wheel, the arrow keys or Page Up and Page Down. Page numbers are per section and adapt to text size and window dimensions. **Scroll** displays a continuous section. Open **Reading appearance** for Paper, Sepia or Dark, side margins and optional page animations. Animations respect the system preference for reduced motion.
+**Pages** fits the text to the window. Turn pages with Previous and Next, the mouse wheel, the arrow keys or Page Up and Page Down. Page numbers are per section and adapt to text size and window dimensions. **Scroll** displays a continuous section.
+
+Open **Reading appearance** to choose Paper, Sepia, Dark, Midnight, Blush or **Match app**. The same panel controls side margins and optional page animations. Animations respect the system preference for reduced motion.
 
 ### Follow the narrator
 

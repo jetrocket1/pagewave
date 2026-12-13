@@ -17,7 +17,7 @@ aside button{height:41px}
 .statHeading,.seriesHeading,.goals,.streaks,.months,.marginEnds,.turnChoice,.themes,.markRow{display:flex;align-items:center}
 .statHeading,.seriesHeading,.marginEnds,.months,.goals{justify-content:space-between}
 #statYear{font:28px Georgia,serif;letter-spacing:-.03em;padding:4px 15px 4px 0}
-.goals{margin:24px 0 30px;background:#1d4a3e;color:var(--paper);border-radius:14px;padding:28px 0;align-items:stretch}
+.goals{margin:24px 0 30px;background:var(--pine);color:#fffaf0;border-radius:14px;padding:28px 0;align-items:stretch}
 .goal{width:50%;padding:0 clamp(22px,4vw,50px)}
 .goal+.goal{border-left:1px solid #ffffff38}
 .goal>span{font-weight:600;color:#deecdf}
@@ -29,8 +29,8 @@ aside button{height:41px}
 .goal progress::-webkit-progress-value{background:var(--gold)}
 .months{gap:9px;margin-top:20px}
 .months>div{flex:1;text-align:center}
-.months .bar{height:clamp(70px,14vh,154px);display:flex;align-items:end;justify-content:center;background:#eeece1;margin-bottom:5px;border-radius:5px;overflow:hidden}
-.months i{display:block;width:100%;background:#43735d}
+.months .bar{height:clamp(70px,14vh,154px);display:flex;align-items:end;justify-content:center;background:var(--hover);margin-bottom:5px;border-radius:5px;overflow:hidden}
+.months i{display:block;width:100%;background:var(--green)}
 .months>div:hover i{background:var(--terra)}
 .streaks{margin:27px 0 18px;padding:16px 0;border-block:1px solid var(--line);gap:44px}
 .streaks strong{font-size:30px;margin-right:6px}
@@ -67,37 +67,16 @@ aside button{height:41px}
 .paged #leaf{max-width:var(--measure);width:var(--pageWidth)}
 .paged #prose{max-width:none;width:100%}
 #prose .savedPassage{background:#e0bc744d;outline:2px solid #cd9645;outline-offset:3px}
-body[data-paper=sepia]{
-  --paper:#f2e4c7;--ink:#4d3927;--line:#d6c5a2;--muted:#715d42;--controls:#f9efd7;
-  --hover:#e5d4b3;--spoken:#eed08b;--active:#e5cb93;
-}
-body[data-paper=dark]{
-  color-scheme:dark;--paper:#182320;--ink:#eceae0;--line:#3b4c46;--muted:#b6c4ba;
-  --controls:#202f2a;--hover:#384b43;--spoken:#53472e;--active:#39584c;--green:#91c9a7;
-}
-body:is([data-paper=sepia],[data-paper=dark]){color:var(--ink);background:var(--paper)}
-body:is([data-paper=sepia],[data-paper=dark]) :is(footer,#menu,dialog,.secondary){background:var(--controls);color:var(--ink)}
 body[data-paper] #prose{color:var(--ink)}
-body[data-paper] #prose .spoken{background:var(--spoken,#f9e8b9);box-shadow:none}
-body[data-paper] :is(.readingTools,.pageNav,footer,#menu,dialog) button:not(.primary,.round):hover{background:var(--hover,#e9e8dc)}
-body[data-paper] #readingMode{background:var(--hover,#efede4)}
-body[data-paper] #follow[aria-pressed=true],body[data-paper] #sleep.active{background:var(--active,#d9e8da);color:var(--ink)}
-body[data-paper=dark] :is(.round,.primary){background:#92c6ab;color:#14251e}
-body[data-paper=dark] input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--green) var(--fill),#52665d var(--fill))}
-body[data-paper=dark] :is(.chapters .active,.chapters button:hover,.checks label:hover){background:var(--hover)}
-body[data-paper=dark] .dnf{color:var(--ink);background:var(--hover)}
-body[data-paper=dark] .dnf[aria-pressed=true]{color:#ffc197}
-body[data-paper=dark] :is(.seriesTag,.stars button){color:#edcc9e}
-.themes{gap:12px;margin:6px 0 24px}
-.themes button{flex:1;flex-direction:column;padding:14px 5px;font-size:13px;gap:4px;text-transform:capitalize;border:1px solid #867f704d}
+body[data-paper] #prose .spoken{background:var(--spoken);box-shadow:none}
+body[data-paper=sepia] #prose .spoken{background:#eed08b}
+body[data-paper=dark] #prose .spoken{background:#53472e}
+#readingMode{background:var(--hover)}
+#follow[aria-pressed=true]{background:var(--active);color:var(--ink)}
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:6px 0 24px}
+.themes button{background:var(--sample);flex-direction:column;padding:10px 5px;font-size:13px;gap:4px;text-transform:capitalize;border:1px solid #867f704d}
 .themes button span{font:26px Georgia,serif}
-.themes [data-theme=paper]{background:#faf8f1;color:#203730}
-.themes [data-theme=sepia]{background:#f2e4c7;color:#4d3927}
-.themes [data-theme=dark]{background:#182320;color:#eceae0}
-body[data-paper] dialog .themes button:hover{outline:1px solid var(--ink)}
-body[data-paper] dialog .themes [data-theme=paper]:hover{background:#faf8f1}
-body[data-paper] dialog .themes [data-theme=sepia]:hover{background:#f2e4c7}
-body[data-paper] dialog .themes [data-theme=dark]:hover{background:#182320}
+.themes button:hover{outline:1px solid var(--ink)}
 .themes button[aria-pressed=true]{outline:2px solid var(--green);outline-offset:3px}
 .marginLabel{display:block;font-weight:600}
 #margin{display:block;width:100%;margin:10px 0 4px;--fill:55%}
@@ -121,10 +100,10 @@ dialog:has(.bookmarks){width:600px}
 #updateBadge{color:var(--gold);font-size:12px}
 #updates.hasUpdate{background:#ffffff14}
 dialog:has(#updatePanel){width:508px}
-.updateStatus{display:flex;gap:14px;padding:18px;background:#eef2e9;border-radius:10px}
+.updateStatus{display:flex;gap:14px;padding:18px;background:var(--active);border-radius:10px}
 .updateStatus svg{color:var(--green);margin-top:3px}
 .updateStatus h3{font-size:21px;margin:4px 0}
-#updatePanel p{font-size:14px;color:#526257;margin-top:6px}
+#updatePanel p{font-size:14px;color:var(--muted);margin-top:6px}
 .autoCheck{display:flex;align-items:center;gap:10px;margin:21px 0;cursor:pointer}
 #updatePanel details{padding:13px 0;border-block:1px solid var(--line);font-size:14px}
 #updatePanel summary{cursor:pointer;font-weight:600}

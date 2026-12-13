@@ -55,6 +55,7 @@ function leaveReader(){
   reading=null;
   CSS.highlights.delete('found');
   delete document.body.dataset.paper;
+  applyLook();
   $('reader').hidden=true;
   prose.replaceChildren();
   saved();render();

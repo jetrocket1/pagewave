@@ -26,10 +26,10 @@ The [build script](../build.ps1) downloads the WebView2 SDK from NuGet on the fi
 
 ## Test
 
-Use Node.js with the built-in test runner. The library tests cover file grouping, series order, listening statistics, passage timing and bookcase layout.
+Use Node.js with the built-in test runner. The tests cover file grouping, series order, listening statistics, passage timing, bookcase layout, appearance preferences and colour contrast.
 
 ```powershell
-node --test tests/library.test.js
+node --test tests/library.test.js tests/appearance.test.js
 ```
 
 For the Windows integration tests, generate sample audio and an EPUB, then build and run the muted test app. The service test launches a loopback server and uses fake accounts for Audiobookshelf, Jellyfin and Google Drive. It also simulates GitHub releases without installing an update.

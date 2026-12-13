@@ -23,3 +23,32 @@ test('chapters use cumulative file offsets and preserve untitled introductions',
   const tracks=[track('First'),track('Second',{chapters:[{start:3,title:'Interlude'},{start:20,title:'Return'}]})];
   assert.deepEqual(lib.chapters({tracks}).map(c=>c.at),[0,45,48,65]);
 });
+test('series names prevent separate volumes from being merged as chapters',()=>{
+  const books=lib.group(['North, Book 10 - Snow','North, Book 2 - Wind','North, Book 1.5 - Rain'].map(t=>track(t)));
+  assert.equal(books.length,3);
+  books[2].done=true;
+  const [series]=lib.seriesGroups(books);
+  assert.deepEqual(series.books.map(b=>b.volume),[1.5,2,10]);
+  assert.equal(series.next.volume,2);
+});
+test('series tags, folder names, title suffixes and manual overrides',()=>{
+  const books=lib.group([track('Snow',{series:'River',volume:'3'}),track('Wind (River #2)'),track('Rain',{folder:'Book 1 - Rain',dir:'C:\\Authors\\River\\Book 1 - Rain'})]);
+  books.push(...lib.group([track('River - 04 - Spring')]));
+  assert.deepEqual(lib.seriesGroups(books)[0].books.map(b=>b.volume),[1,2,3,4]);
+  books[0].series='';books[0].seriesEdited=true;lib.detectSeries(books[0]);
+  assert.equal(books[0].series,'');
+});
+test('elapsed listening time excludes seek jumps and accounts for speed',()=>{
+  const sample={position:4,time:2000,rate:2};
+  assert.equal(lib.listeningDelta(sample,8,4000),2);
+  assert.equal(lib.listeningDelta(sample,44,4000),0);
+  assert.equal(lib.listeningDelta(sample,2,4000),0);
+  assert.equal(lib.listeningDelta(sample,4,9000),0);
+});
+test('split activity at local midnight, with streaks across years and missed days',()=>{
+  const days={};
+  lib.addListening(days,5,new Date(2027,0,1,0,0,2).getTime());
+  assert.deepEqual(days,{'2026-12-31':3,'2027-01-01':2});
+  assert.deepEqual(lib.streaks(days,new Date(2027,0,2)),{current:2,longest:2});
+  assert.deepEqual(lib.streaks(days,new Date(2027,0,3)),{current:0,longest:2});
+});

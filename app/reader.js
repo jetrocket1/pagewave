@@ -22,10 +22,12 @@ host.addEventListener('message',({data:m})=>{
 function bookTools(b) {
   return '<div class="bookTools" data-id="'+b.id+'"><button class="secondary" type="button" data-do="'+(b.reader?'read':'attach')+'">'+
     icon('chapters')+(b.reader?'Read & listen':'Attach EPUB')+'</button>'+
-    (b.remote?(b.offline?'<small>Available offline</small>':'<button type="button" class="secondary" data-do="offline">'+icon('download')+'Download</button>'):'<small>'+(b.reader?'EPUB attached':'Read along while listening')+'</small>')+'</div>';
+    (b.remote?(b.offline?'<small>Available offline</small>':'<button type="button" class="secondary" data-do="offline">'+icon('download')+'Download</button>'):'')+
+    '<button type="button" data-do="marks" class="secondary">'+icon('bookmark')+'Bookmarks ('+(b.bookmarks?.length||0)+')</button></div>';
 }
 let reading=null,attachTo=null,readSave;
-const pages=$('pages'),prose=$('prose');
+const pages=$('pages'),prose=$('prose'),leaf=$('leaf');
+const paged=()=>state.readingMode!=='scroll';
 $('epub').onchange=async()=>{
   const b=attachTo,file=$('epub').files[0];
   $('epub').value='';
@@ -42,22 +44,22 @@ $('epub').onchange=async()=>{
   }catch(err){toast(err.message,9000);}
 };
 function rememberReading(){
-  if(reading)reading.b.reader.offset=pages.scrollTop/Math.max(1,pages.scrollHeight-pages.clientHeight);
+  if(!reading||paged())return;
+  const r=reading.b.reader;
+  r.offset=pages.scrollTop/Math.max(1,pages.scrollHeight-pages.clientHeight);
+  r.word=firstWord(word=>wordRect(word).bottom>pages.getBoundingClientRect().top);
 }
 function leaveReader(){
   if(!reading)return;
   rememberReading();
   reading=null;
+  delete document.body.dataset.paper;
   $('reader').hidden=true;
   prose.replaceChildren();
   saved();render();
 }
-async function openReader(b){
-  const sections=JSON.parse(await call('read',{epub:b.reader.epub}));
-  dialog.close();
-  if(current()!==b){
-    remember();resetAudio();state.current=b.id;queue=Library.chapters(b);
-  }
+async function readDocument(epub){
+  const sections=JSON.parse(await call('read',{epub}));
   let words=0;
   sections.forEach(s=>{
     s.start=words;
@@ -67,15 +69,27 @@ async function openReader(b){
     }
     s.end=words;
   });
-  reading={b,sections,words,active:null};
+  return {sections,words};
+}
+async function openReader(b){
+  const doc=await readDocument(b.reader.epub);
+  dialog.close();
+  if(current()!==b){
+    remember();resetAudio();state.current=b.id;queue=Library.chapters(b);
+  }
+  reading={b,...doc,active:null,page:0,count:1};
+  const {sections}=doc;
   $('sectionSelect').innerHTML=sections.map((s,i)=>'<option value="'+i+'">'+(i+1)+' · '+esc(s.title)+'</option>').join('');
   $('reader').hidden=false;
+  applyAppearance();
+  $('player').hidden=false;
+  $('readingMode').value=paged()?'pages':'scroll';
   $('reader').style.setProperty('--size',(state.fontSize||21)+'px');
-  showSection(b.reader.section,b.reader.offset);
+  showSection(b.reader.section,b.reader.word,b.reader.offset);
   updatePlayer();saved();
   pages.focus({preventScroll:true});
 }
-function showSection(i,offset=0){
+function showSection(i,anchor,offset=0){
   const {sections,b}=reading;
   if(!sections[i])return;
   b.reader.section=i;
@@ -86,12 +100,103 @@ function showSection(i,offset=0){
     const tag=p.heading?'h2':'p';
     return '<'+tag+'>'+esc(p.text)+'</'+tag+'>';
   }).join('');
-  pages.scrollTop=offset*Math.max(0,pages.scrollHeight-pages.clientHeight);
-  $('pageNumber').textContent='Section '+(i+1)+' of '+sections.length;
-  document.querySelector('[data-do=pageBack]').disabled=i===0;
-  document.querySelector('[data-do=pageNext]').disabled=i===sections.length-1;
+  // Convert positions saved by the original scrolling reader before paginating.
+  if(anchor==null && offset>0 && paged()){
+    pages.classList.remove('paged');
+    pages.scrollTop=offset*Math.max(0,pages.scrollHeight-pages.clientHeight);
+    anchor=firstWord(w=>wordRect(w).bottom>pages.getBoundingClientRect().top);
+  }
+  reflow(anchor??s.start,anchor==null?offset:undefined);
   $('follow').setAttribute('aria-pressed',b.reader.follow);
 }
+function currentSection(){return reading.sections[reading.b.reader.section];}
+function blockAt(word){
+  const blocks=currentSection().blocks;
+  let low=0,high=blocks.length;
+  while(high-low>1){
+    const mid=Math.floor((low+high)/2);
+    if(blocks[mid].at<=word)low=mid;
+    else high=mid;
+  }
+  return low;
+}
+// Measure one word at a time. A paragraph can run across several columns.
+function wordRect(word){
+  const index=blockAt(word);
+  const p=currentSection().blocks[index];
+  p.starts??=Array.from(p.text.matchAll(/\S+/g),m=>m.index);
+  const start=p.starts[Math.floor(word)-p.at]??0;
+  const node=prose.children[index+1].firstChild;
+  const range=document.createRange();
+  range.setStart(node,start);
+  range.setEnd(node,Math.min(start+1,node.length));
+  return range.getBoundingClientRect();
+}
+function firstWord(condition){
+  const section=currentSection();
+  let low=section.start,high=section.end-1;
+  while(low<high){
+    const mid=Math.floor((low+high)/2);
+    if(condition(mid))high=mid;
+    else low=mid+1;
+  }
+  return low;
+}
+function pageOf(word){
+  const x=wordRect(word).left-prose.getBoundingClientRect().left;
+  return Math.max(0,Math.min(reading.count-1,Math.floor((x+1)/reading.stride)));
+}
+function displayPage(number,word){
+  const r=reading.b.reader;
+  reading.page=number;
+  r.word=word??firstWord(w=>pageOf(w)>=number);
+  leaf.scrollLeft=paged()?number*reading.stride:0;
+  const position='Section '+(r.section+1)+' of '+reading.sections.length;
+  $('pageNumber').textContent=paged()?position+'  ·  Page '+(number+1)+' of '+reading.count:position;
+  document.querySelector('[data-do=pageBack]').disabled=r.section===0&&number===0;
+  document.querySelector('[data-do=pageNext]').disabled=r.section===reading.sections.length-1&&number===reading.count-1;
+}
+function reflow(anchor,offset){
+  if(!reading||!leaf.clientWidth)return;
+  const section=currentSection();
+  const word=Math.max(section.start,Math.min(section.end-1,Math.floor(anchor)));
+  pages.classList.toggle('paged',paged());
+  leaf.scrollLeft=0;
+  if(paged()){
+    pages.scrollTop=0;
+    const gap=parseFloat(getComputedStyle(prose).columnGap);
+    reading.stride=leaf.clientWidth+gap;
+    reading.count=Math.max(1,Math.round((leaf.scrollWidth+gap)/reading.stride));
+    displayPage(pageOf(word),word);
+  }else{
+    reading.count=1;
+    displayPage(0,word);
+    pages.scrollTop=offset!=null?offset*Math.max(0,pages.scrollHeight-pages.clientHeight):
+      pages.scrollTop+wordRect(word).top-pages.getBoundingClientRect().top-16;
+  }
+}
+function turnPage(step){
+  const {page,count,sections,b}=reading;
+  const next=page+step,section=b.reader.section+step;
+  if(next>=0&&next<count){
+    manual();
+    displayPage(next);
+  }else if(sections[section]){
+    manual();
+    showSection(section,step<0&&paged()?sections[section].end-1:undefined);
+  }else return;
+  animateTurn(step);
+  rememberReading();saved();
+}
+new ResizeObserver(()=>{
+  if(reading&&paged())reflow(reading.b.reader.word);
+}).observe(pages);
+$('readingMode').onchange=e=>{
+  rememberReading();
+  state.readingMode=e.target.value;
+  reflow(reading.b.reader.word);
+  followPosition(reading.b);saved();
+};
 function toggleFollow(on){
   if(!reading)return;
   const {b}=reading;
@@ -101,42 +206,57 @@ function toggleFollow(on){
   reading.active=null;
   if(on){
     followPosition(b);
-    toast('Estimated from audio timing. Scroll to read independently.');
+    toast(paged()?'Pages turn with estimated narration timing. Turn a page to read independently.':'Estimated from audio timing. Scroll to read independently.');
   }
   saved();
 }
-function followPosition(b){
-  if(!reading||reading.b!==b||!b.reader?.follow)return;
-  const {sections,words}=reading;
-  const n=queue.findLastIndex(c=>c.at<=b.pos);
-  let word=b.pos/Math.max(.01,b.duration)*words;
+function passageAt(b,{sections,words},position,chapters){
+  const n=chapters.findLastIndex(c=>c.at<=position);
+  let word=position/Math.max(.01,b.duration)*words;
   const aligned=n+(b.reader.shift||0);
-  if(n>=0 && sections[aligned] && (sections.length===queue.length||Number.isInteger(b.reader.shift))){
-    const s=sections[aligned], end=queue[n+1]?.at??b.duration;
-    word=s.start+(s.end-s.start)*(b.pos-queue[n].at)/Math.max(.01,end-queue[n].at);
+  if(n>=0 && sections[aligned] && (sections.length===chapters.length||Number.isInteger(b.reader.shift))){
+    const s=sections[aligned], end=chapters[n+1]?.at??b.duration;
+    word=s.start+(s.end-s.start)*(position-chapters[n].at)/Math.max(.01,end-chapters[n].at);
   }
   const i=Math.max(0,sections.findLastIndex(s=>s.start<=word));
-  if(i!==b.reader.section)showSection(i);
-  const index=Math.max(0,sections[i].blocks.findLastIndex(p=>p.at<=word));
+  word=Math.min(sections[i].end-1,Math.max(sections[i].start,Math.floor(word)));
+  return {section:i,word};
+}
+function followPosition(b){
+  if(!reading||reading.b!==b||!b.reader?.follow)return;
+  const {section:i,word}=passageAt(b,reading,b.pos,queue);
+  const previous=b.reader.section,previousPage=reading.page;
+  if(i!==previous)showSection(i);
+  const index=blockAt(word);
   const node=prose.children[index+1];
   if(node&&node!==reading.active){
     reading.active?.classList.remove('spoken');
     node.classList.add('spoken');
     reading.active=node;
-    node.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    if(!paged())node.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   }
+  if(paged()&&b.reader.word!==word){
+    const next=pageOf(word);
+    if(next!==reading.page)displayPage(next,word);
+    else b.reader.word=word;
+  }
+  if(i!==previous||reading.page!==previousPage)animateTurn((i-previous)||(reading.page-previousPage));
 }
 pages.onscroll=()=>{
-  if(!reading)return;
-  rememberReading();
+  if(!reading||paged())return;
   clearTimeout(readSave);
-  readSave=setTimeout(saved,500);
+  readSave=setTimeout(()=>{rememberReading();saved();},250);
 };
 function manual(){if(reading?.b.reader.follow)toggleFollow(false);}
-pages.addEventListener('wheel',manual,{passive:true});
-pages.addEventListener('touchstart',manual,{passive:true});
-pages.addEventListener('pointerdown',manual);
-pages.addEventListener('keydown',e=>{if(['PageUp','PageDown','ArrowUp','ArrowDown','Home','End'].includes(e.key))manual();});
+let lastTurn=0;
+pages.addEventListener('wheel',e=>{
+  if(!paged()){manual();return;}
+  if(e.ctrlKey||Math.abs(e.deltaY)<4)return;
+  e.preventDefault();
+  if(Date.now()-lastTurn>320){turnPage(Math.sign(e.deltaY));lastTurn=Date.now();}
+},{passive:false});
+pages.addEventListener('pointerdown',()=>{if(!paged())manual();});
+pages.addEventListener('keydown',e=>{if(!paged()&&['PageUp','PageDown','ArrowUp','ArrowDown','Home','End'].includes(e.key))manual();});
 $('sectionSelect').onchange=e=>{manual();showSection(+e.target.value);rememberReading();saved();};
 function readerAction(action,el,b) {
   switch(action){
@@ -144,17 +264,17 @@ function readerAction(action,el,b) {
     case 'read':openReader(b).catch(()=>{dialog.close();toast('Cannot open the reader file. Use Replace EPUB to attach it again.',7000);});break;
     case 'leave':leaveReader();break;
     case 'pageBack':case 'pageNext':
-      manual();showSection(reading.b.reader.section+(action==='pageBack'?-1:1));rememberReading();saved();break;
+      turnPage(action==='pageBack'?-1:1);break;
     case 'follow':toggleFollow(!reading.b.reader.follow);break;
     case 'smaller':case 'larger':{
-      const offset=reading.b.reader.offset;
+      rememberReading();
       state.fontSize=Math.min(34,Math.max(15,(state.fontSize||21)+(action==='larger'?2:-2)));
       $('reader').style.setProperty('--size',state.fontSize+'px');
-      pages.scrollTop=offset*(pages.scrollHeight-pages.clientHeight);
+      reflow(reading.b.reader.word);
       saved();break;
     }
     case 'readingOptions':
-      popup(el,[['align','Match this section to current chapter','phones'],['resetAlign','Reset chapter matching','chapters'],['attach','Replace EPUB','file',reading.b.id],['detach','Detach EPUB','close']]);break;
+      popup(el,[['bookmark','Save bookmark','bookmark'],['marks','View bookmarks','list',reading.b.id],['appearance','Reading appearance','palette'],['align','Match this section to current chapter','phones'],['resetAlign','Reset chapter matching','chapters'],['attach','Replace EPUB','file',reading.b.id],['detach','Detach EPUB','close']]);break;
     case 'align':
       reading.b.reader.shift=reading.b.reader.section-Math.max(0,queue.findLastIndex(c=>c.at<=reading.b.pos));
       toggleFollow(true);break;

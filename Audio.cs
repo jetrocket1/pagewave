@@ -12,7 +12,7 @@ static class Audio {
     static readonly string[] formats = { ".mp3",".m4a",".m4b",".flac",".wav",".ogg",".opus",".oga",".mp4",".aac" };
     public class Tags { public string title, album, artist, album_artist, track, disc, composer; }
     public class Chapter { public string start_time; public Tags tags; }
-    public class Format { public string duration; public Tags tags; }
+    public class Format { public string duration; public Dictionary<string,string> tags; }
     public class StreamInfo { public string codec_type; public int index; public Dictionary<string,int> disposition; }
     public class AudioInfo { public Format format; public Chapter[] chapters; public StreamInfo[] streams; }
 
@@ -75,18 +75,21 @@ static class Audio {
 
     static object Inspect(string path,string probe,string ffmpeg,string cache) {
         var file = new FileInfo(path);
-        var arg = "-v error -protocol_whitelist file -show_entries format=duration:format_tags=title,artist,album,album_artist,composer,track,disc:chapter=start_time:chapter_tags=title:stream=index,codec_type:stream_disposition=attached_pic -of json \""+file.FullName+"\"";
+        var arg = "-v error -protocol_whitelist file -show_entries format=duration:format_tags=title,artist,album,album_artist,composer,track,disc,series,series_index,series-part,seriesnumber,series_sequence,show,episode_sort:chapter=start_time:chapter_tags=title:stream=index,codec_type:stream_disposition=attached_pic -of json \""+file.FullName+"\"";
         var audio = new JavaScriptSerializer().Deserialize<AudioInfo>(Run(probe,arg));
         if (!audio.streams.Any(s=>s.codec_type=="audio") || Seconds(audio.format.duration)==0)
             throw new InvalidDataException();
         string cover = null;
         try { cover = Cover(file,audio,cache,ffmpeg); } catch { /* Artwork is optional. */ }
-        var tags = audio.format.tags ?? new Tags();
+        var tags = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+        if(audio.format.tags!=null)foreach(var pair in audio.format.tags)tags[pair.Key]=pair.Value;
+        Func<string,string> tag = key => tags.ContainsKey(key) ? tags[key] : null;
         return new {
             src=UriOf(file.FullName), name=Path.GetFileNameWithoutExtension(path), ext=file.Extension.ToLowerInvariant(),
             dir=file.DirectoryName, folder=file.Directory.Name, cover=UriOf(cover),
-            title=tags.title, album=tags.album, author=tags.album_artist ?? tags.artist ?? tags.composer,
-            track=tags.track, disc=tags.disc, seconds=Seconds(audio.format.duration),
+            title=tag("title"), album=tag("album"), author=tag("album_artist") ?? tag("artist") ?? tag("composer"),
+            series=tag("series") ?? tag("show"), volume=tag("series_index") ?? tag("series-part") ?? tag("seriesnumber") ?? tag("series_sequence") ?? tag("episode_sort"),
+            track=tag("track"), disc=tag("disc"), seconds=Seconds(audio.format.duration),
             chapters=(audio.chapters ?? new Chapter[0]).Select(c=>new { start=Seconds(c.start_time), title=c.tags==null?null:c.tags.title })
         };
     }

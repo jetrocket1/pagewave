@@ -83,7 +83,7 @@ function unpack(a,data,folder,next){
       else if(['Audio','AudioBook'].includes(f.Type)||f.MediaType==='Audio'){
         const extension=ext(f.Container)||ext(f.MediaSources?.[0]?.Container)||ext(f.Path);
         if(!extension&&f.Container)continue;
-        rows.push({id:f.Id,title:f.Name,author:f.AlbumArtist||f.Artists?.join(', '),seconds:f.RunTimeTicks/1e7,ext:extension||'mp3',
+        rows.push({id:f.Id,title:f.Name,series:f.SeriesName,volume:f.SeriesName?f.IndexNumber:null,author:f.AlbumArtist||f.Artists?.join(', '),seconds:f.RunTimeTicks/1e7,ext:extension||'mp3',
           chapters:(f.Chapters||[]).map(c=>({title:c.Name,start:c.StartPositionTicks/1e7}))});
       }
     }
@@ -133,6 +133,8 @@ async function getTracks(a,row){
   if(a.kind!=='abs')return [media(a,row.id,null,row.ext,row.title,row.seconds,row.chapters)];
   const info=await call('item',{kind:a.kind,item:row.id});
   const m=info.media||{};
+  const series=m.metadata?.series?.[0];
+  if(series?.name){row.series=series.name;row.volume=series.sequence;}
   row.author=m.metadata?.authors?.map(a=>a.name).join(', ')||row.author;
   const files=(m.audioFiles?.length?m.audioFiles:m.tracks||[]).filter(t=>!t.exclude).sort((x,y)=>x.index-y.index);
   if(!files.length)throw new Error('This item has no playable audio files.');
@@ -176,6 +178,7 @@ async function offline(b) {
       tracks.push({...local,name:t.name,title:local.title||t.title,remoteSrc:t.src,chapters:local.chapters.length?local.chapters:t.chapters});
     }
     b.tracks=tracks;b.cover=art||b.cover;b.offline=true;
+    Library.detectSeries(b);
     b.duration=tracks.reduce((n,t)=>n+t.seconds,0);
     b.pos=Math.min(b.pos,b.duration);
     if(current()===b){
@@ -199,8 +202,9 @@ async function addRemote(rows,download){
     const key=tracks.map(t=>t.src).join('|');
     let b=state.books.find(x=>x.remote===key);
     if(!b){
-      b={id:uid(),title:rows.length===1?rows[0].title.replace(/\.(mp3|m4b|m4a|aac|mp4|wav|flac|ogg|opus|oga)$/i,''):parent.id?parent.title:rows[0].title,
+      b={id:uid(),series:rows[0].series,volume:rows[0].volume,title:rows.length===1?rows[0].title.replace(/\.(mp3|m4b|m4a|aac|mp4|wav|flac|ogg|opus|oga)$/i,''):parent.id?parent.title:rows[0].title,
         remote:key,author:rows[0].author||'',tracks,shelves:s?[s.id]:[],added:Date.now(),pos:0,played:0,done:false,fav:false};
+      Library.detectSeries(b);
     }
     if(download){
       dialog.close();

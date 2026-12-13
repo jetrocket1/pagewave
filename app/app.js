@@ -3,6 +3,12 @@ const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+  bookmark:'M6 3H18V21L12 17 6 21Z',
+  series:'M4 4H8V20H4ZM10 4H14V20H10ZM16 5L19 4 22 19 19 20Z',
+  stats:'M3 20H21M6 16V10M12 16V4M18 16V7',
+  palette:'M4 7H20M4 17H20M8 4V10M16 14V20',
+  star:'M12 2l3 6.4 7 .9-5.1 5 1.3 7-6.2-3.4-6.2 3.4 1.3-7L2 9.3l7-.9Z',
+  dnf:'M5 21V4h14l-3 5 3 5H5',
   cloud:'M6 18a4.5 4.5 0 0 1-.6-9A7 7 0 0 1 19 10a4 4 0 0 1-1 8Z',
   download:'M12 3V15M7 10L12 15 17 10M4 16V21H20V16',
   plus:'M5 12H19M12 5V19',
@@ -37,10 +43,11 @@ function icon(name) {
 }
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
 const filters=[
-  ['all','All books','library',()=>true],['progress','In progress','phones',b=>b.played&&!b.done],
-  ['finished','Finished','check',b=>b.done],['fav','Favourites','heart',b=>b.fav]
+  ['all','All books','library',()=>true],['progress','In progress','phones',b=>b.played&&!b.done&&!b.dnf],
+  ['finished','Finished','check',b=>b.done],['dnf','Did not finish','dnf',b=>b.dnf],['fav','Favourites','heart',b=>b.fav]
 ];
-let state={books:[],shelves:[],view:'grid',sort:'recent',rate:1,volume:.85,current:null};
+let state={books:[],shelves:[],view:'grid',sort:'recent',rate:1,volume:.85,current:null,
+  activity:{days:{},goals:{},completed:{}},theme:'paper',margin:32,turns:true};
 let page='all', scanning=false, importMode='auto', importShelf, focusBook;
 let toastTimeout;
 const dialog=$('dialog'), menu=$('menu');
@@ -59,14 +66,14 @@ function duration(t) {
   if(t<60)return t+' sec';
   return (t>=3600?Math.floor(t/3600)+' hr ':'')+Math.floor(t/60)%60+' min';
 }
-const left=b=>b.done?'Finished':b.played?duration(b.duration-b.pos)+' left':duration(b.duration);
+const left=b=>b.dnf?'DNF · '+percent(b)+'%':b.done?'Finished':b.played?duration(b.duration-b.pos)+' left':duration(b.duration);
 const percent=b=>b.done?100:Math.min(99,Math.floor(b.pos/b.duration*100));
 function cover(b) {
   const palette=['pine','brick','ocean','plum','ochre','slate'];
   const theme=palette[Array.from(b.title).reduce((a,c)=>a+c.codePointAt(0),0)%palette.length];
   return '<div class="cover '+theme+'"><div class="cloth"><span>'+esc(b.title)+'</span><small>'+esc(b.author)+'</small></div>'+
     (b.cover?'<img alt="" loading="lazy" src="'+esc(b.cover)+'">':'')+
-    (b.played&&!b.done?'<i class="ribbon"></i>':'')+'</div>';
+    (b.played&&!b.done&&!b.dnf?'<i class="ribbon"></i>':'')+'</div>';
 }
 document.addEventListener('error',e=>{if(e.target.matches?.('.cover img'))e.target.remove()},true);
 function navItem(id,name,symbol,n) {
@@ -74,34 +81,45 @@ function navItem(id,name,symbol,n) {
 }
 function render() {
   const books=state.books;
-  $('nav').innerHTML=filters.map(([id,name,symbol,f])=>navItem(id,name,symbol,books.filter(f).length)).join('');
+  $('nav').innerHTML=filters.map(([id,name,symbol,f])=>navItem(id,name,symbol,books.filter(f).length)).join('')+
+    navItem('series','Series','series',new Set(books.filter(b=>b.series).map(b=>b.series.trim().toLowerCase().replace(/\s+/g,' '))).size)+
+    navItem('stats','Statistics','stats','');
   $('shelves').innerHTML=state.shelves.map(s=>navItem(s.id,s.name,'shelf',books.filter(b=>b.shelves.includes(s.id)).length)).join('') ||
     '<button data-do="new">'+icon('shelf')+'Create a shelf</button>';
   const custom=shelf(), filter=filters.find(f=>f[0]===page);
-  $('heading').textContent=custom?custom.name:filter[1];
+  $('heading').textContent=custom?custom.name:filter?.[1]||(page==='series'?'Series':'Statistics');
   $('heading').title=$('heading').textContent;
   $('manage').hidden=$('assign').hidden=!custom;
-  $('tools').hidden=!books.length;
+  $('tools').hidden=!books.length||page==='series'||page==='stats';
+  $('search').closest('label').hidden=page==='stats';
+  $('search').placeholder=page==='series'?'Search series or books':'Search this shelf';
   $('search').disabled=!books.length;
   $('sort').value=state.sort;
   document.querySelectorAll('.switch button').forEach(el=>el.setAttribute('aria-pressed',el.dataset.do===state.view));
   const q=$('search').value.trim().toLowerCase();
+  if(page==='stats')return showStatistics();
+  if(page==='series')return showSeries(q);
+  const rating=$('ratingFilter').value;
   const results=books.filter(b=>(custom?b.shelves.includes(page):filter[3](b))&&
-    (b.title+' '+b.author).toLowerCase().includes(q));
+    (!rating||(b.rating||0)===Number(rating))&&
+    (b.title+' '+b.author+' '+(b.series||'')).toLowerCase().includes(q));
   results.sort((a,b)=>({
     recent:b.played-a.played,added:b.added-a.added,duration:b.duration-a.duration,
+    rating:(b.rating||0)-(a.rating||0),
     title:Library.compare(a.title,b.title),author:Library.compare(a.author,b.author)
   })[state.sort] || b.added-a.added);
   $('count').textContent=results.length+(results.length===1?' book':' books');
   const section=$('collection');
   section.className=results.length?state.view:'empty';
   if(!results.length) {
-    const [title,desc,action,text]= q ? ['No matches','Try a different title or author.','clear','Clear search']:
+    const [title,desc,action,text]= rating ? ['No matching books','Try another rating or clear your filters.','clear','Clear filters']:
+      q ? ['No matches','Try a different title or author.','clear','Clear search']:
       custom?['This shelf is empty','Choose books from your library or add new ones here.',books.length?'assign':'add',books.length?'Choose books':'Add books']:
       ({
         all:['Build your bookshelf','Drop audiobook files or a folder here to get started.'],
         progress:['Nothing in progress','Books you start listening to will appear here.','all','Browse all books'],
         finished:['No finished books yet','Books move here when you reach the end.','all','Browse all books'],
+        dnf:['No books marked DNF','Mark a book as DNF in its details to find it here later.','all','Browse all books'],
         fav:['No favourites yet','Use the heart on a book to save it here.','all','Browse all books']
       })[page];
     section.innerHTML='<div class="welcome"><img src="shelf.svg" alt=""><h2>'+title+'</h2><p>'+desc+'</p><div class="row">'+
@@ -113,13 +131,16 @@ function render() {
   section.innerHTML=results.map(b=>'<article data-id="'+b.id+'">'+
     '<div class="jacket"><button class="open" data-do="details" title="'+esc(b.title)+'" aria-label="Open '+esc(b.title)+'">'+cover(b)+'</button>'+
     '<button data-do="play" class="quick round" title="Play '+esc(b.title)+'">'+icon(isPlaying(b)?'pause':'play')+'</button></div>'+
-    '<div class="meta"><button class="title" data-do="details" title="'+esc(b.title)+'">'+esc(b.title)+'</button><span>'+esc(b.author||'Unknown author')+'</span></div>'+
+    '<div class="meta"><button class="title" data-do="details" title="'+esc(b.title)+'">'+esc(b.title)+'</button><div class="byline">'+
+    (b.rating?'<button class="score '+(b.rating===6?'exceptional':'')+'" data-do="details" title="Your rating · '+b.rating+' stars">'+icon('star')+b.rating+'</button>':'')+
+    '<span>'+esc(b.author||'Unknown author')+'</span></div></div>'+
     '<div class="progress"><span>'+left(b)+'</span><progress max="100" value="'+percent(b)+'" aria-label="Listening progress"></progress></div>'+
     '<button class="icon fav '+(b.fav?'liked':'')+'" data-do="fav" title="'+(b.fav?'Remove from favourites':'Add to favourites')+'">'+icon('heart')+'</button>'+
     '<button class="icon more" data-do="options" title="Book options">'+icon('more')+'</button></article>').join('');
 }
 function navigate(id) {
   page=id;
+  $('ratingFilter').value='';
   $('search').value='';
   render();
   $('collection').scrollTop=0;
@@ -169,15 +190,28 @@ function shelfForm(s,b) {
 function checklist(items) {
   return '<div class="checks">'+items.map(([id,label,on])=>'<label><input name="ids" type="checkbox" value="'+id+'" '+(on?'checked':'')+'>'+esc(label)+'</label>').join('')+'</div>';
 }
+function ratingControls(b) {
+  const rating=b.rating||0;
+  return '<div class="ratingBar" data-id="'+b.id+'"><strong>Your rating</strong><div class="stars" role="group" aria-label="Your star rating">'+
+    [1,2,3,4,5,6].map(n=>{
+      const label=n===6?'6 stars · Exceptional':n+(n===1?' star':' stars');
+      return '<button type="button" data-do="rateBook" data-value="'+n+'" class="'+(n<=rating?'filled':'')+'" title="'+label+'" aria-label="'+label+'" aria-pressed="'+(n===rating)+'">'+icon('star')+'</button>';
+    }).join('')+'</div><button type="button" data-do="rateBook" class="clearRating" data-value="0" '+(rating?'':'disabled')+'>Clear</button>'+
+    '<button type="button" class="dnf" data-do="dnf" aria-pressed="'+!!b.dnf+'" title="'+(b.dnf?'Remove DNF':'Did not finish')+'">'+icon('dnf')+(b.dnf?'Undo DNF':'DNF')+'</button></div>';
+}
 function details(b) {
   focusBook=b;
   const chapters=Library.chapters(b);
   const active=chapters.findLastIndex(c=>c.at<=b.pos);
-  modal('Book details','<div class="detail" data-id="'+b.id+'">'+cover(b)+'<div><h3>'+esc(b.title)+'</h3><p>'+esc(b.author||'Unknown author')+'</p><small>'+duration(b.duration)+' · '+percent(b)+'% complete</small>'+
+  modal('Book details','<div class="detail" data-id="'+b.id+'">'+cover(b)+'<div><h3>'+esc(b.title)+'</h3><p>'+esc(b.author||'Unknown author')+'</p>'+
+    (b.series?'<button type="button" data-do="edit" class="seriesTag" title="Edit series">'+esc(b.series)+(b.volume!=null?' · Book '+esc(b.volume):'')+'</button>':'')+
+    '<small>'+duration(b.duration)+' · '+percent(b)+'% complete</small>'+
     '<div class="row"><button type="button" class="primary" data-do="play">'+icon(isPlaying(b)?'pause':'play')+(isPlaying(b)?'Pause':b.done?'Play again':b.pos?'Resume':'Play')+'</button>'+
     '<button type="button" class="icon" title="Organise on shelves" data-do="organise">'+icon('shelf')+'</button><button type="button" class="icon" data-do="options" title="Book options">'+icon('more')+'</button></div></div></div>'+
-    bookTools(b)+'<h4>Chapters</h4><div class="chapters">'+chapters.map((c,i)=>'<button type="button" data-do="chapter" data-id="'+i+'" class="'+(i===active?'active':'')+'"><small>'+(i+1)+'</small><span>'+esc(c.title)+'</span><small>'+clock(c.at)+'</small></button>').join('')+'</div>');
-  dialog.querySelector('.active')?.scrollIntoView({block:'nearest'});
+    ratingControls(b)+bookTools(b)+'<h4>Chapters</h4><div class="chapters">'+chapters.map((c,i)=>'<button type="button" data-do="chapter" data-id="'+i+'" class="'+(i===active?'active':'')+'"><small>'+(i+1)+'</small><span>'+esc(c.title)+'</span><small>'+clock(c.at)+'</small></button>').join('')+'</div>');
+  const list=dialog.querySelector('.chapters'), row=list.querySelector('.active');
+  if(row)list.scrollTop=row.offsetTop-list.offsetTop;
+  dialog.scrollTop=0;
 }
 
 function collect(files) {
@@ -211,6 +245,7 @@ window.ondrop=e=>{
   if(!dialog.open){importMode='auto';collect(e.dataTransfer.files);}
 };
 $('search').oninput=render;
+$('ratingFilter').onchange=render;
 $('sort').onchange=e=>{state.sort=e.target.value;saved();render();};
 dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
 document.addEventListener('click',e=>{
@@ -248,25 +283,50 @@ document.addEventListener('click',e=>{
       ...(b.remote&&!b.offline?[['offline','Download for offline use','download',id]]:[]),
       ['organise','Manage shelves','shelf',id],['edit','Edit book','edit',id],
       ['fav',b.fav?'Remove from favourites':'Add to favourites','heart',id],
+      ['dnf',b.dnf?'Undo DNF':'Mark as DNF','dnf',id],
       ['done',b.done?'Mark as unplayed':'Mark as finished','check',id],['remove','Remove from library','trash',id]]);
     case 'organise':return modal('Manage shelves',checklist(state.shelves.map(x=>[x.id,x.name,b.shelves.includes(x.id)]))+
       '<button type="button" class="new" data-do="new" data-id="'+id+'">'+icon('plus')+'New shelf</button>','Save',data=>b.shelves=data.getAll('ids'));
-    case 'edit':return modal('Edit book',field('Title','title',b.title)+field('Author','author',b.author,false),'Save',data=>{
+    case 'edit':return modal('Edit book',field('Title','title',b.title)+field('Author','author',b.author,false)+
+      '<div class="seriesFields">'+field('Series','series',b.series,false)+'<label class="field">Book number<input type="number" name="volume" min="0" step="any" value="'+esc(b.volume)+'"></label></div>','Save',data=>{
       b.title=data.get('title').trim();b.author=data.get('author').trim();
+      b.series=data.get('series').trim();
+      b.volume=b.series&&data.get('volume')!==''?Number(data.get('volume')):null;
+      b.seriesEdited=true;
     });
     case 'remove':return modal('Remove book?','<p>“'+esc(b.title)+'” and its listening progress will be removed from Pagewave. The audio files will stay on your PC.</p>','Remove',()=>{
       if(b.id===state.current)stopPlayer();
       state.books=state.books.filter(x=>x!==b);
     });
     case 'fav':b.fav=!b.fav;break;
+    case 'rateBook':case 'dnf':{
+      if(action==='rateBook')b.rating=Number(el.dataset.value);
+      else{
+        if(!b.dnf&&current()===b){remember();audio.pause();}
+        b.dnf=!b.dnf;
+        b.done=!b.dnf&&b.pos>=b.duration;
+        if(b.dnf)undoCompletion(b);
+        else if(b.done)completeBook(b);
+      }
+      saved();render();updatePlayer();
+      if(dialog.open){
+        if(action==='dnf')details(b);
+        else dialog.querySelector('.ratingBar').outerHTML=ratingControls(b);
+        const selector=action==='dnf'?'.dnf':'[data-value="'+(b.rating||1)+'"]';
+        dialog.querySelector('.ratingBar '+selector)?.focus({preventScroll:true});
+      }
+      return;
+    }
     case 'done':
       if(b.id===state.current)stopPlayer();
-      b.done=!b.done;b.pos=b.done?b.duration:0;b.played=b.done?Date.now():0;break;
+      b.dnf=false;b.done=!b.done;b.pos=b.done?b.duration:0;b.played=b.done?Date.now():0;
+      if(b.done)completeBook(b);else undoCompletion(b);
+      break;
     case 'close':return dialog.close();
-    case 'help':return modal('Keyboard shortcuts','<dl>'+[['Play or pause','Space'],['Skip 15 seconds','← / →'],['Previous or next chapter','Shift + ← / →'],['Search this shelf','Ctrl + F'],['Add files','Ctrl + O'],['Close panel','Esc']].map(([label,key])=>'<dt>'+label+'</dt><dd>'+key+'</dd>').join('')+'</dl>');
+    case 'help':return modal('Keyboard shortcuts','<dl>'+[['Play or pause','Space'],['Save bookmark','Ctrl + B'],['Turn EPUB pages','PgUp / PgDn'],['Turn pages in Pages mode','← / →'],['Skip 15 seconds','Ctrl + ← / →'],['Previous or next chapter','Shift + ← / →'],['Search this shelf','Ctrl + F'],['Add files','Ctrl + O'],['Close panel','Esc']].map(([label,key])=>'<dt>'+label+'</dt><dd>'+key+'</dd>').join('')+'</dl>');
     case 'play':dialog.close();return isPlaying(b)?audio.pause():start(b);
     default:
-      if(readerAction(action,el,b)||connectionAction(action,el,b))return;
+      if(readerAction(action,el,b)||connectionAction(action,el,b)||featureAction(action,el,b))return;
       return playerAction(action,el,id);
   }
   if(dialog.open)dialog.close();
@@ -275,6 +335,7 @@ document.addEventListener('click',e=>{
 host.addEventListener('message',({data})=>{
   if(data.type==='load'){
     Object.assign(state,JSON.parse(data.contents));
+    state.books.forEach(Library.detectSeries);
     render();setupPlayer();
   } else if(data.type==='scanning'){
     scanning=true;

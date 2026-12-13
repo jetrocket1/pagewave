@@ -10,6 +10,7 @@ body:has(#reader:not([hidden])) :is(main,aside){display:none}
 .readingTools button:hover,.pageNav button:hover,.services button:not(.primary):hover{background:#e9e8dc}
 .readingTools button[aria-pressed=true]{background:#d9e8da;color:var(--pine)}
 #sectionSelect{flex:1;max-width:420px;margin:0 auto;min-width:100px;text-overflow:ellipsis;padding:9px 6px}
+#readingMode{padding:8px;background:#efede4;border-radius:7px;font-weight:600}
 #pages{overflow:auto;scrollbar-gutter:stable both-edges;outline-offset:-4px}
 #pages:focus-visible{outline:1px solid #c7c4b8}
 #prose{max-width:35em;margin:auto;font:var(--size)/1.77 Georgia,serif;color:#28372f;padding:2em 1.5em 18vh;overflow-wrap:anywhere}
@@ -18,6 +19,14 @@ body:has(#reader:not([hidden])) :is(main,aside){display:none}
 #prose p{margin:0 0 .9em}
 #prose .spoken{background:#f9e8b9;box-shadow:0 0 0 .32em #f9e8b9;border-radius:2px}
 .pageNav{justify-content:center;border-top:1px solid var(--line);gap:28px;padding-block:6px}
+#pages.paged{padding-block:clamp(14px,3vh,40px);overflow:hidden;scrollbar-gutter:auto}
+.paged #leaf{height:100%;overflow:hidden;width:calc(100% - 92px);max-width:32em;font-size:var(--size);margin:auto}
+.paged #prose{height:100%;padding:0;column-count:1;column-fill:auto;column-gap:48px;line-height:1.65}
+.paged #prose h2{margin:0 0 .6em;break-after:avoid}
+.paged #prose p{orphans:2;widows:2}
+.paged #prose .spoken{box-shadow:none}
+.paged .runningTitle{display:none}
+#pageNumber{font-variant-numeric:tabular-nums;text-align:center;min-width:15em}
 dialog:has(.services){width:610px}
 .services{padding:26px}
 .services h3{font-size:21px;overflow-wrap:anywhere;margin:10px 0}

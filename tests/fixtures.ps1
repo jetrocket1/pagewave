@@ -21,8 +21,11 @@ ffmpeg -loglevel error -y -f lavfi -i 'sine=frequency=350:duration=42' -i chapte
 foreach($n in 1,2,10) {
   ffmpeg -loglevel error -y -f lavfi -i 'sine=frequency=260:duration=5' -metadata 'album=The Last Harbour' -metadata 'artist=J. D. Harlow' -metadata "title=Chapter $n" -metadata "track=$n" "Harbour $n.mp3"
 }
-foreach($name in 'Kingfisher','To the Lighthouse','The Lost Coast','The Mapmakers','The Very Long Night and Other Stories','Salt & Stone') {
-  ffmpeg -loglevel error -y -f lavfi -i 'sine=frequency=280:duration=20' -metadata "title=$name" -metadata "artist=Alex Lee" "$name.mp3"
+$volume=0
+foreach($name in 'Kingfisher','The Lost Coast','The Mapmakers','Salt & Stone','To the Lighthouse','The Very Long Night and Other Stories') {
+  $volume++
+  $series = if ($volume -le 4) { @('-metadata','series=The Islands','-metadata',"series_index=$volume") } else { @() }
+  ffmpeg -loglevel error -y -f lavfi -i 'sine=frequency=280:duration=20' -metadata "title=$name" -metadata "artist=Alex Lee" @series "$name.mp3"
 }
 ffmpeg -loglevel error -y -f lavfi -i 'color=color=gold:size=500x500' -frames:v 1 'Sunset.jpg'
 ffmpeg -loglevel error -y -f lavfi -i 'sine=frequency=400:duration=20' -i Sunset.jpg -map 0:a -map 1:v -id3v2_version 3 -c:v copy -disposition:v attached_pic -metadata 'title=Solstice' 'Art.mp3'

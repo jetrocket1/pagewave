@@ -7,10 +7,12 @@
 <title>Pagewave</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="reading.css">
+<link rel="stylesheet" href="features.css">
 <script defer src="library.js"></script>
 <script defer src="app.js"></script>
 <script defer src="reader.js"></script>
 <script defer src="connections.js"></script>
+<script defer src="features.js"></script>
 <script defer src="player.js"></script>
 </head>
 <body>
@@ -35,8 +37,11 @@
   <div id="tools" hidden>
     <span id="count"></span>
     <button data-do="assign" id="assign" data-icon="shelf" hidden>Edit shelf</button>
+    <label class="sort ratingFilter"><i data-icon="star"></i><select id="ratingFilter" aria-label="Filter by your rating">
+      <option value="">All ratings</option><option value="6">6 stars</option><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option><option value="0">Unrated</option>
+    </select></label>
     <label class="sort"><i data-icon="sort"></i><select id="sort" aria-label="Sort by">
-      <option value="recent">Recently played</option><option value="added">Date added</option><option value="title">Title</option><option value="author">Author</option><option value="duration">Duration</option>
+      <option value="recent">Recently played</option><option value="rating">Highest rated</option><option value="added">Date added</option><option value="title">Title</option><option value="author">Author</option><option value="duration">Duration</option>
     </select></label>
     <div class="switch"><button class="icon" title="Shelf view" data-do="grid" data-icon="grid"></button><button class="icon" title="List view" data-do="list" data-icon="list"></button></div>
   </div>
@@ -46,12 +51,14 @@
   <div class="readingTools">
     <button data-do="leave" data-icon="prev">Library</button>
     <select id="sectionSelect" aria-label="EPUB section"></select>
+    <select id="readingMode" aria-label="Reading layout"><option value="pages">Pages</option><option value="scroll">Scroll</option></select>
     <button id="follow" data-do="follow" data-icon="phones" title="Estimate the current paragraph from the audio timing">Follow audio</button>
+    <button class="icon" data-do="appearance" data-icon="palette" title="Reading appearance"></button>
     <button data-do="smaller" title="Smaller text">A−</button>
     <button data-do="larger" title="Larger text">A+</button>
     <button class="icon" data-icon="more" data-do="readingOptions" title="Reading options"></button>
   </div>
-  <div id="pages" tabindex="0"><div id="prose"></div></div>
+  <div id="pages" tabindex="0"><div id="leaf"><div id="prose"></div></div></div>
   <div class="pageNav"><button data-do="pageBack" data-icon="prev">Previous</button><small id="pageNumber"></small><button data-do="pageNext">Next<i data-icon="next"></i></button></div>
 </section>
 <footer id="player" hidden>
@@ -68,6 +75,7 @@
   </div>
   <div class="sound">
     <button class="icon" id="chapterBtn" data-do="current" data-icon="chapters" title="Chapters"></button>
+    <button class="icon" id="bookmark" data-do="bookmark" data-icon="bookmark" title="Save bookmark (Ctrl+B)"></button>
     <button id="rate" data-do="rate" title="Playback speed">1×</button>
     <button class="icon" id="sleep" data-do="sleep" data-icon="moon" title="Sleep timer"></button>
     <button class="icon" id="mute" data-do="mute" title="Mute"></button>

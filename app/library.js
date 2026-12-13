@@ -4,13 +4,54 @@ const Library = (() => {
   const compare = (a,b) => collator.compare(a,b);
   const number = n => parseInt(n,10) || 0;
   const sum = tracks => tracks.reduce((n,t) => n + t.seconds,0);
+  function seriesFromText(value) {
+    const text=(value||'').trim();
+    // Prefer explicit book markers. Chapter and track numbers are not volumes.
+    const match=text.match(/[(\[]([^()[\]]+?)[,\s–—-]+(?:book\s*|vol(?:ume)?\.?\s*|#)\s*(\d+(?:\.\d+)?)[)\]]/i)
+      ||text.match(/^(.+?)[\s,–—:-]+(?:book\s*|vol(?:ume)?\.?\s*|#)\s*(\d+(?:\.\d+)?)(?=$|[\s:–—,-])/i)
+      ||text.match(/^(.+?)[\s,–—:-]+\s*(\d{1,3}(?:\.\d+)?)\s*[:–—-]\s+\S/);
+    if(!match||/^(book|vol\.?|volume)$/i.test(match[1])||/\b(chapter|part|track|disc|cd)$/i.test(match[1]))return null;
+    return {series:match[1].trim(),volume:+match[2]};
+  }
+  function detectSeries(b){
+    if(b.seriesEdited)return;
+    const t=b.tracks[0]||{};
+    const named=[b.title,t.album,t.name,t.folder].map(seriesFromText).find(Boolean);
+    const parent=t.dir?.split(/[\\/]/).at(-2);
+    const index=t.folder?.match(/^(?:book|volume|vol\.?)\s*(\d+(?:\.\d+)?)(?=$|[\s:–—-])/i);
+    const folder=parent&&index&&!/^(books|audiobooks|music|downloads)$/i.test(parent)?{series:parent,volume:+index[1]}:null;
+    const source=named||folder;
+    const name=(b.series||t.series||source?.series||'').trim();
+    if(!name)return;
+    const volume=b.volume??t.volume??source?.volume;
+    b.series=name;
+    b.volume=volume!=null&&volume!==''&&Number.isFinite(+volume)?+volume:null;
+  }
+  function seriesGroups(books){
+    const groups=new Map();
+    for(const b of books){
+      if(!b.series)continue;
+      const key=b.series.toLowerCase().replace(/\s+/g,' ').trim();
+      if(!groups.has(key))groups.set(key,{name:b.series,books:[]});
+      groups.get(key).books.push(b);
+    }
+    return [...groups.values()].sort((a,b)=>compare(a.name,b.name)).map(g=>{
+      g.books.sort((a,b)=>(a.volume??Infinity)-(b.volume??Infinity)||compare(a.title,b.title));
+      g.next=g.books.find(b=>!b.done&&!b.dnf);
+      return g;
+    });
+  }
   function group(tracks,mode) {
     const groups = new Map();
     for (const t of tracks) {
       const match = t.name.match(/^(.*?)(?:\b(?:chapter|ch|track|part|disc|cd|book)\s*[-._ ]*)?(\d{1,4})(?:\b|[_ -])/i);
       const prefix = match?.[1].replace(/[- _.]+$/,'').trim();
+      const volume=seriesFromText(t.name);
       const key = mode==='combine' ? 'all' :
         mode==='separate' || t.ext==='.m4b' ? t.src :
+        volume ? [t.dir,'volume',volume.series,volume.volume].join('|') :
+        !t.album&&/^(?:book|vol(?:ume)?\.?)\s*\d+/i.test(t.name) ? t.src :
+        t.series&&t.volume!=null ? [t.dir,'series',t.series,t.volume].join('|') :
         t.album?.trim() ? [t.dir,'album',t.album.trim()].join('|') :
         match ? [t.dir,'parts',prefix].join('|') : t.src;
       const id = key.toLowerCase();
@@ -21,8 +62,10 @@ const Library = (() => {
       parts.sort((a,b)=>number(a.disc)-number(b.disc) || number(a.track)-number(b.track) || compare(a.name,b.name));
       const t=parts[0];
       const title = parts.length>1 ? (t.album || prefix || t.folder || t.name) : (t.title || t.album || t.name);
-      return {title,author:t.author||'',cover:parts.find(p=>p.cover)?.cover,tracks:parts,
+      const b={title,author:t.author||'',cover:parts.find(p=>p.cover)?.cover,tracks:parts,
         duration:sum(parts),pos:0,played:0,done:false,fav:false,shelves:[]};
+      detectSeries(b);
+      return b;
     });
   }
 
@@ -48,6 +91,37 @@ const Library = (() => {
     }
     return result;
   }
-  return {compare, group, locate, chapters};
+  function dayKey(date){
+    return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+  }
+  function addListening(days,seconds,end){
+    if(!Number.isFinite(seconds)||seconds<=0)return;
+    let cursor=end-seconds*1000;
+    while(cursor<end){
+      const date=new Date(cursor),key=dayKey(date);
+      const next=Math.min(end,new Date(date.getFullYear(),date.getMonth(),date.getDate()+1).getTime());
+      days[key]=(days[key]||0)+(next-cursor)/1000;
+      cursor=next;
+    }
+  }
+  function streaks(days,today=new Date()){
+    let current=0,longest=0,last;
+    for(const [key,seconds] of Object.entries(days).sort(([a],[b])=>a.localeCompare(b))){
+      if(seconds<1)continue;
+      const number=Date.parse(key+'T00:00:00Z')/86400000;
+      current=last===number-1?current+1:1;
+      longest=Math.max(longest,current);
+      last=number;
+    }
+    const now=Date.parse(dayKey(today)+'T00:00:00Z')/86400000;
+    return {current:last>=now-1?current:0,longest};
+  }
+  function listeningDelta(sample,position,time){
+    if(!sample)return 0;
+    const elapsed=(time-sample.time)/1000;
+    const seconds=(position-sample.position)/sample.rate;
+    return seconds>0&&seconds<=elapsed+.35?seconds:0;
+  }
+  return {compare,group,locate,chapters,detectSeries,seriesGroups,dayKey,addListening,streaks,listeningDelta};
 })();
 if(typeof module!=='undefined') module.exports=Library;

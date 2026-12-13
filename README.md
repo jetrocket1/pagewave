@@ -41,8 +41,9 @@ Pagewave estimates timing from chapter lengths and word counts. If the editions 
 
 Press **Ctrl+Shift+M** to pin the mini player above your other windows. Click the cover to return to the library.
 
-![Pagewave mini player with playback, chapter, bookmark and volume controls](docs/images/mini.png)
+![Pagewave mini player with playback speed, chapter, bookmark and volume controls](docs/images/mini.png)
 
+- **Set your pace.** Click **1×** to [change playback speed](docs/guide.md#listening-tools) from 0.5× to 2× in 0.05× steps and see how much listening time is left.
 - **Queue a series.** Add the remaining books in reading order. Pagewave skips finished titles and books marked *did not finish*.
 - **Set the mood.** Mix rain, ocean waves or a crackling fire beneath the narration. All three [soundscapes](docs/guide.md#listening-tools) work offline.
 - **Fall asleep mid-chapter.** Fade out at the chapter boundary and save a bookmark where you started the timer. The next book waits until morning.

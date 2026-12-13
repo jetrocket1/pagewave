@@ -145,7 +145,23 @@ footer{display:grid;grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(
 .timeline span{min-width:54px;text-align:right}
 .timeline span:last-child{text-align:left}
 .sound{justify-content:flex-end;gap:6px}
-#rate{height:34px;min-width:48px;font-variant-numeric:tabular-nums;font-size:14px}
+#rate{height:32px;min-width:74px;gap:5px;border-radius:16px;background:var(--active,#e2eee4);color:var(--green);font-variant-numeric:tabular-nums;font-size:14px}
+#rate svg{width:17px;height:17px}
+#speedPanel{position:fixed;inset:auto 18px 96px auto;margin:0;padding:16px 20px;width:min(416px,96vw);color:var(--ink);background:var(--controls,#fffef9);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 36px #142d2533;font-variant-numeric:tabular-nums}
+.speedHead,.speedAdjust,.speedInfo,.speedInfo label{display:flex;align-items:center;gap:10px}
+#speedValue{margin-left:auto;color:var(--green);font-size:20px;font-weight:600}
+.speedAdjust{margin:15px 0}
+.speedAdjust button{background:var(--hover,#eeefe6);width:32px;height:32px;border-radius:50%;font-size:20px}
+#speedRange{height:26px}
+#speedRange::-webkit-slider-thumb{width:16px;height:16px;margin-top:-6px}
+#speedPresets{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+#speedPresets button{height:32px;font-size:13px;border:1px solid var(--line)}
+#speedPanel button:enabled:hover{background:var(--hover,#e2eee4)}
+#speedPresets button[aria-pressed=true],#speedPresets button[aria-pressed=true]:hover{background:var(--green);color:var(--paper);border-color:var(--green)}
+.speedInfo{margin-top:14px;justify-content:space-between;font-size:13px}
+.speedInfo label{cursor:pointer;gap:4px}
+.speedInfo input{accent-color:var(--green)}
+@media(max-width:1100px){#rate{min-width:48px}#rate i{display:none}}
 #sleep.active{background:#ffd696}
 input[type=range]{appearance:none;min-width:0;flex:1;height:18px;margin:0;padding:0;cursor:pointer}
 input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(to right,var(--green) var(--fill),#dfded5 var(--fill))}

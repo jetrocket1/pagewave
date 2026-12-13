@@ -100,6 +100,10 @@ Open **Bookmarks** in book details or **View bookmarks** in the reader menu to a
 
 ## Listening tools
 
+- **Playback speed** opens from the **1×** button beside the bookmark in the library, EPUB reader or mini player. Drag the slider from **0.5× to 2×**, press **−** or **+** for 0.05× steps, or choose a preset. **1×** restores normal speed. The panel estimates the listening time left at your chosen speed. The chapter and bookmark times stay in the original recording's timeline.
+
+  Changes take effect immediately and carry across books and restarts. For faster narration, tick **Allow up to 3×**. Pagewave enables this automatically if you previously listened above 2×.
+
 - **Play queue** lets you add, reorder, remove and start books. In **Series**, choose **Queue series** to add unfinished volumes in reading order, skipping the current book, finished titles, duplicates and DNF books. Turn off **Play next automatically** to stop between books. The queue and preference survive a restart.
 - **Mini player** stays above other apps. Click the small window beside Next chapter or press **Ctrl+Shift+M**. Drag the title bar to move it. Click the cover, click Restore or press **Esc** to return.
 - **Soundscapes** opens from the waves button. Mix Window rain, Night tide or Hearth beneath your book with the background volume slider. Pagewave generates all three sounds locally. They pause with the book.
@@ -150,6 +154,7 @@ Pagewave keeps listening progress, shelves, bookmarks, ratings and statistics on
 | Keys | Action |
 | --- | --- |
 | **Space** | Play or pause |
+| **[** / **]** | Slow down or speed up by 0.05× |
 | **Ctrl+O** | Add files |
 | **Ctrl+F** | Search a library shelf or the open EPUB |
 | **Ctrl+B** | Bookmark the audio time and available text |

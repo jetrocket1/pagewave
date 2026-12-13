@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+  speed:'M4 19a10 10 0 1 1 16 0H4zM12 14l5-6M5 13h1M12 6v1M7 8l1 1M18 13h1',
   bookcase:'M3 3h18v18H3zM3 12h18M7 7v5M10 6v6M15 6l2 6M8 17h8M8 20h8',
   left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',
   undo:'M4 11h10a6 6 0 0 1 0 12H9M4 11l6-6M4 11l6 6',
@@ -346,12 +347,12 @@ document.addEventListener('click',e=>{
       if(b.done){completeBook(b);dequeue(b.id);}else undoCompletion(b);
       break;
     case 'close':return dialog.close();
-    case 'help':return modal('Keyboard shortcuts','<dl>'+[['Play or pause','Space'],['Mini player','Ctrl + Shift + M'],['Save bookmark','Ctrl + B'],['Turn EPUB pages','PgUp / PgDn'],['Turn pages in Pages mode','← / →'],['Skip 15 seconds','Ctrl + ← / →'],['Previous or next chapter','Shift + ← / →'],['Search shelf or EPUB','Ctrl + F'],['Add files','Ctrl + O'],['Close panel','Esc']].map(([label,key])=>'<dt>'+label+'</dt><dd>'+key+'</dd>').join('')+'</dl>');
+    case 'help':return modal('Keyboard shortcuts','<dl>'+[['Play or pause','Space'],['Slower / faster (0.05×)','[ / ]'],['Mini player','Ctrl + Shift + M'],['Save bookmark','Ctrl + B'],['Turn EPUB pages','PgUp / PgDn'],['Turn pages in Pages mode','← / →'],['Skip 15 seconds','Ctrl + ← / →'],['Previous or next chapter','Shift + ← / →'],['Search shelf or EPUB','Ctrl + F'],['Add files','Ctrl + O'],['Close panel','Esc']].map(([label,key])=>'<dt>'+label+'</dt><dd>'+key+'</dd>').join('')+'</dl>');
     case 'play':dialog.close();return isPlaying(b)?audio.pause():start(b);
     default:
       if(action.startsWith('case'))return caseAction(action,el,b);
       if(listenAction(action,el,b)||readerAction(action,el,b)||connectionAction(action,el,b)||featureAction(action,el,b))return;
-      return playerAction(action,el,id);
+      return playerAction(action);
   }
   if(dialog.open)dialog.close();
   saved();render();updatePlayer();

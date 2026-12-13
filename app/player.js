@@ -11,10 +11,14 @@ function measurePlayback(stop=false){
   listeningSample=stop||audio.paused||audio.seeking||audio.ended?null:{time,position,rate:audio.playbackRate};
 }
 const clock=t=>[Math.floor(t/3600),Math.floor(t/60)%60,Math.floor(t)%60].slice(t>=3600?0:1).map(n=>String(n).padStart(2,'0')).join(':');
-function fill(el){el.style.setProperty('--fill',(el.value/el.max*100)+'%');}
+function fill(el){
+  const min=Number(el.min);
+  el.style.setProperty('--fill',((el.value-min)/(el.max-min)*100)+'%');
+}
 function reportPosition() {
   const b=current();
   if(!b)return;
+  if($('speedPanel').matches(':popover-open'))showListeningTime();
   followPosition(b);
   if(!$('seek').matches(':active')){
     $('elapsed').textContent=clock(b.pos);
@@ -41,7 +45,6 @@ function updatePlayer(){
   $('now').title=mini?'Return to library':b.title+' · View chapters';
   $('toggle').innerHTML=icon(isPlaying(b)?'pause':'play');
   $('toggle').title=isPlaying(b)?'Pause':'Play';
-  $('rate').textContent=state.rate+'×';
   $('volume').value=state.volume;
   $('mute').innerHTML=icon(state.volume?'sound':'mute');
   $('mute').title=state.volume?'Mute':'Unmute';
@@ -177,8 +180,52 @@ function setVolume(n) {
   $('mute').innerHTML=icon(n?'sound':'mute');
   $('mute').title=n?'Mute':'Unmute';
 }
+const speedRange=$('speedRange');
+function showListeningTime(){
+  const b=current();
+  $('speedLeft').textContent=b?duration(Math.max(0,b.duration-b.pos)/state.rate)+' left at this speed':'';
+}
+function configureSpeeds(extended){
+  $('extendedSpeed').checked=state.extendedSpeed=extended;
+  speedRange.max=extended?3:2;
+  const presets=extended?[.5,.75,1,1.5,2,2.5,3]:[.5,.75,1,1.25,1.5,1.75,2];
+  $('speedPresets').innerHTML=presets.map(v=>'<button value="'+v+'">'+v+'×</button>').join('');
+}
+function setSpeed(value){
+  measurePlayback();
+  // Use the range's step and bounds for the keyboard and buttons too.
+  speedRange.value=value;
+  state.rate=speedRange.valueAsNumber;
+  audio.defaultPlaybackRate=audio.playbackRate=state.rate;
+  const label=state.rate+'×';
+  $('rateLabel').textContent=$('speedValue').value=label;
+  $('rate').setAttribute('aria-label','Playback speed, '+label);
+  speedRange.setAttribute('aria-valuetext',label);
+  fill(speedRange);
+  $('slower').disabled=state.rate===Number(speedRange.min);
+  $('faster').disabled=state.rate===Number(speedRange.max);
+  for(const btn of $('speedPresets').children)btn.setAttribute('aria-pressed',btn.value===speedRange.value);
+  showListeningTime();
+}
+function adjustSpeed(direction){
+  setSpeed(state.rate+direction*Number(speedRange.step));
+  saved();
+}
+$('speedPanel').onbeforetoggle=e=>{if(e.newState==='open')showListeningTime();};
+speedRange.oninput=()=>setSpeed(speedRange.valueAsNumber);
+speedRange.onchange=saved;
+$('slower').onclick=()=>adjustSpeed(-1);
+$('faster').onclick=()=>adjustSpeed(1);
+$('speedPresets').onclick=e=>{
+  if(e.target.matches('button')){setSpeed(e.target.value);saved();}
+};
+$('extendedSpeed').onchange=e=>{
+  configureSpeeds(e.target.checked);
+  setSpeed(state.rate);
+  saved();
+};
 let beforeMute=.85;
-function playerAction(action,el,id) {
+function playerAction(action) {
   const b=current();
   if(!b)return;
   if(action==='toggle')return audio.paused?start(b):audio.pause();
@@ -188,8 +235,6 @@ function playerAction(action,el,id) {
     const next=queue.find(c=>c.at>b.pos+.1);
     return next?seek(next.at):toast('This is the last chapter.');
   }
-  if(action==='rate')return popup(el,[.5,.75,.9,1,1.1,1.25,1.5,1.75,2,2.5,3].map(v=>['speed',v+'×',v===state.rate?'check':null,v]));
-  if(action==='speed'){state.rate=audio.defaultPlaybackRate=audio.playbackRate=Number(id);updatePlayer();saved();}
   if(action==='mute'){
     if(state.volume)beforeMute=state.volume;
     setVolume(state.volume?0:beforeMute);saved();
@@ -197,6 +242,8 @@ function playerAction(action,el,id) {
 }
 function setupPlayer(){
   audio.volume=state.volume;
+  configureSpeeds(state.rate>2||state.extendedSpeed===true);
+  setSpeed(Number.isFinite(state.rate)?state.rate:1);
   if(current())queue=Library.chapters(current());
   updatePlayer();
 }
@@ -211,6 +258,11 @@ $('seek').oninput=e=>{
 $('seek').onchange=e=>seek(Number(e.target.value));
 document.addEventListener('keydown',e=>{
   if(dialog.open||menu.matches(':popover-open'))return;
+  if(current()&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&['[',']'].includes(e.key)
+    &&!e.target.matches('input:not([type=range]),select,textarea')&&!e.target.isContentEditable){
+    e.preventDefault();adjustSpeed(e.key==='['?-1:1);return;
+  }
+  if($('speedPanel').matches(':popover-open'))return;
   if(e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==='m'&&current()){
     e.preventDefault();if(!e.repeat)toggleMini();return;
   }

@@ -136,6 +136,28 @@ sealed partial class Bookrest {
         await Check("!errors.length");
         File.AppendAllText(Path.Combine(home,"results.txt"),"BOOKCASE PASS\n");
     }
+    async Task SpeedTest(){
+        await Js("window.speedPos=audio.currentTime;window.speedSource=audio;$('rate').click()");
+        await Check("$('speedPanel').matches(':popover-open') && speedRange.min==='0.5' && speedRange.max==='2'");
+        await Js("$('speedPresets').firstChild.click();$('slower').click()");
+        await Check("audio.paused && audio.currentTime===speedPos && state.rate===.5 && audio.playbackRate===.5 && $('slower').disabled");
+        await Js("$('speedPresets').lastChild.click();$('faster').click()");
+        await Check("state.rate===2 && audio.defaultPlaybackRate===2 && $('faster').disabled");
+        await Js("$('extendedSpeed').click();$('speedPresets').lastChild.click()");
+        await Check("audio.playbackRate===3");
+        await Js("$('extendedSpeed').click();$('slower').click()");
+        await Check("state.rate===1.95 && audio.currentTime===speedPos");
+        await Js("speedRange.value=1.35;speedRange.dispatchEvent(new Event('input'));speedRange.dispatchEvent(new Event('change'))");
+        await Check("audio.playbackRate===1.35 && $('speedLeft').textContent.startsWith(duration((current().duration-current().pos)/1.35))");
+        await Shot("speed");
+        await Js("$('rate').click();playerAction('toggle')");
+        await WaitJs("!audio.paused && !audio.seeking && audio.currentTime>speedPos");
+        await Js("document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'[',bubbles:true}))");
+        await Check("audio===speedSource && !audio.paused && audio.playbackRate===1.3 && !audio.seeking && audio.currentTime>speedPos");
+        await Js("audio.pause();$('rate').click();$('slower').click();$('rate').click()");
+        await Check("state.rate===1.25 && !errors.length");
+        File.AppendAllText(Path.Combine(home,"results.txt"),"SPEED PASS\n");
+    }
     async Task RunTests() {
         web.IsMuted=true;
         if(Environment.GetCommandLineArgs().Length>1&&Environment.GetCommandLineArgs()[1]=="case"){
@@ -145,13 +167,14 @@ sealed partial class Bookrest {
             await Task.Delay(400);
             await Check("page==='case' && state.bookcase.home && state.bookcase.scale===95 && document.querySelectorAll('.spine').length===4 && state.bookcase.rows.flatMap(r=>r.items).some(i=>i.size===120)");
             await Check("!state.autoUpdates && !updateTask && !updateError");
+            await Check("state.rate===1.25 && audio.defaultPlaybackRate===1.25 && speedRange.value==='1.25'");
             await Check("!state.autoNext && book(state.upNext[0]).title==='Solstice' && state.soundLevel===.25 && !mini && !sleepPlan");
             await Check("current().pos>=12 && state.books.some(b=>b.shelves.length===1) && audio.paused && current().reader.section===1");
             await Check("current().rating===6 && state.books.some(b=>b.dnf && b.rating===3)");
             await Check("current().bookmarks[0].note==='Return here' && state.theme==='sepia' && state.margin===32 && state.activity.goals[new Date().getFullYear()].books===18 && Object.keys(state.activity.days).length>0");
             await Js("playerAction('toggle')");
             await Task.Delay(700);
-            await Check("audio.currentTime>12 && !audio.paused");
+            await Check("audio.currentTime>12 && !audio.paused && audio.playbackRate===1.25");
             await Js("window.resumeWord=current().reader.word;openReader(current())");
             await WaitJs("reading && $('sectionSelect').value==='1' && !$('reader').hidden");
             await Js("[resumeWord,reading.page,reading.count,wordRect(resumeWord).left,leaf.getBoundingClientRect().left]");
@@ -165,7 +188,7 @@ sealed partial class Bookrest {
         }
         File.WriteAllText(Path.Combine(home,"results.txt"),"Running\n");
         await Task.Delay(450);
-        await Js("delete state.bookcase;page='all'");
+        await Js("delete state.bookcase;page='all';configureSpeeds(false);setSpeed(1)");
         await Js("window.errors=[];window.onerror=(m,s,l)=>errors.push(m+' '+l);state.books=[];state.shelves=[];state.current=null;state.view='grid';state.fontSize=21;state.readingMode='pages';state.sort='recent';state.activity={days:{},completed:{},goals:{}};state.margin=32;state.theme='paper';state.turns=true;render();updatePlayer()");
         if(Environment.GetEnvironmentVariable("TEST_PORT")!=null)await UpdateTest();
         await Js("state.upNext=[];state.autoNext=true;state.scene='off';state.volume=.85;state.bedBookmark=true;state.fadeSleep=true;render()");
@@ -358,6 +381,10 @@ sealed partial class Bookrest {
         await Js("audio.pause();showSection(1,55)");
         await Js("pages.dispatchEvent(new KeyboardEvent('keydown',{key:'M',ctrlKey:true,shiftKey:true,bubbles:true}))");
         await WaitJs("mini && innerWidth<500");
+        await Js("$('rate').click();$('faster').click()");
+        await Check("audio.playbackRate===1.05 && $('speedPanel').matches(':popover-open') && $('speedPanel').scrollHeight<=$('speedPanel').clientHeight && $('rate').offsetWidth>0");
+        await Shot("speed-mini");
+        await Js("$('slower').click();$('rate').click()");
         await Js("$('now').click()");
         await WaitJs("!mini && innerWidth>800 && reading && reading.page===pageOf(55) && testBook.reader.word===55");
         File.AppendAllText(Path.Combine(home,"results.txt"),"LISTENING TOOLS PASS\n");
@@ -375,6 +402,7 @@ sealed partial class Bookrest {
         await Check("!errors.length");
         await Check("current().pos>=12");
         await BookcaseTest();
+        await SpeedTest();
         File.AppendAllText(Path.Combine(home,"results.txt"),"PASS\n");
         Close();
     }

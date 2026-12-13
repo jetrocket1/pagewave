@@ -94,12 +94,29 @@
   <div class="sound">
     <button class="icon" id="chapterBtn" data-do="current" data-icon="chapters" title="Chapters"></button>
     <button class="icon" id="bookmark" data-do="bookmark" data-icon="bookmark" title="Save bookmark (Ctrl+B)"></button>
-    <button id="rate" data-do="rate" title="Playback speed">1×</button>
+    <button id="rate" popovertarget="speedPanel" title="Playback speed ([ / ])"><i data-icon="speed"></i><span id="rateLabel">1×</span></button>
     <button class="icon" id="sleep" data-do="sleep" data-icon="moon" title="Sleep timer"></button>
     <button class="icon" id="mute" data-do="mute" title="Mute"></button>
     <input type="range" id="volume" min="0" max="1" step=".01" aria-label="Volume">
   </div>
 </footer>
+<section id="speedPanel" popover aria-labelledby="speedHeading">
+  <div class="speedHead">
+    <h3 id="speedHeading">Playback speed</h3>
+    <output id="speedValue" for="speedRange"></output>
+    <button class="icon" popovertarget="speedPanel" popovertargetaction="hide" data-icon="close" title="Close"></button>
+  </div>
+  <div class="speedAdjust">
+    <button id="slower" title="Slower by 0.05× ([)">−</button>
+    <input type="range" id="speedRange" min="0.5" max="2" step="0.05" aria-labelledby="speedHeading" autofocus>
+    <button id="faster" title="Faster by 0.05× (])">+</button>
+  </div>
+  <div id="speedPresets"></div>
+  <div class="speedInfo">
+    <small id="speedLeft"></small>
+    <label><input type="checkbox" id="extendedSpeed">Allow up to 3×</label>
+  </div>
+</section>
 <div id="menu" popover></div>
 <dialog id="dialog"></dialog>
 <div id="status" role="status" hidden></div>

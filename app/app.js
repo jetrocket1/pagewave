@@ -3,6 +3,9 @@ const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+  bookcase:'M3 3h18v18H3zM3 12h18M7 7v5M10 6v6M15 6l2 6M8 17h8M8 20h8',
+  left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',
+  undo:'M4 11h10a6 6 0 0 1 0 12H9M4 11l6-6M4 11l6 6',
   queue:'M3 5h17M3 11h10M3 17h7M16 14l6 4-6 4z',
   compact:'M2 4h20v16H2zM12 11h7v6h-7z',
   expand:'M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6',
@@ -91,21 +94,26 @@ function render() {
   const books=state.books;
   queueCount();
   $('nav').innerHTML=filters.map(([id,name,symbol,f])=>navItem(id,name,symbol,books.filter(f).length)).join('')+
+    navItem('case','My bookcase','bookcase','')+
     navItem('series','Series','series',new Set(books.filter(b=>b.series).map(b=>b.series.trim().toLowerCase().replace(/\s+/g,' '))).size)+
     navItem('stats','Statistics','stats','');
   $('shelves').innerHTML=state.shelves.map(s=>navItem(s.id,s.name,'shelf',books.filter(b=>b.shelves.includes(s.id)).length)).join('') ||
     '<button data-do="new">'+icon('shelf')+'Create a shelf</button>';
   const custom=shelf(), filter=filters.find(f=>f[0]===page);
-  $('heading').textContent=custom?custom.name:filter?.[1]||(page==='series'?'Series':'Statistics');
+  $('heading').textContent=custom?custom.name:filter?.[1]||(page==='case'?'My bookcase':page==='series'?'Series':'Statistics');
   $('heading').title=$('heading').textContent;
   $('manage').hidden=$('assign').hidden=!custom;
-  $('tools').hidden=!books.length||page==='series'||page==='stats';
-  $('search').closest('label').hidden=page==='stats';
+  $('caseActions').hidden=page!=='case';
+  $('caseTools').hidden=true;
+  $('add').hidden=page==='case';
+  $('tools').hidden=!books.length||page==='series'||page==='stats'||page==='case';
+  $('search').closest('label').hidden=page==='stats'||page==='case';
   $('search').placeholder=page==='series'?'Search series or books':'Search this shelf';
   $('search').disabled=!books.length;
   $('sort').value=state.sort;
   document.querySelectorAll('.switch button').forEach(el=>el.setAttribute('aria-pressed',el.dataset.do===state.view));
   const q=$('search').value.trim().toLowerCase();
+  if(page==='case')return renderCase();
   if(page==='stats')return showStatistics();
   if(page==='series')return showSeries(q);
   const rating=$('ratingFilter').value;
@@ -148,6 +156,7 @@ function render() {
     '<button class="icon more" data-do="options" title="Book options">'+icon('more')+'</button></article>').join('');
 }
 function navigate(id) {
+  if(id!=='case')caseMode='';
   page=id;
   $('ratingFilter').value='';
   $('search').value='';
@@ -288,6 +297,7 @@ document.addEventListener('click',e=>{
     case 'current':return mini?toggleMini():details(book(state.current));
     case 'chapter':dialog.close();return start(focusBook,Library.chapters(focusBook)[Number(id)].at);
     case 'options':return popup(el,[
+      [onCase(id)?'caseUnpin':'casePin',onCase(id)?'Take off bookcase':'Display on bookcase','bookcase',id],
       isPlaying(b)?['upNext','Play queue','queue']:[state.upNext.includes(id)?'unqueue':'enqueue',state.upNext.includes(id)?'Remove from queue':'Add to queue','queue',id],
       [b.reader?'read':'attach',b.reader?'Read & listen':'Attach EPUB','chapters',id],
       ...(b.reader?[['attach','Replace EPUB','file',id]]:[]),
@@ -308,6 +318,7 @@ document.addEventListener('click',e=>{
     case 'remove':return modal('Remove book?','<p>“'+esc(b.title)+'” and its listening progress will be removed from Pagewave. The audio files will stay on your PC.</p>','Remove',()=>{
       if(b.id===state.current)stopPlayer();
       dequeue(b.id);
+      removeCaseBook(b.id);
       state.books=state.books.filter(x=>x!==b);
     });
     case 'fav':b.fav=!b.fav;break;
@@ -338,6 +349,7 @@ document.addEventListener('click',e=>{
     case 'help':return modal('Keyboard shortcuts','<dl>'+[['Play or pause','Space'],['Mini player','Ctrl + Shift + M'],['Save bookmark','Ctrl + B'],['Turn EPUB pages','PgUp / PgDn'],['Turn pages in Pages mode','← / →'],['Skip 15 seconds','Ctrl + ← / →'],['Previous or next chapter','Shift + ← / →'],['Search shelf or EPUB','Ctrl + F'],['Add files','Ctrl + O'],['Close panel','Esc']].map(([label,key])=>'<dt>'+label+'</dt><dd>'+key+'</dd>').join('')+'</dl>');
     case 'play':dialog.close();return isPlaying(b)?audio.pause():start(b);
     default:
+      if(action.startsWith('case'))return caseAction(action,el,b);
       if(listenAction(action,el,b)||readerAction(action,el,b)||connectionAction(action,el,b)||featureAction(action,el,b))return;
       return playerAction(action,el,id);
   }
@@ -348,6 +360,7 @@ host.addEventListener('message',({data})=>{
   if(data.type==='load'){
     Object.assign(state,JSON.parse(data.contents));
     state.books.forEach(Library.detectSeries);
+    if(state.bookcase?.home)page='case';
     render();setupPlayer();startUpdates(data.updates);
   } else if(data.type==='scanning'){
     scanning=true;

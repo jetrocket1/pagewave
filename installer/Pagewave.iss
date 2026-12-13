@@ -65,6 +65,10 @@ Source: "{#Payload}\app\player.js"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\listen.js"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\sound.js"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\listen.css"; DestDir: "{app}\app"; Flags: ignoreversion
+Source: "{#Payload}\app\bookcase.js"; DestDir: "{app}\app"; Flags: ignoreversion
+Source: "{#Payload}\app\bookcase.css"; DestDir: "{app}\app"; Flags: ignoreversion
+Source: "{#Payload}\app\ornaments.js"; DestDir: "{app}\app"; Flags: ignoreversion
+Source: "{#Payload}\app\wood.svg"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\style.css"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\reading.css"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\shelf.svg"; DestDir: "{app}\app"; Flags: ignoreversion

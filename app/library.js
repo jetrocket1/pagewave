@@ -147,6 +147,27 @@ const Library = (() => {
       }
     }
   }
-  return {compare,group,locate,chapters,detectSeries,seriesGroups,dayKey,addListening,streaks,listeningDelta,timeForWord,findPassages};
+  // Wrap display items onto physical planks without changing the user's shelf groups.
+  function packShelf(items,available,gap){
+    const planks=[[]];
+    let used=0;
+    for(const item of items){
+      if(used&&used+gap+item.width>available){
+        planks.push([]);used=0;
+      }
+      planks.at(-1).push(item);
+      used+=(used?gap:0)+item.width;
+    }
+    return planks;
+  }
+  function moveDisplayItem(rows,key,row,index){
+    const source=rows.find(r=>r.items.some(i=>i.key===key)),target=rows[row];
+    if(!source||!target)return;
+    const from=source.items.findIndex(i=>i.key===key);
+    const [item]=source.items.splice(from,1);
+    if(source===target&&index>from)index--;
+    target.items.splice(Math.max(0,index),0,item);
+  }
+  return {compare,group,locate,chapters,detectSeries,seriesGroups,dayKey,addListening,streaks,listeningDelta,timeForWord,findPassages,packShelf,moveDisplayItem};
 })();
 if(typeof module!=='undefined') module.exports=Library;

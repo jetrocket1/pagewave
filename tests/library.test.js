@@ -45,6 +45,22 @@ test('elapsed listening time excludes seek jumps and accounts for speed',()=>{
   assert.equal(lib.listeningDelta(sample,2,4000),0);
   assert.equal(lib.listeningDelta(sample,4,9000),0);
 });
+test('bookcase keeps the same order when the window changes size',()=>{
+  const items=[{width:60},{width:34},{width:55},{width:30}];
+  assert.deepEqual(lib.packShelf(items,100,6).map(p=>p.length),[2,2]);
+  assert.deepEqual(lib.packShelf(items,50,6).flat(),items);
+  assert.deepEqual(lib.packShelf(items,200,6),[items]);
+  assert.deepEqual(lib.packShelf([],200,6),[[]]);
+});
+test('bookcase drops target a gap before removing the item from its old spot',()=>{
+  const rows=[{items:[{key:'a'},{key:'b'},{key:'c'}]},{items:[]}];
+  lib.moveDisplayItem(rows,'a',0,3);
+  assert.deepEqual(rows[0].items.map(i=>i.key),['b','c','a']);
+  lib.moveDisplayItem(rows,'c',1,0);
+  lib.moveDisplayItem(rows,'a',1,0);
+  lib.moveDisplayItem(rows,'b',2,0);
+  assert.deepEqual(rows.map(r=>r.items.map(i=>i.key)),[['b'],['a','c']]);
+});
 test('EPUB search uses literal phrases and keeps section and word anchors',()=>{
   const doc={sections:[{blocks:[{text:'A.B is not Axb. A.B again!',at:0}]},{blocks:[{text:'Here is a.b   again!',at:6}]}]};
   const hits=Array.from(lib.findPassages(doc,'a.b'));

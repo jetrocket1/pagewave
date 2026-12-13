@@ -90,10 +90,60 @@ sealed partial class Bookrest {
         await Js("dialog.close();$('status').hidden=true");
         File.AppendAllText(Path.Combine(home,"results.txt"),"UPDATES PASS\n");
     }
+    async Task BookcaseTest(){
+        ClientSize=new Size(1260,840);
+        await Task.Delay(200);
+        await Js("window.errors=[];window.onerror=(m,s,l)=>errors.push(m+' '+l);delete state.bookcase;window.hero=state.books.find(b=>b.title.includes('Glasshouse'));hero.rating=6;state.books.find(b=>b.title==='Kingfisher').fav=true;navigate('case');$('status').hidden=true;window.caseClick=action=>document.querySelector('[data-do=case'+action+']').click()");
+        await WaitJs("onCase(hero.id) && document.querySelectorAll('.cabinet .face').length===2");
+        await Js("window.placeTitles=(row,titles,format)=>{caseClick('Add');$('caseTarget').value=row;$('caseFormat').value=format;for(const label of $('pickList').querySelectorAll('label'))if(titles.includes(label.querySelector('strong').textContent))label.querySelector('input').click();$('placeBooks').click()};placeTitles(0,['The Last Harbour','The Mapmakers','To the Lighthouse'],'spine');placeTitles(0,['Salt & Stone'],'face');placeTitles(1,['The Lost Coast','The Very Long Night and Other Stories'],'mix')");
+        await Check("document.querySelectorAll('.caseItem.spine').length===4");
+        await Js("caseClick('Add');$('pickArt').click();$('caseTarget').value=1");
+        await Shot("decor");
+        await Js("document.querySelector('[data-art=globe]').click();caseClick('Arrange');caseArea.scrollTop=0");
+        var coords=json.Deserialize<int[]>(await web.ExecuteScriptAsync("['.caseItem.plant','.caseItem.print'].flatMap(s=>{const r=document.querySelector(s).getBoundingClientRect();return [Math.round(r.left+r.width/3),Math.round(r.top+25)]})"));
+        await web.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",json.Serialize(new {type="mousePressed",button="left",buttons=1,clickCount=1,x=coords[0],y=coords[1]}));
+        await web.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",json.Serialize(new {type="mouseMoved",button="left",buttons=1,x=coords[0]+10,y=coords[1]}));
+        await web.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",json.Serialize(new {type="mouseMoved",button="left",buttons=1,x=coords[2],y=coords[3]}));
+        await web.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",json.Serialize(new {type="mouseReleased",button="left",buttons=0,clickCount=1,x=coords[2],y=coords[3]}));
+        await Check("state.bookcase.rows[1].items[0].kind==='plant' && !document.querySelector('.caseGhost')");
+        await Js("caseClick('Undo');document.querySelector('.caseItem.face').click();caseClick('Turn')");
+        await Check("caseSelected().kind==='spine'");
+        await Js("caseClick('Turn');window.adjustCase=v=>{$('caseScale').value=v;$('caseScale').dispatchEvent(new Event('input'));$('caseScale').dispatchEvent(new Event('change'))};adjustCase(120);window.pinned=selectedKey;caseClick('Down');caseClick('Up');caseClick('Remove');caseClick('Undo')");
+        await Check("caseSelected().size===120 && document.querySelector('.caseItem.picked')");
+        await Js("caseClick('New')");
+        await Check("state.bookcase.rows.length===3");
+        await Js("caseClick('DeleteRow');caseArea.scrollTop=0;caseClick('Add');$('pickArt').click();document.querySelector('[data-art=photo]').click()");
+        dynamic doc=json.DeserializeObject(await web.CallDevToolsProtocolMethodAsync("DOM.getDocument","{}"));
+        string query=json.Serialize(new {nodeId=doc["root"]["nodeId"], selector="#framePhoto"});
+        dynamic picker=json.DeserializeObject(await web.CallDevToolsProtocolMethodAsync("DOM.querySelector",query));
+        await web.CallDevToolsProtocolMethodAsync("DOM.setFileInputFiles",json.Serialize(new {nodeId=picker["nodeId"],files=new[]{Path.Combine(home,"mini.png")}}));
+        await WaitJs("document.querySelector('.pictureFrame img')?.naturalWidth>0");
+        await Js("caseClick('Remove');caseArea.scrollTop=0;document.querySelector('.caseItem.face').click()");
+        await Shot("arrange");
+        await Js("caseClick('Style');$('wood').value='oak';$('wood').dispatchEvent(new Event('change'));$('caseHome').click();adjustCase(95)");
+        await Check("state.bookcase.home && state.bookcase.wood==='oak' && state.bookcase.scale===95");
+        await Shot("oak");
+        await Js("$('wood').value='walnut';$('wood').dispatchEvent(new Event('change'));caseClick('Style');caseArea.scrollTop=0");
+        await Shot("bookcase");
+        await Js("document.querySelector('.caseItem.spine').click()");
+        await Check("dialog.open && dialog.querySelector('.detail')");
+        await Js("dialog.close()");
+        ClientSize=new Size(840,580);
+        await Task.Delay(200);
+        await Check("caseArea.scrollWidth<=caseArea.clientWidth && caseArea.querySelectorAll('.casePlank').length>=2");
+        await Shot("bookcase-small");
+        await Js("saved();errors");
+        await Check("!errors.length");
+        File.AppendAllText(Path.Combine(home,"results.txt"),"BOOKCASE PASS\n");
+    }
     async Task RunTests() {
         web.IsMuted=true;
+        if(Environment.GetCommandLineArgs().Length>1&&Environment.GetCommandLineArgs()[1]=="case"){
+            await Task.Delay(350);await BookcaseTest();Close();return;
+        }
         if (Environment.GetCommandLineArgs().Length>1) {
             await Task.Delay(400);
+            await Check("page==='case' && state.bookcase.home && state.bookcase.scale===95 && document.querySelectorAll('.spine').length===4 && state.bookcase.rows.flatMap(r=>r.items).some(i=>i.size===120)");
             await Check("!state.autoUpdates && !updateTask && !updateError");
             await Check("!state.autoNext && book(state.upNext[0]).title==='Solstice' && state.soundLevel===.25 && !mini && !sleepPlan");
             await Check("current().pos>=12 && state.books.some(b=>b.shelves.length===1) && audio.paused && current().reader.section===1");
@@ -115,6 +165,7 @@ sealed partial class Bookrest {
         }
         File.WriteAllText(Path.Combine(home,"results.txt"),"Running\n");
         await Task.Delay(450);
+        await Js("delete state.bookcase;page='all'");
         await Js("window.errors=[];window.onerror=(m,s,l)=>errors.push(m+' '+l);state.books=[];state.shelves=[];state.current=null;state.view='grid';state.fontSize=21;state.readingMode='pages';state.sort='recent';state.activity={days:{},completed:{},goals:{}};state.margin=32;state.theme='paper';state.turns=true;render();updatePlayer()");
         if(Environment.GetEnvironmentVariable("TEST_PORT")!=null)await UpdateTest();
         await Js("state.upNext=[];state.autoNext=true;state.scene='off';state.volume=.85;state.bedBookmark=true;state.fadeSleep=true;render()");
@@ -323,6 +374,7 @@ sealed partial class Bookrest {
         await Task.Delay(300);
         await Check("!errors.length");
         await Check("current().pos>=12");
+        await BookcaseTest();
         File.AppendAllText(Path.Combine(home,"results.txt"),"PASS\n");
         Close();
     }

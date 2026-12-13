@@ -45,6 +45,17 @@ Pagewave reads common unencrypted audio files including MP3 and M4B. Codec suppo
 
 To supply cover art, put a matching image beside the audio before importing. For example, use Book.jpg alongside Book.m4b, or cover.jpg for a folder. Pagewave also reads embedded artwork.
 
+## My bookcase
+
+Open **My bookcase** to curate a display without changing your library or ordinary shelves. On your first visit Pagewave starts with up to twelve favourites and books rated five or six stars. After that, you decide what stays on display.
+
+- **Add items** lets you search your library, filter to favourites and place several books at once. Choose covers, spines or a mix. You can also choose **Display on bookcase** from a book’s three-dot menu.
+- **Decor** includes a plant, a brass lamp, a globe, a sleeping cat, a mountain print and an adjustable empty space. Choose **Framed photo** for a JPEG or PNG from your PC. Pagewave stores a small local copy in the Frames folder and leaves the original alone. Removing the frame from the display leaves the cached copy on disk.
+- **Arrange** lets you drag items between shelves. Select a book or object to change its size, move it with the arrow buttons or take it off display. Switch a book between cover and spine, align a shelf, or add a shelf with **+ Shelf**. Empty shelves can be removed. Choose **Done** to return to browsing.
+- **Style** offers walnut, honey oak, ebony and birch, with warm lighting, an overall display size and **Open at startup**. Changes save automatically. Use **Ctrl+Z** or the undo arrow in Style or Arrange to reverse recent edits during this session.
+
+Click a displayed book to open its details and listen. Narrow windows add extra planks as needed while keeping your chosen order and shelf groups.
+
 ## Listening tools
 
 - **Play queue** in the sidebar lets you search for books, change their order, remove titles or start one immediately. You can also choose **Add to queue** from a book’s menu. In **Series**, choose **Queue series** to add the remaining volumes in order, skipping the current book, finished books, DNF titles and duplicates. Turn off **Play next automatically** to stop between books. The queue and this preference survive a restart.
@@ -96,7 +107,7 @@ Choose a title to stream or use **Download** to keep a copy on this PC. Tick mul
 
 ## Storage and requirements
 
-Local audio stays in its original location. Keep external drives connected while listening. Pagewave reuses `%LOCALAPPDATA%\Bookrest` to retain existing libraries. Back up library.json, Reader and Downloads while the app is closed. The previous save is library.json.bak. Removing a library entry or detaching an EPUB leaves the cached files on disk. Credentials in Connections are protected with Windows DPAPI for the signed-in Windows user.
+Local audio stays in its original location. Keep external drives connected while listening. Pagewave reuses `%LOCALAPPDATA%\Bookrest` to retain existing libraries. Back up library.json, Reader, Frames and Downloads while the app is closed. The previous save is library.json.bak. Removing a library entry or detaching an EPUB leaves the cached files on disk. Credentials in Connections are protected with Windows DPAPI for the signed-in Windows user.
 
 ## Development
 

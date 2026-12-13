@@ -130,6 +130,7 @@ sealed partial class Bookrest : Form {
                         if(path==null||!path.EndsWith(".epub",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Choose an EPUB file.");
                         result=await Task.Run(()=>Epub.Parse(path,data));
                     }else if(op=="read")result=await Task.Run(()=>Epub.Load(Sources.S(args,"epub"),data));
+                    else if(op=="framePhoto")result=await Task.Run(()=>FramePhoto(path));
                     else if(op=="miniPlayer")result=SetCompact(!compact);
                     else if(op=="updateInstall"){
                         await InstallUpdate();
@@ -150,6 +151,33 @@ sealed partial class Bookrest : Form {
             if (msg=="ready") Fail(ex);
             else Send(new { type="error", message=ex.Message });
         }
+    }
+
+    // Only keep a small, local copy of the picture. Do not include EXIF metadata.
+    string FramePhoto(string path) {
+        if(path==null||!new[]{".jpeg",".jpg",".png"}.Contains(Path.GetExtension(path),StringComparer.OrdinalIgnoreCase))
+            throw new InvalidDataException("Choose a JPEG or PNG picture.");
+        string folder=Path.Combine(data,"Frames");
+        Directory.CreateDirectory(folder);
+        string output=Path.Combine(folder,Guid.NewGuid().ToString("N")+".jpg");
+        using(var source=Image.FromFile(path)){
+            if(source.PropertyIdList.Contains(274)){
+                int orientation=source.GetPropertyItem(274).Value[0];
+                if(orientation==6)source.RotateFlip(RotateFlipType.Rotate90FlipNone);
+                if(orientation==3)source.RotateFlip(RotateFlipType.Rotate180FlipNone);
+                if(orientation==8)source.RotateFlip(RotateFlipType.Rotate270FlipNone);
+            }
+            double scale=Math.Min(1,960.0/Math.Max(source.Width,source.Height));
+            using(var thumb=new Bitmap(Math.Max(1,(int)(source.Width*scale)),Math.Max(1,(int)(source.Height*scale)))){
+                using(var g=Graphics.FromImage(thumb)){
+                    g.Clear(Color.FloralWhite);
+                    g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                    g.DrawImage(source,0,0,thumb.Width,thumb.Height);
+                }
+                thumb.Save(output,System.Drawing.Imaging.ImageFormat.Jpeg);
+            }
+        }
+        return new Uri(output).AbsoluteUri;
     }
 
     bool SetCompact(bool enable) {

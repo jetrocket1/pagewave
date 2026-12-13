@@ -1,0 +1,44 @@
+.connections{margin-top:auto}
+aside .help{margin-top:3px}
+.bookTools,.remoteActions,.account,.remoteRow,.readingTools,.pageNav{display:flex;align-items:center;gap:14px}
+.bookTools{border-block:1px solid var(--line);padding:15px 0;margin:20px 0 0}
+.bookTools button{height:38px;padding:0 12px}
+body:has(#reader:not([hidden])) :is(main,aside){display:none}
+#reader{grid-column:1/-1;display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0}
+.readingTools,.pageNav{padding:14px var(--gutter);border-bottom:1px solid var(--line);font-size:14px}
+.readingTools button,.pageNav button,.services button:not(.primary){padding:8px 10px}
+.readingTools button:hover,.pageNav button:hover,.services button:not(.primary):hover{background:#e9e8dc}
+.readingTools button[aria-pressed=true]{background:#d9e8da;color:var(--pine)}
+#sectionSelect{flex:1;max-width:420px;margin:0 auto;min-width:100px;text-overflow:ellipsis;padding:9px 6px}
+#pages{overflow:auto;scrollbar-gutter:stable both-edges;outline-offset:-4px}
+#pages:focus-visible{outline:1px solid #c7c4b8}
+#prose{max-width:35em;margin:auto;font:var(--size)/1.77 Georgia,serif;color:#28372f;padding:2em 1.5em 18vh;overflow-wrap:anywhere}
+.runningTitle{text-align:center;color:var(--muted);font:14px "Segoe UI",sans-serif;padding-bottom:26px}
+#prose h2{font-size:1.55em;text-align:center;margin:1em 0}
+#prose p{margin:0 0 .9em}
+#prose .spoken{background:#f9e8b9;box-shadow:0 0 0 .32em #f9e8b9;border-radius:2px}
+.pageNav{justify-content:center;border-top:1px solid var(--line);gap:28px;padding-block:6px}
+dialog:has(.services){width:610px}
+.services{padding:26px}
+.services h3{font-size:21px;overflow-wrap:anywhere;margin:10px 0}
+.services form{padding:0}
+.services details{margin:15px 0;font-size:14px}
+.services summary{color:var(--green);cursor:pointer;font-weight:600}
+.services li+li{margin-top:7px}
+.services .back{margin:-10px 0 10px -7px;color:var(--green);font-size:14px}
+.account,.remoteRow{padding:15px 0;border-bottom:1px solid var(--line)}
+.account>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.account small,.remoteRow small{display:block}
+.services button:not(.primary){font-size:14px;color:var(--green)}
+.account button[data-do=forget]{color:var(--muted)}
+.services .hint,#notice,.warning{color:var(--muted);font-size:14px;margin:16px 0;line-height:1.6}
+#notice{margin-bottom:0;color:var(--terra)}
+#notice:empty{display:none}
+.warning{display:block}
+#remoteList{max-height:43vh;overflow:auto}
+.remoteRow{padding:6px 4px;gap:8px}
+.remoteRow button:first-of-type{min-width:0;flex:1;display:block;text-align:left;overflow-wrap:anywhere}
+.remoteActions{margin-top:14px}
+.remoteActions small{margin-right:auto}
+@media(max-width:930px){.readingTools{gap:4px}.readingTools button{padding:8px}.readingTools{padding-inline:12px}}
+@media(max-height:640px){aside button{height:38px}.brand{padding:16px 10px}.shelves-head{margin-top:9px;padding-top:6px}.services{padding:19px}}

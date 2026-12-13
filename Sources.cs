@@ -1,0 +1,341 @@
+using System;
+using System.IO;
+using System.Diagnostics;
+using System.Linq;
+using System.Collections;
+using System.Collections.Generic;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Net.Sockets;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Web;
+using System.Web.Script.Serialization;
+using Microsoft.Web.WebView2.Core;
+using Map=System.Collections.Generic.Dictionary<string,object>;
+
+sealed class Sources {
+    public class Account {
+        public string kind, server, token, user, client, secret, refresh, key, device;
+        public DateTime expires;
+    }
+    readonly string root;
+    readonly Action<object> send;
+    readonly JavaScriptSerializer json=new JavaScriptSerializer{ MaxJsonLength=int.MaxValue };
+    readonly Dictionary<string,Account> accounts=new Dictionary<string,Account>();
+    readonly HttpClient http=new HttpClient(new HttpClientHandler { AllowAutoRedirect=false,UseCookies=false,MaxConnectionsPerServer=12 }) { Timeout=TimeSpan.FromSeconds(75) };
+    readonly SemaphoreSlim refreshing=new SemaphoreSlim(1);
+    public const string Origin="https://stream.pagewave.invalid/";
+    const string Drive="https://www.googleapis.com/drive/v3/";
+    const string OAuth="https://oauth2.googleapis.com/token";
+    static string Encode(string s){return Uri.EscapeDataString(s);}
+    static byte[] Utf(string s){return Encoding.UTF8.GetBytes(s);}
+    static string Hash(string s){using(var sha=SHA256.Create())return BitConverter.ToString(sha.ComputeHash(Utf(s))).Replace("-","").ToLowerInvariant();}
+    public static string S(Map m,string name){return m!=null && m.ContainsKey(name)?Convert.ToString(m[name]):"";}
+    static Map Obj(Map m,string name){return m!=null && m.ContainsKey(name)?m[name] as Map:null;}
+    static string Segment(string s) {
+        if(!Regex.IsMatch(s??"",@"^[a-zA-Z0-9_-]{1,255}$"))throw new InvalidDataException("Invalid library identifier.");
+        return s;
+    }
+    public Sources(string data,Action<object> post) {
+        root=Path.Combine(data,"Connections");
+        send=post;
+        Directory.CreateDirectory(root);
+        foreach(string path in Directory.GetFiles(root,"*.bin")){
+            try {
+                var bytes=ProtectedData.Unprotect(File.ReadAllBytes(path),null,DataProtectionScope.CurrentUser);
+                var a=json.Deserialize<Account>(Encoding.UTF8.GetString(bytes));
+                accounts[a.kind]=a;
+            } catch { /* User can reconnect if the Windows profile changed. */ }
+        }
+    }
+    void Save(Account a) {
+        File.WriteAllBytes(Path.Combine(root,a.kind+".bin"),ProtectedData.Protect(Utf(json.Serialize(a)),null,DataProtectionScope.CurrentUser));
+        accounts[a.kind]=a;
+    }
+    public object Summary(){
+        return accounts.Values.Select(a=>new {a.kind,a.key,server=a.kind=="drive"?"Google Drive":a.server}).ToArray();
+    }
+#if TEST
+    public void DemoDrive(string url) {
+        accounts["drive"]=new Account {kind="drive",server=url+"drive/",token="test",key="drive"+Guid.NewGuid().ToString("N"),expires=DateTime.UtcNow.AddHours(1)};
+    }
+#endif
+    static void Success(HttpResponseMessage res) {
+        if(!res.IsSuccessStatusCode)throw new InvalidOperationException(
+            res.StatusCode==HttpStatusCode.Unauthorized?"Sign-in expired or credentials rejected. Reconnect this service.":
+            res.StatusCode==HttpStatusCode.Forbidden?"Access denied. Check permissions for this library or file.":
+            ((int)res.StatusCode>=300&&(int)res.StatusCode<400)?"Use the final server address without redirects.":
+            "The service returned HTTP "+(int)res.StatusCode+". Check the address and file.");
+    }
+    async Task<Map> Json(HttpRequestMessage req) {
+        using(req)
+        using(var response=await http.SendAsync(req)){
+            Success(response);
+            var text=await response.Content.ReadAsStringAsync();
+            if(!text.TrimStart().StartsWith("{"))throw new InvalidDataException("Expected a library response. Check the server address.");
+            return json.Deserialize<Map>(text);
+        }
+    }
+    async Task<HttpRequestMessage> Request(Account a,string path,HttpContent body=null) {
+        if(!String.IsNullOrEmpty(a.refresh)&&a.expires<DateTime.UtcNow.AddMinutes(1)){
+            await refreshing.WaitAsync();
+            try {
+                if(a.expires<DateTime.UtcNow.AddMinutes(1)){
+                    if(a.kind=="abs")await AbsLogin(a,null);
+                    else await Token(a,new Dictionary<string,string>{{"grant_type","refresh_token"},{"refresh_token",a.refresh}});
+                    if(accounts.ContainsKey(a.kind)&&accounts[a.kind]==a) Save(a);
+                }
+            } finally{refreshing.Release();}
+        }
+        var req=new HttpRequestMessage(body==null?HttpMethod.Get:HttpMethod.Post,a.server+path);
+        req.Content=body;
+        if(a.kind=="jelly"){
+            var auth="MediaBrowser Client=\"Pagewave\", Device=\"Windows\", DeviceId=\""+a.device+"\", Version=\"1.0.0\"";
+            if(!String.IsNullOrEmpty(a.token))auth+=", Token=\""+Segment(a.token)+"\"";
+            req.Headers.TryAddWithoutValidation("Authorization",auth);
+        } else req.Headers.Authorization=new AuthenticationHeaderValue("Bearer",a.token);
+        return req;
+    }
+    async Task AbsLogin(Account a,Map credentials) {
+        var req=new HttpRequestMessage(HttpMethod.Post,a.server+(credentials==null?"auth/refresh":"login"));
+        req.Headers.Add("x-return-tokens","true");
+        if(credentials==null)req.Headers.Add("x-refresh-token",a.refresh);
+        else req.Content=new StringContent(json.Serialize(new{username=S(credentials,"user"),password=S(credentials,"pass")}),Encoding.UTF8,"application/json");
+        var user=Obj(await Json(req),"user");
+        var token=S(user,"accessToken");
+        if(token=="")token=S(user,"token");
+        if(token=="")throw new InvalidDataException("No login token returned. Check the server and your sign-in method.");
+        a.user=S(user,"id");
+        a.refresh=S(user,"refreshToken");
+        a.token=token;
+        a.expires=DateTime.UtcNow.AddMinutes(10);
+        // Only use the server-issued expiry to schedule refreshes.
+        try{
+            var payload=token.Split('.')[1].Replace('-','+').Replace('_','/');
+            var claims=json.Deserialize<Map>(Encoding.UTF8.GetString(Convert.FromBase64String(payload.PadRight((payload.Length+3)/4*4,'='))));
+            if(claims.ContainsKey("exp"))a.expires=new DateTime(1970,1,1,0,0,0,DateTimeKind.Utc).AddSeconds(Convert.ToDouble(claims["exp"]));
+        }catch(FormatException){}catch(IndexOutOfRangeException){}catch(ArgumentException){}
+    }
+    static string B64(byte[] b){return Convert.ToBase64String(b).TrimEnd('=').Replace('+','-').Replace('/','_');}
+    async Task Token(Account a,Dictionary<string,string> values) {
+        values["client_id"]=a.client;
+        if(!String.IsNullOrEmpty(a.secret))values["client_secret"]=a.secret;
+        var result=await Json(new HttpRequestMessage(HttpMethod.Post,OAuth){Content=new FormUrlEncodedContent(values)});
+        a.token=S(result,"access_token");
+        if(S(result,"refresh_token")!="")a.refresh=S(result,"refresh_token");
+        if(String.IsNullOrEmpty(a.refresh)||String.IsNullOrEmpty(a.token))throw new InvalidDataException("Google did not grant offline access. Reconnect and approve read access.");
+        a.expires=DateTime.UtcNow.AddSeconds(Convert.ToInt32(result["expires_in"]));
+    }
+    async Task Google(Account a,string path) {
+        if(path==null||new FileInfo(path).Length>65536)throw new InvalidDataException("Choose the desktop OAuth client JSON from Google Cloud.");
+        var installed=Obj(json.Deserialize<Map>(File.ReadAllText(path)),"installed");
+        a.client=S(installed,"client_id");a.secret=S(installed,"client_secret");
+        if(!a.client.EndsWith(".apps.googleusercontent.com"))throw new InvalidDataException("Choose a Google Desktop app OAuth client JSON.");
+        a.server=Drive;
+        var listener=new TcpListener(IPAddress.Loopback,0);
+        listener.Start();
+        try {
+            var redirect="http://127.0.0.1:"+((IPEndPoint)listener.LocalEndpoint).Port+"/";
+            var nonce=Guid.NewGuid().ToString("N");
+            byte[] bytes=new byte[48];using(var rng=RandomNumberGenerator.Create())rng.GetBytes(bytes);
+            var verifier=B64(bytes);
+            string challenge;
+            using(var sha=SHA256.Create())challenge=B64(sha.ComputeHash(Utf(verifier)));
+            var url="https://accounts.google.com/o/oauth2/v2/auth?client_id="+Encode(a.client)+"&redirect_uri="+Encode(redirect)+
+                "&response_type=code&scope="+Encode("https://www.googleapis.com/auth/drive.readonly")+
+                "&access_type=offline&prompt=consent&code_challenge_method=S256&code_challenge="+challenge+"&state="+nonce;
+            Process.Start(new ProcessStartInfo(url){UseShellExecute=true});
+            var timeout=Task.Delay(TimeSpan.FromMinutes(4));
+            while(true){
+                var pending=listener.AcceptTcpClientAsync();
+                if(await Task.WhenAny(pending,timeout)!=pending)throw new TimeoutException("Google sign-in timed out. Please retry.");
+                using(var client=await pending)
+                using(var stream=client.GetStream()){
+                    var line=new StreamReader(stream).ReadLineAsync();
+                    if(await Task.WhenAny(line,Task.Delay(5000))!=line)continue;
+                    var request=(await line??"").Split(' ');
+                    if(request.Length<2||!request[1].StartsWith("/?"))continue;
+                    var args=HttpUtility.ParseQueryString(request[1].Substring(2));
+                    if(args["state"]!=nonce)continue;
+                    var message=Utf("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\nReturn to Pagewave to check your connection. You can close this tab.");
+                    await stream.WriteAsync(message,0,message.Length);
+                    if(String.IsNullOrEmpty(args["code"]))throw new InvalidOperationException("Google sign-in was cancelled.");
+                    await Token(a,new Dictionary<string,string>{{"grant_type","authorization_code"},{"redirect_uri",redirect},{"code",args["code"]},{"code_verifier",verifier}});
+                    return;
+                }
+            }
+        }finally{listener.Stop();}
+    }
+
+    async Task Connect(string kind,Map p,string file) {
+        var a=new Account{kind=kind,device=Guid.NewGuid().ToString("N")};
+        if(kind=="drive"){
+            await Google(a,file);
+            var info=await Json(await Request(a,"about?fields=user(permissionId)"));
+            a.user=Segment(S(Obj(info,"user"),"permissionId"));
+        } else {
+            Uri uri;
+            if(!Uri.TryCreate(S(p,"server").Trim(),UriKind.Absolute,out uri)||uri.UserInfo!=""||uri.Query!=""||uri.Fragment!=""||
+                (uri.Scheme!="https"&&uri.Scheme!="http"))throw new InvalidDataException("Enter the server address including https:// and any base path.");
+            if(uri.Scheme=="http"&&!uri.IsLoopback&&S(p,"insecure")!="yes")throw new InvalidDataException("Use HTTPS or confirm the unencrypted connection for a trusted network.");
+            a.server=uri.AbsoluteUri.TrimEnd('/')+"/";
+            if(kind=="jelly"){
+                var body=new StringContent(json.Serialize(new{Username=S(p,"user"),Pw=S(p,"pass")}),Encoding.UTF8,"application/json");
+                var result=await Json(await Request(a,"Users/AuthenticateByName",body));
+                a.token=Segment(S(result,"AccessToken"));
+                a.user=Segment(S(Obj(result,"User"),"Id"));
+            } else if(!String.IsNullOrWhiteSpace(S(p,"user"))){
+                await AbsLogin(a,p);
+            } else {
+                a.token=S(p,"pass").Trim();
+                if(a.token=="")throw new InvalidDataException("Enter an Audiobookshelf API token.");
+                await Json(await Request(a,"api/libraries"));
+            }
+        }
+        a.key=Hash(a.kind+"|"+a.server+"|"+a.user).Substring(0,24);
+        Save(a);
+    }
+    async Task<Map> Browse(Account a,Map p) {
+        string id=S(p,"folder"),next=S(p,"next");
+        if(id!="")Segment(id);
+        int start=0;
+        if(a.kind!="drive"&&next!=""&&(!int.TryParse(next,out start)||start<0))throw new InvalidDataException();
+        string path;
+        if(a.kind=="drive"){
+            string query="trashed = false and '"+(id==""?"root":id)+"' in parents";
+            path="files?pageSize=250&orderBy=folder,name_natural&fields=nextPageToken,files(id,name,mimeType,size)&q="+Encode(query)+(next==""?"":"&pageToken="+Encode(next));
+        }else if(a.kind=="abs"){
+            path=id==""?"api/libraries":"api/libraries/"+id+"/items?limit=100&page="+start+"&minified=1&sort=media.metadata.title";
+        }else{
+            path=id==""?"UserViews?UserId="+a.user:"Items?UserId="+a.user+"&Limit=150&StartIndex="+start+"&Fields=Chapters,MediaSources&SortBy=SortName&SortOrder=Ascending&ParentId="+id;
+        }
+        return await Json(await Request(a,path));
+    }
+
+    class Media {
+        public Account account;
+        public string path, mime, ext;
+    }
+    Media Lookup(string address,bool download){
+        if(!address.StartsWith(Origin,StringComparison.Ordinal))throw new InvalidDataException();
+        var parts=address.Substring(Origin.Length).Split('/');
+        if(parts.Length!=4)throw new InvalidDataException();
+        var a=accounts.Values.FirstOrDefault(x=>x.key==parts[0]);
+        if(a==null)throw new InvalidOperationException("Reconnect the original account in Connections.");
+        string id=Segment(parts[1]), ext=parts[3];
+        var types=new Dictionary<string,string>{{"mp3","audio/mpeg"},{"mp4","audio/mp4"},{"m4b","audio/mp4"},{"m4a","audio/mp4"},{"aac","audio/aac"},{"ogg","audio/ogg"},{"opus","audio/ogg"},{"oga","audio/ogg"},{"wav","audio/wav"},{"flac","audio/flac"}};
+        if(!types.ContainsKey(ext))throw new InvalidDataException("Unsupported audio format.");
+        var path=a.kind=="abs"?"api/items/"+id+"/file/"+Segment(parts[2])+(download?"/download":""):
+            a.kind=="drive"?"files/"+id+"?alt=media":download?"Items/"+id+"/Download":"Audio/"+id+"/stream?static=true";
+        return new Media{account=a,path=path,mime=types[ext],ext=ext};
+    }
+
+    public async void Stream(object sender,CoreWebView2WebResourceRequestedEventArgs e) {
+        var web=(CoreWebView2)sender;
+        using(var hold=e.GetDeferral()){
+            try {
+                var media=Lookup(e.Request.Uri,false);
+                using(var req=await Request(media.account,media.path)){
+                    long start=0,end=long.MaxValue;
+                    if(e.Request.Headers.Contains("Range")){
+                        var range=RangeHeaderValue.Parse(e.Request.Headers.GetHeader("Range")).Ranges.First();
+                        start=range.From??0;end=range.To??long.MaxValue;
+                    }
+                    req.Headers.Range=new RangeHeaderValue(start,Math.Min(end,start+2*1024*1024-1));
+                    using(var res=await http.SendAsync(req,HttpCompletionOption.ResponseHeadersRead)){
+                        Success(res);
+                        var range=res.Content.Headers.ContentRange;
+                        long? total=range==null?res.Content.Headers.ContentLength:range.Length;
+                        if((range==null&&start!=0)||(range!=null&&range.From!=start)||!total.HasValue)
+                            throw new InvalidDataException("This server does not support seeking. Download for offline listening.");
+                        int length=(int)Math.Min(Math.Min(total.Value-1,end)-start+1,2*1024*1024);
+                        if(range!=null&&range.To.HasValue)length=(int)Math.Min(length,range.To.Value-start+1);
+                        if(length<=0)throw new InvalidDataException();
+                        var buffer=new byte[length];
+                        using(var stream=await res.Content.ReadAsStreamAsync()){
+                            int read=0;
+                            while(read<length){
+                                int n=await stream.ReadAsync(buffer,read,length-read);
+                                if(n==0)throw new EndOfStreamException();
+                                read+=n;
+                            }
+                        }
+                        string headers="Content-Type: "+media.mime+"\r\nAccept-Ranges: bytes\r\nCache-Control: no-store\r\nContent-Length: "+length+
+                            "\r\nContent-Range: bytes "+start+"-"+(start+length-1)+"/"+total.Value;
+                        e.Response=web.Environment.CreateWebResourceResponse(new MemoryStream(buffer),206,"Partial Content",headers);
+                    }
+                }
+            }catch(Exception ex){
+                try{
+                    e.Response=web.Environment.CreateWebResourceResponse(null,502,"Unavailable","");
+                    send(new{type="sourceError",message=ex.Message});
+                }catch{ /* Window closed. */ }
+            }
+        }
+    }
+    readonly HashSet<string> busy=new HashSet<string>();
+    async Task<object> Download(string address) {
+        var media=Lookup(address,true);
+        string dir=Path.Combine(Path.GetDirectoryName(root),"Downloads");
+        Directory.CreateDirectory(dir);
+        var file=Path.Combine(dir,Hash(address)+"."+media.ext);
+        if(!busy.Add(file))throw new InvalidOperationException("A download is already in progress.");
+        var temp=file+".partial";
+        try {
+            if(!File.Exists(file)){
+                using(var req=await Request(media.account,media.path))
+                using(var res=await http.SendAsync(req,HttpCompletionOption.ResponseHeadersRead)){
+                    Success(res);
+                    var mime=res.Content.Headers.ContentType;
+                    if(mime!=null&&(mime.MediaType.StartsWith("text/")||mime.MediaType.Contains("json")))throw new InvalidDataException("This is not an audio download.");
+                    using(var output=new FileStream(temp,FileMode.Create,FileAccess.Write,FileShare.None,65536,true)){
+                        var expected=res.Content.Headers.ContentLength;
+                        using(var input=await res.Content.ReadAsStreamAsync()){
+                            var bytes=new byte[131072];
+                            var watch=Stopwatch.StartNew();
+                            int count;
+                            while((count=await input.ReadAsync(bytes,0,bytes.Length))>0){
+                                await output.WriteAsync(bytes,0,count);
+                                if(watch.ElapsedMilliseconds<600)continue;
+                                watch.Restart();
+                                send(new {type="downloadProgress",loaded=output.Length,total=expected});
+                            }
+                        }
+                        if(output.Length==0||(expected.HasValue&&expected!=output.Length))throw new InvalidDataException("Download incomplete. Please retry.");
+                    }
+                    File.Move(temp,file);
+                }
+            }
+            var result=await Task.Run(()=>Audio.Local(file,Path.Combine(Path.GetDirectoryName(root),"Covers")));
+            return result;
+        }finally{
+            busy.Remove(file);
+            if(File.Exists(temp))File.Delete(temp);
+        }
+    }
+    public async Task<object> Call(Map p,string file) {
+        string op=S(p,"op"),kind=S(p,"kind");
+        if(op=="summary")return Summary();
+        if(op=="download")return await Download(S(p,"src"));
+        if(kind!="abs"&&kind!="drive"&&kind!="jelly")throw new InvalidDataException("Unknown service.");
+        if(op=="connect"){
+            await Connect(kind,p,file);
+            return Summary();
+        }
+        if(op=="disconnect"){
+            File.Delete(Path.Combine(root,kind+".bin"));
+            accounts.Remove(kind);
+            return Summary();
+        }
+        if(!accounts.ContainsKey(kind))throw new InvalidOperationException("Reconnect this service first.");
+        var a=accounts[kind];
+        if(op=="browse")return await Browse(a,p);
+        if(op=="item"&&kind=="abs")return await Json(await Request(a,"api/items/"+Segment(S(p,"item"))+"?expanded=1"));
+        throw new InvalidOperationException("Unknown request.");
+    }
+}

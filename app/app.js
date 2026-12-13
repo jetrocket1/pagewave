@@ -1,0 +1,284 @@
+'use strict';
+const $=id=>document.getElementById(id);
+const host=window.chrome.webview;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const icons={
+  cloud:'M6 18a4.5 4.5 0 0 1-.6-9A7 7 0 0 1 19 10a4 4 0 0 1-1 8Z',
+  download:'M12 3V15M7 10L12 15 17 10M4 16V21H20V16',
+  plus:'M5 12H19M12 5V19',
+  library:'M4 4V20M8 4V20M12 7V20M16 4L20 20',
+  phones:'M3 14V12a9 9 0 1 1 18 0v2M3 14q0-2 2-2h2v9H5q-2 0-2-2zM21 14q0-2-2-2h-2v9h2q2 0 2-2z',
+  check:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6',
+  heart:'M12 21 3.7 12.5C-1.5 6.3 6 0 12 6.5 18 0 25.5 6.3 20.3 12.5Z',
+  shelf:'M2 20H22M5 16V5H9V16ZM9 16V3H13V16ZM14 6l4-1 3 10-4 1Z',
+  keyboard:'M4 5H20Q22 5 22 7V17Q22 19 20 19H4Q2 19 2 17V7Q2 5 4 5ZM6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8',
+  search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
+  more:'M4 12h.1M12 12h.1M20 12h.1',
+  sort:'M6 4V20M2 16l4 4 4-4M12 5H22M12 10H19M12 15H16',
+  grid:'M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z',
+  list:'M3 6h1M3 12h1M3 18h1M9 6h12M9 12h12M9 18h12',
+  chapters:'M3 4q5-1 9 1 4-2 9-1v15q-5-1-9 1-4-2-9-1ZM12 5V20',
+  folder:'M2 6q0-2 2-2h5l3 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2ZM2 10H22',
+  file:'M14 2H5v20H19V7ZM14 2V7H19M8 14v2M11 11v8M14 13v4M17 14v2',
+  play:'M7 4L20 12 7 20Z',pause:'M6 5h3v14H6ZM15 5h3v14H15Z',
+  prev:'M6 5V19M19 5L9 12 19 19Z',next:'M18 5V19M5 5L15 12 5 19Z',
+  back:'M4 9A9 9 0 1 0 7 5M4 3V9H10',
+  forward:'M20 9A9 9 0 1 1 17 5M20 3V9H14',
+  moon:'M21 13A9 9 0 1 1 11 3Q8 16 21 13Z',
+  sound:'M3 9H7L12 5V19L7 15H3ZM16 9q3 3 0 6M19 6q6 6 0 12',
+  mute:'M3 9H7L12 5V19L7 15H3ZM16 10l5 5M21 10l-5 5',
+  close:'M6 6L18 18M18 6L6 18',edit:'M4 16L16 4Q18 2 20 4Q22 6 20 8L8 20L3 21ZM14 6L18 10',
+  trash:'M3 6H21M9 6V3H15V6M6 6L7 21H17L18 6M10 10V17M14 10V17'
+};
+function icon(name) {
+  return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="'+(['play','pause','prev','next'].includes(name)?'currentColor':'none')+
+    '" stroke="currentColor" stroke-width="'+(name==='more'?3.8:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[name]+'"/>'+
+    (['back','forward'].includes(name)?'<text fill="currentColor" stroke="none" font-size="9" font-weight="700" x="7" y="17">15</text>':'')+'</svg>';
+}
+document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
+const filters=[
+  ['all','All books','library',()=>true],['progress','In progress','phones',b=>b.played&&!b.done],
+  ['finished','Finished','check',b=>b.done],['fav','Favourites','heart',b=>b.fav]
+];
+let state={books:[],shelves:[],view:'grid',sort:'recent',rate:1,volume:.85,current:null};
+let page='all', scanning=false, importMode='auto', importShelf, focusBook;
+let toastTimeout;
+const dialog=$('dialog'), menu=$('menu');
+const uid=()=>crypto.randomUUID();
+const book=id=>state.books.find(b=>b.id===id);
+const shelf=()=>state.shelves.find(s=>s.id===page);
+const saved=()=>host.postMessage('save:'+JSON.stringify(state));
+function toast(message,ms=4000) {
+  clearTimeout(toastTimeout);
+  $('status').textContent=message;
+  $('status').hidden=false;
+  if(ms) toastTimeout=setTimeout(()=>$('status').hidden=true,ms);
+}
+function duration(t) {
+  t=Math.round(t);
+  if(t<60)return t+' sec';
+  return (t>=3600?Math.floor(t/3600)+' hr ':'')+Math.floor(t/60)%60+' min';
+}
+const left=b=>b.done?'Finished':b.played?duration(b.duration-b.pos)+' left':duration(b.duration);
+const percent=b=>b.done?100:Math.min(99,Math.floor(b.pos/b.duration*100));
+function cover(b) {
+  const palette=['pine','brick','ocean','plum','ochre','slate'];
+  const theme=palette[Array.from(b.title).reduce((a,c)=>a+c.codePointAt(0),0)%palette.length];
+  return '<div class="cover '+theme+'"><div class="cloth"><span>'+esc(b.title)+'</span><small>'+esc(b.author)+'</small></div>'+
+    (b.cover?'<img alt="" loading="lazy" src="'+esc(b.cover)+'">':'')+
+    (b.played&&!b.done?'<i class="ribbon"></i>':'')+'</div>';
+}
+document.addEventListener('error',e=>{if(e.target.matches?.('.cover img'))e.target.remove()},true);
+function navItem(id,name,symbol,n) {
+  return '<button data-do="nav" data-id="'+id+'" '+(page===id?'aria-current="page"':'')+'>'+icon(symbol)+'<span>'+esc(name)+'</span><small>'+n+'</small></button>';
+}
+function render() {
+  const books=state.books;
+  $('nav').innerHTML=filters.map(([id,name,symbol,f])=>navItem(id,name,symbol,books.filter(f).length)).join('');
+  $('shelves').innerHTML=state.shelves.map(s=>navItem(s.id,s.name,'shelf',books.filter(b=>b.shelves.includes(s.id)).length)).join('') ||
+    '<button data-do="new">'+icon('shelf')+'Create a shelf</button>';
+  const custom=shelf(), filter=filters.find(f=>f[0]===page);
+  $('heading').textContent=custom?custom.name:filter[1];
+  $('heading').title=$('heading').textContent;
+  $('manage').hidden=$('assign').hidden=!custom;
+  $('tools').hidden=!books.length;
+  $('search').disabled=!books.length;
+  $('sort').value=state.sort;
+  document.querySelectorAll('.switch button').forEach(el=>el.setAttribute('aria-pressed',el.dataset.do===state.view));
+  const q=$('search').value.trim().toLowerCase();
+  const results=books.filter(b=>(custom?b.shelves.includes(page):filter[3](b))&&
+    (b.title+' '+b.author).toLowerCase().includes(q));
+  results.sort((a,b)=>({
+    recent:b.played-a.played,added:b.added-a.added,duration:b.duration-a.duration,
+    title:Library.compare(a.title,b.title),author:Library.compare(a.author,b.author)
+  })[state.sort] || b.added-a.added);
+  $('count').textContent=results.length+(results.length===1?' book':' books');
+  const section=$('collection');
+  section.className=results.length?state.view:'empty';
+  if(!results.length) {
+    const [title,desc,action,text]= q ? ['No matches','Try a different title or author.','clear','Clear search']:
+      custom?['This shelf is empty','Choose books from your library or add new ones here.',books.length?'assign':'add',books.length?'Choose books':'Add books']:
+      ({
+        all:['Build your bookshelf','Drop audiobook files or a folder here to get started.'],
+        progress:['Nothing in progress','Books you start listening to will appear here.','all','Browse all books'],
+        finished:['No finished books yet','Books move here when you reach the end.','all','Browse all books'],
+        fav:['No favourites yet','Use the heart on a book to save it here.','all','Browse all books']
+      })[page];
+    section.innerHTML='<div class="welcome"><img src="shelf.svg" alt=""><h2>'+title+'</h2><p>'+desc+'</p><div class="row">'+
+      (action?'<button class="primary" data-do="'+action+'">'+text+'</button>':
+      '<button class="primary" data-do="files">'+icon('file')+'Choose files</button><button class="secondary" data-do="folder">'+icon('folder')+'Add folder</button>')+
+      '</div>'+(!action?'<small>MP3, M4B, M4A, FLAC, WAV and more</small>':'')+'</div>';
+    return;
+  }
+  section.innerHTML=results.map(b=>'<article data-id="'+b.id+'">'+
+    '<div class="jacket"><button class="open" data-do="details" title="'+esc(b.title)+'" aria-label="Open '+esc(b.title)+'">'+cover(b)+'</button>'+
+    '<button data-do="play" class="quick round" title="Play '+esc(b.title)+'">'+icon(isPlaying(b)?'pause':'play')+'</button></div>'+
+    '<div class="meta"><button class="title" data-do="details" title="'+esc(b.title)+'">'+esc(b.title)+'</button><span>'+esc(b.author||'Unknown author')+'</span></div>'+
+    '<div class="progress"><span>'+left(b)+'</span><progress max="100" value="'+percent(b)+'" aria-label="Listening progress"></progress></div>'+
+    '<button class="icon fav '+(b.fav?'liked':'')+'" data-do="fav" title="'+(b.fav?'Remove from favourites':'Add to favourites')+'">'+icon('heart')+'</button>'+
+    '<button class="icon more" data-do="options" title="Book options">'+icon('more')+'</button></article>').join('');
+}
+function navigate(id) {
+  page=id;
+  $('search').value='';
+  render();
+  $('collection').scrollTop=0;
+}
+function popup(el,items) {
+  if(menu.matches(':popover-open'))menu.hidePopover();
+  (dialog.open?dialog:document.body).append(menu);
+  menu.innerHTML=items.map(([act,label,symbol,id])=>'<button data-do="'+act+'" data-id="'+(id??'')+'">'+(symbol?icon(symbol):'')+esc(label)+'</button>').join('');
+  menu.showPopover();
+  const r=el.getBoundingClientRect();
+  menu.style.left=Math.max(10,Math.min(innerWidth-menu.offsetWidth-12,r.right-menu.offsetWidth))+'px';
+  menu.style.top=(r.bottom+menu.offsetHeight+12<innerHeight?r.bottom+6:Math.max(8,r.top-menu.offsetHeight-6))+'px';
+  menu.querySelector('button')?.focus();
+}
+function modal(title,html,submit,fn) {
+  dialog.innerHTML='<form><div class="dialoghead"><h2>'+esc(title)+'</h2><button type="button" class="icon" title="Close" data-do="close">'+icon('close')+'</button></div>'+
+    html+(submit?'<div class="actions"><button type="button" class="secondary" data-do="close">Cancel</button><button class="primary">'+submit+'</button></div>':'')+'</form>';
+  if(!dialog.open)dialog.showModal();
+  dialog.querySelector('form').onsubmit=e=>{
+    e.preventDefault();
+    if(fn&&fn(new FormData(e.target))!==false){dialog.close();saved();render();updatePlayer();}
+  };
+  dialog.querySelector('input:not([type=checkbox])')?.select();
+}
+function field(label,name,value,required=true) {
+  return '<label class="field">'+label+'<input name="'+name+'" maxlength="180" value="'+esc(value)+'" '+(required?'required pattern=".*\\S.*"':'')+'></label>';
+}
+function shelfForm(s,b) {
+  modal(s?'Rename shelf':'New shelf',field('Shelf name','name',s?.name),s?'Save':'Create shelf',data=>{
+    const name=data.get('name').trim();
+    if(state.shelves.some(x=>x!==s&&x.name.toLowerCase()===name.toLowerCase())){
+      const input=dialog.querySelector('input');
+      input.setCustomValidity('This shelf already exists.');
+      input.reportValidity();
+      input.oninput=()=>input.setCustomValidity('');
+      return false;
+    }
+    if(s)s.name=name;
+    else{
+      const id=uid();
+      state.shelves.push({id,name});
+      if(b)b.shelves.push(id);
+      navigate(id);
+    }
+  });
+}
+function checklist(items) {
+  return '<div class="checks">'+items.map(([id,label,on])=>'<label><input name="ids" type="checkbox" value="'+id+'" '+(on?'checked':'')+'>'+esc(label)+'</label>').join('')+'</div>';
+}
+function details(b) {
+  focusBook=b;
+  const chapters=Library.chapters(b);
+  const active=chapters.findLastIndex(c=>c.at<=b.pos);
+  modal('Book details','<div class="detail" data-id="'+b.id+'">'+cover(b)+'<div><h3>'+esc(b.title)+'</h3><p>'+esc(b.author||'Unknown author')+'</p><small>'+duration(b.duration)+' · '+percent(b)+'% complete</small>'+
+    '<div class="row"><button type="button" class="primary" data-do="play">'+icon(isPlaying(b)?'pause':'play')+(isPlaying(b)?'Pause':b.done?'Play again':b.pos?'Resume':'Play')+'</button>'+
+    '<button type="button" class="icon" title="Organise on shelves" data-do="organise">'+icon('shelf')+'</button><button type="button" class="icon" data-do="options" title="Book options">'+icon('more')+'</button></div></div></div>'+
+    bookTools(b)+'<h4>Chapters</h4><div class="chapters">'+chapters.map((c,i)=>'<button type="button" data-do="chapter" data-id="'+i+'" class="'+(i===active?'active':'')+'"><small>'+(i+1)+'</small><span>'+esc(c.title)+'</span><small>'+clock(c.at)+'</small></button>').join('')+'</div>');
+  dialog.querySelector('.active')?.scrollIntoView({block:'nearest'});
+}
+
+function collect(files) {
+  if(scanning||!files.length)return;
+  scanning=true;
+  importShelf=shelf()?.id;
+  try {host.postMessageWithAdditionalObjects('import:'+importMode,Array.from(files));}
+  catch(err){scanning=false;toast('Could not open files. Try choosing fewer files at once.');}
+}
+function imported({tracks,failed},mode) {
+  scanning=false;
+  const known=new Set(state.books.flatMap(b=>b.tracks.map(t=>t.src.toLowerCase())));
+  const fresh=tracks.filter(t=>!known.has(t.src.toLowerCase()));
+  const books=Library.group(fresh,mode);
+  const target=state.shelves.find(s=>s.id===importShelf);
+  books.forEach(b=>{b.id=uid();b.added=Date.now();if(target)b.shelves.push(target.id);});
+  state.books=books.concat(state.books);
+  if(books.length){saved();navigate(target?.id||'all');}
+  const notes=[];
+  if(books.length) notes.push('Added '+books.length+(books.length===1?' book':' books'));
+  if(tracks.length>fresh.length)notes.push((tracks.length-fresh.length)+' files already in library');
+  if(failed.length)notes.push('Could not read '+failed.slice(0,3).join(', ')+(failed.length>3?' and '+(failed.length-3)+' more':''));
+  toast(notes.join(' · ')||'No supported audio files found.',6000);
+}
+for (const id of ['files','folder']) $(id).onchange=()=>{collect($(id).files);$(id).value='';};
+window.ondragover=e=>{e.preventDefault();if(!dialog.open&&!scanning)$('drop').hidden=false;};
+window.ondragleave=e=>{if(!e.relatedTarget)$('drop').hidden=true;};
+window.ondrop=e=>{
+  e.preventDefault();
+  $('drop').hidden=true;
+  if(!dialog.open){importMode='auto';collect(e.dataTransfer.files);}
+};
+$('search').oninput=render;
+$('sort').onchange=e=>{state.sort=e.target.value;saved();render();};
+dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-do]');
+  if(!el)return;
+  const action=el.dataset.do, id=el.closest('[data-id]')?.dataset.id,b=book(id),s=shelf();
+  if(menu.contains(el))menu.hidePopover();
+  switch(action){
+    case 'nav':return navigate(id);
+    case 'all':return navigate('all');
+    case 'clear':return navigate(page);
+    case 'add':return popup(el,[['files','Choose files','file'],['folder','Add folder','folder'],['combine','Combine files as one book','chapters'],['separate','One book per file','library'],['connections','Browse connections','cloud']]);
+    case 'folder':case 'files':case 'combine':case 'separate':
+      if(scanning)return;
+      importMode=action;
+      return $(action==='folder'?'folder':'files').click();
+    case 'grid':case 'list':state.view=action;break;
+    case 'new':return shelfForm(null,b);
+    case 'manage':return popup(el,[['rename','Rename shelf','edit'],['delete','Delete shelf','trash']]);
+    case 'rename':return shelfForm(s);
+    case 'delete':return modal('Delete shelf?','<p>“'+esc(s.name)+'” will be removed. Its books will stay in your library.</p>','Delete shelf',()=>{
+      state.shelves=state.shelves.filter(x=>x!==s);
+      state.books.forEach(x=>x.shelves=x.shelves.filter(v=>v!==page));navigate('all');
+    });
+    case 'assign':return modal('Edit '+s.name,checklist(state.books.map(x=>[x.id,x.title,x.shelves.includes(page)])),'Save',data=>{
+      const ids=new Set(data.getAll('ids'));
+      for(const x of state.books){x.shelves=x.shelves.filter(v=>v!==page);if(ids.has(x.id))x.shelves.push(page);}
+    });
+    case 'details':return details(b);
+    case 'current':return details(book(state.current));
+    case 'chapter':dialog.close();return start(focusBook,Library.chapters(focusBook)[Number(id)].at);
+    case 'options':return popup(el,[
+      [b.reader?'read':'attach',b.reader?'Read & listen':'Attach EPUB','chapters',id],
+      ...(b.reader?[['attach','Replace EPUB','file',id]]:[]),
+      ...(b.remote&&!b.offline?[['offline','Download for offline use','download',id]]:[]),
+      ['organise','Manage shelves','shelf',id],['edit','Edit book','edit',id],
+      ['fav',b.fav?'Remove from favourites':'Add to favourites','heart',id],
+      ['done',b.done?'Mark as unplayed':'Mark as finished','check',id],['remove','Remove from library','trash',id]]);
+    case 'organise':return modal('Manage shelves',checklist(state.shelves.map(x=>[x.id,x.name,b.shelves.includes(x.id)]))+
+      '<button type="button" class="new" data-do="new" data-id="'+id+'">'+icon('plus')+'New shelf</button>','Save',data=>b.shelves=data.getAll('ids'));
+    case 'edit':return modal('Edit book',field('Title','title',b.title)+field('Author','author',b.author,false),'Save',data=>{
+      b.title=data.get('title').trim();b.author=data.get('author').trim();
+    });
+    case 'remove':return modal('Remove book?','<p>“'+esc(b.title)+'” and its listening progress will be removed from Pagewave. The audio files will stay on your PC.</p>','Remove',()=>{
+      if(b.id===state.current)stopPlayer();
+      state.books=state.books.filter(x=>x!==b);
+    });
+    case 'fav':b.fav=!b.fav;break;
+    case 'done':
+      if(b.id===state.current)stopPlayer();
+      b.done=!b.done;b.pos=b.done?b.duration:0;b.played=b.done?Date.now():0;break;
+    case 'close':return dialog.close();
+    case 'help':return modal('Keyboard shortcuts','<dl>'+[['Play or pause','Space'],['Skip 15 seconds','← / →'],['Previous or next chapter','Shift + ← / →'],['Search this shelf','Ctrl + F'],['Add files','Ctrl + O'],['Close panel','Esc']].map(([label,key])=>'<dt>'+label+'</dt><dd>'+key+'</dd>').join('')+'</dl>');
+    case 'play':dialog.close();return isPlaying(b)?audio.pause():start(b);
+    default:
+      if(readerAction(action,el,b)||connectionAction(action,el,b))return;
+      return playerAction(action,el,id);
+  }
+  if(dialog.open)dialog.close();
+  saved();render();updatePlayer();
+});
+host.addEventListener('message',({data})=>{
+  if(data.type==='load'){
+    Object.assign(state,JSON.parse(data.contents));
+    render();setupPlayer();
+  } else if(data.type==='scanning'){
+    scanning=true;
+    toast(data.total?'Reading audio · '+(data.done+1)+' of '+data.total:'Looking for audiobooks…',0);
+  } else if(data.type==='import')imported(data.result,data.mode);
+  else if(data.type==='error'){scanning=false;toast(data.message,9000);}
+});

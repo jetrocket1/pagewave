@@ -1,0 +1,56 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import {spawn} from 'node:child_process';
+const mp3=fs.readFileSync('build/fixtures/Kingfisher.mp3');
+const long=Buffer.concat(Array(17).fill(mp3));
+const m4b=fs.readFileSync('build/fixtures/Glasshouse #1.m4b');
+let counts={};
+const server=http.createServer((req,res)=>{
+  const u=new URL(req.url,'http://localhost');
+  const path=u.pathname;
+  const send=data=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(data));};
+  const error=code=>{res.statusCode=code;res.end();};
+  const auth=req.headers.authorization||'';
+  if(path==='/abs/login'&&req.headers['x-return-tokens']==='true')
+    return send({user:{id:'reader',accessToken:'old.eyJleHAiOjF9.test',refreshToken:'renew'}});
+  if(path==='/abs/auth/refresh'&&req.headers['x-refresh-token']==='renew')
+    return send({user:{id:'reader',accessToken:'test',refreshToken:'renewed'}});
+  if(path==='/jelly/Users/AuthenticateByName'&&req.method==='POST'&&auth.includes('Pagewave'))
+    return send({AccessToken:'jellytest',User:{Id:'example'}});
+  const good=path.startsWith('/jelly/')?auth.includes('Token="jellytest"'):auth==='Bearer test';
+  if(!good)return error(401);
+  counts[path]=(counts[path]||0)+1;
+  if(path==='/abs/api/libraries')return send({libraries:[{id:'lib',name:'Local test',mediaType:'book'}]});
+  if(path==='/abs/api/libraries/lib/items')return send({total:1,results:[{id:'book',media:{metadata:{title:'ABS demo',authorName:'A. Writer'}}}]});
+  if(path==='/abs/api/items/book')return send({media:{audioFiles:[{index:1,ino:'123',duration:42,metadata:{filename:'book.m4b'}}],chapters:[{title:'Beginning',start:0},{title:'After',start:12}]}});
+  if(path==='/jelly/UserViews')return send({TotalRecordCount:1,Items:[{Type:'CollectionFolder',IsFolder:true,Id:'books',Name:'Books'}]});
+  if(path==='/jelly/Items')return send({TotalRecordCount:1,Items:[{Type:'AudioBook',Id:'item',Name:'Jelly demo',RunTimeTicks:200000000,Container:'mp3'}]});
+  if(path==='/drive/files')return send({files:[{id:'myid',name:'Drive demo.mp3',mimeType:'audio/mpeg'}]});
+  let file;
+  if(path==='/jelly/Audio/item/stream'&&u.searchParams.get('static')==='true'||path==='/jelly/Items/item/Download')file=mp3;
+  else if(path==='/drive/files/myid'&&u.searchParams.get('alt')==='media')file=long;
+  else if(['/abs/api/items/book/file/123','/abs/api/items/book/file/123/download'].includes(path))file=m4b;
+  if(!file)return error(404);
+  const range=req.headers.range;
+  res.setHeader('Content-Type',file===m4b?'audio/mp4':'audio/mpeg');
+  if(range){
+    const [start,end]=range.slice(6).split('-').map(Number);
+    const last=Math.min(end,file.length-1);
+    if(start>last)return error(416);
+    res.statusCode=206;
+    res.setHeader('Content-Range','bytes '+start+'-'+last+'/'+file.length);
+    res.setHeader('Accept-Ranges','bytes');
+    res.end(file.subarray(start,last+1));
+  }else res.end(file);
+});
+server.listen(0,'127.0.0.1',()=>{
+  const app=spawn('build/preview/Pagewave.exe',[],{windowsHide:true,env:{...process.env,TEST_PORT:String(server.address().port)}});
+  const timeout=setTimeout(()=>{app.kill();console.log('Timed out');},75000);
+  app.on('exit',code=>{
+    clearTimeout(timeout);
+    console.log(counts);
+    console.log(fs.readFileSync('build/preview/results.txt','utf8').trim().split('\n').slice(-12).join('\n'));
+    if(code!==0&&fs.existsSync('build/preview/failure.txt'))console.log(fs.readFileSync('build/preview/failure.txt','utf8'));
+    process.exit(code??1);
+  });
+});

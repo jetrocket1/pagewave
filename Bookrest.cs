@@ -1,0 +1,168 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Drawing;
+using System.Windows.Forms;
+using System.Web.Script.Serialization;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+sealed partial class Bookrest : Form {
+    readonly WebView2 view = new WebView2 { Dock = DockStyle.Fill };
+    readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+    readonly string home = AppDomain.CurrentDomain.BaseDirectory;
+#if TEST
+    readonly string data = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "test-data");
+#else
+    readonly string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bookrest");
+#endif
+    string library, page;
+    bool scanning, ready, closing;
+    CoreWebView2 web;
+    Sources sources;
+
+    [STAThread]
+    static void Main() {
+        System.Net.ServicePointManager.SecurityProtocol=System.Net.SecurityProtocolType.SystemDefault;
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
+        bool first;
+        using (var single = new Mutex(true, @"Local\Bookrest-Bookrest", out first)) {
+            if (first) Application.Run(new Bookrest());
+            else MessageBox.Show("Pagewave or Bookrest is already open. Check the taskbar.", "Pagewave");
+        }
+    }
+
+    Bookrest() {
+        Text = "Pagewave";
+        BackColor = Color.FromArgb(250,248,241);
+        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        StartPosition = FormStartPosition.CenterScreen;
+        var screen = Screen.PrimaryScreen.WorkingArea;
+        float scale;
+        using (var g = CreateGraphics()) scale = g.DpiX / 96;
+        MinimumSize = new Size((int)(820*scale), (int)(540*scale));
+        Size = new Size(Math.Min((int)(1280*scale), screen.Width), Math.Min((int)(860*scale),screen.Height));
+        Controls.Add(view);
+    }
+
+    protected override async void OnShown(EventArgs args) {
+        base.OnShown(args);
+        try {
+            Directory.CreateDirectory(data);
+            library = Path.Combine(data,"library.json");
+            page = new Uri(Path.Combine(home,"app","index.html")).AbsoluteUri;
+            var env = await CoreWebView2Environment.CreateAsync(null,Path.Combine(data,"WebView"));
+            await view.EnsureCoreWebView2Async(env);
+            web = view.CoreWebView2;
+            sources = new Sources(data,Send);
+            web.AddWebResourceRequestedFilter(Sources.Origin+"*",CoreWebView2WebResourceContext.All);
+            web.WebResourceRequested += sources.Stream;
+            web.Settings.AreDevToolsEnabled = false;
+            web.Settings.AreDefaultContextMenusEnabled = false;
+            web.Settings.AreBrowserAcceleratorKeysEnabled = false;
+            web.Settings.IsZoomControlEnabled = false;
+            web.Settings.IsStatusBarEnabled = false;
+            web.NavigationStarting += (s,e) => e.Cancel = e.Uri != page;
+            web.NewWindowRequested += (s,e) => e.Handled = true;
+            web.WebMessageReceived += Message;
+            web.Navigate(page);
+        } catch (Exception ex) { Fail(ex); }
+    }
+
+    void Fail(Exception ex) {
+#if TEST
+        File.WriteAllText(Path.Combine(home,"failure.txt"),ex.ToString());
+        Environment.Exit(1);
+#else
+        MessageBox.Show(this,ex.Message,"Pagewave",MessageBoxButtons.OK,MessageBoxIcon.Error);
+        ready = false;
+        Close();
+#endif
+    }
+
+    void Send(object value) {
+        if (!IsDisposed && !closing) web.PostWebMessageAsJson(json.Serialize(value));
+    }
+
+    void Save(string contents) {
+        string tmp = library + ".tmp";
+        File.WriteAllText(tmp,contents);
+        if (File.Exists(library)) File.Replace(tmp,library,library+".bak");
+        else File.Move(tmp,library);
+    }
+
+    async void Message(object sender, CoreWebView2WebMessageReceivedEventArgs e) {
+        if (e.Source != page) return;
+        string msg = e.TryGetWebMessageAsString();
+        try {
+            if (msg == "ready") {
+                string contents = File.Exists(library) ? File.ReadAllText(library) : "null";
+                if (contents != "null" && json.Deserialize<Dictionary<string,object>>(contents) == null)
+                    throw new InvalidDataException("Could not read library.json. Check the backup in " + data);
+                Send(new { type="load", contents });
+                ready = true;
+#if TEST
+                await RunTests();
+#endif
+            } else if (msg.StartsWith("call:") && ready) {
+                var args=json.Deserialize<Dictionary<string,object>>(msg.Substring(5));
+                string id=Sources.S(args,"id"),op=Sources.S(args,"op");
+                try {
+                    string path=null;
+                    if(e.AdditionalObjects!=null)path=e.AdditionalObjects.OfType<CoreWebView2File>().Select(f=>f.Path).FirstOrDefault();
+                    object result;
+                    if(op=="attach"){
+                        if(path==null||!path.EndsWith(".epub",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Choose an EPUB file.");
+                        result=await Task.Run(()=>Epub.Parse(path,data));
+                    }else if(op=="read")result=await Task.Run(()=>Epub.Load(Sources.S(args,"epub"),data));
+                    else result=await sources.Call(args,path);
+                    Send(new {type="reply",id,result});
+                }catch(Exception ex){
+                    Send(new {type="reply",id,error=op=="attach"?"Could not read that EPUB. Choose a valid, unencrypted text EPUB. "+ex.Message:ex.Message});
+                }
+            } else if (msg.StartsWith("save:") && ready) {
+                Save(msg.Substring(5));
+            } else if (msg.StartsWith("import:") && !scanning) {
+                var paths = e.AdditionalObjects.OfType<CoreWebView2File>().Select(f=>f.Path).ToArray();
+                await Import(paths,msg.Substring(7));
+            }
+        } catch(Exception ex) {
+            if (msg=="ready") Fail(ex);
+            else Send(new { type="error", message=ex.Message });
+        }
+    }
+
+    async Task Import(string[] paths,string mode) {
+        scanning = true;
+        try {
+            Send(new { type="scanning", done=0, total=0 });
+            var progress = new Progress<int[]>(p => Send(new { type="scanning",done=p[0],total=p[1] }));
+            var result = await Task.Run(()=> Audio.Scan(paths,Path.Combine(data,"Covers"),progress));
+            Send(new { type="import", mode, result });
+        } finally { scanning = false; }
+    }
+
+    protected override async void OnFormClosing(FormClosingEventArgs e) {
+        base.OnFormClosing(e);
+        if (!ready || e.CloseReason != CloseReason.UserClosing) return;
+        e.Cancel = true;
+        if (closing) return;
+        closing = true;
+        try {
+            var snapshot = await web.ExecuteScriptAsync("window.finalState()");
+            if (snapshot.StartsWith("{")) Save(snapshot);
+        } catch(Exception ex) {
+            if (MessageBox.Show(this,"Could not save the latest position. " + ex.Message +
+                "\nClose anyway?",Text,MessageBoxButtons.YesNo) != DialogResult.Yes) {
+                closing = false;
+                return;
+            }
+        }
+        ready = false;
+        BeginInvoke((Action)Close);
+    }
+}

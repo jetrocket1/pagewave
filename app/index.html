@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' file:; media-src file: https://stream.pagewave.invalid">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pagewave</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="reading.css">
+<script defer src="library.js"></script>
+<script defer src="app.js"></script>
+<script defer src="reader.js"></script>
+<script defer src="connections.js"></script>
+<script defer src="player.js"></script>
+</head>
+<body>
+<aside>
+  <div class="brand"><svg width="32" height="34" viewBox="0 0 32 34" fill="currentColor" aria-hidden="true">
+   <rect x="1" y="6" width="5" height="24" rx="1"/><rect x="9" y="2" width="6" height="28" rx="1"/>
+   <rect x="18" y="10" width="4" height="20" rx="1"/><rect x="22" y="6" width="5" height="24" rx="1" transform="rotate(-12 22 6)"/>
+  </svg>Pagewave</div>
+  <nav id="nav" aria-label="Library"></nav>
+  <div class="shelves-head">My shelves<button class="icon" data-do="new" data-icon="plus" title="New shelf"></button></div>
+  <nav id="shelves" aria-label="My shelves"></nav>
+  <button class="connections" data-do="connections" data-icon="cloud">Connections</button>
+  <button class="help" data-do="help" data-icon="keyboard">Keyboard shortcuts</button>
+</aside>
+<main>
+  <header>
+    <h1 id="heading">All books</h1>
+    <button class="icon" id="manage" data-icon="more" data-do="manage" title="Manage shelf" hidden></button>
+    <label class="search"><i data-icon="search"></i><input type="search" id="search" aria-label="Search books or authors" placeholder="Search this shelf"></label>
+    <button class="primary" id="add" data-do="add" aria-haspopup="true" data-icon="plus">Add books</button>
+  </header>
+  <div id="tools" hidden>
+    <span id="count"></span>
+    <button data-do="assign" id="assign" data-icon="shelf" hidden>Edit shelf</button>
+    <label class="sort"><i data-icon="sort"></i><select id="sort" aria-label="Sort by">
+      <option value="recent">Recently played</option><option value="added">Date added</option><option value="title">Title</option><option value="author">Author</option><option value="duration">Duration</option>
+    </select></label>
+    <div class="switch"><button class="icon" title="Shelf view" data-do="grid" data-icon="grid"></button><button class="icon" title="List view" data-do="list" data-icon="list"></button></div>
+  </div>
+  <section id="collection" aria-label="Books"></section>
+</main>
+<section id="reader" hidden aria-label="EPUB reader">
+  <div class="readingTools">
+    <button data-do="leave" data-icon="prev">Library</button>
+    <select id="sectionSelect" aria-label="EPUB section"></select>
+    <button id="follow" data-do="follow" data-icon="phones" title="Estimate the current paragraph from the audio timing">Follow audio</button>
+    <button data-do="smaller" title="Smaller text">A−</button>
+    <button data-do="larger" title="Larger text">A+</button>
+    <button class="icon" data-icon="more" data-do="readingOptions" title="Reading options"></button>
+  </div>
+  <div id="pages" tabindex="0"><div id="prose"></div></div>
+  <div class="pageNav"><button data-do="pageBack" data-icon="prev">Previous</button><small id="pageNumber"></small><button data-do="pageNext">Next<i data-icon="next"></i></button></div>
+</section>
+<footer id="player" hidden>
+  <button id="now" data-do="current"></button>
+  <div class="transport">
+    <div class="controls">
+      <button class="icon" data-do="prev" data-icon="prev" title="Previous chapter"></button>
+      <button class="icon" data-do="back" data-icon="back" title="Back 15 seconds"></button>
+      <button id="toggle" class="round" data-do="toggle" title="Play"></button>
+      <button class="icon" data-do="forward" data-icon="forward" title="Forward 15 seconds"></button>
+      <button class="icon" data-do="next" data-icon="next" title="Next chapter"></button>
+    </div>
+    <div class="timeline"><span id="elapsed"></span><input type="range" id="seek" min="0" step=".1" aria-label="Book position"><span id="remaining"></span></div>
+  </div>
+  <div class="sound">
+    <button class="icon" id="chapterBtn" data-do="current" data-icon="chapters" title="Chapters"></button>
+    <button id="rate" data-do="rate" title="Playback speed">1×</button>
+    <button class="icon" id="sleep" data-do="sleep" data-icon="moon" title="Sleep timer"></button>
+    <button class="icon" id="mute" data-do="mute" title="Mute"></button>
+    <input type="range" id="volume" min="0" max="1" step=".01" aria-label="Volume">
+  </div>
+</footer>
+<div id="menu" popover></div>
+<dialog id="dialog"></dialog>
+<div id="status" role="status" hidden></div>
+<div id="drop" hidden>Drop to add to Pagewave</div>
+<input id="files" type="file" multiple hidden accept=".mp3,.m4a,.m4b,.wav,.flac,.ogg,.opus,.oga,.aac,.mp4">
+<input id="folder" type="file" webkitdirectory multiple hidden>
+<input id="epub" type="file" accept=".epub" hidden>
+<input id="google" type="file" accept=".json" hidden>
+</body>
+</html>

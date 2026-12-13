@@ -1,0 +1,242 @@
+'use strict';
+const providers={drive:'Google Drive',abs:'Audiobookshelf',jelly:'Jellyfin'};
+const mediaRoot='https://stream.pagewave.invalid/';
+let accounts=[],source=null,trail=[],entries=[],selection=new Set(),busy=false,session=0;
+const downloading=new Set();
+const actionBtn=(action,text,symbol,id='')=>'<button type="button" data-do="'+action+'" data-id="'+esc(id)+'">'+(symbol?icon(symbol):'')+esc(text)+'</button>';
+function panel(title,html){
+  dialog.innerHTML='<div class="services"><div class="dialoghead"><h2>'+esc(title)+'</h2><button type="button" class="icon" title="Close" data-do="close">'+icon('close')+'</button></div>'+html+'<div id="notice" role="status"></div></div>';
+  if(!dialog.open)dialog.showModal();
+}
+function notice(message){
+  if(dialog.open&&$('notice'))$('notice').textContent=message;
+  else toast(message,7000);
+}
+async function connections(){
+  const n=++session;
+  accounts=await call('summary');
+  if(n!==session)return;
+  panel('Connections',Object.entries(providers).map(([kind,title])=>{
+    const account=accounts.find(a=>a.kind===kind);
+    return '<div class="account">'+icon(kind==='drive'?'cloud':kind==='abs'?'shelf':'phones')+'<div><strong>'+title+'</strong><small>'+esc(account?.server||'Not connected')+'</small></div>'+
+      (account?actionBtn('browse','Browse',null,kind)+actionBtn('forget','Disconnect',null,kind):actionBtn('configure','Connect','plus',kind))+'</div>';
+  }).join('')+'<p class="hint">Stream from your library or download a copy to this PC. Listening progress stays on this device.</p>');
+}
+function configure(kind){
+  const drive=kind==='drive',jelly=kind==='jelly';
+  panel(providers[kind],'<button class="back" data-do="connections">'+icon('prev')+'All connections</button>'+
+    (drive?'<p>Choose your Google Cloud <b>Desktop app</b> OAuth client JSON with the Drive API enabled. Your browser will open for sign-in.</p><details><summary>How do I get the JSON file?</summary><ol><li>Open the Google Cloud console and create or select a project.</li><li>Enable the Google Drive API. In Google Auth Platform, configure your audience and add your email as a test user if needed.</li><li>Under Clients, create a Desktop app client and download the JSON file.</li></ol></details><p class="hint">Pagewave requests read-only access to Google Drive to browse and play your files. Keep your client JSON private.</p><button class="primary" data-do="google">'+icon('file')+'Choose client JSON</button>':
+    '<form id="auth" autocomplete="off"><label class="field">Server address<input required name="server" type="url" placeholder="https://'+(jelly?'jellyfin':'books')+'.example.com"></label>'+
+    field(jelly?'Username':'Username (leave blank to use an API token)','user','',jelly)+
+    '<label class="field">'+(jelly?'Password':'Password or API token')+'<input type="password" name="pass" autocomplete="off"></label>'+
+    '<label class="warning" hidden><input name="insecure" type="checkbox" value="yes">I trust this network. HTTP sends credentials without encryption.</label>'+
+    '<button class="primary">Connect</button></form>')+
+    '<p class="hint">Access tokens are encrypted for your Windows account.</p>');
+  if(!drive){
+    const form=$('auth');
+    form.server.oninput=()=>{
+      form.querySelector('.warning').hidden=!/^http:\/\//i.test(form.server.value);
+      form.insecure.checked=false;
+    };
+    form.onsubmit=e=>{e.preventDefault();connect(kind,Object.fromEntries(new FormData(form)));};
+  }
+}
+async function connect(kind,fields,file){
+  if(busy)return;
+  busy=true;
+  const n=++session;
+  notice(kind==='drive'?'Finish signing in with Google in your browser…':'Connecting…');
+  try{
+    accounts=await call('connect',{kind,...fields},file);
+    if(n===session&&dialog.open)await browse(kind);
+    else toast(providers[kind]+' connected.');
+  }catch(err){if(n===session)notice(err.message);}
+  finally{busy=false;}
+}
+$('google').onchange=()=>{
+  const file=$('google').files[0];
+  $('google').value='';
+  if(file)connect('drive',{},file);
+};
+function ext(value){
+  const suffix=String(value||'').split('.').pop().toLowerCase();
+  return /^(m4a|m4b|mp3|mp4|wav|flac|opus|ogg|oga|aac)$/.test(suffix)?suffix:'';
+}
+function unpack(a,data,folder,next){
+  let rows=[],more='';
+  if(a.kind==='drive'){
+    for(const f of data.files||[]){
+      const dir=f.mimeType==='application/vnd.google-apps.folder';
+      if(dir||ext(f.name))rows.push({id:f.id,title:f.name,dir,ext:ext(f.name)});
+    }
+    more=data.nextPageToken||'';
+  }else if(a.kind==='abs'){
+    if(!folder)rows=(data.libraries||[]).filter(x=>!x.mediaType||x.mediaType==='book').map(x=>({id:x.id,title:x.name,dir:true}));
+    else{
+      rows=(data.results||[]).map(x=>({id:x.id,title:x.media?.metadata?.title||x.name||'Untitled',author:x.media?.metadata?.authorName}));
+      if((Number(next)+1)*100<data.total)more=String(Number(next)+1);
+    }
+  }else{
+    const items=data.Items||[];
+    for(const f of items){
+      if(f.IsFolder)rows.push({id:f.Id,title:f.Name,dir:true});
+      else if(['Audio','AudioBook'].includes(f.Type)||f.MediaType==='Audio'){
+        const extension=ext(f.Container)||ext(f.MediaSources?.[0]?.Container)||ext(f.Path);
+        if(!extension&&f.Container)continue;
+        rows.push({id:f.Id,title:f.Name,author:f.AlbumArtist||f.Artists?.join(', '),seconds:f.RunTimeTicks/1e7,ext:extension||'mp3',
+          chapters:(f.Chapters||[]).map(c=>({title:c.Name,start:c.StartPositionTicks/1e7}))});
+      }
+    }
+    if(items.length&&Number(next)+items.length<data.TotalRecordCount)more=String(Number(next)+items.length);
+  }
+  return {rows,more};
+}
+async function browse(kind,more=''){
+  const n=++session;
+  if(kind){
+    source=accounts.find(a=>a.kind===kind);
+    trail=[{id:'',title:providers[kind]}];
+  }
+  const node=trail.at(-1);
+  if(!more){entries=[];selection.clear();}
+  panel(providers[source.kind],'<button data-do="up" class="back">'+icon('prev')+esc(trail.at(-2)?.title||'Connections')+'</button><h3>'+esc(node.title)+'</h3><div id="remoteList"></div><div class="remoteActions" hidden></div>');
+  notice('Loading…');
+  try{
+    const data=await call('browse',{kind:source.kind,folder:node.id,next:more});
+    if(n!==session||!$('remoteList'))return;
+    const result=unpack(source,data,node.id,more);
+    entries.push(...result.rows);
+    $('remoteList').innerHTML=entries.map((r,index)=>'<div class="remoteRow">'+(r.dir?icon('folder'):
+      '<input aria-label="Select '+esc(r.title)+'" type="checkbox" value="'+index+'" '+(selection.has(index)?'checked':'')+'>')+
+      '<button data-do="'+(r.dir?'enter':'stream')+'" data-id="'+index+'"><span>'+esc(r.title)+'</span><small>'+esc(r.author||r.ext?.toUpperCase()||'')+'</small></button>'+
+      (r.dir?'':actionBtn('get','Download','download',index))+'</div>').join('')+
+      (result.more?actionBtn('moreRemote','Load more',null,result.more):'');
+    $('remoteList').onchange=e=>{
+      if(e.target.checked)selection.add(+e.target.value);
+      else selection.delete(+e.target.value);
+      showSelection();
+    };
+    showSelection();
+    notice(entries.length?'Select a title to stream it, or tick several tracks to combine them in the order shown.':'No supported audio or folders here.');
+  }catch(err){if(n===session)notice(err.message);}
+}
+function showSelection(){
+  const bar=dialog.querySelector('.remoteActions');
+  bar.hidden=!selection.size;
+  bar.innerHTML='<small>'+selection.size+' selected</small>'+actionBtn('streamMany','Stream','play')+actionBtn('getMany','Download','download');
+}
+function media(a,id,ino,format,name,seconds,chapters=[]){
+  if(!ext(format))throw new Error('This format is not supported.');
+  return {src:mediaRoot+a.key+'/'+id+'/'+(ino||'file')+'/'+format,ext:'.'+format,name,title:name,seconds:Number(seconds)||0,chapters};
+}
+async function getTracks(a,row){
+  if(a.kind!=='abs')return [media(a,row.id,null,row.ext,row.title,row.seconds,row.chapters)];
+  const info=await call('item',{kind:a.kind,item:row.id});
+  const m=info.media||{};
+  row.author=m.metadata?.authors?.map(a=>a.name).join(', ')||row.author;
+  const files=(m.audioFiles?.length?m.audioFiles:m.tracks||[]).filter(t=>!t.exclude).sort((x,y)=>x.index-y.index);
+  if(!files.length)throw new Error('This item has no playable audio files.');
+  let offset=0;
+  return files.map((f,i)=>{
+    const name=f.metadata?.filename||f.title||f.filename||'Part '+(i+1);
+    const chapters=(m.chapters||[]).filter(c=>c.start>=offset&&c.start<offset+f.duration).map(c=>({title:c.title,start:c.start-offset}));
+    const format=ext(name)||ext(f.metadata?.ext)||ext(f.format)||ext(f.codec);
+    const result=media(a,row.id,f.ino,format,name,f.duration,chapters);
+    offset+=f.duration;
+    return result;
+  });
+}
+function probe(track){
+  return new Promise((resolve,reject)=>{
+    const sample=new Audio();
+    const timer=setTimeout(()=>end(false),35000);
+    function end(ok){
+      clearTimeout(timer);
+      sample.onloadedmetadata=sample.onerror=null;
+      if(ok&&Number.isFinite(sample.duration)&&sample.duration>0){track.seconds=sample.duration;resolve();}
+      else reject(new Error('Could not read audio timing. Try downloading this title instead.'));
+      sample.removeAttribute('src');sample.load();
+    }
+    sample.preload='metadata';
+    sample.onloadedmetadata=()=>end(true);
+    sample.onerror=()=>end(false);
+    sample.src=track.src;
+  });
+}
+async function offline(b) {
+  if(b.offline||downloading.has(b.id))return;
+  downloading.add(b.id);
+  try{
+    const tracks=[];
+    let art;
+    for(const t of b.tracks){
+      toast('Downloading '+b.title+' · '+(tracks.length+1)+' of '+b.tracks.length,0);
+      const local=await call('download',{src:t.src});
+      art=art||local.cover;
+      tracks.push({...local,name:t.name,title:local.title||t.title,remoteSrc:t.src,chapters:local.chapters.length?local.chapters:t.chapters});
+    }
+    b.tracks=tracks;b.cover=art||b.cover;b.offline=true;
+    b.duration=tracks.reduce((n,t)=>n+t.seconds,0);
+    b.pos=Math.min(b.pos,b.duration);
+    if(current()===b){
+      const play=isPlaying(b);
+      remember();resetAudio();queue=Library.chapters(b);
+      if(play)start(b,b.pos);
+    }
+    toast(b.title+' is available offline.');
+  }finally{downloading.delete(b.id);}
+}
+async function addRemote(rows,download){
+  if(busy)return;
+  busy=true;
+  const account=source,parent=trail.at(-1),s=shelf();
+  try{
+    const tracks=[];
+    for(const r of rows){
+      notice('Opening '+r.title+'…');
+      tracks.push(...await getTracks(account,r));
+    }
+    const key=tracks.map(t=>t.src).join('|');
+    let b=state.books.find(x=>x.remote===key);
+    if(!b){
+      b={id:uid(),title:rows.length===1?rows[0].title.replace(/\.(mp3|m4b|m4a|aac|mp4|wav|flac|ogg|opus|oga)$/i,''):parent.id?parent.title:rows[0].title,
+        remote:key,author:rows[0].author||'',tracks,shelves:s?[s.id]:[],added:Date.now(),pos:0,played:0,done:false,fav:false};
+    }
+    if(download){
+      dialog.close();
+      await offline(b);
+    }else if(!b.offline){
+      for(const t of b.tracks)if(!t.seconds)await probe(t);
+      b.duration=b.tracks.reduce((n,t)=>n+t.seconds,0);
+    }
+    if(!book(b.id))state.books.unshift(b);
+    if(s&&!b.shelves.includes(s.id))b.shelves.push(s.id);
+    dialog.close();saved();navigate(s?.id||'all');
+    if(!download)start(b);
+    else updatePlayer();
+  }catch(err){notice(err.message);}
+  finally{busy=false;}
+}
+function connectionAction(action,el,b){
+  const id=el.dataset.id;
+  switch(action){
+    case 'connections':connections().catch(e=>toast(e.message));break;
+    case 'configure':configure(id);break;
+    case 'google':$('google').click();break;
+    case 'forget':
+      modal('Disconnect '+providers[id]+'?','<p>This removes the saved sign-in from this PC. Downloaded books remain playable.</p>','Disconnect',()=>{
+        call('disconnect',{kind:id}).then(connections).catch(err=>toast(err.message));
+      });break;
+    case 'browse':browse(id);break;
+    case 'up':if(trail.length>1){trail.pop();browse();}else connections();break;
+    case 'enter':trail.push(entries[Number(id)]);browse();break;
+    case 'moreRemote':browse(null,id);break;
+    case 'stream':case 'get':addRemote([entries[+id]],action==='get');break;
+    case 'streamMany':case 'getMany':addRemote(entries.filter((r,i)=>selection.has(i)),action==='getMany');break;
+    case 'offline':
+      dialog.close();
+      offline(b).then(()=>{saved();render();updatePlayer();}).catch(e=>toast(e.message,8000));break;
+    default:return false;
+  }
+  return true;
+}

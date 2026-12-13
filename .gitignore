@@ -1,0 +1,32 @@
+build/
+Bookrest/
+Pagewave/
+.impeccable/
+*.zip
+
+# Personal library, provider credentials and local configuration
+library.json*
+Connections/
+Covers/
+Downloads/
+Reader/
+WebView/
+.env
+.env.*
+client_secret*.json
+credentials*.json
+token.json
+*.bin
+
+# Local books and audio
+*.epub
+*.m4b
+*.m4a
+*.mp3
+*.flac
+*.ogg
+*.oga
+*.opus
+*.wav
+*.aac
+*.mp4

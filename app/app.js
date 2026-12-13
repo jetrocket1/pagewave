@@ -3,6 +3,8 @@ const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+  settings:'M10 2h4l.6 2.6 2 .9 2.3-1.4 2.9 3-1.4 2.2.8 2 2.3.5v3.6l-2.4.6-.9 2 1.2 2.1-2.9 2.8-2.1-1.4-2.1.8-.6 2.4h-4l-.6-2.4-2.1-.9-2.2 1.4-2.8-3 1.3-2.1-.8-2-2.3-.5v-3.7l2.4-.5.8-2-1.3-2.2 2.9-2.9L7.2 5.6l2.1-.9zM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0',
+  mic:'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4M9 22h6',
   paint:'M12 3a9 9 0 0 0 0 18c3 0 3-2 2-3.5S14 14 16 14h2c5 0 4-11-6-11ZM7 12h.1M10 8h.1M15 8h.1',
   speed:'M4 19a10 10 0 1 1 16 0H4zM12 14l5-6M5 13h1M12 6v1M7 8l1 1M18 13h1',
   bookcase:'M3 3h18v18H3zM3 12h18M7 7v5M10 6v6M15 6l2 6M8 17h8M8 20h8',
@@ -55,10 +57,11 @@ function icon(name) {
 }
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
 const filters=[
-  ['all','All books','library',()=>true],['progress','In progress','phones',b=>b.played&&!b.done&&!b.dnf],
+  ['all','All books','library',()=>true],['progress','In progress','phones',Library.inProgress],
   ['finished','Finished','check',b=>b.done],['dnf','Did not finish','dnf',b=>b.dnf],['fav','Favourites','heart',b=>b.fav]
 ];
 let state={books:[],shelves:[],view:'grid',sort:'recent',rate:1,volume:.85,current:null,
+  allSort:'series',trackingPaused:false,
   upNext:[],autoNext:true,bedBookmark:true,fadeSleep:true,soundLevel:.35,scene:'off',
   activity:{days:{},goals:{},completed:{}},theme:'paper',margin:32,turns:true,autoUpdates:true};
 let page='all', scanning=false, importMode='auto', importShelf, focusBook;
@@ -86,11 +89,21 @@ function cover(b) {
   const theme=palette[Array.from(b.title).reduce((a,c)=>a+c.codePointAt(0),0)%palette.length];
   return '<div class="cover '+theme+'"><div class="cloth"><span>'+esc(b.title)+'</span><small>'+esc(b.author)+'</small></div>'+
     (b.cover?'<img alt="" loading="lazy" src="'+esc(b.cover)+'">':'')+
-    (b.played&&!b.done&&!b.dnf?'<i class="ribbon"></i>':'')+'</div>';
+    (Library.inProgress(b)?'<i class="ribbon"></i>':'')+'</div>';
 }
 document.addEventListener('error',e=>{if(e.target.matches?.('.cover img'))e.target.remove()},true);
 function navItem(id,name,symbol,n) {
   return '<button data-do="nav" data-id="'+id+'" '+(page===id?'aria-current="page"':'')+'>'+icon(symbol)+'<span>'+esc(name)+'</span><small>'+n+'</small></button>';
+}
+function updateNarrators(books){
+  const select=$('narratorFilter'),previous=select.value;
+  const names=new Map();
+  for(const b of books)for(const name of Library.narrators(b))names.set(name.toLowerCase(),name);
+  select.innerHTML='<option value="">All narrators</option>'+[...names].sort((a,b)=>Library.compare(a[1],b[1]))
+    .map(([key,name])=>'<option value="'+esc(key)+'">'+esc(name)+'</option>').join('')+
+    '<option value=":missing:">No narrator listed</option>';
+  select.value=names.has(previous)||previous===':missing:'?previous:'';
+  return select.value;
 }
 function render() {
   const books=state.books;
@@ -102,7 +115,7 @@ function render() {
   $('shelves').innerHTML=state.shelves.map(s=>navItem(s.id,s.name,'shelf',books.filter(b=>b.shelves.includes(s.id)).length)).join('') ||
     '<button data-do="new">'+icon('shelf')+'Create a shelf</button>';
   const custom=shelf(), filter=filters.find(f=>f[0]===page);
-  $('heading').textContent=custom?custom.name:filter?.[1]||(page==='case'?'My bookcase':page==='series'?'Series':'Statistics');
+  $('heading').textContent=custom?custom.name:filter?.[1]||(page==='case'?'My bookcase':page==='series'?'Series':'Reading journey');
   $('heading').title=$('heading').textContent;
   $('manage').hidden=$('assign').hidden=!custom;
   $('caseActions').hidden=page!=='case';
@@ -112,26 +125,33 @@ function render() {
   $('search').closest('label').hidden=page==='stats'||page==='case';
   $('search').placeholder=page==='series'?'Search series or books':'Search this shelf';
   $('search').disabled=!books.length;
-  $('sort').value=state.sort;
+  const order=page==='all'?state.allSort:state.sort;
+  $('sort').value=order;
   document.querySelectorAll('.switch button').forEach(el=>el.setAttribute('aria-pressed',el.dataset.do===state.view));
   const q=$('search').value.trim().toLowerCase();
   if(page==='case')return renderCase();
   if(page==='stats')return showStatistics();
   if(page==='series')return showSeries(q);
   const rating=$('ratingFilter').value;
+  const narrator=updateNarrators(books);
   const results=books.filter(b=>(custom?b.shelves.includes(page):filter[3](b))&&
     (!rating||(b.rating||0)===Number(rating))&&
-    (b.title+' '+b.author+' '+(b.series||'')).toLowerCase().includes(q));
-  results.sort((a,b)=>({
-    recent:b.played-a.played,added:b.added-a.added,duration:b.duration-a.duration,
-    rating:(b.rating||0)-(a.rating||0),
-    title:Library.compare(a.title,b.title),author:Library.compare(a.author,b.author)
-  })[state.sort] || b.added-a.added);
+    (!narrator||(narrator===':missing:'?!Library.narrators(b).length:Library.narrators(b).some(n=>n.toLowerCase()===narrator)))&&
+    [b.title,b.author,b.narrator,b.series].join(' ').toLowerCase().includes(q));
+  const orders={
+    series:Library.seriesOrder,
+    narrator:(a,b)=>Number(!a.narrator)-Number(!b.narrator)||Library.compare(a.narrator||'',b.narrator||'')||Library.seriesOrder(a,b),
+    recent:(a,b)=>b.played-a.played,added:(a,b)=>b.added-a.added,duration:(a,b)=>b.duration-a.duration,
+    rating:(a,b)=>(b.rating||0)-(a.rating||0),
+    title:(a,b)=>Library.compare(a.title,b.title),author:(a,b)=>Library.compare(a.author,b.author)
+  };
+  const compare=Object.hasOwn(orders,order)?orders[order]:orders.recent;
+  results.sort((a,b)=>compare(a,b)||b.added-a.added);
   $('count').textContent=results.length+(results.length===1?' book':' books');
   const section=$('collection');
   section.className=results.length?state.view:'empty';
   if(!results.length) {
-    const [title,desc,action,text]= rating ? ['No matching books','Try another rating or clear your filters.','clear','Clear filters']:
+    const [title,desc,action,text]= rating||narrator ? ['No matching books','Try another narrator or rating, or clear your filters.','clear','Clear filters']:
       q ? ['No matches','Try a different title or author.','clear','Clear search']:
       custom?['This shelf is empty','Choose books from your library or add new ones here.',books.length?'assign':'add',books.length?'Choose books':'Add books']:
       ({
@@ -152,7 +172,8 @@ function render() {
     '<button data-do="play" class="quick round" title="Play '+esc(b.title)+'">'+icon(isPlaying(b)?'pause':'play')+'</button></div>'+
     '<div class="meta"><button class="title" data-do="details" title="'+esc(b.title)+'">'+esc(b.title)+'</button><div class="byline">'+
     (b.rating?'<button class="score '+(b.rating===6?'exceptional':'')+'" data-do="details" title="Your rating · '+b.rating+' stars">'+icon('star')+b.rating+'</button>':'')+
-    '<span>'+esc(b.author||'Unknown author')+'</span></div></div>'+
+    '<span title="'+esc([b.series,b.author,b.narrator].filter(Boolean).join(' · '))+'">'+
+    (b.series&&b.volume!=null?'Book '+esc(b.volume)+' · ':'')+esc(b.author||'Unknown author')+'</span></div></div>'+
     '<div class="progress"><span>'+left(b)+'</span><progress max="100" value="'+percent(b)+'" aria-label="Listening progress"></progress></div>'+
     '<button class="icon fav '+(b.fav?'liked':'')+'" data-do="fav" title="'+(b.fav?'Remove from favourites':'Add to favourites')+'">'+icon('heart')+'</button>'+
     '<button class="icon more" data-do="options" title="Book options">'+icon('more')+'</button></article>').join('');
@@ -161,6 +182,7 @@ function navigate(id) {
   if(id!=='case')caseMode='';
   page=id;
   $('ratingFilter').value='';
+  $('narratorFilter').value='';
   $('search').value='';
   render();
   $('collection').scrollTop=0;
@@ -224,6 +246,7 @@ function details(b) {
   const chapters=Library.chapters(b);
   const active=chapters.findLastIndex(c=>c.at<=b.pos);
   modal('Book details','<div class="detail" data-id="'+b.id+'">'+cover(b)+'<div><h3>'+esc(b.title)+'</h3><p>'+esc(b.author||'Unknown author')+'</p>'+
+    (b.narrator?'<p class="narrator">Narrated by '+esc(b.narrator)+'</p>':'')+
     (b.series?'<button type="button" data-do="edit" class="seriesTag" title="Edit series">'+esc(b.series)+(b.volume!=null?' · Book '+esc(b.volume):'')+'</button>':'')+
     '<small>'+duration(b.duration)+' · '+percent(b)+'% complete</small>'+
     '<div class="row"><button type="button" class="primary" data-do="play">'+icon(isPlaying(b)?'pause':'play')+(isPlaying(b)?'Pause':b.done?'Play again':b.pos?'Resume':'Play')+'</button>'+
@@ -234,29 +257,65 @@ function details(b) {
   dialog.scrollTop=0;
 }
 
+function setScanning(active){
+  scanning=active;
+  $('scan').disabled=active;
+  $('scan').lastChild.textContent=active?'Scanning…':'Scan for books';
+}
+async function folderSettings(forget){
+  try{
+    const folders=forget?await call('forgetFolder',{folder:forget}):await call('libraryFolders');
+    modal('Library folders','<div id="folderList"><p>Scan these folders and their subfolders for new audio files.</p>'+
+      folders.map((path,i)=>'<div class="scanRoot"><span>'+esc(path)+'</span><button type="button" data-forget="'+i+'">Forget</button></div>').join('')+
+      '<small>'+(folders.length?'Forgetting a folder keeps its books and files.':'Add a folder to remember it for future scans.')+'</small>'+
+      '<div class="actions"><button type="button" data-do="folder" class="secondary">Add folder</button>'+
+      '<button type="button" data-do="scan" class="primary" '+(!folders.length||scanning?'disabled':'')+'>Scan now</button></div></div>');
+    $('folderList').onclick=e=>{if(e.target.hasAttribute('data-forget'))folderSettings(folders[e.target.dataset.forget]);};
+  }catch(err){toast(err.message);}
+}
+async function scanFolders(add){
+  if(scanning)return toast('A scan is already in progress.');
+  setScanning(true);
+  const target=add&&!dialog.open?shelf()?.id:null;
+  try{
+    let folder='';
+    if(add||!(await call('libraryFolders')).length){
+      folder=await call('addFolder');
+      if(!folder){setScanning(false);return;}
+    }
+    if($('folderList')&&dialog.open)dialog.close();
+    importShelf=target;
+    const known=state.books.flatMap(b=>b.tracks.map(t=>t.src)).filter(src=>src.startsWith('file:'));
+    await call('scanFolders',{folder,known});
+  }catch(err){setScanning(false);toast(err.message,7000);}
+}
 function collect(files) {
   if(scanning||!files.length)return;
-  scanning=true;
+  setScanning(true);
   importShelf=shelf()?.id;
   try {host.postMessageWithAdditionalObjects('import:'+importMode,Array.from(files));}
-  catch(err){scanning=false;toast('Could not open files. Try choosing fewer files at once.');}
+  catch(err){setScanning(false);toast('Could not open files. Try choosing fewer files at once.');}
 }
 function imported({tracks,failed},mode) {
-  scanning=false;
+  setScanning(false);
   const known=new Set(state.books.flatMap(b=>b.tracks.map(t=>t.src.toLowerCase())));
   const fresh=tracks.filter(t=>!known.has(t.src.toLowerCase()));
   const books=Library.group(fresh,mode);
   const target=state.shelves.find(s=>s.id===importShelf);
   books.forEach(b=>{b.id=uid();b.added=Date.now();if(target)b.shelves.push(target.id);});
   state.books=books.concat(state.books);
-  if(books.length){saved();navigate(target?.id||'all');}
+  if(books.length){
+    saved();
+    if(mode==='rescan'&&(reading||mini||dialog.open))render();
+    else navigate(target?.id||'all');
+  }
   const notes=[];
   if(books.length) notes.push('Added '+books.length+(books.length===1?' book':' books'));
   if(tracks.length>fresh.length)notes.push((tracks.length-fresh.length)+' files already in library');
   if(failed.length)notes.push('Could not read '+failed.slice(0,3).join(', ')+(failed.length>3?' and '+(failed.length-3)+' more':''));
-  toast(notes.join(' · ')||'No supported audio files found.',6000);
+  toast(notes.join(' · ')||(mode==='rescan'?'No new audiobooks found.':'No supported audio files found.'),6000);
 }
-for (const id of ['files','folder']) $(id).onchange=()=>{collect($(id).files);$(id).value='';};
+$('files').onchange=()=>{collect($('files').files);$('files').value='';};
 window.ondragover=e=>{e.preventDefault();if(!dialog.open&&!scanning)$('drop').hidden=false;};
 window.ondragleave=e=>{if(!e.relatedTarget)$('drop').hidden=true;};
 window.ondrop=e=>{
@@ -266,13 +325,19 @@ window.ondrop=e=>{
 };
 $('search').oninput=render;
 $('ratingFilter').onchange=render;
-$('sort').onchange=e=>{state.sort=e.target.value;saved();render();};
+$('narratorFilter').onchange=render;
+$('sort').onchange=e=>{state[page==='all'?'allSort':'sort']=e.target.value;saved();render();};
+$('settingsPanel').onbeforetoggle=()=>{
+  $('trackingBadge').textContent=state.trackingPaused?'Paused':'';
+  $('settingsPanel').style.bottom=Math.max(8,innerHeight-$('settings').getBoundingClientRect().top+5)+'px';
+};
 dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-do]');
   if(!el)return;
   const action=el.dataset.do, id=el.closest('[data-id]')?.dataset.id,b=book(id),s=shelf();
   if(menu.contains(el))menu.hidePopover();
+  if($('settingsPanel').contains(el))$('settingsPanel').hidePopover();
   switch(action){
     case 'nav':return navigate(id);
     case 'updates':return showUpdates();
@@ -280,10 +345,12 @@ document.addEventListener('click',e=>{
     case 'all':return navigate('all');
     case 'clear':return navigate(page);
     case 'add':return popup(el,[['files','Choose files','file'],['folder','Add folder','folder'],['combine','Combine files as one book','chapters'],['separate','One book per file','library'],['connections','Browse connections','cloud']]);
-    case 'folder':case 'files':case 'combine':case 'separate':
+    case 'folders':return folderSettings();
+    case 'scan':case 'folder':return scanFolders(action==='folder');
+    case 'files':case 'combine':case 'separate':
       if(scanning)return;
       importMode=action;
-      return $(action==='folder'?'folder':'files').click();
+      return $('files').click();
     case 'grid':case 'list':state.view=action;break;
     case 'new':return shelfForm(null,b);
     case 'manage':return popup(el,[['rename','Rename shelf','edit'],['delete','Delete shelf','trash']]);
@@ -308,12 +375,21 @@ document.addEventListener('click',e=>{
       ['organise','Manage shelves','shelf',id],['edit','Edit book','edit',id],
       ['fav',b.fav?'Remove from favourites':'Add to favourites','heart',id],
       ['dnf',b.dnf?'Undo DNF':'Mark as DNF','dnf',id],
-      ['done',b.done?'Mark as unplayed':'Mark as finished','check',id],['remove','Remove from library','trash',id]]);
+      ['done',b.done?'Mark as unplayed':'Mark as finished','check',id],
+      ...(Library.inProgress(b)?[['hideProgress','Remove from In progress','close',id]]:[]),
+      ...(page==='progress'?[]:[['remove','Remove from library','trash',id]])]);
+    case 'hideProgress':
+      if(b===current()){audio.pause();remember();clearSleep();}
+      b.progressHidden=true;
+      toast('Removed from In progress. Play again to return at your saved position.');
+      break;
     case 'organise':return modal('Manage shelves',checklist(state.shelves.map(x=>[x.id,x.name,b.shelves.includes(x.id)]))+
       '<button type="button" class="new" data-do="new" data-id="'+id+'">'+icon('plus')+'New shelf</button>','Save',data=>b.shelves=data.getAll('ids'));
     case 'edit':return modal('Edit book',field('Title','title',b.title)+field('Author','author',b.author,false)+
+      field('Narrated by <small>(separate names with commas)</small>','narrator',b.narrator,false)+
       '<div class="seriesFields">'+field('Series','series',b.series,false)+'<label class="field">Book number<input type="number" name="volume" min="0" step="any" value="'+esc(b.volume)+'"></label></div>','Save',data=>{
       b.title=data.get('title').trim();b.author=data.get('author').trim();
+      b.narrator=data.get('narrator').trim();b.narratorEdited=true;
       b.series=data.get('series').trim();
       b.volume=b.series&&data.get('volume')!==''?Number(data.get('volume')):null;
       b.seriesEdited=true;
@@ -363,13 +439,14 @@ host.addEventListener('message',({data})=>{
   if(data.type==='load'){
     Object.assign(state,JSON.parse(data.contents));
     state.look=normaliseLook(state.look);
+    state.activity.earlier??=state.books.filter(b=>(b.done||b.finishedBeforeTracking)&&!Object.keys(state.activity.completed[b.id]||{}).length).map(b=>b.id);
     applyLook();
     state.books.forEach(Library.detectSeries);
     if(state.bookcase?.home)page='case';
     render();setupPlayer();startUpdates(data.updates);
   } else if(data.type==='scanning'){
-    scanning=true;
+    setScanning(true);
     toast(data.total?'Reading audio · '+(data.done+1)+' of '+data.total:'Looking for audiobooks…',0);
   } else if(data.type==='import')imported(data.result,data.mode);
-  else if(data.type==='error'){scanning=false;toast(data.message,9000);}
+  else if(data.type==='error'){setScanning(false);toast(data.message,9000);}
 });

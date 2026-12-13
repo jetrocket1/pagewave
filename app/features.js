@@ -2,11 +2,13 @@
 
 // Keep completion history across replays. A title contributes once per calendar year.
 function completeBook(b){
+  if(state.trackingPaused)return;
   const key=Library.dayKey(new Date());
   const finishes=state.activity.completed[b.id]??={};
   finishes[key.slice(0,4)]??=key;
 }
 function undoCompletion(b){
+  if(state.trackingPaused)return;
   const record=state.activity.completed[b.id];
   if(record)delete record[new Date().getFullYear()];
 }
@@ -14,7 +16,7 @@ let statsYear=new Date().getFullYear();
 function listeningTime(seconds){
   if(seconds>0&&seconds<1)return 'Under 1 sec';
   if(seconds<60)return Math.floor(seconds)+' sec';
-  return Math.floor(seconds/3600)+' hr '+Math.floor(seconds/60%60)+' min';
+  return (seconds>=3600?Math.floor(seconds/3600)+' hr ':'')+Math.floor(seconds/60%60)+' min';
 }
 function progressLine(label,value,goal,formatted,unit){
   const target=goal?'<small>of '+goal+' '+unit+'</small>':'';
@@ -22,32 +24,65 @@ function progressLine(label,value,goal,formatted,unit){
     (goal?'<progress aria-label="'+label+' goal" max="'+goal+'" value="'+Math.min(goal,value)+'"></progress><small>'+
       (value>=goal?'Goal reached':Math.floor(value/goal*100)+'% of goal')+'</small>':'<small>No goal set</small>')+'</div>';
 }
+function trackingSettings(){
+  modal('Reading statistics',`<div class="tracking">
+    <label><input id="countTime" type="checkbox" ${state.trackingPaused?'':'checked'}>Record listening time and finished books</label>
+    <p>Turn this off while testing. Pagewave still saves your place, bookmarks and library changes. Sessions you skip won’t be added later.</p>
+    <button type="button" data-do="resetStats">Reset statistics…</button>
+    <p>Clear listening history, streaks and completion totals for every year. Keep your annual goals and your library.</p>
+    </div><div class="actions"><button type="button" class="primary" data-do="close">Done</button></div>`);
+  $('countTime').onchange=e=>{
+    measurePlayback(true);
+    state.trackingPaused=!e.target.checked;
+    measurePlayback();
+    saved();
+    if(page==='stats')showStatistics();
+  };
+}
+function confirmReset(){
+  modal('Reset all statistics?',`<p>Listening time, streaks and recorded finishes for every year will be erased. This can’t be undone.</p>
+    <p class="resetNote">Your books, finished status, listening positions, ratings, bookmarks and goals will stay as they are.</p>
+    <label class="turnChoice"><input type="checkbox" name="pause" ${state.trackingPaused?'checked':''}>Keep tracking paused after reset</label>`,'Reset statistics',data=>{
+    measurePlayback(true);
+    state.activity={days:{},completed:{},earlier:[],goals:state.activity.goals};
+    state.trackingPaused=data.has('pause');
+    statsYear=new Date().getFullYear();
+    measurePlayback();
+    toast(state.trackingPaused?'Statistics reset. Tracking is paused.':'Statistics reset.');
+  });
+}
 function showStatistics(){
   const container=$('collection');
   container.className='statistics';
   const {days,completed,goals}=state.activity;
   const years=new Set([new Date().getFullYear(),...Object.keys(days).map(k=>+k.slice(0,4)),
     ...Object.values(completed).flatMap(record=>Object.keys(record).map(Number)),...Object.keys(goals).map(Number)]);
-  container.innerHTML='<div class="statHeading"><select id="statYear" aria-label="Statistics year">'+
-    [...years].sort((a,b)=>b-a).map(y=>'<option '+(y===statsYear?'selected':'')+'>'+y+'</option>').join('')+'</select>'+
-    '<button class="secondary" data-do="goals">'+icon('edit')+'Annual goals</button></div><div id="activity"></div>';
+  if(!years.has(statsYear))statsYear=new Date().getFullYear();
+  container.innerHTML=`<div class="statHeading">
+    <select id="statYear" aria-label="Statistics year">${[...years].sort((a,b)=>b-a).map(y=>'<option '+(y===statsYear?'selected':'')+'>'+y+'</option>').join('')}</select>
+    <button data-do="tracking">${icon('settings')}${state.trackingPaused?'Tracking paused':'Tracking'}</button>
+    <button class="secondary" data-do="goals">${icon('edit')}Annual goals</button></div>
+    <div id="activity"></div><section id="journeyBooks"></section>`;
   $('statYear').onchange=e=>{statsYear=+e.target.value;refreshStatistics();};
   refreshStatistics();
 }
 function refreshStatistics(){
   const panel=$('activity');
   if(!panel)return;
-  const {days,completed,goals}=state.activity;
-  const counts=Object.values(completed).filter(r=>r[statsYear]).length;
-  const allBooks=new Set([...Object.keys(completed).filter(id=>Object.keys(completed[id]).length),
-    ...state.books.filter(b=>b.done||b.finishedBeforeTracking).map(b=>b.id)]);
+  const {days,completed,goals,earlier=[]}=state.activity;
+  const finished=Object.entries(completed).filter(([,record])=>record[statsYear])
+    .map(([id,record])=>({id,date:record[statsYear]})).sort((a,b)=>b.date.localeCompare(a.date));
+  const allBooks=new Set([...earlier,...Object.keys(completed).filter(id=>Object.keys(completed[id]).length)]);
   const goal=goals[statsYear]||{};
   const streak=Library.streaks(days);
   const months=Array(12).fill(0);
-  let total=0;
+  let total=0,activeDays=0;
   for(const [date,seconds] of Object.entries(days)){
     total+=seconds;
-    if(+date.slice(0,4)===statsYear)months[+date.slice(5,7)-1]+=seconds;
+    if(+date.slice(0,4)===statsYear){
+      months[+date.slice(5,7)-1]+=seconds;
+      if(seconds>=1)activeDays++;
+    }
   }
   const yearly=months.reduce((a,b)=>a+b,0);
   const peak=Math.max(1,...months);
@@ -55,15 +90,32 @@ function refreshStatistics(){
     const name=new Date(statsYear,i,1).toLocaleDateString('en-GB',{month:'short'});
     const label=name+' · '+listeningTime(seconds);
     return '<div title="'+label+'" aria-label="'+label+'"><div class="bar"><i style="height:'+
-      (seconds?Math.max(3,seconds/peak*100):0)+'%"></i></div><small>'+name+'</small></div>';
+      (seconds?Math.max(5,seconds/peak*100):0)+'%"></i></div><small>'+name+'</small></div>';
   }).join('');
-  panel.innerHTML='<div class="goals">'+
-    progressLine('Listening time',yearly/3600,goal.hours,listeningTime(yearly),'hours')+
-    progressLine('Books completed',counts,goal.books,counts,'books')+'</div>'+
-    '<div class="history"><h3>Listening by month</h3><div class="months">'+chart+'</div></div>'+
-    '<div class="streaks"><div><strong>'+streak.current+'</strong> day streak</div><div><strong>'+streak.longest+'</strong> best streak</div></div>'+
-    '<p class="totals">All time · '+listeningTime(total)+' listened · '+allBooks.size+' distinct '+(allBooks.size===1?'book':'books')+' finished</p>'+
-    '<small>Time measures playback at your chosen speed. Earlier finishes without dates appear only in the all-time count.</small>';
+  panel.innerHTML=`<div class="goals">
+    ${progressLine('Listening time',yearly/3600,goal.hours,listeningTime(yearly),'hours')}
+    ${progressLine('Books completed',finished.length,goal.books,finished.length,'books')}
+    <div class="coastline" aria-hidden="true"></div>
+    </div>
+    <div class="streaks">
+      <div>${icon('phones')}<strong>${activeDays}</strong>listening ${activeDays===1?'day':'days'} in ${statsYear}</div>
+      <div>${icon('waves')}<strong>${streak.current}</strong>day streak</div>
+      <div>${icon('star')}<strong>${streak.longest}</strong>best streak</div>
+    </div>
+    <div class="history"><h3>Listening by month</h3><div class="months">${chart}</div></div>
+    <p class="totals">All time · ${listeningTime(total)} listened · ${allBooks.size} distinct ${allBooks.size===1?'book':'books'} finished</p>`;
+  const trail=$('journeyBooks'),key=JSON.stringify([statsYear,finished]);
+  if(trail.dataset.key===key)return;
+  trail.dataset.key=key;
+  const books=new Map(state.books.map(b=>[b.id,b]));
+  const cards=finished.map(({id,date})=>{
+    const b=books.get(id);
+    if(!b)return '';
+    const day=new Date(date+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+    return `<button data-do="details" data-id="${id}">${cover(b)}<span><small>${day}</small><strong>${esc(b.title)}</strong><small>${esc(b.author||'Unknown author')}</small></span></button>`;
+  }).join('');
+  trail.innerHTML=`<h3>Books you finished</h3>`+(cards?`<div class="finishTrail">${cards}</div>`:
+    `<p>${finished.length?'The books you finished this year are no longer in your library.':state.trackingPaused?'Tracking is paused. Turn it back on to record new finishes.':'Finish a book to see its cover and completion date here.'}</p>`);
 }
 function editGoals(){
   const target=state.activity.goals[statsYear]||{};
@@ -79,7 +131,7 @@ function editGoals(){
 function showSeries(query){
   const container=$('collection');
   const groups=Library.seriesGroups(state.books).filter(g=>g.name.toLowerCase().includes(query)||
-    g.books.some(b=>(b.title+' '+b.author).toLowerCase().includes(query)));
+    g.books.some(b=>[b.title,b.author,b.narrator].join(' ').toLowerCase().includes(query)));
   container.className='seriesList';
   if(!groups.length){
     container.innerHTML='<div class="seriesEmpty">'+icon('series')+'<h2>'+(query?'No matching series':'No series found yet')+'</h2><p>'+
@@ -203,6 +255,8 @@ function featureAction(action,el,b){
   const id=el.closest('[data-mark]')?.dataset.mark;
   const mark=id&&b?.bookmarks?.find(m=>m.id===id);
   switch(action){
+    case 'tracking':trackingSettings();break;
+    case 'resetStats':confirmReset();break;
     case 'goals':editGoals();break;
     case 'appearance':rememberReading();appearance();break;
     case 'theme':

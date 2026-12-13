@@ -24,11 +24,11 @@
 
 Windows 10 (1809+) or Windows 11, x64. No account is needed for local books or updates. The installer is unsigned, so Windows may show an unknown-publisher warning. [Check the download and system requirements](docs/guide.md#install-on-windows).
 
-Already using Pagewave v1.3.0 or later? Open **Updates → Check now** to get the latest version.
+Already using Pagewave v1.3.0 or later? Open **Settings → Updates → Check now** (or **Updates** in the sidebar on earlier versions) to get the latest version.
 
 ## Choose your colours
 
-Open [**Appearance**](docs/guide.md#customise-pagewave) to try eight light and dark schemes, pick a custom accent and resize your covers. You can hide the wooden shelves in the library grid and keep your display bookcase just as you arranged it.
+Open [**Settings → Appearance**](docs/guide.md#customise-pagewave) to try eight light and dark schemes, pick a custom accent and resize your covers. You can hide the wooden shelves in the library grid and keep your display bookcase just as you arranged it.
 
 [![Pagewave with the Orchid scheme and a live preview of the appearance settings](docs/images/appearance.png)](docs/guide.md#customise-pagewave)
 
@@ -56,6 +56,12 @@ Press **Ctrl+Shift+M** to pin the mini player above your other windows. Click th
 
 ## Your library and listening history
 
+Select [**Scan for books**](docs/guide.md#scan-for-new-books) to find new audio files in your saved folders and their subfolders. Manage those locations under **Settings → Library folders**.
+
+**All books** puts each series in reading order. Look up a narrator by name, or use **Edit book → Narrated by** to add a missing credit. To set a book aside, use **Remove from In progress**. Your place is saved.
+
+**Statistics** shows a year of listening, from your reading streak to the covers of books you finished. You can pause tracking or reset its history in **Settings → Reading statistics**.
+
 | [Organise your shelves](docs/guide.md#import-your-audiobooks) | [Track listening goals](docs/guide.md#ratings-series-and-statistics) |
 | --- | --- |
 | [![Library covers with progress, favourites and star ratings](docs/images/library.png)](docs/images/library.png) | [![Listening hours by month, annual book goal and streaks](docs/images/stats.png)](docs/images/stats.png) |
@@ -65,7 +71,7 @@ Press **Ctrl+Shift+M** to pin the mini player above your other windows. Click th
 
 ## Connect a library
 
-Open **Connections** to stream or download books from [Audiobookshelf](docs/guide.md#audiobookshelf), [Jellyfin](docs/guide.md#jellyfin) or [Google Drive](docs/guide.md#google-drive). Direct Drive access requires a desktop OAuth client. A synced Drive folder also works as a local folder.
+Open **Settings → Connections** to stream or download books from [Audiobookshelf](docs/guide.md#audiobookshelf), [Jellyfin](docs/guide.md#jellyfin) or [Google Drive](docs/guide.md#google-drive). Direct Drive access requires a desktop OAuth client. A synced Drive folder also works as a local folder.
 
 Your positions, ratings, notes and statistics stay on this PC. Local audio stays in its original folder. [See what to back up](docs/guide.md#storage-and-backups).
 

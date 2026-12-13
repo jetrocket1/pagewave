@@ -131,6 +131,23 @@ sealed partial class Bookrest : Form {
                         result=await Task.Run(()=>Epub.Parse(path,data));
                     }else if(op=="read")result=await Task.Run(()=>Epub.Load(Sources.S(args,"epub"),data));
                     else if(op=="framePhoto")result=await Task.Run(()=>FramePhoto(path));
+                    else if(op=="libraryFolders")result=LibraryFolders();
+                    else if(op=="addFolder")result=ChooseLibraryFolder();
+                    else if(op=="forgetFolder"){
+                        var folders=LibraryFolders();
+                        folders.RemoveAll(f=>String.Equals(f,Sources.S(args,"folder"),StringComparison.OrdinalIgnoreCase));
+                        SaveFolders(folders);
+                        result=folders;
+                    }else if(op=="scanFolders"){
+                        if(scanning)throw new InvalidOperationException("A scan is already in progress.");
+                        var folders=LibraryFolders();
+                        string folder=Sources.S(args,"folder");
+                        if(!String.IsNullOrEmpty(folder))folders.RemoveAll(f=>!String.Equals(f,folder,StringComparison.OrdinalIgnoreCase));
+                        if(folders.Count==0)throw new InvalidOperationException("Choose a library folder first.");
+                        var known=new HashSet<string>(json.ConvertToType<string[]>(args["known"]),StringComparer.OrdinalIgnoreCase);
+                        await Import(folders.ToArray(),"rescan",known);
+                        result=true;
+                    }
                     else if(op=="miniPlayer")result=SetCompact(!compact);
                     else if(op=="updateInstall"){
                         await InstallUpdate();
@@ -218,12 +235,41 @@ sealed partial class Bookrest : Form {
         }catch{closing=false;throw;}
     }
 
-    async Task Import(string[] paths,string mode) {
+    List<string> LibraryFolders() {
+        string file=Path.Combine(data,"folders.json");
+        return File.Exists(file)?json.Deserialize<List<string>>(File.ReadAllText(file)):new List<string>();
+    }
+    void SaveFolders(List<string> folders) {
+        string file=Path.Combine(data,"folders.json");
+        File.WriteAllText(file+".tmp",json.Serialize(folders));
+        if(File.Exists(file))File.Replace(file+".tmp",file,null);
+        else File.Move(file+".tmp",file);
+    }
+    string ChooseLibraryFolder() {
+        string root;
+#if TEST
+        root=scanFixture;
+#else
+        using(var picker=new FolderBrowserDialog{Description="Choose an audiobook folder to remember and scan, including its subfolders.",ShowNewFolderButton=false}){
+            if(picker.ShowDialog(this)!=DialogResult.OK)return null;
+            root=picker.SelectedPath;
+        }
+#endif
+        if(String.IsNullOrEmpty(root))return null;
+        var folders=LibraryFolders();
+        if(!folders.Contains(root,StringComparer.OrdinalIgnoreCase)){
+            folders.Add(root);
+            SaveFolders(folders);
+        }
+        return root;
+    }
+
+    async Task Import(string[] paths,string mode,HashSet<string> known=null) {
         scanning = true;
         try {
             Send(new { type="scanning", done=0, total=0 });
             var progress = new Progress<int[]>(p => Send(new { type="scanning",done=p[0],total=p[1] }));
-            var result = await Task.Run(()=> Audio.Scan(paths,Path.Combine(data,"Covers"),progress));
+            var result = await Task.Run(()=> Audio.Scan(paths,Path.Combine(data,"Covers"),progress,known));
             Send(new { type="import", mode, result });
         } finally { scanning = false; }
     }

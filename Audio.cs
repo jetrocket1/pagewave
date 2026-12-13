@@ -88,6 +88,7 @@ static class Audio {
             src=UriOf(file.FullName), name=Path.GetFileNameWithoutExtension(path), ext=file.Extension.ToLowerInvariant(),
             dir=file.DirectoryName, folder=file.Directory.Name, cover=UriOf(cover),
             title=tag("title"), album=tag("album"), author=tag("album_artist") ?? tag("artist") ?? tag("composer"),
+            narrator=tag("narrator") ?? tag("narrated_by") ?? tag("narrated by") ?? tag("reader"),
             series=tag("series") ?? tag("show"), volume=tag("series_index") ?? tag("series-part") ?? tag("seriesnumber") ?? tag("series_sequence") ?? tag("episode_sort"),
             track=tag("track"), disc=tag("disc"), seconds=Seconds(audio.format.duration),
             chapters=(audio.chapters ?? new Chapter[0]).Select(c=>new { start=Seconds(c.start_time), title=c.tags==null?null:c.tags.title })
@@ -98,18 +99,22 @@ static class Audio {
         return Inspect(path,Tool("ffprobe"),Tool("ffmpeg"),cache);
     }
 
-    public static object Scan(string[] paths,string cache,IProgress<int[]> progress) {
+    public static object Scan(string[] paths,string cache,IProgress<int[]> progress,HashSet<string> known=null) {
         var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var failed = new List<string>();
         var queue = new Queue<string>(paths);
         while(queue.Count>0) {
             string item = queue.Dequeue();
             try {
                 if (Directory.Exists(item)) {
+                    if(!visited.Add(item))continue;
                     foreach(string entry in Directory.EnumerateFileSystemEntries(item))
                         if ((File.GetAttributes(entry) & (FileAttributes.Directory|FileAttributes.ReparsePoint)) !=
                             (FileAttributes.Directory|FileAttributes.ReparsePoint)) queue.Enqueue(entry);
-                } else if (formats.Contains(Path.GetExtension(item).ToLowerInvariant())) files.Add(item);
+                } else if (!File.Exists(item))failed.Add(Path.GetFileName(item));
+                else if (formats.Contains(Path.GetExtension(item).ToLowerInvariant()) &&
+                    (known==null||!known.Contains(UriOf(item))))files.Add(item);
             } catch { failed.Add(Path.GetFileName(item)); }
         }
         string probe=Tool("ffprobe"), ffmpeg=Tool("ffmpeg");

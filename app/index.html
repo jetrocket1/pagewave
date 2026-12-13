@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="listen.css">
 <link rel="stylesheet" href="bookcase.css">
 <link rel="stylesheet" href="appearance.css">
+<link rel="stylesheet" href="journey.css">
 <script defer src="library.js"></script>
 <script defer src="app.js"></script>
 <script defer src="appearance.js"></script>
@@ -26,24 +27,28 @@
 </head>
 <body>
 <aside>
-  <div class="brand"><svg width="32" height="34" viewBox="0 0 32 34" fill="currentColor" aria-hidden="true">
-   <rect x="1" y="6" width="5" height="24" rx="1"/><rect x="9" y="2" width="6" height="28" rx="1"/>
-   <rect x="18" y="10" width="4" height="20" rx="1"/><rect x="22" y="6" width="5" height="24" rx="1" transform="rotate(-12 22 6)"/>
-  </svg>Pagewave</div>
+  <div class="brand"><img src="pagewave.svg" alt="">Pagewave</div>
   <nav id="nav" aria-label="Library"></nav>
   <button id="queueButton" data-do="upNext" data-icon="queue">Play queue<small id="queueCount"></small></button>
   <div class="shelves-head">My shelves<button class="icon" data-do="new" data-icon="plus" title="New shelf"></button></div>
   <nav id="shelves" aria-label="My shelves"></nav>
-  <button class="connections" data-do="connections" data-icon="cloud">Connections</button>
-  <button id="customise" data-do="customise" data-icon="paint">Appearance</button>
-  <button id="updates" data-do="updates" data-icon="updates"><span>Updates</span><small id="updateBadge"></small></button>
-  <button class="help" data-do="help" data-icon="keyboard">Keyboard shortcuts</button>
+  <button id="scan" data-do="scan" data-icon="updates" title="Scan library folders for new audiobooks">Scan for books</button>
+  <button id="settings" popovertarget="settingsPanel" data-icon="settings">Settings<small id="updateBadge"></small></button>
 </aside>
+<section id="settingsPanel" popover aria-label="Settings">
+  <h3>Settings</h3>
+  <button id="customise" data-do="customise" data-icon="paint">Appearance</button>
+  <button data-do="folders" data-icon="folder">Library folders</button>
+  <button data-do="connections" data-icon="cloud">Connections</button>
+  <button data-do="tracking" data-icon="stats">Reading statistics<small id="trackingBadge"></small></button>
+  <button id="updates" data-do="updates" data-icon="updates">Updates<small id="updateStatus"></small></button>
+  <button data-do="help" data-icon="keyboard">Keyboard shortcuts</button>
+</section>
 <main>
   <header>
     <h1 id="heading">All books</h1>
     <button class="icon" id="manage" data-icon="more" data-do="manage" title="Manage shelf" hidden></button>
-    <label class="search"><i data-icon="search"></i><input type="search" id="search" aria-label="Search books or authors" placeholder="Search this shelf"></label>
+    <label class="search"><i data-icon="search"></i><input type="search" id="search" aria-label="Search books, authors, narrators or series" placeholder="Search this shelf"></label>
     <button class="primary" id="add" data-do="add" aria-haspopup="true" data-icon="plus">Add books</button>
     <div id="caseActions" hidden>
       <button data-do="caseStyle" data-icon="palette" title="Bookcase appearance">Style</button>
@@ -55,10 +60,12 @@
   <div id="tools" hidden>
     <span id="count"></span>
     <button data-do="assign" id="assign" data-icon="shelf" hidden>Edit shelf</button>
+    <label class="sort narrators"><i data-icon="mic"></i><select id="narratorFilter" aria-label="Filter by narrator"><option value="">All narrators</option></select></label>
     <label class="sort ratingFilter"><i data-icon="star"></i><select id="ratingFilter" aria-label="Filter by your rating">
       <option value="">All ratings</option><option value="6">6 stars</option><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option><option value="0">Unrated</option>
     </select></label>
     <label class="sort"><i data-icon="sort"></i><select id="sort" aria-label="Sort by">
+      <option value="series">Series order</option><option value="narrator">Narrator</option>
       <option value="recent">Recently played</option><option value="rating">Highest rated</option><option value="added">Date added</option><option value="title">Title</option><option value="author">Author</option><option value="duration">Duration</option>
     </select></label>
     <div class="switch"><button class="icon" title="Shelf view" data-do="grid" data-icon="grid"></button><button class="icon" title="List view" data-do="list" data-icon="list"></button></div>
@@ -125,7 +132,6 @@
 <div id="status" role="status" hidden></div>
 <div id="drop" hidden>Drop to add to Pagewave</div>
 <input id="files" type="file" multiple hidden accept=".mp3,.m4a,.m4b,.wav,.flac,.ogg,.opus,.oga,.aac,.mp4">
-<input id="folder" type="file" webkitdirectory multiple hidden>
 <input id="epub" type="file" accept=".epub" hidden>
 <input id="google" type="file" accept=".json" hidden>
 <input id="framePhoto" type="file" accept=".jpg,.jpeg,.png" hidden>

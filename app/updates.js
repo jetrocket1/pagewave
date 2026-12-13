@@ -15,6 +15,7 @@ function updateBadge(){
   const u=updateInfo;
   $('updateBadge').textContent=u.prepared?'Ready':u.available?'v'+u.latest:updateError?'Retry':'';
   $('updates').classList.toggle('hasUpdate',u.available);
+  $('updateStatus').textContent=$('updateBadge').textContent;
 }
 function showUpdates(){
   const u=updateInfo;

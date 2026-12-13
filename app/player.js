@@ -4,6 +4,7 @@ const current=()=>book(state.current);
 const isPlaying=b=>b&&state.current===b.id&&!audio.paused;
 let listeningSample=null;
 function measurePlayback(stop=false){
+  if(state.trackingPaused){listeningSample=null;return;}
   const time=Date.now(),position=audio.currentTime;
   if(!audio.seeking&&listeningSample){
     Library.addListening(state.activity.days,Library.listeningDelta(listeningSample,position,time),time);
@@ -88,7 +89,6 @@ function start(b,pos,play=true) {
   remember();
   const change=current()!==b;
   if(change||(sleepPlan?.end&&(pos<sleepPlan.first||pos>=sleepPlan.end)))clearSleep();
-  if(b.done&&!state.activity.completed[b.id])b.finishedBeforeTracking=true;
   if(change)queue=Library.chapters(b);
   const target=Math.max(0,Math.min(pos??(b.done||b.pos>=b.duration?0:b.pos),Math.max(0,b.duration-.05)));
   const part=Library.locate(b,target);
@@ -128,7 +128,7 @@ function start(b,pos,play=true) {
         dequeue(b.id);saved();
         if(dialog.open&&$('lineup'))queueDialog();
       }
-      if(b.dnf){b.dnf=false;saved();render();}
+      if(b.dnf||b.progressHidden){b.dnf=false;b.progressHidden=false;saved();render();}
       updatePlayer();
     };
     source.onpause=()=>{
@@ -257,7 +257,7 @@ $('seek').oninput=e=>{
 };
 $('seek').onchange=e=>seek(Number(e.target.value));
 document.addEventListener('keydown',e=>{
-  if(dialog.open||menu.matches(':popover-open'))return;
+  if(dialog.open||menu.matches(':popover-open')||$('settingsPanel').matches(':popover-open'))return;
   if(current()&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&['[',']'].includes(e.key)
     &&!e.target.matches('input:not([type=range]),select,textarea')&&!e.target.isContentEditable){
     e.preventDefault();adjustSpeed(e.key==='['?-1:1);return;

@@ -1,0 +1,80 @@
+/* Settings stay accessible even with a long list of shelves. */
+.brand{gap:8px;padding-inline:6px}
+.brand img{width:41px;height:41px}
+@media(max-width:940px),(max-height:640px){.brand img{width:34px;height:34px}}
+#settings,#scan{flex-shrink:0;gap:11px;white-space:nowrap}
+#scan{margin-top:auto}
+#scan:disabled svg{animation:scanTurn 2s linear infinite}
+@keyframes scanTurn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#scan:disabled svg{animation:none}}
+#folderList p,#folderList small{display:block;color:var(--muted);font-size:14px}
+.scanRoot{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding-block:12px}
+.scanRoot span{overflow-wrap:anywhere;font-size:14px}
+.scanRoot button{color:var(--terra);font-size:13px}
+#folderList small{margin-top:16px}
+#shelves{overflow-y:auto;flex:0 1 auto;min-height:42px}
+#settingsPanel{position:fixed;inset:auto auto 64px 12px;margin:0;width:290px;padding:10px;background:var(--controls);color:var(--ink);border:1px solid var(--line);border-radius:15px;box-shadow:0 10px 42px #0c12183b}
+#settingsPanel h3{padding:9px 12px 13px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+#settingsPanel button{padding:12px;width:100%;justify-content:flex-start;gap:12px;font-size:14px}
+#settingsPanel button:hover,#settingsPanel .hasUpdate,.statHeading button:hover{background:var(--hover)}
+#settingsPanel svg,#settingsPanel small{color:var(--green)}
+#settingsPanel small{margin-left:auto}
+.tracking label{display:flex;align-items:center;gap:7px;font-weight:600}
+.tracking p,.resetNote{font-size:14px;color:var(--muted);margin-top:10px}
+.tracking button{margin-top:26px;color:var(--terra);font-weight:600}
+.tracking button:hover{text-decoration:underline}
+#tools{gap:12px;flex-wrap:wrap}
+#narratorFilter{max-width:clamp(114px,12vw,200px);text-overflow:ellipsis}
+.narrator{font-size:14px;overflow-wrap:anywhere}
+@media(max-width:1080px){
+  #tools{gap:8px;font-size:13px}
+  #tools select{max-width:113px}
+  #tools .sort{gap:2px}
+}
+@media(max-width:940px){
+  #tools .sort svg{display:none}
+  #count{font-size:12px}
+}
+
+/* A reading year, from annual goals to the books behind them. */
+#collection.statistics{padding-top:16px;display:flex;flex-direction:column;gap:18px}
+.statistics>*,#activity>*{flex:none}
+.statHeading{gap:10px}
+#statYear{margin-right:auto;font-size:24px}
+.statHeading button{font-size:14px;padding:8px 12px;height:38px}
+#activity{display:contents}
+.goals{order:1;position:relative;isolation:isolate;overflow:hidden;background:var(--pine);margin:0;padding-block:22px;justify-content:flex-start}
+.goal{width:32%;padding-inline:clamp(16px,2.1vw,36px)}
+.goal>div{display:flex;align-items:baseline;gap:5px 10px;flex-wrap:wrap}
+.goal strong{font-size:clamp(25px,2.6vw,38px)}
+.coastline{position:absolute;inset:0 0 0 auto;width:42%;z-index:-1;background:url('coastline.svg') right center/cover no-repeat;mask-image:linear-gradient(to right,transparent,#000 32%)}
+.streaks{order:2;justify-content:space-between;gap:15px;margin:0;padding:0 0 17px;border-top:0;font-size:14px}
+.streaks>div{display:flex;align-items:center;gap:8px}
+.streaks svg{color:var(--green)}
+.streaks strong{font-size:26px;margin:0}
+#journeyBooks{order:3}
+#journeyBooks h3,.history h3{font-size:22px}
+#journeyBooks p{margin-top:12px;color:var(--muted);font-size:14px}
+.finishTrail{display:flex;overflow:auto;gap:12px;padding:12px 4px}
+.finishTrail button{display:flex;justify-content:flex-start;text-align:left;gap:13px;width:clamp(200px,30%,300px);flex:none;padding:10px;border-radius:10px;background:var(--controls);border:1px solid var(--line)}
+.finishTrail button:hover{border-color:var(--green)}
+.finishTrail .cover{flex:none;width:68px}
+.finishTrail span{display:grid;gap:2px;min-width:0}
+.finishTrail span>*{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.finishTrail strong{font-size:14px}
+.finishTrail small{font-weight:400;font-size:12px}
+.finishTrail small:first-child{color:var(--green);font-weight:600}
+.history{order:4}
+.months{margin-top:14px}
+.months .bar{height:clamp(60px,10vh,100px)}
+.months i{border-radius:4px 4px 0 0}
+.totals{order:5;font-size:14px;border-top:1px solid var(--line);padding-top:14px}
+@container(max-width:740px){
+  .goal{width:34%;font-size:14px}
+  .goal strong{font-size:23px}
+  .coastline{width:37%;background-position:73% center}
+  .streaks,.statHeading button{font-size:12px}
+  .streaks>div{gap:5px}
+  .streaks strong{font-size:22px}
+  .streaks svg{width:16px}
+}

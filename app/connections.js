@@ -136,6 +136,8 @@ async function getTracks(a,row){
   const series=m.metadata?.series?.[0];
   if(series?.name){row.series=series.name;row.volume=series.sequence;}
   row.author=m.metadata?.authors?.map(a=>a.name).join(', ')||row.author;
+  const cast=m.metadata?.narrators;
+  row.narrator=(Array.isArray(cast)?cast.map(n=>typeof n==='string'?n:n?.name).filter(Boolean).join(', '):'')||m.metadata?.narratorName;
   const files=(m.audioFiles?.length?m.audioFiles:m.tracks||[]).filter(t=>!t.exclude).sort((x,y)=>x.index-y.index);
   if(!files.length)throw new Error('This item has no playable audio files.');
   let offset=0;
@@ -178,6 +180,7 @@ async function offline(b) {
       tracks.push({...local,name:t.name,title:local.title||t.title,remoteSrc:t.src,chapters:local.chapters.length?local.chapters:t.chapters});
     }
     b.tracks=tracks;b.cover=art||b.cover;b.offline=true;
+      if(!b.narratorEdited&&!b.narrator)b.narrator=tracks.find(t=>t.narrator)?.narrator||'';
     Library.detectSeries(b);
     b.duration=tracks.reduce((n,t)=>n+t.seconds,0);
     b.pos=Math.min(b.pos,b.duration);
@@ -203,7 +206,7 @@ async function addRemote(rows,download){
     let b=state.books.find(x=>x.remote===key);
     if(!b){
       b={id:uid(),series:rows[0].series,volume:rows[0].volume,title:rows.length===1?rows[0].title.replace(/\.(mp3|m4b|m4a|aac|mp4|wav|flac|ogg|opus|oga)$/i,''):parent.id?parent.title:rows[0].title,
-        remote:key,author:rows[0].author||'',tracks,shelves:s?[s.id]:[],added:Date.now(),pos:0,played:0,done:false,fav:false};
+        remote:key,author:rows[0].author||'',narrator:rows[0].narrator||'',tracks,shelves:s?[s.id]:[],added:Date.now(),pos:0,played:0,done:false,fav:false};
       Library.detectSeries(b);
     }
     if(download){

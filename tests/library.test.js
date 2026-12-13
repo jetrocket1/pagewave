@@ -1,6 +1,20 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const lib=require('../app/library');
+test('All books keeps related volumes together with numeric and unknown book numbers',()=>{
+  const books=[{title:'River'},...[10,8,null,1.5,1,2].map(volume=>({title:'Part '+volume,series:volume===1?' RIVER ':'River',volume})),{title:'Another book'}];
+  assert.deepEqual(books.sort(lib.seriesOrder).map(b=>b.volume),[undefined,undefined,1,1.5,2,8,10,null]);
+});
+test('hiding from In progress preserves listening position and narrator tags',()=>{
+  const [book]=lib.group([track('Book',{narrator:'Jo Rivers'})]);
+  assert.equal(book.narrator,'Jo Rivers');
+  assert.deepEqual(lib.narrators({narrator:'Jo Rivers, Pat Hill'}),['Jo Rivers','Pat Hill']);
+  book.played=1;book.pos=8;
+  assert.equal(lib.inProgress(book),true);
+  book.progressHidden=true;
+  assert.equal(lib.inProgress(book),false);
+  assert.equal(book.pos,8);
+});
 function track(name,fields={}){
   return {name,src:'file:///F/'+name+'.mp3',dir:'F',folder:'Novel',ext:'.mp3',seconds:45,chapters:[],...fields};
 }

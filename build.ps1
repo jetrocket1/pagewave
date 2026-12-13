@@ -21,18 +21,41 @@ try {
     $g = [Drawing.Graphics]::FromImage($bmp)
     $g.SmoothingMode = 'AntiAlias'
     $green = [Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml('#193f37'))
-    $cream = [Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml('#ffedc9'))
-    $gold = [Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml('#eca968'))
     $g.FillRectangle($green,8,52,240,152)
     $g.FillRectangle($green,52,8,152,240)
     foreach ($x in 8,160) { foreach ($y in 8,160) { $g.FillEllipse($green,$x,$y,88,88) } }
-    $g.TranslateTransform(44,67)
-    $g.FillRectangle($cream,0,5,30,122)
-    $g.FillRectangle($gold,42,-10,32,137)
-    $g.FillRectangle($cream,86,28,26,99)
-    $g.TranslateTransform(145,127)
-    $g.RotateTransform(-14)
-    $g.FillRectangle($gold,0,-117,29,117)
+    # The sidebar and Windows icon share the same filled paths in the 256-unit SVG.
+    [xml]$logo = Get-Content -LiteralPath 'app/pagewave.svg' -Raw
+    foreach ($shape in $logo.svg.path) {
+        $path = [Drawing.Drawing2D.GraphicsPath]::new()
+        $paint = [Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml($shape.fill))
+        try {
+            $tokens = $shape.d -split ' '
+            $i = 0
+            while ($i -lt $tokens.Length) {
+                $op = $tokens[$i++]
+                switch ($op) {
+                    'M' { $x=[int]$tokens[$i++]; $y=[int]$tokens[$i++]; $path.StartFigure() }
+                    'L' {
+                        $nx=[int]$tokens[$i++]; $ny=[int]$tokens[$i++]
+                        $path.AddLine($x,$y,$nx,$ny)
+                        $x=$nx; $y=$ny
+                    }
+                    'C' {
+                        $x1=[int]$tokens[$i++]; $y1=[int]$tokens[$i++]
+                        $x2=[int]$tokens[$i++]; $y2=[int]$tokens[$i++]
+                        $nx=[int]$tokens[$i++]; $ny=[int]$tokens[$i++]
+                        $path.AddBezier($x,$y,$x1,$y1,$x2,$y2,$nx,$ny)
+                        $x=$nx; $y=$ny
+                    }
+                    'Z' { $path.CloseFigure() }
+                    default { throw "Unsupported logo path command $op" }
+                }
+            }
+            $g.FillPath($paint,$path)
+        } finally { $paint.Dispose(); $path.Dispose() }
+    }
+    $green.Dispose()
     $g.Dispose()
     $stream = [IO.MemoryStream]::new()
     $bmp.Save($stream,[Drawing.Imaging.ImageFormat]::Png)

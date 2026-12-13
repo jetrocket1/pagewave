@@ -38,7 +38,7 @@ Setup installs Pagewave for your Windows account, by default under `%LOCALAPPDAT
 
 Pagewave v1.3.0 and later check the public GitHub repository at launch and every 24 hours while open. No GitHub account or token is required. These checks send no library data, account credentials or listening history.
 
-1. Select **Updates** in the sidebar to turn automatic checks on or off, or choose **Check now**.
+1. Select **Settings → Updates** at the bottom left to turn automatic checks on or off, or choose **Check now**.
 2. When a version is available, review the release notes and select **Download update**. You can keep listening. Pagewave checks the size and SHA-256 digest against GitHub and keeps the download in memory until you quit or open setup.
 3. Select **Open setup and close** when ready. Pagewave saves your library and position, verifies the file again and opens the installer. Complete setup and open Pagewave from Start.
 
@@ -51,8 +51,22 @@ Drag files or a folder onto the library, or choose **Add books**. The folder pic
 ![All books with listening progress, favourites and ratings](images/library.png)
 
 - **Play or resume** by using the play button on a cover. Click the cover for chapters and book details. The title in the bottom player opens the current book’s chapter list. Close the app normally to save your position.
-- **Organise** with **Create a shelf** and **Edit shelf**. A book can belong to multiple shelves. Use the book’s three-dot menu to edit its title, author or series.
+- **Organise** with **Create a shelf** and **Edit shelf**. A book can belong to multiple shelves. Use **⋯ → Edit book** to edit its title, author, narrator, series and volume.
 - **Add cover art** before importing. Pagewave reads embedded art, a matching image such as `Book.jpg` alongside `Book.m4b`, or `cover.jpg` in a book’s folder.
+
+### Scan for new books
+
+Select **Scan for books** above the Settings cog. On first use, choose your main audiobook folder, even if you imported books in an earlier version. Pagewave remembers that location. **Add books → Add folder** also remembers the folder you choose. Selecting individual files does not register their parent folders.
+
+When you add files on disk, select **Scan for books** again. Pagewave searches every remembered folder and its subfolders for new audio. The scan runs on demand and checks local file paths. It skips known paths, leaves missing books in the library and keeps your positions and edits. A moved or renamed file can be imported as a new book.
+
+Use **Settings → Library folders** to review the locations, add another folder, scan them all or **Forget** a folder. Forgetting a folder does not remove any files or library entries.
+
+### Tidy up your library
+
+- **In progress → ⋯ → Remove from In progress** pauses the selected book if it is playing. It stays in **All books** with its position, bookmarks, ratings and shelves intact. Play it again to put it back in progress. To remove a book from the library, use its menu in **All books**.
+- **All books** starts in **Series order**. Each series appears alphabetically alongside standalone titles. Numbered volumes come first, followed by unnumbered entries. Pick a different sort whenever you like. Pagewave saves your choice for **All books** separately from the other shelves.
+- **Edit book → Narrated by** lets you add or correct a narrator. Separate multiple names with commas. You can search by name, select **All narrators** to filter by an individual voice, or sort by **Narrator**. Use **No narrator listed** to find gaps. For new imports, Pagewave reads supported narrator tags and narrator credits supplied by Audiobookshelf.
 
 ### When a book has multiple files
 
@@ -62,7 +76,7 @@ For exceptions, choose **Add books → Combine files as one book** or **One book
 
 ## Customise Pagewave
 
-Select **Appearance** in the library sidebar. Try a few combinations while a book plays. **Save** keeps your choices on this PC. **Cancel** or **Esc** restores the last saved look. To return to the original settings, choose **Reset → Save**.
+Select **Settings → Appearance** at the bottom left. Try a few combinations while a book plays. **Save** keeps your choices on this PC. **Cancel** or **Esc** restores the last saved look. To return to the original settings, choose **Reset → Save**.
 
 ![The Appearance panel showing the Orchid colour scheme, accent controls and shelf options](images/appearance.png)
 
@@ -133,7 +147,11 @@ Open a cover to rate the book from one to five stars, or give an exceptional boo
 
 **Series** uses available metadata, titles such as “River Road, Book 2” and folders such as “River Road/Book 2 – Winter”. **Up next** skips finished and DNF books. Choose **Edit book** to fix a series, enter a fractional number such as 0.5 for a prequel, or clear its series name.
 
-**Statistics → Annual goals** lets you set an hours target, a books target or both. Select a year to see its totals and chart.
+**Statistics** opens your reading journey. Choose a year to see listening days, monthly listening time and the books you finished. Select a cover to revisit the book. **Annual goals** lets you set an hours target, a books target or both.
+
+To test books without counting the sessions, open **Settings → Reading statistics** and turn off **Record listening time and finished books**. Pagewave still remembers your place. Switch it back on when you want to start recording again. Missed sessions stay out of your totals.
+
+**Reset statistics** asks for confirmation before clearing listening time, streaks and recorded finishes across all years. This cannot be undone. You can keep tracking paused afterwards. Annual goals, books, positions, finished status, ratings and bookmarks are preserved.
 
 - A title counts once per calendar year when you reach the end or mark it finished. Finishes from before tracking began in v1.2.0 count towards the lifetime total only.
 - Listening time records time spent playing. An hour at double speed counts as one hour. Skips and pauses add no time.
@@ -141,7 +159,7 @@ Open a cover to rate the book from one to five stars, or give an exceptional boo
 
 ## Connections
 
-Open **Connections** and choose **Connect** next to a provider. For servers, use an HTTPS address including any base path, for example `https://example.org/books`. HTTP sends credentials without encryption.
+Open **Settings → Connections** and choose **Connect** next to a provider. For servers, use an HTTPS address including any base path, for example `https://example.org/books`. HTTP sends credentials without encryption.
 
 ### Audiobookshelf
 
@@ -188,6 +206,7 @@ Pagewave still uses `%LOCALAPPDATA%\Bookrest` for compatibility with earlier lib
 | Location in the profile | Contents |
 | --- | --- |
 | `library.json` and `library.json.bak` | Current library and previous save, including positions, shelves and bookcase layout |
+| `folders.json` | Folders selected for local audio scans |
 | `Reader`, `Frames` and `Covers` | Extracted EPUB text, small local copies of framed photos and cached artwork |
 | `Downloads` | Offline copies from connected libraries |
 | `Connections` | Credentials protected by Windows DPAPI for the signed-in user |

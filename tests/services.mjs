@@ -18,7 +18,7 @@ const server=http.createServer((req,res)=>{
   if(path.startsWith('/releases/')&&auth)return error(401);
   if(path==='/releases/latest'){
     if(mode==='limited')return error(429);
-    const version=mode==='same'?'1.6.0':mode==='older'?'1.5.1':'1.10.0';
+    const version=mode==='same'?'1.7.0':mode==='older'?'1.6.0':'1.10.0';
     return send({tag_name:'v'+version,body:'A new reader. <i>literal text</i>',draft:mode==='draft',prerelease:mode==='preview',
       assets:[{id:1,name:'Pagewave-'+version+'-Setup-x64.exe',size:setup.length,state:'uploaded',digest:mode==='missing'?null:digest}]});
   }
@@ -42,7 +42,7 @@ const server=http.createServer((req,res)=>{
   counts[path]=(counts[path]||0)+1;
   if(path==='/abs/api/libraries')return send({libraries:[{id:'lib',name:'Local test',mediaType:'book'}]});
   if(path==='/abs/api/libraries/lib/items')return send({total:1,results:[{id:'book',media:{metadata:{title:'ABS demo',authorName:'A. Writer'}}}]});
-  if(path==='/abs/api/items/book')return send({media:{audioFiles:[{index:1,ino:'123',duration:42,metadata:{filename:'book.m4b'}}],chapters:[{title:'Beginning',start:0},{title:'After',start:12}]}});
+  if(path==='/abs/api/items/book')return send({media:{metadata:{narrators:['Wren Scott','C. Banks']},audioFiles:[{index:1,ino:'123',duration:42,metadata:{filename:'book.m4b'}}],chapters:[{title:'Beginning',start:0},{title:'After',start:12}]}});
   if(path==='/jelly/UserViews')return send({TotalRecordCount:1,Items:[{Type:'CollectionFolder',IsFolder:true,Id:'books',Name:'Books'}]});
   if(path==='/jelly/Items')return send({TotalRecordCount:1,Items:[{Type:'AudioBook',Id:'item',Name:'Jelly demo',RunTimeTicks:200000000,Container:'mp3'}]});
   if(path==='/drive/files')return send({files:[{id:'myid',name:'Drive demo.mp3',mimeType:'audio/mpeg'}]});

@@ -21,9 +21,11 @@
     <use href="#star" x="182" y="57"/><use href="#star" transform="translate(93 130) scale(.6)"/>
     <use href="#star" x="1076" y="52"/><use href="#star" transform="translate(947 131) scale(.7)"/>
     <circle cx="233" cy="38" r="2.5"/><circle cx="1031" cy="118" r="2.5"/>
-    <g transform="translate(385 54) scale(2.18)">
-      <rect x="1" y="6" width="5" height="24" rx="1"/><rect x="9" y="2" width="6" height="28" rx="1"/>
-      <rect x="18" y="10" width="4" height="20" rx="1"/><rect x="22" y="6" width="5" height="24" rx="1" transform="rotate(-12 22 6)"/>
+    <g transform="translate(374 40) scale(.40)">
+  <path fill="#fff0cb" d="M 40 69 C 66 68 99 78 120 99 L 120 185 C 98 165 69 157 40 158 Z"/>
+  <path fill="#ffbd68" d="M 135 185 C 135 139 125 85 160 58 C 188 37 219 51 228 81 C 205 65 177 77 179 99 C 181 119 203 125 218 112 L 218 158 C 183 157 155 168 135 185 Z"/>
+  <path fill="#fff0cb" d="M 24 103 L 31 105 L 31 169 C 72 166 102 179 128 198 C 153 179 186 166 227 169 L 227 105 L 234 103 L 234 183 C 193 179 160 189 128 211 C 96 189 64 179 24 183 Z"/>
+  <path fill="#ffbd68" d="M 92 56 C 92 34 124 34 124 56 C 124 78 92 78 92 56 Z"/>
     </g>
   </g>
   <text x="480" y="119" fill="#fff7e5" font-family="Georgia, 'Times New Roman', serif" font-size="88" letter-spacing="-3">Pagewave</text>

@@ -27,16 +27,24 @@ const Library = (() => {
     b.series=name;
     b.volume=volume!=null&&volume!==''&&Number.isFinite(+volume)?+volume:null;
   }
+  const seriesKey=b=>(b.series||'').toLowerCase().replace(/\s+/g,' ').trim();
+  const volumeOrder=(a,b)=>(a.volume??Infinity)-(b.volume??Infinity)||compare(a.title,b.title);
+  function seriesOrder(a,b){
+    const first=seriesKey(a),second=seriesKey(b);
+    return compare(first||a.title,second||b.title)||first.localeCompare(second)||volumeOrder(a,b);
+  }
+  const inProgress=b=>!!b.played&&!b.done&&!b.dnf&&!b.progressHidden;
+  const narrators=b=>(b.narrator||'').split(/[,;]/).map(name=>name.trim()).filter(Boolean);
   function seriesGroups(books){
     const groups=new Map();
     for(const b of books){
       if(!b.series)continue;
-      const key=b.series.toLowerCase().replace(/\s+/g,' ').trim();
+      const key=seriesKey(b);
       if(!groups.has(key))groups.set(key,{name:b.series,books:[]});
       groups.get(key).books.push(b);
     }
     return [...groups.values()].sort((a,b)=>compare(a.name,b.name)).map(g=>{
-      g.books.sort((a,b)=>(a.volume??Infinity)-(b.volume??Infinity)||compare(a.title,b.title));
+      g.books.sort(volumeOrder);
       g.next=g.books.find(b=>!b.done&&!b.dnf);
       return g;
     });
@@ -62,7 +70,7 @@ const Library = (() => {
       parts.sort((a,b)=>number(a.disc)-number(b.disc) || number(a.track)-number(b.track) || compare(a.name,b.name));
       const t=parts[0];
       const title = parts.length>1 ? (t.album || prefix || t.folder || t.name) : (t.title || t.album || t.name);
-      const b={title,author:t.author||'',cover:parts.find(p=>p.cover)?.cover,tracks:parts,
+      const b={title,author:t.author||'',narrator:parts.find(p=>p.narrator)?.narrator?.trim()||'',cover:parts.find(p=>p.cover)?.cover,tracks:parts,
         duration:sum(parts),pos:0,played:0,done:false,fav:false,shelves:[]};
       detectSeries(b);
       return b;
@@ -168,6 +176,6 @@ const Library = (() => {
     if(source===target&&index>from)index--;
     target.items.splice(Math.max(0,index),0,item);
   }
-  return {compare,group,locate,chapters,detectSeries,seriesGroups,dayKey,addListening,streaks,listeningDelta,timeForWord,findPassages,packShelf,moveDisplayItem};
+  return {compare,group,locate,chapters,detectSeries,seriesGroups,seriesOrder,inProgress,narrators,dayKey,addListening,streaks,listeningDelta,timeForWord,findPassages,packShelf,moveDisplayItem};
 })();
 if(typeof module!=='undefined') module.exports=Library;

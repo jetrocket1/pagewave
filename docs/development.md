@@ -40,10 +40,11 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/epub.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File build.ps1 -Test
 node tests/services.mjs
 Start-Process -FilePath .\build\preview\Pagewave.exe -ArgumentList reopen -Wait
+Start-Process -FilePath .\build\preview\Pagewave.exe -ArgumentList scanOff -Wait
 Get-Content .\build\preview\results.txt -Tail 20
 ```
 
-Check for `PASS` and `REOPEN PASS`. The test app writes screenshots, results and its isolated profile under `build\preview`. The restart check uses the library produced by the service test.
+Check for `PASS`, `STARTUP SCAN PASS`, `REOPEN PASS` and `SCAN OFF PASS`. The test app writes screenshots, results and its isolated profile under `build\preview`. Run the restart checks in order. The first verifies automatic discovery and switches off startup scanning. The second checks that the preference persists and manual scans still work.
 
 ## Package a Windows release
 

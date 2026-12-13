@@ -56,7 +56,7 @@ Press **Ctrl+Shift+M** to pin the mini player above your other windows. Click th
 
 ## Your library and listening history
 
-Select [**Scan for books**](docs/guide.md#scan-for-new-books) to find new audio files in your saved folders and their subfolders. Manage those locations under **Settings → Library folders**.
+Pagewave checks saved folders for new books when it opens. Use **Settings → Library folders** to change this or manage your folders. You can always select [**Scan for books**](docs/guide.md#scan-for-new-books) to check again.
 
 **All books** puts each series in reading order. Look up a narrator by name, or use **Edit book → Narrated by** to add a missing credit. To set a book aside, use **Remove from In progress**. Your place is saved.
 

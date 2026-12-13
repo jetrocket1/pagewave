@@ -246,11 +246,37 @@ sealed partial class Bookrest {
         await Js("$('folderList').querySelector('[data-do=scan]').click()");
         await WaitJs("!scanning && !dialog.open && $('status').textContent.includes('No new audiobooks')");
         await Check("state.books.length===beforeScan+1 && current().pos===scanPos && !errors.length");
-        await Js("navigate('case');saved()");
+        await Js("details(state.books[0]);dialog.querySelector('[data-do=options]').click();menu.querySelector('[data-do=remove]').click();dialog.querySelector('form').requestSubmit()");
+        await Check("state.books.length===beforeScan && state.skipOnLaunch.length===1");
+        File.Copy(Path.Combine(home,"../fixtures/Salt & Stone.mp3"),Path.Combine(nested,"Opening day.mp3"));
+        // A library saved before the launch preference existed should opt in.
+        await Js("delete state.scanOnLaunch;navigate('case');saved()");
         File.AppendAllText(Path.Combine(home,"results.txt"),"SCAN PASS\n");
+    }
+    async Task ScanOffTest(){
+        await Task.Delay(450);
+        await Check("!state.scanOnLaunch && !scanning && page==='case' && !state.books.some(b=>b.tracks[0].name==='Next visit')");
+        await Js("$('settings').click();$('settingsPanel').querySelector('[data-do=folders]').click()");
+        await WaitJs("dialog.open && document.querySelectorAll('.scanRoot').length===1");
+        await Check("!$('scanOnLaunch').checked");
+        await Js("$('folderList').querySelector('[data-do=scan]').click()");
+        await WaitJs("!scanning && !dialog.open && state.books.some(b=>b.tracks[0].name==='Next visit')");
+        await Check("state.books.some(b=>b.tracks[0].name==='New book') && !state.skipOnLaunch.length && state.books.filter(b=>b.tracks[0].name==='Opening day').length===1");
+        await Js("$('settings').click();$('settingsPanel').querySelector('[data-do=folders]').click()");
+        await WaitJs("dialog.open && document.querySelectorAll('.scanRoot').length===1");
+        await Js("$('scanOnLaunch').click();$('folderList').querySelector('[data-forget]').click()");
+        await WaitJs("!document.querySelector('.scanRoot') && $('folderList').querySelector('[data-do=scan]').disabled");
+        await Check("$('scanOnLaunch').checked && state.books.some(b=>b.tracks[0].name==='New book')");
+        await Js("dialog.close();$('status').hidden=true;scanFolders('startup')");
+        await WaitJs("!scanning");
+        await Check("$('status').hidden && !dialog.open && !$('scan').disabled");
+        File.AppendAllText(Path.Combine(home,"results.txt"),"SCAN OFF PASS\n");
     }
     async Task RunTests() {
         web.IsMuted=true;
+        if(Environment.GetCommandLineArgs().Length>1&&Environment.GetCommandLineArgs()[1]=="scanOff"){
+            await ScanOffTest();Close();return;
+        }
         if(Environment.GetCommandLineArgs().Length>1&&Environment.GetCommandLineArgs()[1]=="journey"){
             await Task.Delay(400);
             await Js("window.errors=[];window.onerror=(m,s,l)=>errors.push(m+' '+l);window.testBook=state.books.find(b=>b.title.includes('Glasshouse'));window.finishedBook=state.books.find(b=>b.title==='Kingfisher');navigate('stats')");
@@ -267,12 +293,19 @@ sealed partial class Bookrest {
         }
         if (Environment.GetCommandLineArgs().Length>1) {
             await Task.Delay(400);
+            await WaitJs("!scanning && state.books.some(b=>b.tracks[0].name==='Opening day')");
+            await Check("page==='case' && state.scanOnLaunch && !state.books.some(b=>b.tracks[0].name==='New book') && !dialog.open && !$('scan').disabled");
+            await Js("$('status').hidden=true;scanFolders('startup')");
+            await WaitJs("!scanning");
+            await Check("$('status').hidden && state.books.filter(b=>b.tracks[0].name==='Opening day').length===1");
             await Js("$('settings').click();$('settingsPanel').querySelector('[data-do=folders]').click()");
             await WaitJs("dialog.open && document.querySelectorAll('.scanRoot').length===1");
-            await Js("$('folderList').querySelector('[data-forget]').click()");
-            await WaitJs("!document.querySelector('.scanRoot') && $('folderList').querySelector('[data-do=scan]').disabled");
-            await Check("state.books.some(b=>b.tracks[0].name==='New book')");
-            await Js("dialog.close()");
+            await Check("$('scanOnLaunch').checked");
+            await Shot("launch-scan");
+            await Js("$('scanOnLaunch').click();dialog.close()");
+            await Check("!state.scanOnLaunch");
+            File.Copy(Path.Combine(home,"../fixtures/Glasshouse #1.m4b"),Path.Combine(LibraryFolders()[0],"Next visit.m4b"));
+            File.AppendAllText(Path.Combine(home,"results.txt"),"STARTUP SCAN PASS\n");
             await Check("page==='case' && state.bookcase.home && state.bookcase.scale===95 && document.querySelectorAll('.spine').length===4 && state.bookcase.rows.flatMap(r=>r.items).some(i=>i.size===120)");
             await Check("!state.autoUpdates && !updateTask && !updateError");
             await Check("state.rate===1.25 && audio.defaultPlaybackRate===1.25 && speedRange.value==='1.25'");
@@ -304,7 +337,8 @@ sealed partial class Bookrest {
         }
         File.WriteAllText(Path.Combine(home,"results.txt"),"Running\n");
         await Task.Delay(450);
-        await Js("delete state.bookcase;state.allSort='series';state.trackingPaused=false;page='all';state.look=normaliseLook();applyLook();configureSpeeds(false);setSpeed(1)");
+        await WaitJs("!scanning");
+        await Js("delete state.bookcase;state.scanOnLaunch=true;state.skipOnLaunch=[];state.allSort='series';state.trackingPaused=false;page='all';state.look=normaliseLook();applyLook();configureSpeeds(false);setSpeed(1)");
         await Js("window.errors=[];window.onerror=(m,s,l)=>errors.push(m+' '+l);state.books=[];state.shelves=[];state.current=null;state.view='grid';state.fontSize=21;state.readingMode='pages';state.sort='recent';state.activity={days:{},completed:{},goals:{},earlier:[]};state.margin=32;state.theme='paper';state.turns=true;render();updatePlayer()");
         if(Environment.GetEnvironmentVariable("TEST_PORT")!=null)await UpdateTest();
         await Js("state.upNext=[];state.autoNext=true;state.scene='off';state.volume=.85;state.bedBookmark=true;state.fadeSleep=true;render()");

@@ -61,7 +61,7 @@ const filters=[
   ['finished','Finished','check',b=>b.done],['dnf','Did not finish','dnf',b=>b.dnf],['fav','Favourites','heart',b=>b.fav]
 ];
 let state={books:[],shelves:[],view:'grid',sort:'recent',rate:1,volume:.85,current:null,
-  allSort:'series',trackingPaused:false,
+  allSort:'series',trackingPaused:false,scanOnLaunch:true,skipOnLaunch:[],
   upNext:[],autoNext:true,bedBookmark:true,fadeSleep:true,soundLevel:.35,scene:'off',
   activity:{days:{},goals:{},completed:{}},theme:'paper',margin:32,turns:true,autoUpdates:true};
 let page='all', scanning=false, importMode='auto', importShelf, focusBook;
@@ -261,32 +261,42 @@ function setScanning(active){
   scanning=active;
   $('scan').disabled=active;
   $('scan').lastChild.textContent=active?'Scanning…':'Scan for books';
+  for(const button of dialog.querySelectorAll('#folderList button')){
+    button.disabled=active||(button.dataset.do==='scan'&&!dialog.querySelector('.scanRoot'));
+  }
 }
 async function folderSettings(forget){
   try{
     const folders=forget?await call('forgetFolder',{folder:forget}):await call('libraryFolders');
-    modal('Library folders','<div id="folderList"><p>Scan these folders and their subfolders for new audio files.</p>'+
+    modal('Library folders','<div id="folderList">'+
+      '<label class="launchScan"><input type="checkbox" id="scanOnLaunch" '+(state.scanOnLaunch?'checked':'')+'>Scan for new books when Pagewave opens</label>'+
+      '<p>Scans check the folders below and their subfolders for new audio files.</p>'+
       folders.map((path,i)=>'<div class="scanRoot"><span>'+esc(path)+'</span><button type="button" data-forget="'+i+'">Forget</button></div>').join('')+
       '<small>'+(folders.length?'Forgetting a folder keeps its books and files.':'Add a folder to remember it for future scans.')+'</small>'+
       '<div class="actions"><button type="button" data-do="folder" class="secondary">Add folder</button>'+
-      '<button type="button" data-do="scan" class="primary" '+(!folders.length||scanning?'disabled':'')+'>Scan now</button></div></div>');
+      '<button type="button" data-do="scan" class="primary">Scan now</button></div></div>');
+    setScanning(scanning);
+    $('scanOnLaunch').onchange=e=>{state.scanOnLaunch=e.target.checked;saved();};
     $('folderList').onclick=e=>{if(e.target.hasAttribute('data-forget'))folderSettings(folders[e.target.dataset.forget]);};
   }catch(err){toast(err.message);}
 }
-async function scanFolders(add){
+async function scanFolders(action){
   if(scanning)return toast('A scan is already in progress.');
+  const startup=action==='startup',add=action==='folder';
   setScanning(true);
   const target=add&&!dialog.open?shelf()?.id:null;
   try{
     let folder='';
     if(add||!(await call('libraryFolders')).length){
+      if(startup){setScanning(false);return;}
       folder=await call('addFolder');
       if(!folder){setScanning(false);return;}
     }
-    if($('folderList')&&dialog.open)dialog.close();
+    if(!startup&&$('folderList')&&dialog.open)dialog.close();
     importShelf=target;
     const known=state.books.flatMap(b=>b.tracks.map(t=>t.src)).filter(src=>src.startsWith('file:'));
-    await call('scanFolders',{folder,known});
+    if(startup)known.push(...state.skipOnLaunch);
+    await call('scanFolders',{folder,known,mode:action});
   }catch(err){setScanning(false);toast(err.message,7000);}
 }
 function collect(files) {
@@ -305,14 +315,19 @@ function imported({tracks,failed},mode) {
   books.forEach(b=>{b.id=uid();b.added=Date.now();if(target)b.shelves.push(target.id);});
   state.books=books.concat(state.books);
   if(books.length){
+    if(state.skipOnLaunch.length){
+      const restored=new Set(fresh.map(t=>t.src.toLowerCase()));
+      state.skipOnLaunch=state.skipOnLaunch.filter(src=>!restored.has(src.toLowerCase()));
+    }
     saved();
-    if(mode==='rescan'&&(reading||mini||dialog.open))render();
+    if(mode==='startup'||(mode==='rescan'&&(reading||mini||dialog.open)))render();
     else navigate(target?.id||'all');
   }
   const notes=[];
   if(books.length) notes.push('Added '+books.length+(books.length===1?' book':' books'));
   if(tracks.length>fresh.length)notes.push((tracks.length-fresh.length)+' files already in library');
   if(failed.length)notes.push('Could not read '+failed.slice(0,3).join(', ')+(failed.length>3?' and '+(failed.length-3)+' more':''));
+  if(mode==='startup'&&!notes.length)return;
   toast(notes.join(' · ')||(mode==='rescan'?'No new audiobooks found.':'No supported audio files found.'),6000);
 }
 $('files').onchange=()=>{collect($('files').files);$('files').value='';};
@@ -346,7 +361,7 @@ document.addEventListener('click',e=>{
     case 'clear':return navigate(page);
     case 'add':return popup(el,[['files','Choose files','file'],['folder','Add folder','folder'],['combine','Combine files as one book','chapters'],['separate','One book per file','library'],['connections','Browse connections','cloud']]);
     case 'folders':return folderSettings();
-    case 'scan':case 'folder':return scanFolders(action==='folder');
+    case 'scan':case 'folder':return scanFolders(action);
     case 'files':case 'combine':case 'separate':
       if(scanning)return;
       importMode=action;
@@ -398,6 +413,8 @@ document.addEventListener('click',e=>{
       if(b.id===state.current)stopPlayer();
       dequeue(b.id);
       removeCaseBook(b.id);
+      // Manual scans can restore a removed file. Opening the app should not.
+      if(!b.remote)state.skipOnLaunch.push(...b.tracks.map(t=>t.src));
       state.books=state.books.filter(x=>x!==b);
     });
     case 'fav':b.fav=!b.fav;break;
@@ -444,6 +461,7 @@ host.addEventListener('message',({data})=>{
     state.books.forEach(Library.detectSeries);
     if(state.bookcase?.home)page='case';
     render();setupPlayer();startUpdates(data.updates);
+    if(state.scanOnLaunch)scanFolders('startup');
   } else if(data.type==='scanning'){
     setScanning(true);
     toast(data.total?'Reading audio · '+(data.done+1)+' of '+data.total:'Looking for audiobooks…',0);

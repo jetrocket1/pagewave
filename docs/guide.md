@@ -56,9 +56,13 @@ Drag files or a folder onto the library, or choose **Add books**. The folder pic
 
 ### Scan for new books
 
-Select **Scan for books** above the Settings cog. On first use, choose your main audiobook folder, even if you imported books in an earlier version. Pagewave remembers that location. **Add books → Add folder** also remembers the folder you choose. Selecting individual files does not register their parent folders.
+Pagewave checks saved folders and their subfolders for new audiobooks each time you open the app. This is on by default. To change it, open **Settings → Library folders** and tick or untick **Scan for new books when Pagewave opens**. The change is saved immediately and applies the next time you open Pagewave.
 
-When you add files on disk, select **Scan for books** again. Pagewave searches every remembered folder and its subfolders for new audio. The scan runs on demand and checks local file paths. It skips known paths, leaves missing books in the library and keeps your positions and edits. A moved or renamed file can be imported as a new book.
+If no folders are saved, Pagewave opens without prompting. Select **Scan for books** above the Settings cog to choose your first folder. **Add books → Add folder** also remembers the folder you choose. Selecting individual files does not register their parent folders.
+
+Startup scans run in the background and keep you on your current shelf. They skip known file paths and leave missing books, listening positions and edits alone. A moved or renamed file can be imported as a new book.
+
+**Scan for books** works at any time, even with startup scans off. If you remove a local book from the library in v1.7.1 or later, automatic scans skip those files. A manual scan can add them back if they are still in a saved folder.
 
 Use **Settings → Library folders** to review the locations, add another folder, scan them all or **Forget** a folder. Forgetting a folder does not remove any files or library entries.
 
@@ -205,7 +209,7 @@ Pagewave still uses `%LOCALAPPDATA%\Bookrest` for compatibility with earlier lib
 
 | Location in the profile | Contents |
 | --- | --- |
-| `library.json` and `library.json.bak` | Current library and previous save, including positions, shelves and bookcase layout |
+| `library.json` and `library.json.bak` | Current library and previous save, including positions, shelves, bookcase layout and local file paths to skip at startup |
 | `folders.json` | Folders selected for local audio scans |
 | `Reader`, `Frames` and `Covers` | Extracted EPUB text, small local copies of framed photos and cached artwork |
 | `Downloads` | Offline copies from connected libraries |

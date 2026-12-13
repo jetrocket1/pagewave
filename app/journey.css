@@ -8,6 +8,8 @@
 @keyframes scanTurn{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#scan:disabled svg{animation:none}}
 #folderList p,#folderList small{display:block;color:var(--muted);font-size:14px}
+.launchScan{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:12px}
+.launchScan input{margin:0}
 .scanRoot{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding-block:12px}
 .scanRoot span{overflow-wrap:anywhere;font-size:14px}
 .scanRoot button{color:var(--terra);font-size:13px}

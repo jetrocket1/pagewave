@@ -145,7 +145,7 @@ sealed partial class Bookrest : Form {
                         if(!String.IsNullOrEmpty(folder))folders.RemoveAll(f=>!String.Equals(f,folder,StringComparison.OrdinalIgnoreCase));
                         if(folders.Count==0)throw new InvalidOperationException("Choose a library folder first.");
                         var known=new HashSet<string>(json.ConvertToType<string[]>(args["known"]),StringComparer.OrdinalIgnoreCase);
-                        await Import(folders.ToArray(),"rescan",known);
+                        await Import(folders.ToArray(),Sources.S(args,"mode")=="startup"?"startup":"rescan",known);
                         result=true;
                     }
                     else if(op=="miniPlayer")result=SetCompact(!compact);
@@ -267,8 +267,11 @@ sealed partial class Bookrest : Form {
     async Task Import(string[] paths,string mode,HashSet<string> known=null) {
         scanning = true;
         try {
-            Send(new { type="scanning", done=0, total=0 });
-            var progress = new Progress<int[]>(p => Send(new { type="scanning",done=p[0],total=p[1] }));
+            IProgress<int[]> progress=null;
+            if(mode!="startup"){
+                Send(new { type="scanning", done=0, total=0 });
+                progress = new Progress<int[]>(p => Send(new { type="scanning",done=p[0],total=p[1] }));
+            }
             var result = await Task.Run(()=> Audio.Scan(paths,Path.Combine(data,"Covers"),progress,known));
             Send(new { type="import", mode, result });
         } finally { scanning = false; }

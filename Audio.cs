@@ -122,7 +122,7 @@ static class Audio {
         var tracks = new List<object>();
         int done=0;
         foreach(string path in files) {
-            progress.Report(new[]{done++,files.Count});
+            if(progress!=null)progress.Report(new[]{done++,files.Count});
             try { tracks.Add(Inspect(path,probe,ffmpeg,cache)); }
             catch { failed.Add(Path.GetFileName(path)); }
         }

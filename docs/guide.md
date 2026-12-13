@@ -1,0 +1,176 @@
+# Pagewave user guide
+
+[Overview](../README.md) · [Windows download](https://github.com/jetrocket1/pagewave/releases/latest) · [Build and test](development.md)
+
+- [Install or update](#install-on-windows)
+- [Import your audiobooks](#import-your-audiobooks)
+- [Arrange your bookcase](#my-bookcase)
+- [Read along with an EPUB](#read-along-with-an-epub)
+- [Listen while you work or fall asleep](#listening-tools)
+- [Track books, series and goals](#ratings-series-and-statistics)
+- [Stream or download](#connections)
+- [Use keyboard shortcuts](#keyboard-shortcuts)
+- [Back up or remove Pagewave](#storage-and-backups)
+
+## Install on Windows
+
+Pagewave runs on Windows 10 version 1809 or later and Windows 11, on x64 PCs with .NET Framework 4.8 or later.
+
+1. Open the [latest release](https://github.com/jetrocket1/pagewave/releases/latest). Under **Assets**, choose the file ending in `Setup-x64.exe`. The `.sha256` file is a checksum. The ZIP and tar.gz archives contain source code.
+2. Close Pagewave if it is running. Launch the installer, choose whether to add a desktop shortcut and select **Install**.
+3. Open **Pagewave** from Start. Use the same Windows account to keep your previous library, even if you used a portable build.
+
+The installer is unsigned. Windows may show an unknown-publisher warning. To verify the download, open PowerShell in the folder where you saved the installer and run the command below. Compare the hash for your file with the matching `.sha256` on the release page.
+
+```powershell
+Get-FileHash .\Pagewave-*-Setup-x64.exe -Algorithm SHA256
+```
+
+### What setup installs
+
+Setup installs Pagewave for your Windows account, by default under `%LOCALAPPDATA%\Programs\Pagewave`. Keep the PC online if prerequisites are missing.
+
+- If needed, setup installs [Microsoft Edge WebView2 Evergreen Runtime](https://learn.microsoft.com/microsoft-edge/webview2/concepts/distribution).
+- If either FFmpeg or FFprobe is missing from PATH, setup downloads [Gyan’s FFmpeg 9.1 essentials build](https://github.com/GyanD/codexffmpeg/releases/tag/9.1), verifies its SHA-256 hash and installs both tools in Pagewave’s folder.
+
+### Updates
+
+Pagewave v1.3.0 and later check the public GitHub repository at launch and every 24 hours while open. No GitHub account or token is required. These checks send no library data, account credentials or listening history.
+
+1. Select **Updates** in the sidebar to turn automatic checks on or off, or choose **Check now**.
+2. When a version is available, review the release notes and select **Download update**. You can keep listening. Pagewave checks the size and SHA-256 digest against GitHub and keeps the download in memory until you quit or open setup.
+3. Select **Open setup and close** when ready. Pagewave saves your library and position, verifies the file again and opens the installer. Complete setup and open Pagewave from Start.
+
+If you’re on v1.2.0 or earlier, run the [latest installer](https://github.com/jetrocket1/pagewave/releases/latest) once to get the updater. A failed check or download leaves your current installation in place.
+
+## Import your audiobooks
+
+Drag files or a folder onto the library, or choose **Add books**. The folder picker may mention uploading. Pagewave processes local imports on your PC and leaves the audio in its original location. Keep external drives connected while listening.
+
+![All books with listening progress, favourites and ratings](images/library.png)
+
+- **Play or resume** by using the play button on a cover. Click the cover for chapters and book details. The title in the bottom player opens the current book’s chapter list. Close the app normally to save your position.
+- **Organise** with **Create a shelf** and **Edit shelf**. A book can belong to multiple shelves. Use the book’s three-dot menu to edit its title, author or series.
+- **Add cover art** before importing. Pagewave reads embedded art, a matching image such as `Book.jpg` alongside `Book.m4b`, or `cover.jpg` in a book’s folder.
+
+### When a book has multiple files
+
+Pagewave reads unencrypted audio including MP3 and M4B. Codec support depends on the WebView2 runtime. Matching album tags or numbered filenames in one folder help group parts. M4B files stay separate by default.
+
+For exceptions, choose **Add books → Combine files as one book** or **One book per file**. Pagewave skips already imported paths. Regrouping an existing book requires removing the library entry and importing again. **This resets its saved progress**, so note your position first.
+
+## My bookcase
+
+Open **My bookcase** to create a display separate from your regular shelves. The first time, Pagewave chooses up to twelve favourites and books rated five or six stars. After that, you choose what stays on display.
+
+| Control | What you can do |
+| --- | --- |
+| **Add items** | Search the library or filter to favourites. Choose a shelf, select several titles and display them as covers, spines or a mix. A book’s three-dot menu also includes **Display on bookcase**. |
+| **Decor** | Add a plant, lamp, globe, sleeping cat, mountain print, adjustable space or a framed JPEG or PNG from your PC. |
+| **Arrange** | Drag items between shelves. Select one to resize it, move it with the arrow buttons, turn a cover to its spine, or take it off display. Choose **+ Shelf** for another row. Change alignment or remove empty shelves. |
+| **Style** | Choose walnut, honey oak, ebony or birch. Adjust the overall scale, switch on warm lights or enable **Open at startup**. |
+
+Changes save automatically. In **Style** or **Arrange**, use the undo arrow or **Ctrl+Z** to reverse recent changes in the current session. Choose **Done** after arranging. Narrow windows add extra planks while keeping the order and shelf groups.
+
+Click a displayed book to open it. Taking it off the bookcase leaves it in your library.
+
+## Read along with an EPUB
+
+Open the audiobook’s details and choose **Attach EPUB**. Select a local, unencrypted EPUB with readable XHTML text. **Read & listen** opens it again later. The reader shows text and headings and omits images and publisher layouts. Reading and listening positions are saved separately.
+
+**Pages** fits the text to the window. Turn pages with Previous and Next, the mouse wheel, the arrow keys or Page Up and Page Down. Page numbers are per section and adapt to text size and window dimensions. **Scroll** displays a continuous section. Open **Reading appearance** for Paper, Sepia or Dark, side margins and optional page animations. Animations respect the system preference for reduced motion.
+
+### Follow the narrator
+
+**Follow audio** highlights the estimated paragraph and turns the page automatically. Turning a page or scrolling manually lets you read independently while the audio continues. Choose **Follow audio** to catch up.
+
+When chapter and EPUB section counts match, Pagewave pairs them in order. Otherwise it estimates timing across the whole book using word counts and elapsed audio. An introduction or a different edition can throw off the estimate. Play a known chapter, open the corresponding EPUB section, then choose **⋯ → Match this section to current chapter**. Abridged editions can still drift.
+
+### Find a passage
+
+![Searching for “brass” in two passages of the same EPUB chapter](images/find.png)
+
+Press **Ctrl+F** in the reader and enter a name or phrase. Select a passage to highlight it without moving the audio. Choose **Listen** next to a result to play from its estimated timestamp. Choose **Follow audio** when you want automatic page turns again.
+
+### Save a bookmark
+
+Press **Ctrl+B** or select the bookmark button to save the audio time. Select text first to save those words. During manual reading Pagewave uses your visible passage. When following audio or listening with the reader closed, Pagewave estimates the passage from playback time.
+
+Open **Bookmarks** in book details or **View bookmarks** in the reader menu to add notes, remove bookmarks or return to both positions with playback paused. If you replace or detach the EPUB, the original excerpt and audio time remain available.
+
+## Listening tools
+
+- **Play queue** lets you add, reorder, remove and start books. In **Series**, choose **Queue series** to add unfinished volumes in reading order, skipping the current book, finished titles, duplicates and DNF books. Turn off **Play next automatically** to stop between books. The queue and preference survive a restart.
+- **Mini player** stays above other apps. Click the small window beside Next chapter or press **Ctrl+Shift+M**. Drag the title bar to move it. Click the cover, click Restore or press **Esc** to return.
+- **Soundscapes** opens from the waves button. Mix Window rain, Night tide or Hearth beneath your book with the background volume slider. Pagewave generates all three sounds locally. They pause with the book.
+- **Sleep timer** opens from the moon button. Stop after a set time or at the end of the current chapter. You can fade out the last ten seconds and bookmark the point where you started the timer. Find **Sleep timer started** in Bookmarks the next morning. A timer stops the queue from continuing into another book. Switching books cancels the timer. Seeking outside a timed chapter cancels the chapter stop.
+
+![Window rain, Night tide and Hearth with a background volume slider](images/sounds.png)
+
+## Ratings, series and statistics
+
+Open a cover to rate the book from one to five stars, or give an exceptional book six. Choose **Clear** to remove a rating. Use **All ratings** to filter or **Highest rated** to sort. **DNF** means “did not finish”. It pauses the book and keeps your place and rating. Choose **Undo DNF** in **Did not finish**, or play the book again.
+
+**Series** uses available metadata, titles such as “River Road, Book 2” and folders such as “River Road/Book 2 – Winter”. **Up next** skips finished and DNF books. Choose **Edit book** to fix a series, enter a fractional number such as 0.5 for a prequel, or clear its series name.
+
+**Statistics → Annual goals** lets you set an hours target, a books target or both. Select a year to see its totals and chart.
+
+- A title counts once per calendar year when you reach the end or mark it finished. Finishes from before tracking began in v1.2.0 count towards the lifetime total only.
+- Listening time records time spent playing. An hour at double speed counts as one hour. Skips and pauses add no time.
+- Streaks use local calendar days with at least one second of listening. You have until the end of today to continue yesterday’s streak.
+
+## Connections
+
+Open **Connections** and choose **Connect** next to a provider. For servers, use an HTTPS address including any base path, for example `https://example.org/books`. HTTP sends credentials without encryption.
+
+### Audiobookshelf
+
+Enter your server, username and password. Alternatively, leave the username blank and enter an existing API token. Pagewave supports [Audiobookshelf’s JWT login and refresh flow](https://github.com/advplyr/audiobookshelf/discussions/4460).
+
+### Jellyfin
+
+Enter your server, username and password, then pick a library and folder. Your server account needs permission to play audio. Downloading also requires download permission.
+
+### Google Drive
+
+If you already have a synced Drive folder on your PC, use **Add folder**. For direct Drive access, set up a desktop OAuth client.
+
+1. Enable the [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com) in a Google Cloud project.
+2. Configure the OAuth audience and add your email as a test user if applicable. In [Google Auth Platform → Clients](https://console.cloud.google.com/auth/clients), create a **Desktop app** client.
+3. Download the client JSON. In Pagewave choose **Choose client JSON** and complete the browser sign-in. Keep the file private. Pagewave requests read-only access to browse and stream existing files. See [Google’s desktop sign-in guide](https://developers.google.com/identity/protocols/oauth2/native-app) for background.
+
+### Streaming and offline use
+
+Choose a title to stream or select **Download** to keep a copy on this PC. Tick multiple files in a folder to combine them in the order displayed. Book details also let you download a previously streamed title. Streaming requires seekable original files in a playable format.
+
+Pagewave keeps listening progress, shelves, bookmarks, ratings and statistics on your PC. Disconnecting a provider removes its saved sign-in here. Offline copies remain available.
+
+## Keyboard shortcuts
+
+| Keys | Action |
+| --- | --- |
+| **Space** | Play or pause |
+| **Ctrl+O** | Add files |
+| **Ctrl+F** | Search a library shelf or the open EPUB |
+| **Ctrl+B** | Bookmark the audio time and available text |
+| **Ctrl+Shift+M** | Toggle the mini player |
+| **Ctrl+← / Ctrl+→** | Skip back or forward 15 seconds |
+| **Shift+← / Shift+→** | Previous or next chapter |
+| **← / →** or **Page Up / Page Down** | Turn pages in Pages mode |
+| **Ctrl+Z** | Undo a bookcase change while styling or arranging |
+| **Esc** | Close a panel, leave the reader or restore the full player |
+
+## Storage and backups
+
+Pagewave still uses `%LOCALAPPDATA%\Bookrest` for compatibility with earlier libraries. Close Pagewave before backing up. Save your original audio and EPUB files separately.
+
+| Location in the profile | Contents |
+| --- | --- |
+| `library.json` and `library.json.bak` | Current library and previous save, including positions, shelves and bookcase layout |
+| `Reader`, `Frames` and `Covers` | Extracted EPUB text, small local copies of framed photos and cached artwork |
+| `Downloads` | Offline copies from connected libraries |
+| `Connections` | Credentials protected by Windows DPAPI for the signed-in user |
+
+Removing a book, picture or EPUB can leave cached files on disk. Uninstalling via **Windows Settings → Apps → Pagewave** keeps the profile. To clear saved sign-ins, disconnect services before uninstalling.
+
+[Back to Pagewave](../README.md)

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 184" width="1200" height="184" role="img" aria-labelledby="title">
+  <title id="title">Pagewave</title>
+  <defs>
+    <linearGradient id="pine" x1="0" x2="1" y1="0" y2=".25">
+      <stop stop-color="#215c4a"/><stop offset=".5" stop-color="#183f36"/><stop offset="1" stop-color="#164b42"/>
+    </linearGradient>
+    <path id="star" d="M0-12Q1-1 10 0Q1 1 0 12Q-1 1-10 0Q-1-1 0-12Z"/>
+    <g id="tide" fill="none" stroke-width="1.8" stroke-linecap="round">
+      <path stroke="#f5c882" d="M-12 58C94 41 113 152 209 109S287 62 334 91"/>
+      <path stroke="#ecc182" opacity=".78" d="M-12 69C83 36 123 161 213 113S282 66 334 91"/>
+      <path stroke="#dcb980" opacity=".65" d="M-12 81C85 36 137 167 217 117S284 70 334 91"/>
+      <path stroke="#d9c995" opacity=".52" d="M-12 94C96 30 147 178 221 121S287 73 334 91"/>
+      <path stroke="#9ed4ad" opacity=".56" d="M-12 108C95 24 159 184 225 125S290 77 334 91"/>
+      <path stroke="#9ed4ad" opacity=".43" d="M-12 122C98 16 166 197 229 129S295 81 334 91"/>
+      <path stroke="#9ed4ad" opacity=".32" d="M-12 138C100 8 174 211 233 133S300 85 334 91"/>
+    </g>
+  </defs>
+  <rect width="1200" height="184" rx="20" fill="url(#pine)"/>
+  <use href="#tide"/><use href="#tide" transform="rotate(180 600 92)"/>
+  <g fill="#f1bf79">
+    <use href="#star" x="182" y="57"/><use href="#star" transform="translate(93 130) scale(.6)"/>
+    <use href="#star" x="1076" y="52"/><use href="#star" transform="translate(947 131) scale(.7)"/>
+    <circle cx="233" cy="38" r="2.5"/><circle cx="1031" cy="118" r="2.5"/>
+    <g transform="translate(385 54) scale(2.18)">
+      <rect x="1" y="6" width="5" height="24" rx="1"/><rect x="9" y="2" width="6" height="28" rx="1"/>
+      <rect x="18" y="10" width="4" height="20" rx="1"/><rect x="22" y="6" width="5" height="24" rx="1" transform="rotate(-12 22 6)"/>
+    </g>
+  </g>
+  <text x="480" y="119" fill="#fff7e5" font-family="Georgia, 'Times New Roman', serif" font-size="88" letter-spacing="-3">Pagewave</text>
+</svg>

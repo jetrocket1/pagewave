@@ -89,7 +89,8 @@ function showSeries(query){
   }
   container.innerHTML=groups.map(g=>{
     const completed=g.books.filter(b=>b.done).length;
-    return '<section class="sequence"><div class="seriesHeading"><h3>'+esc(g.name)+'</h3><small>'+completed+' of '+g.books.length+' finished</small></div>'+
+    return '<section class="sequence"><div class="seriesHeading"><h3>'+esc(g.name)+'</h3><small>'+completed+' of '+g.books.length+' finished</small>'+
+      '<button class="seriesQueue" data-do="queueSeries" data-id="'+g.books[0].id+'" title="Queue unfinished volumes in reading order">'+icon('queue')+'Queue series</button></div>'+
       g.books.map(b=>'<article data-id="'+b.id+'"><span class="volume">'+(b.volume!=null?'#'+esc(b.volume):'—')+'</span>'+
       '<button class="seriesBook" data-do="details">'+cover(b)+'<div class="meta"><strong>'+esc(b.title)+'</strong><span>'+esc(b.author||'Unknown author')+'</span></div></button>'+
       '<div class="progress"><span>'+left(b)+'</span><progress aria-label="Listening progress" value="'+percent(b)+'" max="100"></progress></div>'+
@@ -147,17 +148,18 @@ function passageExcerpt(doc,place){
   return (offset?'…':'')+text.slice(0,235)+(text.length>235?'…':'');
 }
 $('bookmark').onmousedown=e=>e.preventDefault();
-async function addBookmark(){
+async function addBookmark(note=''){
   const b=current();
   if(!b)return;
   remember();
   const at=b.pos,chapters=Library.chapters(b);
   const mark={id:uid(),at,chapter:chapters.findLast(c=>c.at<=at)?.title||b.title};
+  if(note)mark.note=note;
   const epub=b.reader?.epub;
   if(epub){
     try{
-      const active=reading?.b===b;
-      const doc=active?reading:await readDocument(epub);
+        const active=reading?.b===b&&!mini;
+        const doc=reading?.b===b?reading:await readDocument(epub);
       if(b.reader?.epub===epub){
         const selected=active?selectedPassage():null;
         if(active&&!b.reader.follow)rememberReading();

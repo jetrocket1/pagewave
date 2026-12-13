@@ -45,6 +45,13 @@ Pagewave reads common unencrypted audio files including MP3 and M4B. Codec suppo
 
 To supply cover art, put a matching image beside the audio before importing. For example, use Book.jpg alongside Book.m4b, or cover.jpg for a folder. Pagewave also reads embedded artwork.
 
+## Listening tools
+
+- **Play queue** in the sidebar lets you search for books, change their order, remove titles or start one immediately. You can also choose **Add to queue** from a book’s menu. In **Series**, choose **Queue series** to add the remaining volumes in order, skipping the current book, finished books, DNF titles and duplicates. Turn off **Play next automatically** to stop between books. The queue and this preference survive a restart.
+- **Mini player** keeps playback controls above your other Windows apps. Use the small window button beside Next chapter or press **Ctrl+Shift+M**. Drag the title bar to move it. Click the cover, click Restore, or press **Esc** to return to the full app.
+- **Soundscapes** adds a quiet background to the narration. Choose the waves button by Previous chapter, then try Window rain, Night tide or Hearth. Use Background volume to set the mix. These stereo sounds are generated locally and pause with the book. Select **Turn off** to return to narration alone.
+- **Sleep timer** under the moon button stops playback after a set time or at the end of the current chapter. You can fade out the final ten seconds and save a bookmark called “Sleep timer started” to find your place the next morning. An active timer stops the queue from continuing into another book. Switching books cancels the timer. Seeking outside a timed chapter cancels the chapter stop.
+
 ## Ratings and unfinished books
 
 Open a cover to choose one to five stars, or use the sixth star for an exceptional book. Choose **Clear** to remove the rating. Use **All ratings** to filter any shelf, or sort by **Highest rated**. These choices are stored in your Windows library and stay off connected services.
@@ -62,6 +69,8 @@ Listening history starts with this version. One hour listening at double speed c
 ## Reading while listening
 
 Open an audiobook and choose **Attach EPUB**. Pick a local, unencrypted EPUB with readable XHTML text. **Read & listen** reopens it later. Use the section menu, text size buttons, and the audio controls at the bottom. Pagewave saves the reading and listening positions separately.
+
+Press **Ctrl+F** in the EPUB reader or select the magnifying glass to find text across all sections. Select a passage to highlight it while keeping the audio position, or choose **Listen** beside a result to play from its estimated timestamp. Finding text uses the same chapter matching as **Follow audio**. The result stays on the page until you turn following on again or navigate elsewhere.
 
 **Pages** fits text to the window. Use Previous and Next, the mouse wheel, Page Up and Page Down, or the arrow keys to turn pages. Hold Ctrl with the left or right arrow to skip 15 seconds of audio. Select **Scroll** for a continuous section. Page numbers are per section and adapt to text size and window dimensions.
 

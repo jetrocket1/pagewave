@@ -3,6 +3,12 @@ const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+  queue:'M3 5h17M3 11h10M3 17h7M16 14l6 4-6 4z',
+  compact:'M2 4h20v16H2zM12 11h7v6h-7z',
+  expand:'M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6',
+  waves:'M2 7q3-3 6 0t6 0t7 0M2 12q3-3 6 0t6 0t7 0M2 17q3-3 6 0t6 0t7 0',
+  findText:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6',
+  earlier:'M5 14l7-7 7 7',later:'M5 10l7 7 7-7',
   updates:'M21 4v6h-6M3 20v-6h6M21 10a9 9 0 0 0-16-4M3 14a9 9 0 0 0 16 4',
   bookmark:'M6 3H18V21L12 17 6 21Z',
   series:'M4 4H8V20H4ZM10 4H14V20H10ZM16 5L19 4 22 19 19 20Z',
@@ -48,6 +54,7 @@ const filters=[
   ['finished','Finished','check',b=>b.done],['dnf','Did not finish','dnf',b=>b.dnf],['fav','Favourites','heart',b=>b.fav]
 ];
 let state={books:[],shelves:[],view:'grid',sort:'recent',rate:1,volume:.85,current:null,
+  upNext:[],autoNext:true,bedBookmark:true,fadeSleep:true,soundLevel:.35,scene:'off',
   activity:{days:{},goals:{},completed:{}},theme:'paper',margin:32,turns:true,autoUpdates:true};
 let page='all', scanning=false, importMode='auto', importShelf, focusBook;
 let toastTimeout;
@@ -82,6 +89,7 @@ function navItem(id,name,symbol,n) {
 }
 function render() {
   const books=state.books;
+  queueCount();
   $('nav').innerHTML=filters.map(([id,name,symbol,f])=>navItem(id,name,symbol,books.filter(f).length)).join('')+
     navItem('series','Series','series',new Set(books.filter(b=>b.series).map(b=>b.series.trim().toLowerCase().replace(/\s+/g,' '))).size)+
     navItem('stats','Statistics','stats','');
@@ -277,9 +285,10 @@ document.addEventListener('click',e=>{
       for(const x of state.books){x.shelves=x.shelves.filter(v=>v!==page);if(ids.has(x.id))x.shelves.push(page);}
     });
     case 'details':return details(b);
-    case 'current':return details(book(state.current));
+    case 'current':return mini?toggleMini():details(book(state.current));
     case 'chapter':dialog.close();return start(focusBook,Library.chapters(focusBook)[Number(id)].at);
     case 'options':return popup(el,[
+      isPlaying(b)?['upNext','Play queue','queue']:[state.upNext.includes(id)?'unqueue':'enqueue',state.upNext.includes(id)?'Remove from queue':'Add to queue','queue',id],
       [b.reader?'read':'attach',b.reader?'Read & listen':'Attach EPUB','chapters',id],
       ...(b.reader?[['attach','Replace EPUB','file',id]]:[]),
       ...(b.remote&&!b.offline?[['offline','Download for offline use','download',id]]:[]),
@@ -298,6 +307,7 @@ document.addEventListener('click',e=>{
     });
     case 'remove':return modal('Remove book?','<p>“'+esc(b.title)+'” and its listening progress will be removed from Pagewave. The audio files will stay on your PC.</p>','Remove',()=>{
       if(b.id===state.current)stopPlayer();
+      dequeue(b.id);
       state.books=state.books.filter(x=>x!==b);
     });
     case 'fav':b.fav=!b.fav;break;
@@ -307,7 +317,7 @@ document.addEventListener('click',e=>{
         if(!b.dnf&&current()===b){remember();audio.pause();}
         b.dnf=!b.dnf;
         b.done=!b.dnf&&b.pos>=b.duration;
-        if(b.dnf)undoCompletion(b);
+        if(b.dnf){undoCompletion(b);dequeue(b.id);}
         else if(b.done)completeBook(b);
       }
       saved();render();updatePlayer();
@@ -322,13 +332,13 @@ document.addEventListener('click',e=>{
     case 'done':
       if(b.id===state.current)stopPlayer();
       b.dnf=false;b.done=!b.done;b.pos=b.done?b.duration:0;b.played=b.done?Date.now():0;
-      if(b.done)completeBook(b);else undoCompletion(b);
+      if(b.done){completeBook(b);dequeue(b.id);}else undoCompletion(b);
       break;
     case 'close':return dialog.close();
-    case 'help':return modal('Keyboard shortcuts','<dl>'+[['Play or pause','Space'],['Save bookmark','Ctrl + B'],['Turn EPUB pages','PgUp / PgDn'],['Turn pages in Pages mode','← / →'],['Skip 15 seconds','Ctrl + ← / →'],['Previous or next chapter','Shift + ← / →'],['Search this shelf','Ctrl + F'],['Add files','Ctrl + O'],['Close panel','Esc']].map(([label,key])=>'<dt>'+label+'</dt><dd>'+key+'</dd>').join('')+'</dl>');
+    case 'help':return modal('Keyboard shortcuts','<dl>'+[['Play or pause','Space'],['Mini player','Ctrl + Shift + M'],['Save bookmark','Ctrl + B'],['Turn EPUB pages','PgUp / PgDn'],['Turn pages in Pages mode','← / →'],['Skip 15 seconds','Ctrl + ← / →'],['Previous or next chapter','Shift + ← / →'],['Search shelf or EPUB','Ctrl + F'],['Add files','Ctrl + O'],['Close panel','Esc']].map(([label,key])=>'<dt>'+label+'</dt><dd>'+key+'</dd>').join('')+'</dl>');
     case 'play':dialog.close();return isPlaying(b)?audio.pause():start(b);
     default:
-      if(readerAction(action,el,b)||connectionAction(action,el,b)||featureAction(action,el,b))return;
+      if(listenAction(action,el,b)||readerAction(action,el,b)||connectionAction(action,el,b)||featureAction(action,el,b))return;
       return playerAction(action,el,id);
   }
   if(dialog.open)dialog.close();

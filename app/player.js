@@ -1,5 +1,5 @@
 'use strict';
-let audio=new Audio(), activeTrack=null, lastSave=0, sleepEnd=0, timer, queue=[];
+let audio=new Audio(), activeTrack=null, lastSave=0, queue=[];
 const current=()=>book(state.current);
 const isPlaying=b=>b&&state.current===b.id&&!audio.paused;
 let listeningSample=null;
@@ -34,16 +34,17 @@ function reportPosition() {
 }
 function updatePlayer(){
   const b=current();
+  mixScene();
   $('player').hidden=!b;
   if(!b)return;
   $('now').innerHTML=cover(b)+'<div class="meta"><strong>'+esc(b.title)+'</strong><span></span></div>';
-  $('now').title=b.title+' · View chapters';
+  $('now').title=mini?'Return to library':b.title+' · View chapters';
   $('toggle').innerHTML=icon(isPlaying(b)?'pause':'play');
   $('toggle').title=isPlaying(b)?'Pause':'Play';
   $('rate').textContent=state.rate+'×';
-  $('volume').value=audio.volume;
-  $('mute').innerHTML=icon(audio.volume?'sound':'mute');
-  $('mute').title=audio.volume?'Mute':'Unmute';
+  $('volume').value=state.volume;
+  $('mute').innerHTML=icon(state.volume?'sound':'mute');
+  $('mute').title=state.volume?'Mute':'Unmute';
   fill($('volume'));
   document.querySelectorAll('article .quick,.seriesList article [data-do=play]').forEach(btn=>{
     const item=book(btn.closest('article').dataset.id);
@@ -63,18 +64,19 @@ function resetAudio(){
   measurePlayback(true);
   const old=audio;
   audio=new Audio();
-  audio.volume=state.volume;
+  audio.volume=state.volume*fadeLevel;
   audio.defaultPlaybackRate=audio.playbackRate=state.rate;
   activeTrack=null;
   old.pause();
   old.removeAttribute('src');
   old.load();
+  mixScene();
 }
 function stopPlayer(){
   if(reading)leaveReader();
   resetAudio();
   state.current=null;
-  sleep(0);
+  clearSleep();
   updatePlayer();
 }
 function start(b,pos,play=true) {
@@ -82,6 +84,7 @@ function start(b,pos,play=true) {
   measurePlayback(true);
   remember();
   const change=current()!==b;
+  if(change||(sleepPlan?.end&&(pos<sleepPlan.first||pos>=sleepPlan.end)))clearSleep();
   if(b.done&&!state.activity.completed[b.id])b.finishedBeforeTracking=true;
   if(change)queue=Library.chapters(b);
   const target=Math.max(0,Math.min(pos??(b.done||b.pos>=b.duration?0:b.pos),Math.max(0,b.duration-.05)));
@@ -109,14 +112,19 @@ function start(b,pos,play=true) {
       if(source!==audio||source.ended)return;
       measurePlayback();
       remember();reportPosition();
+      if(sleepPlan)tickSleep();
       if(Date.now()-lastSave>=4000){saved();lastSave=Date.now();if(page==='stats'&&!reading)refreshStatistics();}
     };
     source.onseeking=()=>{if(source===audio)listeningSample=null;};
-    source.onwaiting=()=>{if(source===audio)measurePlayback(true);};
+    source.onwaiting=()=>{if(source===audio){measurePlayback(true);mixScene();}};
     source.onratechange=()=>{if(source===audio)measurePlayback();};
     source.onplaying=()=>{
       if(source!==audio)return;
       measurePlayback();
+      if(state.upNext.includes(b.id)){
+        dequeue(b.id);saved();
+        if(dialog.open&&$('lineup'))queueDialog();
+      }
       if(b.dnf){b.dnf=false;saved();render();}
       updatePlayer();
     };
@@ -128,10 +136,19 @@ function start(b,pos,play=true) {
     };
     source.onended=()=>{
       if(source!==audio)return;
-      if(part.i+1<b.tracks.length)return start(b,part.offset+part.track.seconds);
+      const boundary=part.offset+part.track.seconds;
+      if(part.i+1<b.tracks.length){
+        if(sleepPlan?.end&&boundary>=sleepPlan.end-.03){
+          clearSleep();start(b,boundary,false);toast('Sleep timer ended');return;
+        }
+        return start(b,boundary);
+      }
+      const continueQueue=state.autoNext&&!sleepPlan;
+      clearSleep();
       b.pos=b.duration;b.done=true;b.dnf=false;
       completeBook(b);
       resetAudio();saved();render();updatePlayer();
+      if(continueQueue&&state.upNext.length)playQueued(book(state.upNext[0]));
     };
     source.onerror=()=>{
       if(source!==audio)return;
@@ -154,24 +171,11 @@ function seek(t) {
   start(current(),t,!audio.paused);
 }
 function setVolume(n) {
-  audio.volume=state.volume=n;
+  state.volume=n;audio.volume=n*fadeLevel;mixScene();
   $('volume').value=n;
   fill($('volume'));
   $('mute').innerHTML=icon(n?'sound':'mute');
   $('mute').title=n?'Mute':'Unmute';
-}
-function sleep(mins) {
-  clearInterval(timer);
-  sleepEnd=mins?Date.now()+mins*60000:0;
-  const tick=()=>{
-    if(sleepEnd&&Date.now()>=sleepEnd){
-      audio.pause();sleep(0);toast('Sleep timer ended');return;
-    }
-    $('sleep').classList.toggle('active',!!sleepEnd);
-    $('sleep').title=sleepEnd?'Sleep timer · '+clock((sleepEnd-Date.now())/1000):'Sleep timer';
-  };
-  tick();
-  if(mins)timer=setInterval(tick,1000);
 }
 let beforeMute=.85;
 function playerAction(action,el,id) {
@@ -186,12 +190,9 @@ function playerAction(action,el,id) {
   }
   if(action==='rate')return popup(el,[.5,.75,.9,1,1.1,1.25,1.5,1.75,2,2.5,3].map(v=>['speed',v+'×',v===state.rate?'check':null,v]));
   if(action==='speed'){state.rate=audio.defaultPlaybackRate=audio.playbackRate=Number(id);updatePlayer();saved();}
-  if(action==='sleep')return popup(el,[...(sleepEnd?[['timer','Cancel timer · '+clock((sleepEnd-Date.now())/1000),'close',0]]:[]),
-    ...[10,15,30,45,60,90].map(v=>['timer',v+' minutes','moon',v])]);
-  if(action==='timer'){sleep(Number(id));toast(id==='0'?'Sleep timer off':'Playback will pause in '+id+' minutes.');}
   if(action==='mute'){
-    if(audio.volume)beforeMute=audio.volume;
-    setVolume(audio.volume?0:beforeMute);saved();
+    if(state.volume)beforeMute=state.volume;
+    setVolume(state.volume?0:beforeMute);saved();
   }
 }
 function setupPlayer(){
@@ -210,14 +211,19 @@ $('seek').oninput=e=>{
 $('seek').onchange=e=>seek(Number(e.target.value));
 document.addEventListener('keydown',e=>{
   if(dialog.open||menu.matches(':popover-open'))return;
+  if(e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==='m'&&current()){
+    e.preventDefault();if(!e.repeat)toggleMini();return;
+  }
+  if(mini&&e.key==='Escape'){toggleMini();return;}
   if(e.ctrlKey&&e.key.toLowerCase()==='b'&&current()){
     e.preventDefault();if(!e.repeat)addBookmark();return;
   }
-  if(e.ctrlKey&&e.key.toLowerCase()==='f'){e.preventDefault();$('search').focus();return;}
+  if(e.ctrlKey&&e.key.toLowerCase()==='f'){e.preventDefault();if(!mini)reading?findText():$('search').focus();return;}
+  if(mini&&e.ctrlKey&&e.key.toLowerCase()==='o'){e.preventDefault();return;}
   if(e.ctrlKey&&e.key.toLowerCase()==='o'){e.preventDefault();$('files').click();return;}
   if(e.key==='Escape'&&reading){leaveReader();return;}
   if(e.target.matches('input,select,textarea')||!current())return;
-  if(reading&&paged()&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&['ArrowLeft','ArrowRight','PageUp','PageDown'].includes(e.key)){
+  if(!mini&&reading&&paged()&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&['ArrowLeft','ArrowRight','PageUp','PageDown'].includes(e.key)){
     e.preventDefault();
     turnPage(['ArrowLeft','PageUp'].includes(e.key)?-1:1);
     return;

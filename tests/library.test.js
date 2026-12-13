@@ -45,6 +45,21 @@ test('elapsed listening time excludes seek jumps and accounts for speed',()=>{
   assert.equal(lib.listeningDelta(sample,2,4000),0);
   assert.equal(lib.listeningDelta(sample,4,9000),0);
 });
+test('EPUB search uses literal phrases and keeps section and word anchors',()=>{
+  const doc={sections:[{blocks:[{text:'A.B is not Axb. A.B again!',at:0}]},{blocks:[{text:'Here is a.b   again!',at:6}]}]};
+  const hits=Array.from(lib.findPassages(doc,'a.b'));
+  assert.deepEqual(hits.map(h=>[h.section,h.word]),[[0,0],[0,4],[1,8]]);
+  assert.deepEqual(Array.from(lib.findPassages(doc,'A.B again!')).map(h=>h.word),[4,8]);
+  assert.deepEqual(Array.from(lib.findPassages(doc,'  ')),[]);
+});
+test('Listen from a passage reverses the chapter mapping and respects manual alignment',()=>{
+  const doc={words:200,sections:[{start:0,end:120},{start:120,end:200}]};
+  const b={reader:{},duration:100};
+  assert.equal(lib.timeForWord(doc,b,[{at:0},{at:70}],1,160),85);
+  assert.equal(lib.timeForWord(doc,b,[{at:0}],1,160),80);
+  b.reader.shift=1;
+  assert.equal(lib.timeForWord(doc,b,[{at:0}],1,160),50);
+});
 test('split activity at local midnight, with streaks across years and missed days',()=>{
   const days={};
   lib.addListening(days,5,new Date(2027,0,1,0,0,2).getTime());

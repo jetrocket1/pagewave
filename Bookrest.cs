@@ -24,6 +24,10 @@ sealed partial class Bookrest : Form {
     CoreWebView2 web;
     Sources sources;
     Updates updates;
+    Rectangle fullBounds;
+    Size fullMinimum;
+    bool maximised, compact;
+    Point? compactLocation;
 
     [STAThread]
     static void Main() {
@@ -126,6 +130,7 @@ sealed partial class Bookrest : Form {
                         if(path==null||!path.EndsWith(".epub",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Choose an EPUB file.");
                         result=await Task.Run(()=>Epub.Parse(path,data));
                     }else if(op=="read")result=await Task.Run(()=>Epub.Load(Sources.S(args,"epub"),data));
+                    else if(op=="miniPlayer")result=SetCompact(!compact);
                     else if(op=="updateInstall"){
                         await InstallUpdate();
                         return;
@@ -145,6 +150,31 @@ sealed partial class Bookrest : Form {
             if (msg=="ready") Fail(ex);
             else Send(new { type="error", message=ex.Message });
         }
+    }
+
+    bool SetCompact(bool enable) {
+        if(enable){
+            maximised=WindowState==FormWindowState.Maximized;
+            fullBounds=maximised?RestoreBounds:Bounds;
+            fullMinimum=MinimumSize;
+            var area=Screen.FromControl(this).WorkingArea;
+            WindowState=FormWindowState.Normal;
+            MinimumSize=Size.Empty;
+            MaximizeBox=false;
+            FormBorderStyle=FormBorderStyle.FixedSingle;
+            using(var g=CreateGraphics())ClientSize=new Size((int)(436*g.DpiX/96),(int)(160*g.DpiY/96));
+            Location=compactLocation.HasValue&&area.Contains(new Rectangle(compactLocation.Value,Size))
+                ?compactLocation.Value:new Point(area.Right-Width-22,area.Bottom-Height-22);
+        }else{
+            compactLocation=Location;
+            FormBorderStyle=FormBorderStyle.Sizable;
+            MaximizeBox=true;
+            MinimumSize=fullMinimum;
+            Bounds=fullBounds;
+            if(maximised)WindowState=FormWindowState.Maximized;
+        }
+        TopMost=compact=enable;
+        return compact;
     }
 
     async Task InstallUpdate() {

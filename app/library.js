@@ -122,6 +122,31 @@ const Library = (() => {
     const seconds=(position-sample.position)/sample.rate;
     return seconds>0&&seconds<=elapsed+.35?seconds:0;
   }
-  return {compare,group,locate,chapters,detectSeries,seriesGroups,dayKey,addListening,streaks,listeningDelta};
+  // Inverse of the reader's estimated audio-to-text mapping, including manual offsets.
+  function timeForWord(doc,b,chapters,section,word){
+    const index=section-(b.reader.shift||0),part=doc.sections[section];
+    if(chapters[index]&&(doc.sections.length===chapters.length||Number.isInteger(b.reader.shift))){
+      const start=chapters[index].at,end=chapters[index+1]?.at??b.duration;
+      return start+(word-part.start)/Math.max(1,part.end-part.start)*(end-start);
+    }
+    return word/Math.max(1,doc.words)*b.duration;
+  }
+  function* findPassages(doc,text){
+    const phrase=text.trim().replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s+');
+    if(!phrase)return;
+    const pattern=new RegExp(phrase,'gi');
+    for(const [section,s] of doc.sections.entries()){
+      for(const [index,p] of s.blocks.entries()){
+        let last=0,word=p.at;
+        for(const hit of p.text.matchAll(pattern)){
+          const start=hit.index,end=start+hit[0].length;
+          word+=(p.text.slice(last,start).match(/\S+\s+/g)||[]).length;
+          last=start;
+          yield {section,index,word,start,end};
+        }
+      }
+    }
+  }
+  return {compare,group,locate,chapters,detectSeries,seriesGroups,dayKey,addListening,streaks,listeningDelta,timeForWord,findPassages};
 })();
 if(typeof module!=='undefined') module.exports=Library;

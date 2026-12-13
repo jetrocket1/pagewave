@@ -134,6 +134,18 @@ Open **Bookmarks** in book details or **View bookmarks** in the reader menu to a
 
 ## Listening tools
 
+### Chapter or whole-book time
+
+On a book with multiple chapters, choose **Book** beside the playback bar to switch to chapter time. **Ch. 2/8** means you’re in chapter 2 of 8. The left timer shows elapsed time in this chapter, and the right timer counts down to its end. Drag the slider to seek within the chapter. The timers reset as playback moves into the next chapter.
+
+Select the chapter number to return to the full book. Pagewave remembers your choice in the library, EPUB reader and mini player, including after a restart. A recording with no chapter divisions uses whole-book time. A multi-file book can use each file as a chapter.
+
+Open the book cover or click the title in the full player to see each chapter’s **Start** time and **Length**. Choose a row to play from that point. Changing the timeline leaves your saved position and bookmarks in place.
+
+![Chapter start times and lengths in book details](images/chapters.png)
+
+### Playback controls
+
 - **Playback speed** opens from the **1×** button beside the bookmark in the library, EPUB reader or mini player. Drag the slider from **0.5× to 2×**, press **−** or **+** for 0.05× steps, or choose a preset. **1×** restores normal speed. The panel estimates the listening time left at your chosen speed. The chapter and bookmark times stay in the original recording's timeline.
 
   Changes take effect immediately and carry across books and restarts. For faster narration, tick **Allow up to 3×**. Pagewave enables this automatically if you previously listened above 2×.

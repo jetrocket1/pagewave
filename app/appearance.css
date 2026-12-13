@@ -31,7 +31,7 @@ option{background:var(--controls);color:var(--ink)}
 :root[data-tone=dark] .dnf:is(:hover,[aria-pressed=true]){color:#ffbd9d;background:#563933}
 :root[data-tone=dark] .field input{border-color:var(--track)}
 :root.modern :is(header h1,.welcome h2,dialog h2,.seriesHeading h3,.brand){
-  font-family:"Segoe UI",sans-serif;font-weight:600;letter-spacing:-.04em
+  font-family:"Segoe UI",sans-serif;font-weight:600;letter-spacing:-.04em;line-height:1.4
 }
 :root.noBoards .grid .jacket:after{display:none}
 :root.noBoards .grid .jacket{margin-bottom:14px}

@@ -138,6 +138,30 @@ sealed partial class Bookrest {
         await Check("!errors.length");
         File.AppendAllText(Path.Combine(home,"results.txt"),"BOOKCASE PASS\n");
     }
+    async Task ChapterTest(){
+        await Check("!state.chapterTime && !timeMode.hidden && audio.paused && Number(scrubber.max)>41");
+        await Js("window.beforeClock=testBook.pos;timeMode.click()");
+        await Check("state.chapterTime && audio.paused && testBook.pos===beforeClock && timeMode.textContent==='Ch. 2/2' && Math.abs(Number(scrubber.max)-30)<.1 && $('elapsed').textContent==='00:00'");
+        await Js("scrubber.value=5.5;scrubber.dispatchEvent(new Event('input'))");
+        await Check("$('elapsed').textContent==='00:05' && $('remaining').textContent==='−00:25' && testBook.pos===beforeClock");
+        await Js("scrubber.dispatchEvent(new Event('change'))");
+        await WaitJs("audio.paused && !audio.seeking && Math.abs(audio.currentTime-17.5)<.1 && Math.abs(testBook.pos-17.5)<.1");
+        await Js("timeMode.click()");
+        await Check("timeMode.textContent==='Book' && Math.abs(scrubber.valueAsNumber-17.5)<.1 && $('elapsed').textContent==='00:17'");
+        await Js("timeMode.click();document.querySelector('[data-do=back]').click()");
+        await WaitJs("!audio.seeking && timeMode.textContent==='Ch. 1/2' && Math.abs(testBook.pos-2.5)<.1 && Number(scrubber.max)===12");
+        await Js("document.querySelector('[data-do=forward]').click()");
+        await WaitJs("!audio.seeking && timeMode.textContent==='Ch. 2/2' && Math.abs(scrubber.valueAsNumber-5.5)<.1 && audio.paused");
+        await Check("Array.from(document.querySelectorAll('#settings svg,.controls [data-do=back] svg,.controls [data-do=forward] svg')).every(s=>{const r=s.getBBox();return r.x>=1 && r.y>=1 && r.x+r.width<=23 && r.y+r.height<=23})");
+        await Js("start(testBook,11.6)");
+        await WaitJs("!audio.paused && timeMode.textContent==='Ch. 2/2' && scrubber.valueAsNumber<2");
+        await Js("window.playingSource=audio;timeMode.click()");
+        await Check("!audio.paused && audio===playingSource && !audio.seeking && timeMode.textContent==='Book' && scrubber.valueAsNumber>=12");
+        await Js("timeMode.click()");
+        await Check("!audio.paused && audio===playingSource && !audio.seeking && timeMode.textContent==='Ch. 2/2'");
+        await Js("audio.pause();$('status').hidden=true");
+        File.AppendAllText(Path.Combine(home,"results.txt"),"CHAPTER TIME PASS\n");
+    }
     async Task SpeedTest(){
         await Js("window.speedPos=audio.currentTime;window.speedSource=audio;$('rate').click()");
         await Check("$('speedPanel').matches(':popover-open') && speedRange.min==='0.5' && speedRange.max==='2'");
@@ -188,6 +212,7 @@ sealed partial class Bookrest {
         await Js("dialog.close()");
         await WaitJs("rootEl.dataset.scheme==='Midnight' && rootEl.classList.contains('noBoards')");
         await Js("navigate('stats')");
+        await Check("document.documentElement.classList.contains('modern') && $('heading').scrollHeight<=$('heading').clientHeight && $('heading').clientHeight>=parseFloat(getComputedStyle($('heading')).fontSize)*1.4");
         await Shot("stats-dark");
         await Js("navigate('case')");
         await Check("state.bookcase.home && !errors.length");
@@ -309,6 +334,7 @@ sealed partial class Bookrest {
             await Check("page==='case' && state.bookcase.home && state.bookcase.scale===95 && document.querySelectorAll('.spine').length===4 && state.bookcase.rows.flatMap(r=>r.items).some(i=>i.size===120)");
             await Check("!state.autoUpdates && !updateTask && !updateError");
             await Check("state.rate===1.25 && audio.defaultPlaybackRate===1.25 && speedRange.value==='1.25'");
+            await Check("state.chapterTime && timeMode.textContent==='Ch. 2/2' && Math.abs(scrubber.valueAsNumber-(current().pos-12))<.1");
             await Check("state.trackingPaused && current().progressHidden && current().narrator==='Jo Rivers' && state.allSort==='series'");
             await Check("state.look.scheme==='Midnight' && state.look.accent==='#81c9ed' && state.look.covers===175 && !state.look.boards && state.look.modern && document.documentElement.dataset.tone==='dark'");
             await Check("!state.autoNext && book(state.upNext[0]).title==='Solstice' && state.soundLevel===.25 && !mini && !sleepPlan");
@@ -338,7 +364,7 @@ sealed partial class Bookrest {
         File.WriteAllText(Path.Combine(home,"results.txt"),"Running\n");
         await Task.Delay(450);
         await WaitJs("!scanning");
-        await Js("delete state.bookcase;state.scanOnLaunch=true;state.skipOnLaunch=[];state.allSort='series';state.trackingPaused=false;page='all';state.look=normaliseLook();applyLook();configureSpeeds(false);setSpeed(1)");
+        await Js("delete state.bookcase;state.chapterTime=false;state.scanOnLaunch=true;state.skipOnLaunch=[];state.allSort='series';state.trackingPaused=false;page='all';state.look=normaliseLook();applyLook();configureSpeeds(false);setSpeed(1)");
         await Js("window.errors=[];window.onerror=(m,s,l)=>errors.push(m+' '+l);state.books=[];state.shelves=[];state.current=null;state.view='grid';state.fontSize=21;state.readingMode='pages';state.sort='recent';state.activity={days:{},completed:{},goals:{},earlier:[]};state.margin=32;state.theme='paper';state.turns=true;render();updatePlayer()");
         if(Environment.GetEnvironmentVariable("TEST_PORT")!=null)await UpdateTest();
         await Js("state.upNext=[];state.autoNext=true;state.scene='off';state.volume=.85;state.bedBookmark=true;state.fadeSleep=true;render()");
@@ -431,11 +457,13 @@ sealed partial class Bookrest {
         await Check("$('now').querySelector('.meta span').textContent==='Two keys'");
         await Js("start(testBook,11.1);state.bedBookmark=false;setSleep('chapter')");
         await WaitJs("audio.paused && !sleepPlan && Math.abs(testBook.pos-12)<.05 && audio.volume===state.volume");
+        await ChapterTest();
         await Js("state.bedBookmark=true;start(testBook,12.3);$('status').hidden=true");
         await Shot("shelf");
         await Js("details(testBook)");
         await Js("pickStars(6)");
         await Check("testBook.rating===6 && dialog.querySelectorAll('.stars .filled').length===6");
+        await Check("dialog.querySelector('.chapters button small:last-child').textContent==='00:12' && dialog.querySelector('.chapters .active small:last-child').textContent==='00:30'");
         await Shot("chapters");
         await Js("dialog.close();$('ratingFilter').value='6';render()");
         await Check("document.querySelectorAll('article').length===1 && document.querySelector('.score').textContent==='6'");
@@ -453,6 +481,7 @@ sealed partial class Bookrest {
         ClientSize=new Size(900,580);
         await Task.Delay(1400);
         await Check("activeTrack.i===1&&audio.currentTime>0&&!audio.paused");
+        await Check("timeMode.textContent==='Ch. 2/3' && Math.abs(scrubber.valueAsNumber-audio.currentTime)<.5 && scrubber.offsetWidth>=100");
         await Shot("small");
         await Js("start(mp,mp.tracks[0].seconds-.8);setSleep('chapter')");
         await WaitJs("audio.paused && !sleepPlan && activeTrack.i===1 && Math.abs(mp.pos-mp.tracks[0].seconds)<.1");
@@ -533,6 +562,8 @@ sealed partial class Bookrest {
         await Js("audio.pause();showSection(1,55)");
         await Js("pages.dispatchEvent(new KeyboardEvent('keydown',{key:'M',ctrlKey:true,shiftKey:true,bubbles:true}))");
         await WaitJs("mini && innerWidth<500");
+        await Check("timeMode.textContent==='Ch. 2/2' && timeMode.offsetWidth>0 && document.body.scrollHeight<=innerHeight && scrubber.offsetWidth>120");
+        await Shot("chapter-mini");
         await Js("$('rate').click();$('faster').click()");
         await Check("audio.playbackRate===1.05 && $('speedPanel').matches(':popover-open') && $('speedPanel').scrollHeight<=$('speedPanel').clientHeight && $('rate').offsetWidth>0");
         await Shot("speed-mini");

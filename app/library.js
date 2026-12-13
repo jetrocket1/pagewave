@@ -90,14 +90,27 @@ const Library = (() => {
     const result=[];
     let offset=0;
     for (const t of book.tracks) {
-      const parts=t.chapters.filter(c=>c.start<t.seconds);
+      const parts=(t.chapters||[]).filter(c=>Number.isFinite(c.start)&&c.start>=0&&c.start<t.seconds)
+        .sort((a,b)=>a.start-b.start);
       if (!parts.length || parts[0].start>0.2)
         result.push({at:offset,title:t.title || t.name});
-      for (const c of parts)
-        result.push({at:offset+c.start,title:c.title || 'Chapter '+(result.length+1)});
+      for (const [i,c] of parts.entries()){
+        if(i>0&&c.start===parts[i-1].start)continue;
+        const at=offset+(i===0&&c.start<=.2?0:c.start);
+        if(result.at(-1)?.at!==at)result.push({at,title:c.title || 'Chapter '+(result.length+1)});
+      }
       offset+=t.seconds;
     }
+    result.forEach((c,i)=>{c.seconds=(result[i+1]?.at??offset)-c.at;});
     return result;
+  }
+  function timeline(chapters,pos,duration,chapterTime){
+    const index=chapters.findLastIndex(c=>c.at<=pos);
+    const chapter=chapters[index];
+    const local=!!(chapterTime&&chapters.length>1&&chapter?.seconds>0);
+    const start=local?chapter.at:0;
+    const length=local?chapter.seconds:duration;
+    return {index,local,start,length,elapsed:Math.max(0,Math.min(length,pos-start))};
   }
   function dayKey(date){
     return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
@@ -176,6 +189,6 @@ const Library = (() => {
     if(source===target&&index>from)index--;
     target.items.splice(Math.max(0,index),0,item);
   }
-  return {compare,group,locate,chapters,detectSeries,seriesGroups,seriesOrder,inProgress,narrators,dayKey,addListening,streaks,listeningDelta,timeForWord,findPassages,packShelf,moveDisplayItem};
+  return {compare,group,locate,chapters,timeline,detectSeries,seriesGroups,seriesOrder,inProgress,narrators,dayKey,addListening,streaks,listeningDelta,timeForWord,findPassages,packShelf,moveDisplayItem};
 })();
 if(typeof module!=='undefined') module.exports=Library;

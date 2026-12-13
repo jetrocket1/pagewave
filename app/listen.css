@@ -90,6 +90,7 @@ body.mini #player{height:100vh;width:100%;display:grid;grid-template-columns:min
 .mini #compact{position:absolute;right:15px;top:12px;color:var(--gold)}
 .mini .timeline{grid-column:1/-1;grid-row:3;margin:0;gap:8px}
 .mini .timeline span{min-width:0;font-size:11px}
+.mini #timeMode{height:20px;font-size:11px;background:#ffffff1a}
 .mini .round{background:var(--gold);color:var(--pine);width:38px;height:38px}
 .mini .sound{grid-column:2;grid-row:2;min-width:130px}
 .mini #volume{width:64px}

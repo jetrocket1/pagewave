@@ -36,6 +36,22 @@ test('standalone M4Bs, distinct albums and explicit grouping',()=>{
 test('chapters use cumulative file offsets and preserve untitled introductions',()=>{
   const tracks=[track('First'),track('Second',{chapters:[{start:3,title:'Interlude'},{start:20,title:'Return'}]})];
   assert.deepEqual(lib.chapters({tracks}).map(c=>c.at),[0,45,48,65]);
+  const parts=lib.chapters({tracks});
+  assert.deepEqual(parts.map(c=>c.seconds),[45,3,17,25]);
+  assert.deepEqual(lib.timeline(parts,48,90,true),{index:2,local:true,start:48,length:17,elapsed:0});
+  assert.deepEqual(lib.timeline(parts,56,90,false),{index:2,local:false,start:0,length:90,elapsed:56});
+  assert.equal(lib.timeline(parts,90,90,true).elapsed,25);
+});
+test('chapter time uses the book clock when there is just one track without markers',()=>{
+  const parts=lib.chapters({tracks:[track('Only track')]});
+  assert.deepEqual(lib.timeline(parts,30,45,true),{index:0,local:false,start:0,length:45,elapsed:30});
+});
+test('out-of-order and duplicate chapter markers cannot create a zero-length slider',()=>{
+  const parts=lib.chapters({tracks:[track('Opening',{chapters:[{start:24.25},{start:0.05},{start:0.05},{start:24.25},{start:-1},{start:45}]})]});
+  assert.deepEqual(parts.map(c=>[c.at,c.seconds]),[[0,24.25],[24.25,20.75]]);
+  assert.equal(lib.timeline(parts,24.24,45,true).index,0);
+  const r=lib.timeline(parts,30,45,true);
+  assert.equal(r.start+r.elapsed,30);
 });
 test('series names prevent separate volumes from being merged as chapters',()=>{
   const books=lib.group(['North, Book 10 - Snow','North, Book 2 - Wind','North, Book 1.5 - Rain'].map(t=>track(t)));

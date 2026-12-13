@@ -3,7 +3,8 @@ const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
-  settings:'M10 2h4l.6 2.6 2 .9 2.3-1.4 2.9 3-1.4 2.2.8 2 2.3.5v3.6l-2.4.6-.9 2 1.2 2.1-2.9 2.8-2.1-1.4-2.1.8-.6 2.4h-4l-.6-2.4-2.1-.9-2.2 1.4-2.8-3 1.3-2.1-.8-2-2.3-.5v-3.7l2.4-.5.8-2-1.3-2.2 2.9-2.9L7.2 5.6l2.1-.9zM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0',
+  settings:'M10.4 2.1H13.6L14.2 4.3L15.9 5L17.9 3.9L20.1 6.1L19 8.1L19.7 9.8L21.9 10.4V13.6L19.7 14.2L19 15.9L20.1 17.9L17.9 20.1L15.9 19L14.2 19.7L13.6 21.9H10.4L9.8 19.7L8.1 19L6.1 20.1L3.9 17.9L5 15.9L4.3 14.2L2.1 13.6V10.4L4.3 9.8L5 8.1L3.9 6.1L6.1 3.9L8.1 5L9.8 4.3ZM15.3 12a3.3 3.3 0 1 1-6.6 0 3.3 3.3 0 0 1 6.6 0',
+  swap:'M4 8h15l-4-4M20 16H5l4 4',
   mic:'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4M9 22h6',
   paint:'M12 3a9 9 0 0 0 0 18c3 0 3-2 2-3.5S14 14 16 14h2c5 0 4-11-6-11ZM7 12h.1M10 8h.1M15 8h.1',
   speed:'M4 19a10 10 0 1 1 16 0H4zM12 14l5-6M5 13h1M12 6v1M7 8l1 1M18 13h1',
@@ -42,8 +43,8 @@ const icons={
   file:'M14 2H5v20H19V7ZM14 2V7H19M8 14v2M11 11v8M14 13v4M17 14v2',
   play:'M7 4L20 12 7 20Z',pause:'M6 5h3v14H6ZM15 5h3v14H15Z',
   prev:'M6 5V19M19 5L9 12 19 19Z',next:'M18 5V19M5 5L15 12 5 19Z',
-  back:'M4 9A9 9 0 1 0 7 5M4 3V9H10',
-  forward:'M20 9A9 9 0 1 1 17 5M20 3V9H14',
+  back:'M5.3 6.5A9 9 0 1 1 3 13M5.3 2.2V6.5H9.6',
+  forward:'M18.7 6.5A9 9 0 1 0 21 13M18.7 2.2V6.5H14.4',
   moon:'M21 13A9 9 0 1 1 11 3Q8 16 21 13Z',
   sound:'M3 9H7L12 5V19L7 15H3ZM16 9q3 3 0 6M19 6q6 6 0 12',
   mute:'M3 9H7L12 5V19L7 15H3ZM16 10l5 5M21 10l-5 5',
@@ -53,7 +54,7 @@ const icons={
 function icon(name) {
   return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="'+(['play','pause','prev','next'].includes(name)?'currentColor':'none')+
     '" stroke="currentColor" stroke-width="'+(name==='more'?3.8:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[name]+'"/>'+
-    (['back','forward'].includes(name)?'<text fill="currentColor" stroke="none" font-size="9" font-weight="700" x="7" y="17">15</text>':'')+'</svg>';
+    (['back','forward'].includes(name)?'<path stroke-width="1.55" d="M7.6 11l2-1.4v6.8M16.3 9.6h-3.6l-.3 3.1c5-1.7 5.1 5.6-.3 3.2"/>':'')+'</svg>';
 }
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
 const filters=[
@@ -61,7 +62,7 @@ const filters=[
   ['finished','Finished','check',b=>b.done],['dnf','Did not finish','dnf',b=>b.dnf],['fav','Favourites','heart',b=>b.fav]
 ];
 let state={books:[],shelves:[],view:'grid',sort:'recent',rate:1,volume:.85,current:null,
-  allSort:'series',trackingPaused:false,scanOnLaunch:true,skipOnLaunch:[],
+  allSort:'series',trackingPaused:false,scanOnLaunch:true,skipOnLaunch:[],chapterTime:false,
   upNext:[],autoNext:true,bedBookmark:true,fadeSleep:true,soundLevel:.35,scene:'off',
   activity:{days:{},goals:{},completed:{}},theme:'paper',margin:32,turns:true,autoUpdates:true};
 let page='all', scanning=false, importMode='auto', importShelf, focusBook;
@@ -251,7 +252,12 @@ function details(b) {
     '<small>'+duration(b.duration)+' · '+percent(b)+'% complete</small>'+
     '<div class="row"><button type="button" class="primary" data-do="play">'+icon(isPlaying(b)?'pause':'play')+(isPlaying(b)?'Pause':b.done?'Play again':b.pos?'Resume':'Play')+'</button>'+
     '<button type="button" class="icon" title="Organise on shelves" data-do="organise">'+icon('shelf')+'</button><button type="button" class="icon" data-do="options" title="Book options">'+icon('more')+'</button></div></div></div>'+
-    ratingControls(b)+bookTools(b)+'<h4>Chapters</h4><div class="chapters">'+chapters.map((c,i)=>'<button type="button" data-do="chapter" data-id="'+i+'" class="'+(i===active?'active':'')+'"><small>'+(i+1)+'</small><span>'+esc(c.title)+'</span><small>'+clock(c.at)+'</small></button>').join('')+'</div>');
+    ratingControls(b)+bookTools(b)+
+    '<div class="chapterLabels"><h4>Chapters</h4><small>Start</small><small>Length</small></div><div class="chapters">'+
+    chapters.map((c,i)=>'<button type="button" data-do="chapter" data-id="'+i+'" class="'+(i===active?'active':'')+'">'+
+      '<small>'+(i+1)+'</small><span title="'+esc(c.title)+'">'+esc(c.title)+'</span>'+
+      '<small aria-label="Starts at '+clock(c.at)+'">'+clock(c.at)+'</small>'+
+      '<small aria-label="Length '+clock(c.seconds)+'">'+clock(c.seconds)+'</small></button>').join('')+'</div>');
   const list=dialog.querySelector('.chapters'), row=list.querySelector('.active');
   if(row)list.scrollTop=row.offsetTop-list.offsetTop;
   dialog.scrollTop=0;

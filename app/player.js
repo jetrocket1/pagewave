@@ -16,20 +16,46 @@ function fill(el){
   const min=Number(el.min);
   el.style.setProperty('--fill',((el.value-min)/(el.max-min)*100)+'%');
 }
+const scrubber=$('seek'),timeMode=$('timeMode');
+let displayedRange;
+function showTimes(elapsed){
+  const length=displayedRange.length;
+  $('elapsed').textContent=clock(elapsed);
+  // Subtract the displayed seconds so both clocks add up to the stated length.
+  $('remaining').textContent='−'+clock(Math.max(0,Math.floor(length)-Math.floor(elapsed)));
+  scrubber.setAttribute('aria-valuetext',clock(elapsed)+' of '+clock(length));
+  fill(scrubber);
+}
+function showTimeline(b){
+  const range=Library.timeline(queue,b.pos,b.duration,state.chapterTime);
+  // Keep the original chapter offset until the listener releases the slider.
+  if(!scrubber.matches(':active')||displayedRange?.book!==b){
+    displayedRange={...range,book:b};
+    timeMode.hidden=queue.length<2;
+    const label=range.local?'Ch. '+(range.index+1)+'/'+queue.length:'Book';
+    const caption=timeMode.querySelector('b');
+    if(caption.textContent!==label)caption.textContent=label;
+    timeMode.setAttribute('aria-pressed',range.local);
+    timeMode.title=range.local?'Switch to whole-book time':'Switch to chapter time';
+    scrubber.max=range.length;
+    scrubber.value=range.elapsed;
+    scrubber.setAttribute('aria-label',range.local?'Chapter '+(range.index+1)+' of '+queue.length+' position':'Book position');
+    showTimes(range.elapsed);
+  }
+  return queue[range.index];
+}
+timeMode.onclick=()=>{
+  if(!current()||queue.length<2)return;
+  state.chapterTime=!state.chapterTime;
+  showTimeline(current());
+  saved();
+};
 function reportPosition() {
   const b=current();
   if(!b)return;
   if($('speedPanel').matches(':popover-open'))showListeningTime();
   followPosition(b);
-  if(!$('seek').matches(':active')){
-    $('elapsed').textContent=clock(b.pos);
-    $('remaining').textContent='−'+clock(Math.max(0,b.duration-b.pos));
-    $('seek').max=b.duration;
-    $('seek').value=b.pos;
-    $('seek').setAttribute('aria-valuetext',clock(b.pos)+' of '+clock(b.duration));
-    fill($('seek'));
-  }
-  const chapter=queue.findLast(c=>c.at<=b.pos+.05);
+  const chapter=showTimeline(b);
   $('now').querySelector('.meta span').textContent=queue.length>1?chapter?.title||b.title:b.author||'Unknown author';
   const info=document.querySelector('article[data-id="'+b.id+'"] .progress');
   if(info){
@@ -249,13 +275,11 @@ function setupPlayer(){
 }
 $('volume').oninput=e=>setVolume(Number(e.target.value));
 $('volume').onchange=saved;
-$('seek').oninput=e=>{
-  const t=Number(e.target.value);
-  $('elapsed').textContent=clock(t);
-  $('remaining').textContent='−'+clock(current().duration-t);
-  fill(e.target);
+scrubber.oninput=()=>showTimes(scrubber.valueAsNumber);
+scrubber.onchange=()=>{
+  if(displayedRange?.book!==current())return;
+  seek(displayedRange.start+scrubber.valueAsNumber);
 };
-$('seek').onchange=e=>seek(Number(e.target.value));
 document.addEventListener('keydown',e=>{
   if(dialog.open||menu.matches(':popover-open')||$('settingsPanel').matches(':popover-open'))return;
   if(current()&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&['[',']'].includes(e.key)

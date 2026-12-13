@@ -4,7 +4,7 @@ Pagewave is a Windows audiobook player with a virtual bookshelf, an EPUB reader 
 
 ## Install on Windows
 
-1. Download the **Setup-x64.exe** asset from [GitHub Releases](https://github.com/jetrocket1/pagewave/releases/latest). Sign in with an account that has access to the repository.
+1. Download the **Setup-x64.exe** asset from [GitHub Releases](https://github.com/jetrocket1/pagewave/releases/latest). No GitHub account or token is needed.
 2. Close Pagewave if it is running. Open the installer, choose whether to add a desktop shortcut and select **Install**.
 3. Open **Pagewave** from the Start menu. If you used the portable build, your shelves and positions carry over on the same Windows account.
 
@@ -12,7 +12,17 @@ The installer targets Windows 10 version 1809 or newer and Windows 11 on x64 wit
 
 The installer is unsigned. Windows may show an unknown-publisher warning. To check the download, run `Get-FileHash .\Pagewave-*-Setup-x64.exe -Algorithm SHA256` in PowerShell and compare the matching file with the checksum on the release.
 
-For updates, run the newer installer over the same installation. To uninstall, select **Pagewave** in Windows Settings → Apps. Setup leaves your books, progress, cached downloads and saved connections under the original profile path. Disconnect services in the app first if you want to clear their saved sign-ins.
+To uninstall, select **Pagewave** in Windows Settings → Apps. Setup leaves your books, progress, cached downloads and saved connections under the original profile path. Disconnect services in the app first if you want to clear their saved sign-ins.
+
+## Updating Pagewave
+
+If you use version 1.2.0 or earlier, install version 1.3.0 or later once using the steps above. From version 1.3.0, Pagewave checks the public GitHub repository for a newer stable release at launch and every 24 hours while open. Open **Updates** in the sidebar to disable automatic checks or **Check now** at any time. The check sends no library, listening history or account credentials.
+
+1. When a version appears next to **Updates**, open it to review the release notes.
+2. Choose **Download update**. Pagewave verifies the Windows x64 installer against the size and SHA-256 digest reported by GitHub. You can keep listening while it downloads. The download stays in memory until you open setup or quit.
+3. Choose **Open setup and close** when you’re ready. Pagewave saves your library and playback position, verifies the file again and opens the Windows installer. Complete setup and use the Start menu to open the updated app. If you ran a portable copy, use the newly installed copy from now on.
+
+The updater accepts stable tags such as `v1.3.0` with a matching `Pagewave-1.3.0-Setup-x64.exe` asset up to 64 MiB. Unavailable updates and failed checks leave the current installation in place. The [release page](https://github.com/jetrocket1/pagewave/releases/latest) is also available for manual downloads.
 
 ## Build and launch from source
 

@@ -1,6 +1,9 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import {spawn} from 'node:child_process';
+import {createHash} from 'node:crypto';
+const setup=Buffer.from('inert Pagewave test installer');
+const digest='sha256:'+createHash('sha256').update(setup).digest('hex');
 const mp3=fs.readFileSync('build/fixtures/Kingfisher.mp3');
 const long=Buffer.concat(Array(17).fill(mp3));
 const m4b=fs.readFileSync('build/fixtures/Glasshouse #1.m4b');
@@ -11,6 +14,23 @@ const server=http.createServer((req,res)=>{
   const send=data=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(data));};
   const error=code=>{res.statusCode=code;res.end();};
   const auth=req.headers.authorization||'';
+  const mode=req.headers['x-test-scenario'];
+  if(path.startsWith('/releases/')&&auth)return error(401);
+  if(path==='/releases/latest'){
+    if(mode==='limited')return error(429);
+    const version=mode==='same'?'1.3.0':mode==='older'?'1.2.0':'1.10.0';
+    return send({tag_name:'v'+version,body:'A new reader. <i>literal text</i>',draft:mode==='draft',prerelease:mode==='preview',
+      assets:[{id:1,name:'Pagewave-'+version+'-Setup-x64.exe',size:setup.length,state:'uploaded',digest:mode==='missing'?null:digest}]});
+  }
+  if(path==='/releases/assets/1'){
+    if(mode==='wrong')return res.end(Buffer.alloc(setup.length));
+    res.writeHead(302,{Location:mode==='redirect'?'https://example.invalid/untrusted':'http://127.0.0.1:'+server.address().port+'/setup'});
+    return res.end();
+  }
+  if(path==='/setup'){
+    if(auth)return error(401);
+    return res.end(setup);
+  }
   if(path==='/abs/login'&&req.headers['x-return-tokens']==='true')
     return send({user:{id:'reader',accessToken:'old.eyJleHAiOjF9.test',refreshToken:'renew'}});
   if(path==='/abs/auth/refresh'&&req.headers['x-refresh-token']==='renew')

@@ -23,6 +23,7 @@ sealed partial class Bookrest : Form {
     bool scanning, ready, closing;
     CoreWebView2 web;
     Sources sources;
+    Updates updates;
 
     [STAThread]
     static void Main() {
@@ -64,6 +65,7 @@ sealed partial class Bookrest : Form {
             await view.EnsureCoreWebView2Async(env);
             web = view.CoreWebView2;
             sources = new Sources(data,Send);
+            updates = new Updates(data);
             web.AddWebResourceRequestedFilter(Sources.Origin+"*",CoreWebView2WebResourceContext.All);
             web.WebResourceRequested += sources.Stream;
             web.Settings.AreDevToolsEnabled = false;
@@ -108,7 +110,7 @@ sealed partial class Bookrest : Form {
                 string contents = File.Exists(library) ? File.ReadAllText(library) : "null";
                 if (contents != "null" && json.Deserialize<Dictionary<string,object>>(contents) == null)
                     throw new InvalidDataException("Could not read library.json. Check the backup in " + data);
-                Send(new { type="load", contents });
+                Send(new { type="load", contents, updates=updates.Status() });
                 ready = true;
 #if TEST
                 await RunTests();
@@ -124,6 +126,10 @@ sealed partial class Bookrest : Form {
                         if(path==null||!path.EndsWith(".epub",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Choose an EPUB file.");
                         result=await Task.Run(()=>Epub.Parse(path,data));
                     }else if(op=="read")result=await Task.Run(()=>Epub.Load(Sources.S(args,"epub"),data));
+                    else if(op=="updateInstall"){
+                        await InstallUpdate();
+                        return;
+                    }else if(op.StartsWith("update",StringComparison.Ordinal))result=await updates.Call(op);
                     else result=await sources.Call(args,path);
                     Send(new {type="reply",id,result});
                 }catch(Exception ex){
@@ -139,6 +145,19 @@ sealed partial class Bookrest : Form {
             if (msg=="ready") Fail(ex);
             else Send(new { type="error", message=ex.Message });
         }
+    }
+
+    async Task InstallUpdate() {
+        if(scanning||closing)throw new InvalidOperationException("Wait for Pagewave to finish saving or importing books.");
+        closing=true;
+        try {
+            string snapshot=await web.ExecuteScriptAsync("window.finalState()");
+            if(!snapshot.StartsWith("{"))throw new IOException("Could not save your library. Setup was cancelled.");
+            Save(snapshot);
+            updates.Launch();
+            ready=false;
+            BeginInvoke((Action)Close);
+        }catch{closing=false;throw;}
     }
 
     async Task Import(string[] paths,string mode) {

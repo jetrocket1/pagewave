@@ -117,3 +117,18 @@ dialog:has(.bookmarks){width:600px}
 .markRow em{font-weight:400;color:var(--muted)}
 @media(max-width:1130px){#chapterBtn{display:none}}
 @media(max-width:950px){.readingTools button{padding-inline:6px}.readingTools{gap:3px}.sound{gap:0}.sound #rate{min-width:42px}}
+#updates{gap:10px}
+#updateBadge{color:var(--gold);font-size:12px}
+#updates.hasUpdate{background:#ffffff14}
+dialog:has(#updatePanel){width:508px}
+.updateStatus{display:flex;gap:14px;padding:18px;background:#eef2e9;border-radius:10px}
+.updateStatus svg{color:var(--green);margin-top:3px}
+.updateStatus h3{font-size:21px;margin:4px 0}
+#updatePanel p{font-size:14px;color:#526257;margin-top:6px}
+.autoCheck{display:flex;align-items:center;gap:10px;margin:21px 0;cursor:pointer}
+#updatePanel details{padding:13px 0;border-block:1px solid var(--line);font-size:14px}
+#updatePanel summary{cursor:pointer;font-weight:600}
+#updatePanel button:not(.secondary,.primary){color:var(--green);font-size:13px}
+#updatePanel .actions{justify-content:space-between;margin-top:20px}
+#updatePanel .releaseText{border-top:none}
+.releaseText div{white-space:pre-wrap;max-height:160px;overflow:auto;margin-top:10px;overflow-wrap:anywhere}

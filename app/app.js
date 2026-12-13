@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+  updates:'M21 4v6h-6M3 20v-6h6M21 10a9 9 0 0 0-16-4M3 14a9 9 0 0 0 16 4',
   bookmark:'M6 3H18V21L12 17 6 21Z',
   series:'M4 4H8V20H4ZM10 4H14V20H10ZM16 5L19 4 22 19 19 20Z',
   stats:'M3 20H21M6 16V10M12 16V4M18 16V7',
@@ -47,7 +48,7 @@ const filters=[
   ['finished','Finished','check',b=>b.done],['dnf','Did not finish','dnf',b=>b.dnf],['fav','Favourites','heart',b=>b.fav]
 ];
 let state={books:[],shelves:[],view:'grid',sort:'recent',rate:1,volume:.85,current:null,
-  activity:{days:{},goals:{},completed:{}},theme:'paper',margin:32,turns:true};
+  activity:{days:{},goals:{},completed:{}},theme:'paper',margin:32,turns:true,autoUpdates:true};
 let page='all', scanning=false, importMode='auto', importShelf, focusBook;
 let toastTimeout;
 const dialog=$('dialog'), menu=$('menu');
@@ -255,6 +256,7 @@ document.addEventListener('click',e=>{
   if(menu.contains(el))menu.hidePopover();
   switch(action){
     case 'nav':return navigate(id);
+    case 'updates':return showUpdates();
     case 'all':return navigate('all');
     case 'clear':return navigate(page);
     case 'add':return popup(el,[['files','Choose files','file'],['folder','Add folder','folder'],['combine','Combine files as one book','chapters'],['separate','One book per file','library'],['connections','Browse connections','cloud']]);
@@ -336,7 +338,7 @@ host.addEventListener('message',({data})=>{
   if(data.type==='load'){
     Object.assign(state,JSON.parse(data.contents));
     state.books.forEach(Library.detectSeries);
-    render();setupPlayer();
+    render();setupPlayer();startUpdates(data.updates);
   } else if(data.type==='scanning'){
     scanning=true;
     toast(data.total?'Reading audio · '+(data.done+1)+' of '+data.total:'Looking for audiobooks…',0);

@@ -51,10 +51,50 @@ sealed partial class Bookrest {
         await WaitJs("current().offline&&!audio.paused&&audio.src.startsWith('file:')&&audio.currentTime>6");
         await Js("audio.pause()");
     }
+    async Task UpdateTest() {
+        await WaitJs("!updateTask");
+        await Js("$('updates').click()");
+        foreach(string mode in new[]{"draft","preview","missing","limited"}){
+            updates.Scenario=mode;
+            await Js("$('updateAction').click()");
+            await WaitJs("!updateTask && updateError && !updateInfo.available");
+        }
+        await Check("updateError.includes('request limit')");
+        foreach(string mode in new[]{"same","older"}){
+            updates.Scenario=mode;
+            await Js("$('updateAction').click()");
+            await WaitJs("!updateTask && !updateError && !updateInfo.available");
+        }
+        await Shot("update-current");
+        foreach(string mode in new[]{"redirect","wrong","valid"}){
+            updates.Scenario=mode;
+            await Js("($('recheck')||$('updateAction')).click()");
+            await WaitJs("!updateTask && updateInfo.available && updateInfo.latest==='1.10.0' && !dialog.querySelector('.releaseText i')");
+            if(mode=="valid"){
+                await Shot("update-available");
+                await Js("dialog.close();state.autoUpdates=true;updateInfo.available=false;startUpdates(updateInfo)");
+                await WaitJs("!updateTask && updateInfo.available && !dialog.open");
+                await Js("$('updates').click()");
+            }
+            await Js("$('updateAction').click()");
+            await WaitJs("!updateTask");
+            if(mode=="redirect")await Check("!updateInfo.prepared && updateError.includes('302')");
+            if(mode=="wrong")await Check("!updateInfo.prepared && updateError.includes('SHA-256')");
+        }
+        await Check("updateInfo.prepared && !updateError");
+        await Shot("update-verified");
+        updates.Launch(); // TEST builds verify the staged file without executing it.
+        if(File.ReadAllText(Path.Combine(data,"Updates","Pagewave-1.10.0-Setup-x64.exe"))!="inert Pagewave test installer")throw new Exception("Incorrect update file");
+        await Js("$('autoCheck').click()");
+        await Check("!state.autoUpdates");
+        await Js("dialog.close();$('status').hidden=true");
+        File.AppendAllText(Path.Combine(home,"results.txt"),"UPDATES PASS\n");
+    }
     async Task RunTests() {
         web.IsMuted=true;
         if (Environment.GetCommandLineArgs().Length>1) {
             await Task.Delay(400);
+            await Check("!state.autoUpdates && !updateTask && !updateError");
             await Check("current().pos>=12 && state.books.some(b=>b.shelves.length===1) && audio.paused && current().reader.section===1");
             await Check("current().rating===6 && state.books.some(b=>b.dnf && b.rating===3)");
             await Check("current().bookmarks[0].note==='Return here' && state.theme==='sepia' && state.margin===32 && state.activity.goals[new Date().getFullYear()].books===18 && Object.keys(state.activity.days).length>0");
@@ -75,6 +115,7 @@ sealed partial class Bookrest {
         File.WriteAllText(Path.Combine(home,"results.txt"),"Running\n");
         await Task.Delay(450);
         await Js("window.errors=[];window.onerror=(m,s,l)=>errors.push(m+' '+l);state.books=[];state.shelves=[];state.current=null;state.view='grid';state.fontSize=21;state.readingMode='pages';state.sort='recent';state.activity={days:{},completed:{},goals:{}};state.margin=32;state.theme='paper';state.turns=true;render();updatePlayer()");
+        if(Environment.GetEnvironmentVariable("TEST_PORT")!=null)await UpdateTest();
         await Shot("empty");
         string folder=Path.GetFullPath(Path.Combine(home,"../fixtures"));
         dynamic document=json.DeserializeObject(await web.CallDevToolsProtocolMethodAsync("DOM.getDocument","{}"));

@@ -89,7 +89,7 @@ function cover(b) {
   const palette=['pine','brick','ocean','plum','ochre','slate'];
   const theme=palette[Array.from(b.title).reduce((a,c)=>a+c.codePointAt(0),0)%palette.length];
   return '<div class="cover '+theme+'"><div class="cloth"><span>'+esc(b.title)+'</span><small>'+esc(b.author)+'</small></div>'+
-    (b.cover?'<img alt="" loading="lazy" src="'+esc(b.cover)+'">':'')+
+    (b.customCover||b.cover?'<img alt="" loading="lazy" class="'+(b.customCover?'chosenArt':'originalArt')+'" src="'+esc(b.customCover||b.cover)+'">':'')+
     (Library.inProgress(b)?'<i class="ribbon"></i>':'')+'</div>';
 }
 document.addEventListener('error',e=>{if(e.target.matches?.('.cover img'))e.target.remove()},true);
@@ -246,7 +246,9 @@ function details(b) {
   focusBook=b;
   const chapters=Library.chapters(b);
   const active=chapters.findLastIndex(c=>c.at<=b.pos);
-  modal('Book details','<div class="detail" data-id="'+b.id+'">'+cover(b)+'<div><h3>'+esc(b.title)+'</h3><p>'+esc(b.author||'Unknown author')+'</p>'+
+  modal('Book details','<div class="detail" data-id="'+b.id+'"><div>'+cover(b)+
+    '<button class="findCover" type="button" data-do="findCover">'+icon('search')+(b.customCover?'Change cover':'Find cover')+'</button></div>'+
+    '<div><h3>'+esc(b.title)+'</h3><p>'+esc(b.author||'Unknown author')+'</p>'+
     (b.narrator?'<p class="narrator">Narrated by '+esc(b.narrator)+'</p>':'')+
     (b.series?'<button type="button" data-do="edit" class="seriesTag" title="Edit series">'+esc(b.series)+(b.volume!=null?' · Book '+esc(b.volume):'')+'</button>':'')+
     '<small>'+duration(b.duration)+' · '+percent(b)+'% complete</small>'+
@@ -387,6 +389,7 @@ document.addEventListener('click',e=>{
     case 'details':return details(b);
     case 'current':return mini?toggleMini():details(book(state.current));
     case 'chapter':dialog.close();return start(focusBook,Library.chapters(focusBook)[Number(id)].at);
+    case 'findCover':return findCover(b);
     case 'options':return popup(el,[
       [onCase(id)?'caseUnpin':'casePin',onCase(id)?'Take off bookcase':'Display on bookcase','bookcase',id],
       isPlaying(b)?['upNext','Play queue','queue']:[state.upNext.includes(id)?'unqueue':'enqueue',state.upNext.includes(id)?'Remove from queue':'Add to queue','queue',id],
@@ -394,6 +397,7 @@ document.addEventListener('click',e=>{
       ...(b.reader?[['attach','Replace EPUB','file',id]]:[]),
       ...(b.remote&&!b.offline?[['offline','Download for offline use','download',id]]:[]),
       ['organise','Manage shelves','shelf',id],['edit','Edit book','edit',id],
+      ['findCover',b.customCover?'Change cover':'Find cover','search',id],
       ['fav',b.fav?'Remove from favourites':'Add to favourites','heart',id],
       ['dnf',b.dnf?'Undo DNF':'Mark as DNF','dnf',id],
       ['done',b.done?'Mark as unplayed':'Mark as finished','check',id],

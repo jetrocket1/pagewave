@@ -24,6 +24,7 @@ sealed partial class Bookrest : Form {
     CoreWebView2 web;
     Sources sources;
     Updates updates;
+    Covers covers;
     Rectangle fullBounds;
     Size fullMinimum;
     bool maximised, compact;
@@ -70,6 +71,7 @@ sealed partial class Bookrest : Form {
             web = view.CoreWebView2;
             sources = new Sources(data,Send);
             updates = new Updates(data);
+            covers = new Covers(data);
             web.AddWebResourceRequestedFilter(Sources.Origin+"*",CoreWebView2WebResourceContext.All);
             web.WebResourceRequested += sources.Stream;
             web.Settings.AreDevToolsEnabled = false;
@@ -131,6 +133,7 @@ sealed partial class Bookrest : Form {
                         result=await Task.Run(()=>Epub.Parse(path,data));
                     }else if(op=="read")result=await Task.Run(()=>Epub.Load(Sources.S(args,"epub"),data));
                     else if(op=="framePhoto")result=await Task.Run(()=>FramePhoto(path));
+                    else if(op=="coverSearch" || op=="coverPreview" || op=="coverSave")result=await covers.Call(op,args);
                     else if(op=="libraryFolders")result=LibraryFolders();
                     else if(op=="addFolder")result=ChooseLibraryFolder();
                     else if(op=="forgetFolder"){

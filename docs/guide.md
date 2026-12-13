@@ -54,6 +54,16 @@ Drag files or a folder onto the library, or choose **Add books**. The folder pic
 - **Organise** with **Create a shelf** and **Edit shelf**. A book can belong to multiple shelves. Use **⋯ → Edit book** to edit its title, author, narrator, series and volume.
 - **Add cover art** before importing. Pagewave reads embedded art, a matching image such as `Book.jpg` alongside `Book.m4b`, or `cover.jpg` in a book’s folder.
 
+### Find a cover
+
+1. Click a book to open **Book details → Find cover**, or choose **⋯ → Find cover**.
+2. Check the title and author. You can remove a series number or leave the author blank without changing your library.
+3. Press **Search**. Select a jacket to preview your choice, then press **Use cover**. **Cancel** leaves the artwork unchanged.
+
+Pagewave searches [Open Library](https://openlibrary.org/dev/docs/api/search) only when you press **Search**. It sends the title and optional author you entered. It requests artwork by ID from the [Open Library Covers API](https://openlibrary.org/dev/docs/api/covers). Your audio, EPUBs, folder paths and listening history stay out of the request. Importing and scanning folders never trigger a cover search.
+
+The catalogue includes print editions, so the design may differ from the audiobook. If no covers appear, try a shorter title. Pagewave saves your choice in the local `Covers` folder and leaves the original files alone. To undo it, open **Change cover → Restore original cover**.
+
 ### Scan for new books
 
 Pagewave checks saved folders and their subfolders for new audiobooks each time you open the app. This is on by default. To change it, open **Settings → Library folders** and tick or untick **Scan for new books when Pagewave opens**. The change is saved immediately and applies the next time you open Pagewave.

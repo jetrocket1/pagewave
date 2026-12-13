@@ -15,10 +15,27 @@ const server=http.createServer((req,res)=>{
   const error=code=>{res.statusCode=code;res.end();};
   const auth=req.headers.authorization||'';
   const mode=req.headers['x-test-scenario'];
+  if(path==='/search.json'){
+    counts.search=(counts.search||0)+1;
+    if(auth||req.headers.cookie||!req.headers['user-agent'].startsWith('Pagewave/'))return error(401);
+    if(u.searchParams.get('title')==='No results'&&!u.searchParams.has('author'))return send({docs:[]});
+    if(u.searchParams.get('title')==='Slow search')return setTimeout(()=>send({docs:[{title:'Old result',cover_i:99}]}),4500);
+    if(u.searchParams.get('title')!=='Glass & Snow' || u.searchParams.get('author')!=='A + B')return error(400);
+    return send({docs:[{key:'/works/OL123W',title:'Glass & Snow',author_name:['A + B'],cover_i:42},
+      {title:'<i>Other edition</i>',author_name:['Other'],cover_i:45}]});
+  }
+  if(path==='/works/OL123W.json')return send({covers:[42,-1,43,44,42]});
+  if(path.startsWith('/b/id/')){
+    if(auth||u.searchParams.get('default')!=='false')return error(400);
+    if(path.includes('43-'))return res.end('invalid picture');
+    if(path.endsWith('-L.jpg'))return error(404);
+    res.setHeader('Content-Type','image/jpeg');
+    return res.end(fs.readFileSync('build/fixtures/Sunset.jpg'));
+  }
   if(path.startsWith('/releases/')&&auth)return error(401);
   if(path==='/releases/latest'){
     if(mode==='limited')return error(429);
-    const version=mode==='same'?'1.7.2':mode==='older'?'1.7.1':'1.10.0';
+    const version=mode==='same'?'1.8.0':mode==='older'?'1.7.2':'1.10.0';
     return send({tag_name:'v'+version,body:'A new reader. <i>literal text</i>',draft:mode==='draft',prerelease:mode==='preview',
       assets:[{id:1,name:'Pagewave-'+version+'-Setup-x64.exe',size:setup.length,state:'uploaded',digest:mode==='missing'?null:digest}]});
   }
@@ -65,12 +82,12 @@ const server=http.createServer((req,res)=>{
 });
 server.listen(0,'127.0.0.1',()=>{
   const app=spawn('build/preview/Pagewave.exe',[],{windowsHide:true,env:{...process.env,TEST_PORT:String(server.address().port)}});
-  const timeout=setTimeout(()=>{app.kill();console.log('Timed out');},75000);
+  const timeout=setTimeout(()=>{app.kill();console.log('Timed out');},100000);
   app.on('exit',code=>{
     clearTimeout(timeout);
     console.log(counts);
     console.log(fs.readFileSync('build/preview/results.txt','utf8').trim().split('\n').slice(-12).join('\n'));
     if(code!==0&&fs.existsSync('build/preview/failure.txt'))console.log(fs.readFileSync('build/preview/failure.txt','utf8'));
-    process.exit(code??1);
+    process.exit(code===0&&counts.search!==3?1:code??1);
   });
 });

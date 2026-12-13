@@ -162,6 +162,27 @@ sealed partial class Bookrest {
         await Js("audio.pause();$('status').hidden=true");
         File.AppendAllText(Path.Combine(home,"results.txt"),"CHAPTER TIME PASS\n");
     }
+    async Task CoverTest(){
+        await Js("window.oldArt=testBook.cover;window.oldTitle=testBook.title;details(testBook);dialog.querySelector('[data-do=findCover]').click()");
+        await Check("$('coverPanel') && dialog.querySelector('[name=title]').value===oldTitle && !$('coverResults').children.length && $('useCover').disabled");
+        await Js("$('cancelCover').click()");
+        await Check("!testBook.customCover && testBook.cover===oldArt");
+        await Js("dialog.querySelector('[data-do=findCover]').click();dialog.querySelector('[name=title]').value='No results';dialog.querySelector('[name=author]').value='';$('coverSearch').click()");
+        await WaitJs("$('coverStatus').textContent.includes('No covers')");
+        await Js("dialog.querySelector('[name=title]').value='Slow search';$('coverSearch').click();$('cancelCover').click();dialog.querySelector('[data-do=findCover]').click()");
+        await Js("dialog.querySelector('[name=title]').value='Glass & Snow';dialog.querySelector('[name=author]').value='A + B';$('coverSearch').click()");
+        await WaitJs("$('coverResults').querySelector('button')");
+        await WaitJs("$('coverResults').children.length===3 && $('coverResults').lastChild.querySelector('img')?.naturalWidth>0");
+        await Check("!$('coverResults').querySelector('i') && $('useCover').disabled");
+        await Js("$('coverResults').children[1].click()");
+        await Check("!testBook.customCover && !$('useCover').disabled && $('coverResults').children[1].getAttribute('aria-pressed')==='true'");
+        await Shot("cover-picker");
+        await Js("$('useCover').click()");
+        await WaitJs("testBook.customCover?.endsWith('/openlibrary-44.jpg') && dialog.querySelector('.chosenArt')?.naturalWidth>0");
+        await Check("testBook.title===oldTitle && testBook.cover===oldArt && !errors.length");
+        await Js("dialog.close()");
+        File.AppendAllText(Path.Combine(home,"results.txt"),"COVERS PASS\n");
+    }
     async Task SpeedTest(){
         await Js("window.speedPos=audio.currentTime;window.speedSource=audio;$('rate').click()");
         await Check("$('speedPanel').matches(':popover-open') && speedRange.min==='0.5' && speedRange.max==='2'");
@@ -340,6 +361,10 @@ sealed partial class Bookrest {
             await Check("!state.autoNext && book(state.upNext[0]).title==='Solstice' && state.soundLevel===.25 && !mini && !sleepPlan");
             await Check("current().pos>=12 && state.books.some(b=>b.shelves.length===1) && audio.paused && current().reader.section===1");
             await Check("current().rating===6 && state.books.some(b=>b.dnf && b.rating===3)");
+            await WaitJs("current().customCover?.endsWith('/openlibrary-44.jpg') && $('now').querySelector('.chosenArt')?.naturalWidth>0");
+            await Js("details(current());dialog.querySelector('[data-do=findCover]').click();$('restoreCover').click()");
+            await Check("!current().customCover && !dialog.querySelector('.chosenArt')");
+            await Js("dialog.close()");
             await Check("current().bookmarks[0].note==='Return here' && state.theme==='sepia' && state.margin===32 && state.activity.goals[new Date().getFullYear()].books===18 && Object.keys(state.activity.days).length>0");
             await Js("playerAction('toggle')");
             await Task.Delay(700);
@@ -588,6 +613,7 @@ sealed partial class Bookrest {
         await SpeedTest();
         await AppearanceTest();
         await JourneyTest();
+        await CoverTest();
         await ScanTest();
         File.AppendAllText(Path.Combine(home,"results.txt"),"PASS\n");
         Close();

@@ -67,5 +67,5 @@ try {
 } finally { $icon.Dispose() }
 $extra = @('AssemblyInfo.cs')
 if ($Test) { $extra += @('/define:TEST','tests\Smoke.cs') }
-& "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /nowarn:0649 /win32icon:build/book.ico /win32manifest:app.manifest /out:"$out/Pagewave.exe" /r:System.Web.Extensions.dll /r:System.Web.dll /r:System.Security.dll /r:System.Net.Http.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:"$out/Microsoft.Web.WebView2.Core.dll" /r:"$out/Microsoft.Web.WebView2.WinForms.dll" Bookrest.cs Audio.cs Epub.cs Sources.cs Updates.cs @extra
+& "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /nowarn:0649 /win32icon:build/book.ico /win32manifest:app.manifest /out:"$out/Pagewave.exe" /r:System.Web.Extensions.dll /r:System.Web.dll /r:System.Security.dll /r:System.Net.Http.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:"$out/Microsoft.Web.WebView2.Core.dll" /r:"$out/Microsoft.Web.WebView2.WinForms.dll" Bookrest.cs Audio.cs Epub.cs Sources.cs Updates.cs Covers.cs @extra
 if ($LASTEXITCODE -ne 0) { throw 'Compile failed' }

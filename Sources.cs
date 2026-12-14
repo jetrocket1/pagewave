@@ -318,9 +318,40 @@ sealed class Sources {
             if(File.Exists(temp))File.Delete(temp);
         }
     }
+    // Only touch an asset derived from its original stream ID inside the managed cache.
+    string DownloadPath(string address){
+        if(!address.StartsWith(Origin,StringComparison.Ordinal))throw new InvalidDataException("Missing stream ID.");
+        var parts=address.Substring(Origin.Length).Split('/');
+        if(parts.Length!=4||!new[]{"mp3","mp4","m4a","m4b","aac","ogg","opus","oga","wav","flac"}.Contains(parts[3]))
+            throw new InvalidDataException("Unknown download format.");
+        string folder=Path.Combine(Path.GetDirectoryName(root),"Downloads");
+        if(Directory.Exists(folder)&&(File.GetAttributes(folder)&FileAttributes.ReparsePoint)!=0)
+            throw new IOException("The download directory is a link.");
+        return Path.Combine(folder,Hash(address)+"."+parts[3]);
+    }
+    object ManageDownloads(string[] addresses,bool remove){
+        var paths=addresses.Distinct().Select(DownloadPath).ToArray();
+        if(paths.Any(busy.Contains))throw new IOException("Wait for the download to finish.");
+        if(!remove)return paths.Select(path=>File.Exists(path)?new FileInfo(path).Length:0).ToArray();
+        var moved=new Dictionary<string,string>();
+        try{
+            foreach(var path in paths.Where(File.Exists)){
+                string temp=path+"."+Guid.NewGuid().ToString("N")+".removed";
+                File.Move(path,temp);
+                moved.Add(path,temp);
+            }
+        }catch{
+            foreach(var pair in moved)File.Move(pair.Value,pair.Key);
+            throw;
+        }
+        foreach(string temp in moved.Values)File.Delete(temp);
+        return true;
+    }
     public async Task<object> Call(Map p,string file) {
         string op=S(p,"op"),kind=S(p,"kind");
         if(op=="summary")return Summary();
+        if(op=="downloadSizes"||op=="removeDownloads")
+            return ManageDownloads(new JavaScriptSerializer().ConvertToType<string[]>(p["addresses"]),op=="removeDownloads");
         if(op=="download")return await Download(S(p,"src"));
         if(kind!="abs"&&kind!="drive"&&kind!="jelly")throw new InvalidDataException("Unknown service.");
         if(op=="connect"){

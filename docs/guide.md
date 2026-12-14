@@ -132,6 +132,8 @@ Open **Reading appearance** to choose Paper, Sepia, Dark, Midnight, Blush or **M
 
 ### Follow the narrator
 
+Click the paragraph you hear and choose **Sync here**. Pagewave matches its first word to the audio position at the moment you clicked. It saves this correction with the attached EPUB and resumes following. Click another paragraph to correct it again, or choose **⋯ → Reset chapter matching** to clear the adjustment. **Listen from here** does the reverse and moves the audio to the paragraph.
+
 **Follow audio** highlights the estimated paragraph and turns the page automatically. Turning a page or scrolling manually lets you read independently while the audio continues. Choose **Follow audio** to catch up.
 
 When chapter and EPUB section counts match, Pagewave pairs them in order. Otherwise it estimates timing across the whole book using word counts and elapsed audio. An introduction or a different edition can throw off the estimate. Play a known chapter, open the corresponding EPUB section, then choose **⋯ → Match this section to current chapter**. Abridged editions can still drift.
@@ -164,7 +166,10 @@ Open the book cover or click the title in the full player to see each chapter’
 
 - **Playback speed** opens from the **1×** button beside the bookmark in the library, EPUB reader or mini player. Drag the slider from **0.5× to 2×**, press **−** or **+** for 0.05× steps, or choose a preset. **1×** restores normal speed. The panel estimates the listening time left at your chosen speed. The chapter and bookmark times stay in the original recording's timeline.
 
-  Changes take effect immediately and carry across books and restarts. For faster narration, tick **Allow up to 3×**. Pagewave enables this automatically if you previously listened above 2×.
+  Each book remembers its own speed across switches and restarts. For faster narration, tick **Allow up to 3×**. Queue estimates use each book’s saved speed.
+
+- **Undo seek** returns to the position before the last chapter jump, skip or progress bar change. Click the button that appears briefly, or press **Ctrl+Z** while the same book is loaded. In bookcase editing mode, Ctrl+Z still undoes a layout change.
+- **Headset buttons** use the Windows media session. On compatible devices, play and pause work in the background. Previous and next move between chapters, while seek controls skip 15 seconds. Other media apps may take over the active session.
 
 - **Play queue** lets you add, reorder, remove and start books. In **Series**, choose **Queue series** to add unfinished volumes in reading order, skipping the current book, finished titles, duplicates and DNF books. Turn off **Play next automatically** to stop between books. The queue and preference survive a restart.
 - **Mini player** stays above other apps. Click the small window beside Next chapter or press **Ctrl+Shift+M**. Drag the title bar to move it. Click the cover, click Restore or press **Esc** to return.
@@ -242,6 +247,20 @@ Pagewave keeps listening progress, shelves, bookmarks, ratings and statistics on
 | **← / →** or **Page Up / Page Down** | Turn pages in Pages mode |
 | **Ctrl+Z** | Undo a bookcase change while styling or arranging |
 | **Esc** | Close a panel, leave the reader or restore the full player |
+
+## Library and playback
+
+Open **Settings → Library & playback**.
+
+![Library and playback settings in the Midnight theme](images/library-tools.png)
+
+- **Prioritise headset controls** is optional. If another app takes your media keys, enable this to reserve play/pause, stop and previous/next for Pagewave until it closes. Leave it off to let Windows choose the active app.
+
+- **Smart resume** replays ten seconds when you press Play after at least five minutes away. Your saved position stays intact until you catch up. An explicit seek chooses a new position. Turn the switch off to resume exactly where you paused.
+- **Offline downloads** shows the space used by each downloaded book. Choose **Remove** and confirm to remove the managed local audio. Pagewave keeps the library entry, ratings, bookmarks and position. Reconnect to the original service to stream or download it again.
+- **Relink moved books** checks a folder and its subfolders for files with matching names and durations. Review the list and untick anything you do not want to change. Use this before importing or scanning the new folder. Ambiguous, already assigned or incomplete matches are skipped. For an individual book, use **⋯ → Relink moved files**. Update your startup folders separately in **Settings → Library folders**.
+- **Export library backup** saves a private `.pagewave` file containing file references, book details, listening positions, bookmarks, ratings, reading settings for attached books, shelves and bookcase layout. It can include personal notes and paths. Keep it somewhere private. Audio, artwork, EPUB contents, login credentials and listening statistics are separate.
+- **Restore from backup** previews how many books will be updated or added. Confirm to restore your saved entries and layout. Other books remain in your library. Only open backups you trust. After a move, relink changed audio paths and reconnect online services. Pagewave saves the previous library as `before-restore.json` in its profile.
 
 ## Storage and backups
 

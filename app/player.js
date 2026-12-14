@@ -3,6 +3,43 @@ let audio=new Audio(), activeTrack=null, lastSave=0, queue=[];
 const current=()=>book(state.current);
 const isPlaying=b=>b&&state.current===b.id&&!audio.paused;
 let listeningSample=null;
+let recap=null,previousSeek=null,undoTimer;
+function librarySnapshot(){
+  if(!recap||recap.book.pos>=recap.at)return state;
+  return {...state,books:state.books.map(b=>b===recap.book?{...b,pos:recap.at}:b)};
+}
+function endSession(){
+  const b=current();
+  if(b&&!audio.paused)b.pausedAt=Date.now();
+  if(recap)recap.book.pos=Math.max(recap.book.pos,recap.at);
+  recap=previousSeek=null;
+  $('undoSeek').hidden=true;
+}
+function loadBookRate(b){
+  const rate=b?.speed??state.defaultRate??1;
+  if(rate>2&&!state.extendedSpeed)configureSpeeds(true);
+  setSpeed(rate);
+}
+function jumpTo(b,t,play=true){
+  if(!b)return;
+  remember();
+  const from=b.pos;
+  start(b,t,play);
+  if(Math.abs(t-from)<.1)return;
+  previousSeek={b,from};
+  const undo=$('undoSeek');
+  undo.textContent='Undo seek · '+clock(from)+'  (Ctrl+Z)';
+  undo.hidden=false;
+  clearTimeout(undoTimer);
+  undoTimer=setTimeout(()=>undo.hidden=true,8000);
+}
+$('undoSeek').onclick=()=>{
+  if(!previousSeek||previousSeek.b!==current())return;
+  const {b,from}=previousSeek;
+  previousSeek=null;
+  $('undoSeek').hidden=true;
+  start(b,from,!audio.paused);
+};
 function measurePlayback(stop=false){
   if(state.trackingPaused){listeningSample=null;return;}
   const time=Date.now(),position=audio.currentTime;
@@ -65,6 +102,7 @@ function reportPosition() {
 }
 function updatePlayer(){
   const b=current();
+  mediaInfo(b);
   mixScene();
   $('player').hidden=!b;
   if(!b)return;
@@ -89,6 +127,7 @@ function updatePlayer(){
 function remember(){
   if(activeTrack&&current()&&!current().done&&audio.readyState>=1&&!audio.seeking&&!audio.error)
     current().pos=Math.min(current().duration,activeTrack.offset+audio.currentTime);
+  if(recap&&recap.book.pos>=recap.at)recap=null;
 }
 function resetAudio(){
   measurePlayback(true);
@@ -103,23 +142,31 @@ function resetAudio(){
   mixScene();
 }
 function stopPlayer(){
+  endSession();
   if(reading)leaveReader();
   resetAudio();
   state.current=null;
   clearSleep();
   updatePlayer();
 }
-function start(b,pos,play=true) {
+function start(b,pos,play=true,continuing=false) {
   if(!b)return;
   measurePlayback(true);
   remember();
   const change=current()!==b;
   const replay=b.done;
+  if(change)endSession();
+  else if((pos!=null&&!continuing)||replay)recap=null;
   if(change||(sleepPlan?.end&&(pos<sleepPlan.first||pos>=sleepPlan.end)))clearSleep();
   if(change)queue=Library.chapters(b);
-  const target=Math.max(0,Math.min(pos??(b.done||b.pos>=b.duration?0:b.pos),Math.max(0,b.duration-.05)));
+  const resume=pos==null&&play&&!replay?Library.resumePosition(b,Date.now(),state.smartResume!==false):b.pos;
+  if(resume<b.pos&&!recap)recap={book:b,at:b.pos};
+  const target=Math.max(0,Math.min(pos??(b.done||b.pos>=b.duration?0:resume),Math.max(0,b.duration-.05)));
   const part=Library.locate(b,target);
   state.current=b.id;
+  if(change)loadBookRate(b);
+  if(play)delete b.pausedAt;
+  else if(pos!=null)b.pausedAt=Date.now();
   b.pos=target;
   b.done=false;
   b.played=Date.now();
@@ -160,6 +207,7 @@ function start(b,pos,play=true) {
     };
     source.onpause=()=>{
       if(source!==audio||source.ended)return;
+      b.pausedAt=Date.now();
       measurePlayback(true);
       if(page==='stats'&&!reading)refreshStatistics();
       remember();saved();updatePlayer();
@@ -171,11 +219,12 @@ function start(b,pos,play=true) {
         if(sleepPlan?.end&&boundary>=sleepPlan.end-.03){
           clearSleep();start(b,boundary,false);toast('Sleep timer ended');return;
         }
-        return start(b,boundary);
+        return start(b,boundary,true,true);
       }
       const continueQueue=state.autoNext&&!sleepPlan;
       clearSleep();
       b.pos=b.duration;b.done=true;b.dnf=false;
+      endSession();
       completeBook(b);
       resetAudio();saved();render();updatePlayer();
       if(continueQueue&&state.upNext.length)playQueued(book(state.upNext[0]));
@@ -198,7 +247,7 @@ function start(b,pos,play=true) {
 }
 function seek(t) {
   if(!current())return;
-  start(current(),t,!audio.paused);
+  jumpTo(current(),t,!audio.paused);
 }
 function setVolume(n) {
   state.volume=n;audio.volume=n*fadeLevel;mixScene();
@@ -223,6 +272,7 @@ function setSpeed(value){
   // Use the range's step and bounds for the keyboard and buttons too.
   speedRange.value=value;
   state.rate=speedRange.valueAsNumber;
+  if(current())current().speed=state.rate;
   audio.defaultPlaybackRate=audio.playbackRate=state.rate;
   const label=state.rate+'×';
   $('rateLabel').textContent=$('speedValue').value=label;
@@ -268,9 +318,11 @@ function playerAction(action) {
   }
 }
 function setupPlayer(){
+  if(state.mediaPriority)setMediaPriority(true);
   audio.volume=state.volume;
+  state.defaultRate??=state.rate;
   configureSpeeds(state.rate>2||state.extendedSpeed===true);
-  setSpeed(Number.isFinite(state.rate)?state.rate:1);
+  loadBookRate(current());
   if(current())queue=Library.chapters(current());
   updatePlayer();
 }
@@ -282,7 +334,11 @@ scrubber.onchange=()=>{
   seek(displayedRange.start+scrubber.valueAsNumber);
 };
 document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented)return;
   if(dialog.open||menu.matches(':popover-open')||$('settingsPanel').matches(':popover-open'))return;
+  if(previousSeek&&e.ctrlKey&&e.key.toLowerCase()==='z'&&!e.target.matches('textarea,input:not([type=range])')&&!e.target.isContentEditable){
+    e.preventDefault();$('undoSeek').click();return;
+  }
   if(current()&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&['[',']'].includes(e.key)
     &&!e.target.matches('input:not([type=range]),select,textarea')&&!e.target.isContentEditable){
     e.preventDefault();adjustSpeed(e.key==='['?-1:1);return;
@@ -314,5 +370,36 @@ document.addEventListener('keydown',e=>{
     playerAction(e.key==='ArrowLeft'?(e.shiftKey?'prev':'back'):(e.shiftKey?'next':'forward'));
   }
 });
-window.finalState=()=>{measurePlayback(true);rememberReading();remember();audio.pause();return state;};
+function mediaInfo(b){
+  if(!navigator.mediaSession)return;
+  const session=navigator.mediaSession;
+  session.metadata=b?new MediaMetadata({title:b.title,artist:b.author||'',album:b.series||'Pagewave'}):null;
+  session.playbackState=b?(isPlaying(b)?'playing':'paused'):'none';
+}
+function mediaControl(action){
+  const b=current();
+  if(!b)return;
+  if(action==='play'){if(audio.paused)start(b);return;}
+  if(action==='pause'||action==='stop'){audio.pause();return;}
+  playerAction(action);
+}
+async function setMediaPriority(enabled){
+  let ok=false;
+  try{ok=await call('mediaPriority',{enabled});}catch{}
+  state.mediaPriority=enabled&&ok;
+  if(!ok){
+    const message='Windows media keys are unavailable. Close other media apps and try again.';
+    if($('toolsNotice')&&dialog.open)$('toolsNotice').textContent=message;
+    else toast(message,6500);
+  }
+}
+host.addEventListener('message',({data})=>{
+  if(data.type==='mediaKey')mediaControl(data.action);
+});
+if(navigator.mediaSession){
+  for(const [key,action] of Object.entries({play:'play',pause:'pause',stop:'stop',nexttrack:'next',previoustrack:'prev',seekforward:'forward',seekbackward:'back'})){
+    try{navigator.mediaSession.setActionHandler(key,()=>mediaControl(action));}catch{/* Unsupported Windows media action. */}
+  }
+}
+window.finalState=()=>{measurePlayback(true);rememberReading();remember();endSession();audio.pause();return state;};
 host.postMessage('ready');

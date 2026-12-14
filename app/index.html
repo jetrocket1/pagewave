@@ -25,6 +25,7 @@
 <script defer src="sound.js"></script>
 <script defer src="ornaments.js"></script>
 <script defer src="bookcase.js"></script>
+<script defer src="tools.js"></script>
 <script defer src="player.js"></script>
 </head>
 <body>
@@ -41,6 +42,7 @@
   <h3>Settings</h3>
   <button id="customise" data-do="customise" data-icon="paint">Appearance</button>
   <button data-do="folders" data-icon="folder">Library folders</button>
+  <button data-do="libraryTools" data-icon="download">Library &amp; playback</button>
   <button data-do="connections" data-icon="cloud">Connections</button>
   <button data-do="tracking" data-icon="stats">Reading statistics<small id="trackingBadge"></small></button>
   <button id="updates" data-do="updates" data-icon="updates">Updates<small id="updateStatus"></small></button>
@@ -93,6 +95,7 @@
   <div id="pages" tabindex="0"><div id="leaf"><div id="prose"></div></div></div>
   <div class="pageNav"><button data-do="pageBack" data-icon="prev">Previous</button><small id="pageNumber"></small><button data-do="pageNext">Next<i data-icon="next"></i></button></div>
 </section>
+<button id="undoSeek" hidden></button>
 <footer id="player" hidden>
   <button id="now" data-do="current"></button>
   <div class="transport">

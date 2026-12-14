@@ -1,0 +1,253 @@
+'use strict';
+
+function libraryTools(){
+  const item=(id,art,label,hint)=>`<button id="${id}" type="button">${icon(art)}<span>${label}<small>${hint}</small></span></button>`;
+  modal('Library & playback',`<div class="libraryTools">
+    <label><input type="checkbox" id="smartResume" ${state.smartResume!==false?'checked':''}><span>Smart resume<small>Replay 10 seconds after a break of 5 minutes or more.</small></span></label>
+    <label><input type="checkbox" id="mediaPriority" ${state.mediaPriority?'checked':''}><span>Prioritise headset controls<small>Reserve Windows play, pause and chapter keys for Pagewave while it’s open.</small></span></label>
+    ${item('manageDownloads','download','Offline downloads','Review disk usage and remove local copies.')}
+    ${item('moveLibrary','folder','Relink moved books','Find matching files in a new folder without importing them again.')}
+    ${item('saveBackup','shelf','Export library backup','Save progress, bookmarks, ratings, shelves and bookcase layout. No audio or passwords.')}
+    ${item('readBackup','file','Restore from backup','Review a .pagewave file before applying changes.')}
+    <input type="file" id="backupFile" accept=".pagewave" hidden>
+    <p id="toolsNotice" role="status"></p></div>`);
+  const notice=$('toolsNotice'),picker=$('backupFile');
+  $('smartResume').onchange=e=>{state.smartResume=e.target.checked;saved();};
+  $('mediaPriority').onchange=async e=>{
+    const box=e.target;
+    box.disabled=true;
+    await setMediaPriority(box.checked);
+    box.checked=state.mediaPriority;
+    box.disabled=false;
+    saved();
+  };
+  $('manageDownloads').onclick=downloadsManager;
+  $('moveLibrary').onclick=()=>relinkFolder();
+  $('saveBackup').onclick=async()=>{
+    try{
+      remember();
+      if(await call('exportLibrary',{contents:exportData()}))notice.textContent='Backup saved. Keep it private because it includes paths and notes.';
+    }catch(error){notice.textContent=error.message;}
+  };
+  $('readBackup').onclick=()=>picker.click();
+  picker.onchange=async()=>{
+    const file=picker.files[0];picker.value='';
+    if(!file)return;
+    try{
+      if(file.size>64000000)throw Error();
+      const data=JSON.parse(await file.text());
+      if(picker.isConnected&&dialog.open)restorePreview(data);
+    }catch{notice.textContent='This file could not be opened. Choose a valid Pagewave backup.';}
+  };
+}
+
+const downloadKeys=b=>b.tracks.map(t=>t.remoteSrc);
+const diskSize=n=>n>=1073741824?(n/1073741824).toFixed(2)+' GB':n>=1048576?(n/1048576).toFixed(1)+' MB':Math.ceil(n/1024)+' KB';
+async function downloadsManager(){
+  modal('Offline downloads','<div class="libraryTools" id="downloadList">Checking storage…</div>');
+  const panel=$('downloadList');
+  const books=state.books.filter(b=>b.offline&&b.remote);
+  const addresses=[...new Set(books.flatMap(downloadKeys))];
+  if(!books.length){panel.textContent='No offline downloads. Download a connected book to listen without a connection.';return;}
+  try{
+    const sizes=await call('downloadSizes',{addresses});
+    if(!panel.isConnected||!dialog.open)return;
+    const byKey=new Map(addresses.map((a,i)=>[a,sizes[i]]));
+    panel.innerHTML=`<p>${books.length} downloaded · ${diskSize(sizes.reduce((a,b)=>a+b,0))} on this PC</p><div class="toolScroll">`+
+      books.map((b,i)=>{
+        const parts=[...new Set(downloadKeys(b))].map(key=>byKey.get(key));
+        return `<div class="toolEntry"><span>${esc(b.title)}<small>${diskSize(parts.reduce((a,b)=>a+b,0))}${parts.includes(0)?' · Files missing':''}</small></span>
+          <button type="button" data-remove-copy="${i}">Remove</button></div>`;
+      }).join('')+'</div>';
+    panel.onclick=e=>{
+      const b=books[e.target.dataset.removeCopy];
+      if(!b)return;
+      modal('Remove offline copy?',`<p>${esc(b.title)} will need a connection to play. The server original, listening position and bookmarks stay intact.</p>
+        <p id="removeNotice" role="status"></p>`,'Remove copy',()=>{
+        removeCopy(b);return false;
+      });
+    };
+  }catch(error){panel.textContent=error.message;}
+}
+async function removeCopy(b){
+  const notice=$('removeNotice');
+  if(!b.offline||!notice)return;
+  notice.closest('form').inert=true;
+  try{
+    if(current()===b){remember();endSession();resetAudio();}
+    const others=new Set(state.books.filter(x=>x!==b&&x.offline).flatMap(downloadKeys));
+    const addresses=downloadKeys(b).filter(key=>!others.has(key));
+    await call('removeDownloads',{addresses});
+    b.tracks=b.tracks.map(t=>({src:t.remoteSrc,seconds:t.seconds,name:t.name,title:t.title,chapters:t.chapters}));
+    b.offline=false;
+    saved();render();updatePlayer();
+    if(notice.isConnected&&dialog.open)downloadsManager();
+  }catch(error){
+    notice.textContent=error.message;
+    if(notice.isConnected)notice.closest('form').inert=false;
+  }
+}
+
+const trackKey=t=>t.remoteSrc||(t.src.startsWith('file:')?t.src.toLowerCase():t.src);
+const partName=t=>trackKey(t).split('/').at(-1);
+function relinkPlan(books,tracks,only){
+  const used=new Set(books.flatMap(b=>b.tracks.map(trackKey)));
+  const byName=new Map();
+  for(const t of tracks){
+    const key=partName(t);
+    if(!byName.has(key))byName.set(key,[]);
+    byName.get(key).push(t);
+  }
+  const requests=new Map(),plans=[];
+  for(const b of books){
+    if(b.remote||(only&&only!==b))continue;
+    const parts=b.tracks.map(old=>{
+      const options=(byName.get(partName(old))||[]).filter(t=>Math.abs(t.seconds-old.seconds)<1);
+      if(options.some(t=>trackKey(t)===trackKey(old)))return old;
+      const sameFolder=options.filter(t=>t.folder&&t.folder===old.folder);
+      const matches=sameFolder.length?sameFolder:options;
+      return matches.length===1&&!used.has(trackKey(matches[0]))?matches[0]:null;
+    });
+    if(parts.includes(null)||parts.every((t,i)=>t===b.tracks[i]))continue;
+    for(const t of parts)requests.set(t,(requests.get(t)||0)+1);
+    plans.push({b,parts});
+  }
+  return plans.filter(p=>p.parts.every(t=>requests.get(t)===1));
+}
+async function relinkFolder(only){
+  if(scanning){toast('Wait for scanning to finish.');return;}
+  setScanning(true);
+  modal('Relink moved books','<p id="moveStatus">Choose the new folder. Pagewave will check filenames and durations in its subfolders.</p>');
+  const panel=$('moveStatus');
+  try{
+    const result=await call('relinkFolder');
+    if(!panel.isConnected||!dialog.open)return;
+    if(!result){dialog.close();return;}
+    const plans=relinkPlan(state.books,result.tracks,only);
+    if(!plans.length){
+      panel.textContent='No unique matches. Check filenames and durations. Files already in the library, ambiguous matches and incomplete books are skipped.';
+      return;
+    }
+    modal('Review new locations',`<div class="libraryTools"><p>Only checked books will change. The audio files stay where they are.</p>
+      <div class="toolScroll">${plans.map(({b,parts},i)=>`<label class="toolEntry"><input type="checkbox" name="move" value="${i}" checked><span>${esc(b.title)}<small>${esc(parts[0].dir)} · ${parts.length} file(s)</small></span></label>`).join('')}</div></div>`,
+    'Relink books',data=>{
+      const selected=data.getAll('move').map(i=>plans[i]);
+      if(scanning||!selected.length)return false;
+      const known=new Set(state.books.flatMap(b=>b.tracks.map(trackKey)));
+      if(selected.some(({b,parts})=>!state.books.includes(b)||parts.some(t=>!b.tracks.includes(t)&&known.has(trackKey(t))))){
+        dialog.close();toast('Library changed. Check the folder again.');return false;
+      }
+      for(const {b,parts} of selected){
+        if(current()===b){remember();endSession();resetAudio();}
+        b.tracks=parts;
+        b.duration=parts.reduce((s,t)=>s+t.seconds,0);
+        b.pos=b.done?b.duration:Math.min(b.pos,b.duration);
+        b.cover=b.cover||parts.find(t=>t.cover)?.cover;
+        if(current()===b)queue=Library.chapters(b);
+      }
+      toast('Relinked '+selected.length+' without adding duplicates.');
+    });
+  }catch(error){panel.textContent=error.message;}
+  finally{setScanning(false);}
+}
+
+function exportData(){
+  const {books,shelves,bookcase}=librarySnapshot();
+  return JSON.stringify({format:'Pagewave 1',shelves,bookcase,books:books.map(b=>({
+    id:b.id,title:b.title,author:b.author,series:b.series,volume:b.volume,narrator:b.narrator,
+    shelves:b.shelves,reader:b.reader,bookmarks:b.bookmarks,cover:b.cover,customCover:b.customCover,
+    rating:b.rating,fav:b.fav,done:b.done,dnf:b.dnf,pos:b.pos,played:b.played,speed:b.speed,
+    progressHidden:b.progressHidden,added:b.added,remote:!!b.remote,pausedAt:b.pausedAt,
+    tracks:b.tracks.map(t=>({src:t.remoteSrc||t.src,name:t.name,seconds:t.seconds,chapters:t.chapters,folder:t.folder}))
+  }))});
+}
+// Rebuild only known data fields. A backup never supplies HTML, credentials or download paths.
+function restorePlan(data){
+  function check(ok){if(!ok)throw Error('Invalid backup');}
+  const text=x=>typeof x==='string'?x:'';
+  const number=(v,fallback=0)=>Number.isFinite(v)?v:fallback;
+  const id=x=>{check(/^[a-f0-9-]{36}$/i.test(text(x)));return x;};
+  const image=x=>/^file:\/\/\/[^?#]+\.(jpg|jpeg|png)$/i.test(text(x))?x:undefined;
+  const epub=x=>/^[a-f0-9]{32}$/.test(text(x))?x:undefined;
+  check(data.format==='Pagewave 1'&&Array.isArray(data.books)&&Array.isArray(data.shelves));
+  const shelves=data.shelves.map(s=>({id:id(s.id),name:text(s.name)}));
+  const shelfIds=new Set(shelves.map(s=>s.id));
+  check(shelfIds.size===shelves.length);
+  const known=new Map(),ids=new Map(),changed=new Set(),books=[];
+  for(const b of state.books)for(const tr of b.tracks)known.set(trackKey(tr),b);
+  for(const b of data.books){
+    const key=id(b.id);
+    check(!ids.has(key)&&b.tracks.length);
+    const tracks=b.tracks.map(t=>{
+      const src=text(t.src),seconds=number(t.seconds);
+      check(seconds>0&&seconds<1e9&&(b.remote?src.startsWith(mediaRoot):/^file:\/\/\/[^?#]+\.(mp3|m4a|m4b|flac|wav|ogg|opus|oga|mp4|aac)$/i.test(src)));
+      return {src,seconds,name:text(t.name),folder:text(t.folder),chapters:(t.chapters||[]).map(c=>({start:number(c.start),title:text(c.title)}))};
+    });
+    const old=book(key)||known.get(trackKey(tracks[0]));
+    const target=old?.id||key;
+    check(!changed.has(target)&&tracks.every(t=>!known.has(trackKey(t))||known.get(trackKey(t))===old));
+    if(old)check(old.tracks.length===tracks.length);
+    ids.set(key,target);changed.add(target);
+    const next=old?{...old}:{id:target,tracks,duration:tracks.reduce((s,t)=>s+t.seconds,0),added:number(b.added,Date.now())};
+    if(!old&&b.remote)next.remote=tracks.map(t=>t.src).join('|');
+    Object.assign(next,{title:text(b.title),author:text(b.author),narrator:text(b.narrator),series:text(b.series),
+      volume:number(b.volume,null),done:!!b.done,dnf:!!b.dnf,fav:!!b.fav,progressHidden:!!b.progressHidden,
+      pos:Math.min(next.duration,Math.max(0,number(b.pos))),played:number(b.played),pausedAt:number(b.pausedAt),
+      cover:old?.cover||image(b.cover),customCover:image(b.customCover),
+      speed:b.speed>=.5&&b.speed<=3?number(b.speed,1):undefined,
+      rating:[1,2,3,4,5,6].includes(b.rating)?b.rating:0,shelves:b.shelves.filter(s=>shelfIds.has(s)),
+      bookmarks:(b.bookmarks||[]).map(m=>({id:uid(),at:Math.max(0,Math.min(next.duration,number(m.at))),
+        chapter:text(m.chapter),note:text(m.note),excerpt:text(m.excerpt),epub:epub(m.epub),
+        section:number(m.section),word:number(m.word)}))});
+    if(epub(b.reader?.epub)&&(!old?.reader||old.reader.epub===b.reader.epub)){
+      const r=b.reader;
+      next.reader={epub:r.epub,section:number(r.section),word:number(r.word),offset:number(r.offset),
+        follow:!!r.follow,shift:Number.isInteger(r.shift)?r.shift:undefined,correction:number(r.correction)};
+    }
+    books.push(next);
+    for(const t of tracks)known.set(trackKey(t),next);
+  }
+  const c=data.bookcase;
+  let bookcase=state.bookcase;
+  if(c){
+    check(c.rows.length>0&&['walnut','oak','ebony','birch'].includes(c.wood));
+    bookcase={wood:c.wood,home:!!c.home,lit:!!c.lit,scale:Math.max(65,Math.min(140,number(c.scale,100))),
+      rows:c.rows.map(row=>({align:['flex-start','center','flex-end','space-evenly'].includes(row.align)?row.align:'center',
+        items:row.items.map(item=>{
+          const kind=text(item.kind),ref=ids.get(item.book);
+          check(['face','spine'].includes(kind)?!!ref:Object.hasOwn(ornaments,kind));
+          return caseItem(kind,{size:Math.max(55,Math.min(160,number(item.size,100))),book:ref,src:image(item.src)});
+        })}))};
+  }
+  return {books,shelves,bookcase,changed};
+}
+function restorePreview(data){
+  const plan=restorePlan(data);
+  const existing=state.books.filter(b=>plan.changed.has(b.id)).length;
+  modal('Restore library?',`<div class="libraryTools"><p>${plan.books.length} books · ${plan.shelves.length} shelves</p>
+    <p>Restore saved progress and ratings for ${existing} matching books, add ${plan.books.length-existing} books and restore the bookcase layout. Other books stay in your library.</p>
+    <p>Only restore your own backup. Audio, artwork and EPUBs must still be available separately. A recovery copy of your current library will be kept on this PC.</p>
+    <p id="restoreNotice" role="alert"></p></div>`,'Restore library',()=>{
+    applyRestore(data);return false;
+  });
+}
+async function applyRestore(data){
+  const notice=$('restoreNotice');
+  if(scanning||downloading.size){notice.textContent='Wait for downloads and scans to finish.';return;}
+  const form=notice.closest('form');
+  form.inert=true;
+  try{
+    if(current()){remember();audio.pause();endSession();}
+    saved();await call('beforeRestore');
+    if(!dialog.open||!notice.isConnected)return;
+    const {books,shelves,bookcase,changed}=restorePlan(data);
+    stopPlayer();
+    state.books=books.concat(state.books.filter(b=>!changed.has(b.id)));
+    const restored=new Set(shelves.map(s=>s.id));
+    state.shelves=shelves.concat(state.shelves.filter(s=>!restored.has(s.id)));
+    state.bookcase=bookcase;
+    caseHistory.length=0;
+    dialog.close();saved();navigate('all');updatePlayer();
+    toast('Library restored. Use Relink moved books if your folders have changed.',7000);
+  }catch{form.inert=false;notice.textContent='Could not restore this backup. Check the file and available disk space.';}
+}

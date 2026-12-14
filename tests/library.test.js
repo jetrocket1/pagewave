@@ -1,6 +1,22 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const lib=require('../app/library');
+test('smart resume only replays after a real break and keeps the saved position intact',()=>{
+  const b={pos:42,pausedAt:1000};
+  assert.equal(lib.resumePosition(b,300999,true),42);
+  assert.equal(lib.resumePosition(b,301000,true),32);
+  assert.equal(lib.resumePosition(b,301000,false),42);
+  assert.equal(b.pos,42);
+  assert.equal(lib.resumePosition({...b,pos:4},301000,true),0);
+});
+test('paragraph correction works both ways without seeking beyond the audio',()=>{
+  const doc={sections:[{start:0,end:100}],words:100},chapters=[{at:0}];
+  const b={reader:{correction:15},duration:100};
+  assert.equal(lib.timeForWord(doc,b,chapters,0,50),35);
+  assert.equal(lib.timeForWord(doc,b,chapters,0,1),0);
+  b.reader.correction=-15;
+  assert.equal(lib.timeForWord(doc,b,chapters,0,95),100);
+});
 test('stack follows the current volume, advances past finished and DNF, and keeps reading order',()=>{
   const items=[1,2,3,4,5].map(id=>({id,played:0}));
   const front=id=>lib.stackCovers(items,id)[0].id;

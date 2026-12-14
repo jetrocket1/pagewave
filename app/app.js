@@ -72,7 +72,7 @@ const dialog=$('dialog'), menu=$('menu');
 const uid=()=>crypto.randomUUID();
 const book=id=>state.books.find(b=>b.id===id);
 const shelf=()=>state.shelves.find(s=>s.id===page);
-const saved=()=>host.postMessage('save:'+JSON.stringify(state));
+const saved=()=>host.postMessage('save:'+JSON.stringify(librarySnapshot()));
 function toast(message,ms=4000) {
   clearTimeout(toastTimeout);
   $('status').textContent=message;
@@ -402,6 +402,9 @@ document.addEventListener('click',e=>{
     case 'clear':return navigate(page);
     case 'add':return popup(el,[['files','Choose files','file'],['folder','Add folder','folder'],['combine','Combine files as one book','chapters'],['separate','One book per file','library'],['connections','Browse connections','cloud']]);
     case 'folders':return folderSettings();
+    case 'libraryTools':return libraryTools();
+    case 'relink':return relinkFolder(b);
+    case 'downloads':return downloadsManager();
     case 'scan':case 'folder':return scanFolders(action);
     case 'files':case 'combine':case 'separate':
       if(scanning)return;
@@ -422,7 +425,7 @@ document.addEventListener('click',e=>{
     });
     case 'details':return details(b);
     case 'current':return mini?toggleMini():details(book(state.current));
-    case 'chapter':dialog.close();return start(focusBook,Library.chapters(focusBook)[Number(id)].at);
+    case 'chapter':dialog.close();return jumpTo(focusBook,Library.chapters(focusBook)[Number(id)].at);
     case 'findCover':return findCover(b);
     case 'options':return popup(el,[
       [onCase(id)?'caseUnpin':'casePin',onCase(id)?'Take off bookcase':'Display on bookcase','bookcase',id],
@@ -430,6 +433,7 @@ document.addEventListener('click',e=>{
       [b.reader?'read':'attach',b.reader?'Read & listen':'Attach EPUB','chapters',id],
       ...(b.reader?[['attach','Replace EPUB','file',id]]:[]),
       ...(b.remote&&!b.offline?[['offline','Download for offline use','download',id]]:[]),
+      ...(!b.remote?[['relink','Relink moved files','folder',id]]:b.offline?[['downloads','Manage downloads','download',id]]:[]),
       ['organise','Manage shelves','shelf',id],['edit','Edit book','edit',id],
       ['findCover',b.customCover?'Change cover':'Find cover','search',id],
       ['fav',b.fav?'Remove from favourites':'Add to favourites','heart',id],

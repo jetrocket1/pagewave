@@ -34,6 +34,8 @@ Open [**Settings → Appearance**](docs/guide.md#customise-pagewave) to try eigh
 
 ## Read along or find a line you remember
 
+Click the paragraph you hear and choose **Sync here** to correct drifting narration, or choose **Listen from here** to move the audio. Pagewave saves the correction with that EPUB.
+
 Open a book, choose **Attach EPUB** and turn on **Follow audio**. Pagewave highlights the current paragraph and turns the page as you listen. Turn a page yourself to read ahead, then switch following back on to catch up.
 
 | Follow the narration in dark mode | Search the EPUB in sepia |
@@ -44,6 +46,8 @@ Open a book, choose **Attach EPUB** and turn on **Follow audio**. Pagewave highl
 Pagewave estimates timing from chapter lengths and word counts. If the editions differ, [match a section to the current chapter](docs/guide.md#follow-the-narrator).
 
 ## Keep listening while you work
+
+Each book remembers its playback speed. **Smart resume** replays ten seconds after a five-minute break and protects your saved position until you catch up. Use **Undo seek** or **Ctrl+Z** after a mistaken jump. Compatible Windows media controls can play, pause and skip while another app has focus.
 
 Press **Ctrl+Shift+M** to pin the mini player above your other windows. Click the cover to return to the library.
 
@@ -56,6 +60,8 @@ Press **Ctrl+Shift+M** to pin the mini player above your other windows. Click th
 - **Fall asleep mid-chapter.** Fade out at the chapter boundary and save a bookmark where you started the timer. The next book waits until morning.
 
 ## Your library and listening history
+
+Open [**Settings → Library & playback**](docs/guide.md#library-and-playback) to export or restore a library backup, relink moved audiobooks, manage offline copies or turn smart resume off.
 
 Missing artwork? Open a book and choose [**Find cover**](docs/guide.md#find-a-cover). Pick **Choose from PC** to preview your own JPEG or PNG, or search Open Library. Your chosen artwork works offline.
 

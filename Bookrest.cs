@@ -25,6 +25,46 @@ sealed partial class Bookrest : Form {
     Sources sources;
     Updates updates;
     Covers covers;
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    static extern bool RegisterHotKey(IntPtr window,int id,uint modifiers,uint key);
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    static extern bool UnregisterHotKey(IntPtr window,int id);
+    static readonly Keys[] MediaKeys={Keys.MediaPlayPause,Keys.MediaNextTrack,Keys.MediaPreviousTrack,Keys.MediaStop};
+    static readonly string[] MediaActions={"toggle","next","prev","pause"};
+    int registered;
+    bool MediaPriority(bool enabled){
+        while(registered>0){
+            registered--;
+#if !TEST
+            UnregisterHotKey(Handle,4200+registered);
+#endif
+        }
+        if(!enabled)return true;
+        for(int i=0;i<MediaKeys.Length;i++){
+#if !TEST
+            if(!RegisterHotKey(Handle,4200+i,0x4000,(uint)MediaKeys[i])){
+                MediaPriority(false);
+                return false;
+            }
+#endif
+            registered++;
+        }
+        return true;
+    }
+    protected override void WndProc(ref Message m){
+        if(m.Msg==0x312&&registered>0){
+            int index=m.WParam.ToInt32()-4200;
+            if(index>=0&&index<registered){
+                Send(new {type="mediaKey",action=MediaActions[index]});
+                return;
+            }
+        }
+        base.WndProc(ref m);
+    }
+    protected override void OnHandleDestroyed(EventArgs e){
+        MediaPriority(false);
+        base.OnHandleDestroyed(e);
+    }
     Rectangle fullBounds;
     Size fullMinimum;
     bool maximised, compact;
@@ -134,6 +174,16 @@ sealed partial class Bookrest : Form {
                     }else if(op=="read")result=await Task.Run(()=>Epub.Load(Sources.S(args,"epub"),data));
                     else if(op=="framePhoto")result=await Task.Run(()=>FramePhoto(path));
                     else if(op=="previewLocalCover")result=await covers.PreviewLocal(path);
+                    else if(op=="exportLibrary")result=ExportLibrary(Sources.S(args,"contents"));
+                    else if(op=="mediaPriority")result=MediaPriority(Sources.S(args,"enabled")=="True");
+                    else if(op=="beforeRestore"){
+                        if(File.Exists(library))File.Copy(library,Path.Combine(data,"before-restore.json"),true);
+                        result=true;
+                    }
+                    else if(op=="relinkFolder"){
+                        string folder=PickReplacement();
+                        result=folder==null?null:await Task.Run(()=>Audio.Scan(new[]{folder},Path.Combine(data,"Covers"),null));
+                    }
                     else if(op=="saveLocalCover")result=covers.SaveLocal(Sources.S(args,"key"));
                     else if(op=="coverSearch" || op=="coverPreview" || op=="coverSave")result=await covers.Call(op,args);
                     else if(op=="libraryFolders")result=LibraryFolders();
@@ -243,6 +293,36 @@ sealed partial class Bookrest : Form {
     List<string> LibraryFolders() {
         string file=Path.Combine(data,"folders.json");
         return File.Exists(file)?json.Deserialize<List<string>>(File.ReadAllText(file)):new List<string>();
+    }
+    string PickReplacement(){
+#if TEST
+        return scanFixture;
+#else
+        using(var picker=new FolderBrowserDialog{Description="Find moved audiobooks in this folder and its subfolders",ShowNewFolderButton=false})
+            return picker.ShowDialog(this)==DialogResult.OK?picker.SelectedPath:null;
+#endif
+    }
+    bool ExportLibrary(string contents){
+        if(contents.Length>32000000)throw new InvalidDataException("This library exceeds the backup size limit.");
+#if TEST
+        string destination=Path.Combine(data,"export.pagewave");
+#else
+        string destination;
+        using(var picker=new SaveFileDialog{Title="Export library",FileName="Pagewave-"+DateTime.Today.ToString("yyyy-MM-dd")+".pagewave",
+            DefaultExt="pagewave",Filter="Pagewave library (*.pagewave)|*.pagewave",OverwritePrompt=true}){
+            if(picker.ShowDialog(this)!=DialogResult.OK)return false;
+            destination=picker.FileName;
+        }
+#endif
+        if(!destination.EndsWith(".pagewave",StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Use the .pagewave file extension.");
+        string temp=destination+"."+Guid.NewGuid().ToString("N")+".tmp";
+        try{
+            File.WriteAllText(temp,contents);
+            if(File.Exists(destination))File.Replace(temp,destination,null);
+            else File.Move(temp,destination);
+        }finally{if(File.Exists(temp))File.Delete(temp);}
+        return true;
     }
     void SaveFolders(List<string> folders) {
         string file=Path.Combine(data,"folders.json");

@@ -61,3 +61,14 @@ The [packaging script](../installer/build.ps1) stages the app in `build\package`
 Upload the matching `Pagewave-MAJOR.MINOR.PATCH-Setup-x64.exe` and `.exe.sha256` from `build\release` together. Compare the published file sizes and SHA-256 hashes with your build. The in-app updater checks GitHub’s latest stable release and requires an exact tag and filename match, an uploaded installer no larger than 64 MiB and a SHA-256 digest from GitHub.
 
 Keep personal libraries, downloads, profile backups, OAuth files and credentials out of commits and release assets.
+
+### Optional publisher signing
+
+Use a [publicly trusted code-signing identity](https://learn.microsoft.com/en-us/windows/apps/develop/smart-app-control/code-signing-for-smart-app-control) issued to the publisher. This build path expects an accessible private key through the current user’s Windows Personal certificate store, including a compatible hardware token or key provider. Install the Windows SDK [SignTool](https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool). Keep private keys and PINs out of this repository.
+
+```powershell
+Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Select-Object Subject, Thumbprint, NotAfter
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File installer/build.ps1 -RequireSigning -SigningThumbprint YOUR_CERTIFICATE_THUMBPRINT
+```
+
+The build signs and timestamps the staged app before packaging, then signs and verifies setup before computing the release checksum. Use `-TimestampUrl` to supply your provider’s RFC 3161 timestamp service. The thumbprint can also be supplied via `PAGEWAVE_SIGNING_THUMBPRINT`. Keep `-RequireSigning` enabled in a signing workflow to fail when the identity is unavailable. Omitting both the identity and the switch produces an unsigned build.

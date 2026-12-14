@@ -19,14 +19,15 @@ function enqueue(books){
 }
 function queueDialog(){
   const list=state.upNext.map(book).filter(Boolean);
-  const remaining=list.reduce((sum,b)=>sum+b.duration-(b.done?0:b.pos),0)/state.rate;
+  const leftAtSpeed=b=>(b.duration-(b.done?0:b.pos))/(b.speed||state.defaultRate||1);
+  const remaining=list.reduce((sum,b)=>sum+leftAtSpeed(b),0);
   const control=(action,symbol,title,disabled=false)=>'<button type="button" data-do="'+action+'" class="icon" title="'+title+'" '+(disabled?'disabled':'')+'>'+icon(symbol)+'</button>';
   const row=(b,i)=>'<div class="queued" data-id="'+b.id+'">'+cover(b)+
-    '<div class="meta"><strong>'+esc(b.title)+'</strong><span>'+esc(b.author||'Unknown author')+' · '+duration((b.duration-(b.done?0:b.pos))/state.rate)+'</span></div>'+
+    '<div class="meta"><strong>'+esc(b.title)+'</strong><span>'+esc(b.author||'Unknown author')+' · '+duration(leftAtSpeed(b))+'</span></div>'+
     (i===undefined?control('enqueue','plus','Add to queue'):
       control('playQueued','play','Play now')+control('moveEarlier','earlier','Move earlier',!i)+
       control('moveLater','later','Move later',i===list.length-1)+control('unqueue','close','Remove from queue'))+'</div>';
-  modal('Play queue','<div id="lineup"><div class="lineHead"><small>'+list.length+' '+(list.length===1?'book':'books')+' · '+duration(remaining)+' at '+state.rate+'×</small>'+
+  modal('Play queue','<div id="lineup"><div class="lineHead"><small>'+list.length+' '+(list.length===1?'book':'books')+' · '+duration(remaining)+' at saved speeds</small>'+
     '<label><input type="checkbox" id="autoNext" '+(state.autoNext?'checked':'')+'>Play next automatically</label></div>'+
     '<div class="queuedList">'+(list.length?list.map(row).join(''):'<p>Search below to add a book, or use <b>Queue series</b> in Series.</p>')+'</div>'+
     '<label class="field">Add a book<input id="queueSearch" placeholder="Search by title or author" autocomplete="off"></label><div id="queueChoices"></div></div>');
@@ -107,7 +108,7 @@ function findText(){
     const range=document.createRange();
     range.setStart(node,hit.start);range.setEnd(node,hit.end);
     CSS.highlights.set('found',new Highlight(range));
-    if(e.target.closest('[data-listen]'))start(b,hit.at);
+    if(e.target.closest('[data-listen]'))jumpTo(b,hit.at);
     pages.focus({preventScroll:true});
     saved();
   };

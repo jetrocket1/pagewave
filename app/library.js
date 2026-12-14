@@ -198,7 +198,14 @@ const Library = (() => {
     return seconds>0&&seconds<=elapsed+.35?seconds:0;
   }
   // Inverse of the reader's estimated audio-to-text mapping, including manual offsets.
+  function resumePosition(b,now,enabled){
+    return enabled && !b.done && b.pausedAt && now-b.pausedAt>=300000?Math.max(0,b.pos-10):b.pos;
+  }
   function timeForWord(doc,b,chapters,section,word){
+    const time=estimatedTime(doc,b,chapters,section,word)-(b.reader.correction||0);
+    return Math.max(0,Math.min(b.duration,time));
+  }
+  function estimatedTime(doc,b,chapters,section,word){
     const index=section-(b.reader.shift||0),part=doc.sections[section];
     if(chapters[index]&&(doc.sections.length===chapters.length||Number.isInteger(b.reader.shift))){
       const start=chapters[index].at,end=chapters[index+1]?.at??b.duration;
@@ -243,6 +250,6 @@ const Library = (() => {
     if(source===target&&index>from)index--;
     target.items.splice(Math.max(0,index),0,item);
   }
-  return {compare,group,locate,chapters,timeline,detectSeries,seriesGroups,seriesStacks,stackCovers,seriesOrder,inProgress,narrators,dayKey,addListening,streaks,readingYear,listeningDelta,timeForWord,findPassages,packShelf,moveDisplayItem};
+  return {compare,group,locate,chapters,timeline,detectSeries,seriesGroups,seriesStacks,stackCovers,seriesOrder,inProgress,narrators,dayKey,addListening,streaks,readingYear,listeningDelta,timeForWord,estimatedTime,resumePosition,findPassages,packShelf,moveDisplayItem};
 })();
 if(typeof module!=='undefined') module.exports=Library;

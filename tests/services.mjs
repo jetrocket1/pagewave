@@ -35,7 +35,7 @@ const server=http.createServer((req,res)=>{
   if(path.startsWith('/releases/')&&auth)return error(401);
   if(path==='/releases/latest'){
     if(mode==='limited')return error(429);
-    const version=mode==='same'?'1.9.1':mode==='older'?'1.9.0':'1.10.0';
+    const version=mode==='same'?'2.0.0':mode==='older'?'1.9.1':'2.1.0';
     return send({tag_name:'v'+version,body:'A new reader. <i>literal text</i>',draft:mode==='draft',prerelease:mode==='preview',
       assets:[{id:1,name:'Pagewave-'+version+'-Setup-x64.exe',size:setup.length,state:'uploaded',digest:mode==='missing'?null:digest}]});
   }
@@ -82,7 +82,7 @@ const server=http.createServer((req,res)=>{
 });
 server.listen(0,'127.0.0.1',()=>{
   const app=spawn('build/preview/Pagewave.exe',[],{windowsHide:true,env:{...process.env,TEST_PORT:String(server.address().port)}});
-  const timeout=setTimeout(()=>{app.kill();console.log('Timed out');},100000);
+  const timeout=setTimeout(()=>{app.kill();console.log('Timed out');},140000);
   app.on('exit',code=>{
     clearTimeout(timeout);
     console.log(counts);

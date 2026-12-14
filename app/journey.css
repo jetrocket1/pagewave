@@ -21,6 +21,21 @@
 #settingsPanel button:hover,#settingsPanel .hasUpdate,.statHeading button:hover{background:var(--hover)}
 #settingsPanel svg,#settingsPanel small{color:var(--green)}
 #settingsPanel small{margin-left:auto}
+#settingsPanel{max-height:calc(100vh - 120px);overflow:auto}
+#undoSeek{position:fixed;z-index:4;bottom:112px;left:50%;transform:translateX(-50%);background:var(--pine);color:white;box-shadow:0 4px 20px #0003;padding:10px 16px;font-size:14px}
+.mini #undoSeek{bottom:5px;padding:3px 10px;font-size:12px}
+body:has(dialog[open]) #undoSeek{display:none}
+#prose :is(p,h2):hover{cursor:pointer;text-decoration:underline dotted var(--muted) 1px;text-underline-offset:4px}
+dialog:has(.libraryTools){width:510px}
+.libraryTools p,.libraryTools small{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.libraryTools>button,.libraryTools>label,.toolEntry{display:flex;align-items:center;gap:14px;width:100%;padding:14px 8px;border-top:1px solid var(--line);border-radius:0;text-align:left;justify-content:start}
+.libraryTools>button:hover,.libraryTools>label:hover{background:var(--hover)}
+.libraryTools span{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.libraryTools small{font-weight:400}
+.libraryTools svg{color:var(--green)}
+.toolEntry button{color:var(--terra);margin-left:auto}
+.libraryTools>p{margin-bottom:15px}
+.toolScroll{max-height:43vh;overflow:auto}
 .tracking label{display:flex;align-items:center;gap:7px;font-weight:600}
 .tracking p,.resetNote{font-size:14px;color:var(--muted);margin-top:10px}
 .tracking button{margin-top:26px;color:var(--terra);font-weight:600}

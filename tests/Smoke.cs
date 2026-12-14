@@ -52,6 +52,15 @@ sealed partial class Bookrest {
         await Js("audio.pause();offline(current()).then(()=>call('disconnect',{kind:'"+kind+"'})).then(()=>start(current())).catch(e=>errors.push(e.message))");
         await WaitJs("current().offline&&!audio.paused&&audio.src.startsWith('file:')&&audio.currentTime>6");
         await Js("audio.pause()");
+        if(kind=="jelly"){
+            await Js("window.remoteBook=current();remoteBook.rating=4;downloadsManager()");
+            await WaitJs("document.querySelectorAll('[data-remove-copy]').length===2");
+            await Shot("download-manager");
+            await Js("window.localTime=remoteBook.pos;document.querySelector('[data-remove-copy]').click();dialog.querySelector('form').requestSubmit()");
+            await WaitJs("!remoteBook.offline && remoteBook.tracks[0].src.startsWith(mediaRoot) && document.querySelectorAll('[data-remove-copy]').length===1");
+            await Check("Math.abs(remoteBook.pos-localTime)<.3 && remoteBook.rating===4");
+            await Js("dialog.close()");
+        }
     }
     async Task UpdateTest() {
         await WaitJs("!updateTask");
@@ -71,7 +80,7 @@ sealed partial class Bookrest {
         foreach(string mode in new[]{"redirect","wrong","valid"}){
             updates.Scenario=mode;
             await Js("($('recheck')||$('updateAction')).click()");
-            await WaitJs("!updateTask && updateInfo.available && updateInfo.latest==='1.10.0' && !dialog.querySelector('.releaseText i')");
+            await WaitJs("!updateTask && updateInfo.available && updateInfo.latest==='2.1.0' && !dialog.querySelector('.releaseText i')");
             if(mode=="valid"){
                 await Shot("update-available");
                 await Js("dialog.close();state.autoUpdates=true;updateInfo.available=false;startUpdates(updateInfo)");
@@ -86,7 +95,7 @@ sealed partial class Bookrest {
         await Check("updateInfo.prepared && !updateError");
         await Shot("update-verified");
         updates.Launch(); // TEST builds verify the staged file without executing it.
-        if(File.ReadAllText(Path.Combine(data,"Updates","Pagewave-1.10.0-Setup-x64.exe"))!="inert Pagewave test installer")throw new Exception("Incorrect update file");
+        if(File.ReadAllText(Path.Combine(data,"Updates","Pagewave-2.1.0-Setup-x64.exe"))!="inert Pagewave test installer")throw new Exception("Incorrect update file");
         await Js("$('autoCheck').click()");
         await Check("!state.autoUpdates");
         await Js("dialog.close();$('status').hidden=true");
@@ -182,6 +191,28 @@ sealed partial class Bookrest {
         await Js("start(vol2,0,false)");
         await Check("stackTop()===vol2.title");
         await Js("stopPlayer();vol2.played=vol2.pos=0;state.trackingPaused=false;render()");
+        await Js("window.finishedBook=state.books.find(b=>b.title==='Kingfisher');state.trackingPaused=true;start(vol2,14,false);setSpeed(1.4);start(finishedBook,2,false);setSpeed(.8);start(vol2,14,false)");
+        await WaitJs("!audio.seeking && audio.readyState>0");
+        await Check("audio.playbackRate===1.4 && finishedBook.speed===.8");
+        await Js("seek(3);$('undoSeek').click()");
+        await Check("Math.abs(vol2.pos-14)<.1 && audio.paused");
+        await Js("vol2.pausedAt=Date.now()-360000;mediaControl('play')");
+        await WaitJs("!audio.paused && audio.currentTime>=3.9 && audio.currentTime<8");
+        await Check("Math.abs(librarySnapshot().books.find(b=>b.id===vol2.id).pos-14)<.2");
+        await Js("mediaControl('pause');stopPlayer();for(const b of [vol2,finishedBook]){b.played=b.pos=0;b.speed=1;delete b.pausedAt}state.trackingPaused=false;render()");
+        await Check("audio.paused && navigator.mediaSession");
+        await Js("start(vol2,5,false);setMediaPriority(true)");
+        await WaitJs("state.mediaPriority");
+        if(registered!=4)throw new Exception("Media controls unavailable");
+        var mediaKey=System.Windows.Forms.Message.Create(Handle,0x312,(IntPtr)4200,IntPtr.Zero);
+        WndProc(ref mediaKey);
+        await WaitJs("!audio.paused");
+        WndProc(ref mediaKey);
+        await WaitJs("audio.paused");
+        await Js("setMediaPriority(false);stopPlayer();vol2.played=vol2.pos=0;delete vol2.pausedAt;state.activity.days={};render()");
+        await WaitJs("!state.mediaPriority");
+        if(registered!=0)throw new Exception("Media controls not released");
+        File.AppendAllText(Path.Combine(home,"results.txt"),"RESUME AND UNDO PASS\n");
         await Js("document.querySelector('.bookStack .open').click()");
         await Check("Array.from(document.querySelectorAll('.stackList [data-id]'),r=>book(r.dataset.id).volume).join()==='1,2,3,4'");
         await Js("document.querySelector('.stackList [data-do=details]').click()");
@@ -344,6 +375,35 @@ sealed partial class Bookrest {
         await Check("!errors.length");
         File.AppendAllText(Path.Combine(home,"results.txt"),"JOURNEY PASS\n");
     }
+    async Task LibraryToolsTest(){
+        await Js("window.activeId=current().id;window.initialCount=state.books.length;window.restorePos=current().pos;$('settings').click();$('settingsPanel').querySelector('[data-do=libraryTools]').click()");
+        await Check("$('smartResume').checked");
+        await Shot("library-tools");
+        await Check("restorePlan(JSON.parse(exportData())).books.length===initialCount && !exportData().includes('accessToken')");
+        await Check("(()=>{const bad=JSON.parse(exportData());bad.books[0].tracks[0].src='https://example.invalid/untrusted';try{restorePlan(bad);return false}catch{return true}})()");
+        await Check("(()=>{const t=testBook.tracks[0],m={...t,src:t.src.replace('Glasshouse','new/Glasshouse')};return relinkPlan([testBook],[m,{...m,src:m.src.replace('new','other')}]).length===0})()");
+        await Js("$('saveBackup').click()");
+        await WaitJs("$('toolsNotice').textContent.includes('Backup saved')");
+        await Js("current().rating=1;current().bookmarks=[];state.bookcase.rows=[];state.shelves=[]");
+        dynamic doc=json.DeserializeObject(await web.CallDevToolsProtocolMethodAsync("DOM.getDocument","{}"));
+        var query=json.Serialize(new {nodeId=doc["root"]["nodeId"],selector="#backupFile"});
+        dynamic picker=json.DeserializeObject(await web.CallDevToolsProtocolMethodAsync("DOM.querySelector",query));
+        await web.CallDevToolsProtocolMethodAsync("DOM.setFileInputFiles",json.Serialize(new {nodeId=picker["nodeId"],files=new[]{Path.Combine(data,"export.pagewave")}}));
+        await WaitJs("$('restoreNotice') || $('toolsNotice')?.textContent.includes('could not')");
+        await Check("$('restoreNotice')");
+        await Js("dialog.querySelector('form').requestSubmit()");
+        await WaitJs("!dialog.open && book(activeId).rating===6 && book(activeId).bookmarks.length && state.bookcase.rows.length && state.shelves.length");
+        await Check("book(activeId).pos===restorePos && state.books.length===initialCount");
+        await Js("window.testBook=book(activeId);state.current=activeId;queue=Library.chapters(testBook);loadBookRate(testBook);updatePlayer();navigate('case')");
+        scanFixture=Path.Combine(data,"Relink-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(scanFixture);
+        File.Copy(Path.Combine(home,"../fixtures/Glasshouse #1.m4b"),Path.Combine(scanFixture,"Glasshouse #1.m4b"));
+        await Js("window.keepArt=testBook.customCover;relinkFolder(testBook)");
+        await WaitJs("dialog.querySelector('[name=move]')");
+        await Js("dialog.querySelector('form').requestSubmit()");
+        await Check("testBook.tracks[0].src.includes('Relink-') && testBook.customCover===keepArt && testBook.pos===restorePos && testBook.bookmarks.length && state.books.length===initialCount");
+        File.AppendAllText(Path.Combine(home,"results.txt"),"LIBRARY TOOLS PASS\n");
+    }
     async Task ScanTest(){
         // All saved folders and files in this build live under the isolated test profile.
         SaveFolders(new System.Collections.Generic.List<string>());
@@ -465,7 +525,7 @@ sealed partial class Bookrest {
         File.WriteAllText(Path.Combine(home,"results.txt"),"Running\n");
         await Task.Delay(450);
         await WaitJs("!scanning");
-        await Js("delete state.bookcase;state.stackSeries=false;state.chapterTime=false;state.scanOnLaunch=true;state.skipOnLaunch=[];state.allSort='series';state.trackingPaused=false;page='all';state.look=normaliseLook();applyLook();configureSpeeds(false);setSpeed(1)");
+        await Js("delete state.bookcase;state.stackSeries=false;state.chapterTime=false;state.scanOnLaunch=true;state.skipOnLaunch=[];state.allSort='series';state.trackingPaused=false;page='all';state.look=normaliseLook();applyLook();state.defaultRate=1;configureSpeeds(false);setSpeed(1)");
         await Js("window.errors=[];window.onerror=(m,s,l)=>errors.push(m+' '+l);state.books=[];state.shelves=[];state.current=null;state.view='grid';state.fontSize=21;state.readingMode='pages';state.sort='recent';state.activity={days:{},completed:{},goals:{},earlier:[]};state.margin=32;state.theme='paper';state.turns=true;render();updatePlayer()");
         if(Environment.GetEnvironmentVariable("TEST_PORT")!=null)await UpdateTest();
         await Js("state.upNext=[];state.autoNext=true;state.scene='off';state.volume=.85;state.bedBookmark=true;state.fadeSleep=true;render()");
@@ -610,6 +670,12 @@ sealed partial class Bookrest {
         await Js("audio.playbackRate=1;turnPage(-1)");
         await Check("!audio.paused && !testBook.reader.follow && reading.page===0");
         await Js("audio.pause();seek(12);window.clickReader=a=>document.querySelector('[data-do='+a+']').click()");
+        await Js("window.paragraph=prose.querySelectorAll('p')[1]||prose.querySelector('p');paragraph.click();menu.querySelector('[data-do=syncHere]').click()");
+        await Check("testBook.reader.follow && Number.isFinite(testBook.reader.correction) && reading.active===paragraph");
+        await Js("window.syncedText=paragraph.textContent;leaveReader();openReader(testBook)");
+        await WaitJs("reading?.active?.textContent===syncedText && testBook.reader.follow");
+        File.AppendAllText(Path.Combine(home,"results.txt"),"SYNC REOPEN PASS\n");
+        await Js("readerAction('resetAlign');toggleFollow(false);showSection(1,reading.sections[1].start)");
         await Check("paged() && reading.page===0 && reading.count>1");
         await Js("clickReader('pageNext')");
         await Check("reading.page===1 && !testBook.reader.follow && testBook.pos===12 && leaf.scrollLeft>0");
@@ -692,6 +758,7 @@ sealed partial class Bookrest {
         await AppearanceTest();
         await JourneyTest();
         await CoverTest();
+        await LibraryToolsTest();
         await Js("navigate('all');$('stackView').click();navigate('case');saved()");
         await ScanTest();
         File.AppendAllText(Path.Combine(home,"results.txt"),"PASS\n");

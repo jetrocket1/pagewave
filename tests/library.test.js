@@ -202,3 +202,13 @@ test('split activity at local midnight, with streaks across years and missed day
   assert.deepEqual(lib.streaks(days,new Date(2027,0,2)),{current:2,longest:2});
   assert.deepEqual(lib.streaks(days,new Date(2027,0,3)),{current:0,longest:2});
 });
+
+test('codex uses only earlier words and finished earlier numbered volumes',()=>{
+  const {codexNames,previousVolumes,knownAt}=require('../app/codex.js');
+  const doc={sections:[{blocks:[{text:'Mara met Mara. Finn met Finn.'},{get text(){throw Error('future');}}]}]};
+  const point={section:0,index:0,offset:14};
+  assert.deepEqual(codexNames(doc,point),[['Mara',2]]);
+  assert.equal(knownAt({...point,offset:15},point),false);
+  const b={series:'Sea',volume:2,reader:{epub:'b'}},old={series:' SEA ',volume:1,reader:{epub:'a'},done:true};
+  assert.deepEqual(previousVolumes([old,b,{...old,volume:3},{...old,volume:null},{...old,dnf:true},{...old,done:false},{...old,series:'Hill'}],b),[old]);
+});

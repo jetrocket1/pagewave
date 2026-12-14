@@ -289,7 +289,7 @@ document.addEventListener('selectionchange',()=>{
   nameFinder.style.top=(r.top>h+12?r.top-h-8:r.bottom+8)+'px';
 });
 nameFinder.onmousedown=e=>e.preventDefault();
-nameFinder.onclick=findName;
+nameFinder.onclick=()=>findName();
 function mentionText(hit,from,to){
   let html=from?'…':'',at=from;
   for(const {start,end} of hit.matches){
@@ -299,17 +299,17 @@ function mentionText(hit,from,to){
   }
   return html+esc(hit.text.slice(at,to))+(hit.clipped||to<hit.text.length?'…':'');
 }
-function findName(){
-  const selection=selectedName();
+function findName(selection=selectedName(),doc=reading,back=null,bookTitle=''){
   if(!selection)return toast('Highlight a name in one paragraph first.');
   nameFinder.hidden=true;
-  const matches=Library.earlierPassages(reading,selection);
+  const matches=Library.earlierPassages(doc,selection);
   let next=matches.next().value,count=0;
-  modal('Name finder','<div id="namePanel"><div class="nameSummary"><strong>'+esc(selection.name)+'</strong>'+
+  modal(back?'Series memory':'Name finder','<div id="namePanel"><div class="nameSummary"><button id="castOpen" type="button">'+icon('chapters')+'Character Codex</button><strong>'+esc(selection.name)+'</strong>'+
     '<small id="mentionCount" role="status"></small></div>'+
     '<div id="mentions" tabindex="0" aria-label="Earlier passages"></div>'+
     '<button type="button" class="secondary" id="olderMentions">Show older passages</button>'+
-    '<small class="nameLimit">'+icon('chapters')+'Only text before your selection in this EPUB</small></div>');
+    '<small class="nameLimit">'+icon('chapters')+(back?'Finished · '+esc(bookTitle):'Only text before your selection in this EPUB')+'</small></div>');
+  $('castOpen').onclick=back||(()=>characterProfile(doc,selection));
   const list=$('mentions'),more=$('olderMentions');
   function showMore(){
     for(let n=0;next&&n<10;n++){
@@ -318,8 +318,8 @@ function findName(){
       const space=hit.text.indexOf(' ',last.end+140);
       const to=space<0?hit.text.length:space;
       const number='Section '+(hit.section+1);
-      const title=hit.section<selection.section?reading.sections[hit.section].title:'';
-      const label=hit.section===selection.section?'This section':title&&title!==number?number+' · '+title:number;
+      const title=back||hit.section<selection.section?doc.sections[hit.section].title:'';
+      const label=!back&&hit.section===selection.section?'This section':title&&title!==number?number+' · '+title:number;
       const row=document.createElement('div');
       row.className='mention';
       row.innerHTML='<small>'+esc(label)+'</small><p>'+mentionText(hit,from,to)+'</p>';
@@ -357,6 +357,7 @@ prose.onclick=e=>{
 };
 function readerAction(action,el,b) {
   switch(action){
+    case 'codex':codexDirectory(reading,readerCutoff());break;
     case 'listenHere':case 'syncHere':{
       if(!reading?.anchor)break;
       const {audio,section,word}=reading.anchor,{b}=reading;
@@ -384,7 +385,7 @@ function readerAction(action,el,b) {
       saved();break;
     }
     case 'readingOptions':
-      popup(el,[['bookmark','Save bookmark','bookmark'],['marks','View bookmarks','list',reading.b.id],['appearance','Reading appearance','palette'],['align','Match this section to current chapter','phones'],['resetAlign','Reset chapter matching','chapters'],['attach','Replace EPUB','file',reading.b.id],['detach','Detach EPUB','close']]);break;
+      popup(el,[['codex','Character Codex','chapters'],['bookmark','Save bookmark','bookmark'],['marks','View bookmarks','list',reading.b.id],['appearance','Reading appearance','palette'],['align','Match this section to current chapter','phones'],['resetAlign','Reset chapter matching','chapters'],['attach','Replace EPUB','file',reading.b.id],['detach','Detach EPUB','close']]);break;
     case 'align':
       delete reading.b.reader.correction;
       reading.b.reader.shift=reading.b.reader.section-Math.max(0,queue.findLastIndex(c=>c.at<=reading.b.pos));

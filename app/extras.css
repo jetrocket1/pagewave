@@ -1,0 +1,17 @@
+dialog:has(.codex){width:550px}
+#castOpen,.codex button:not(.secondary){color:var(--green);font-size:14px}
+#castOpen{float:right;background:var(--controls);padding:8px 10px}
+.codex p{font-size:14px;color:var(--muted)}
+.codex h3,.codex h4{margin:16px 0 7px}
+.codex textarea,#castFilter{width:100%;padding:10px 12px;border-radius:8px;background:var(--paper);color:var(--ink);font:15px "Segoe UI",sans-serif;resize:vertical;border:1px solid var(--line)}
+#castFilter{margin-top:14px}
+#castList{max-height:48vh;overflow:auto}
+#castList button,#pastVolumes button{width:100%;justify-content:flex-start;text-align:left;padding:10px;overflow-wrap:anywhere}
+#castList button:hover,#pastVolumes button:hover{background:var(--hover)}
+#castList b{flex:none;width:35px;line-height:35px;text-align:center;background:var(--active);border-radius:50%;font-family:Georgia,serif;font-size:20px}
+#castList small{margin-left:auto;white-space:nowrap}
+.castStats{display:flex;gap:18px;background:var(--active);padding:12px;border-radius:12px;margin:12px 0}
+.castStats div{flex:1;text-align:center}
+.castStats strong{display:block;font:25px Georgia,serif;color:var(--green)}
+#pastVolumes p{margin-top:9px}
+#removePerson{color:var(--terra)}

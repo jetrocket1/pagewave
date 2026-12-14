@@ -38,6 +38,8 @@ Open [**Settings → Appearance**](docs/guide.md#customise-pagewave) to preview 
 
 ## Read along or find a line you remember
 
+Open the [Character Codex](docs/guide.md#character-codex) from the reader’s **⋯** menu to browse suggested names, save notes and look back at finished earlier volumes.
+
 **Who was that again?** Select a name in the EPUB and choose [**Find earlier mentions**](docs/guide.md#name-finder). Pagewave shows the most recent passages first and stops at the exact spot you highlighted. It searches only the open EPUB, on your PC.
 
 Click the paragraph you hear and choose **Sync here** to correct drifting narration, or choose **Listen from here** to move the audio. Pagewave saves the correction with that EPUB.

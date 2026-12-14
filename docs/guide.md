@@ -150,6 +150,12 @@ This search runs on your PC and covers only the open EPUB. It ignores capitalisa
 
 ![Name finder showing two earlier passages about Elin](images/name-finder.png)
 
+### Character Codex
+
+Select a name, choose **Find earlier mentions → Character Codex** and save a personal note. Open **⋯ → Character Codex** in the reader to browse saved profiles and suggested names. Suggestions come from repeated capitalised words before your reading position, so places may appear too. The directory uses the start of the page when reading manually. A selection gives a more precise cutoff.
+
+Profiles show earlier mentions and first and last section numbers. Notes are tied to your place in this EPUB and included in library backups. Going back before a note hides it. **Series memory** lets you choose a finished, lower-numbered volume in the same series with an attached EPUB. It uses your library’s series, volume and finished status. Check those details before opening an earlier volume.
+
 ### Find a passage
 
 ![Searching for “brass” in two passages of the same EPUB chapter](images/find.png)

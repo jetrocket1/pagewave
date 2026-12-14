@@ -80,7 +80,7 @@ sealed partial class Bookrest {
         foreach(string mode in new[]{"redirect","wrong","valid"}){
             updates.Scenario=mode;
             await Js("($('recheck')||$('updateAction')).click()");
-            await WaitJs("!updateTask && updateInfo.available && updateInfo.latest==='2.4.0' && !dialog.querySelector('.releaseText i')");
+            await WaitJs("!updateTask && updateInfo.available && updateInfo.latest==='2.5.0' && !dialog.querySelector('.releaseText i')");
             if(mode=="valid"){
                 await Shot("update-available");
                 await Js("dialog.close();state.autoUpdates=true;updateInfo.available=false;startUpdates(updateInfo)");
@@ -95,7 +95,7 @@ sealed partial class Bookrest {
         await Check("updateInfo.prepared && !updateError");
         await Shot("update-verified");
         updates.Launch(); // TEST builds verify the staged file without executing it.
-        if(File.ReadAllText(Path.Combine(data,"Updates","Pagewave-2.4.0-Setup-x64.exe"))!="inert Pagewave test installer")throw new Exception("Incorrect update file");
+        if(File.ReadAllText(Path.Combine(data,"Updates","Pagewave-2.5.0-Setup-x64.exe"))!="inert Pagewave test installer")throw new Exception("Incorrect update file");
         await Js("$('autoCheck').click()");
         await Check("!state.autoUpdates");
         await Js("dialog.close();$('status').hidden=true");
@@ -164,6 +164,15 @@ sealed partial class Bookrest {
         await WaitJs("dialog.open && $('namePanel')");
         await Check("$('mentions').querySelectorAll('mark').length===2 && $('mentions').firstChild.textContent.includes('violet') && !$('mentions').textContent.includes('expecting') && !$('mentions').textContent.includes('afternoon')");
         await Shot("name-finder");
+        string earlierId=Epub.Parse(Path.Combine(home,"../fixtures/read.epub"),data);
+        await Js("window.codexOld={title:'First winter',id:uid(),series:testBook.series,volume:0.5,done:true,reader:{epub:'"+earlierId+"'}};state.books.push(codexOld);$('castOpen').click()");
+        await Check("$('pastVolumes').children.length===1 && dialog.querySelector('.castStats strong').textContent==='2'");
+        await Js("$('pastVolumes').querySelector('button').click()");
+        await WaitJs("dialog.querySelector('h2').textContent==='Series memory' && $('mentions').querySelectorAll('mark').length===4");
+        await Js("$('castOpen').click();state.books.pop();dialog.querySelector('textarea').value='The gardener’s correspondent'");
+        await Shot("codex");
+        await Js("dialog.querySelector('form').requestSubmit()");
+        await Check("testBook.reader.characters[0].note.includes('gardener') && JSON.parse(exportData()).books.find(x=>x.id===testBook.id).reader.characters.length===1");
         await Js("dialog.close();getSelection().removeAllRanges()");
         await Check("testBook.reader.word===nameWord && audio.paused && audio.currentTime===nameTime && !testBook.reader.follow");
         await Js("window.selectFirst=()=>{const p=prose.querySelector('p').firstChild;getSelection().setBaseAndExtent(p,4,p,0);pages.dispatchEvent(new KeyboardEvent('keydown',{key:'F',ctrlKey:true,shiftKey:true,bubbles:true}))};showSection(0);selectFirst()");
@@ -610,6 +619,7 @@ sealed partial class Bookrest {
             await Check("state.rate===1.25 && audio.defaultPlaybackRate===1.25 && speedRange.value==='1.25'");
             await Check("state.chapterTime && timeMode.textContent==='Ch. 2/2' && Math.abs(scrubber.valueAsNumber-(current().pos-12))<.1");
             await Check("state.trackingPaused && current().progressHidden && current().narrator==='Jo Rivers' && state.allSort==='series'");
+            await Check("current().reader.characters[0].name==='Elin'");
             await Check("state.look.scheme==='Midnight' && state.look.accent==='#81c9ed' && state.look.covers===175 && !state.look.boards && state.look.modern && document.documentElement.dataset.tone==='dark'");
             await Check("!state.autoNext && book(state.upNext[0]).title==='Solstice' && state.soundLevel===.25 && !mini && !sleepPlan");
             await Check("current().pos>=12 && state.books.some(b=>b.shelves.length===1) && audio.paused && current().reader.section===1");

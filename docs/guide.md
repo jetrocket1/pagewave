@@ -172,6 +172,8 @@ Open **Bookmarks** in book details or **View bookmarks** in the reader menu to a
 
 ### Expanded player
 
+Press **F11** while listening or choose the full-screen icon in the expanded player. Pagewave fills your current display with a soft backdrop from the book cover. Motion pauses with the book and follows the Windows reduced motion preference. Press **Esc** to return to the expanded player, then **Esc** again for the shelf.
+
 Click the **up arrow** beside the current book in the bottom bar, even when playback is paused. The player opens in the centre of the window. Click the cover or chapter name to see the chapter list. The percentage shows progress through the entire book, even when the timers show just the current chapter.
 
 Click the **down arrow**, click outside the player or press **Esc** to return to your shelf. Playback continues from the same point. Opening the EPUB also collapses the player. The up arrow returns when you leave the reader, even if the EPUB is still attached.
@@ -274,6 +276,7 @@ Pagewave keeps listening progress, shelves, bookmarks, ratings and statistics on
 | **Ctrl+Shift+F** | Find earlier mentions of the name selected in the EPUB |
 | **Ctrl+B** | Bookmark the audio time and available text |
 | **Ctrl+Shift+M** | Toggle the mini player |
+| **F11** | Enter or exit immersive playback outside the EPUB reader |
 | **Ctrl+← / Ctrl+→** | Skip back or forward 15 seconds |
 | **Shift+← / Shift+→** | Previous or next chapter |
 | **← / →** or **Page Up / Page Down** | Turn pages in Pages mode |

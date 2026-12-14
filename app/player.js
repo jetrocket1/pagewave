@@ -56,6 +56,7 @@ function fill(el){
 const scrubber=$('seek'),timeMode=$('timeMode');
 const expandPlayer=$('expandPlayer'),playerInfo=$('playerInfo');
 function setExpanded(open){
+  if(!open&&document.body.classList.contains('cinema'))setImmersive(false);
   if(open&&(!current()||reading||mini||resizing))return;
   if(open!==playerInfo.hidden)return;
   // Keep the shelf viewport the same height so a scroll position at the end survives.
@@ -75,6 +76,7 @@ function setExpanded(open){
 expandPlayer.onclick=()=>setExpanded(playerInfo.hidden);
 $('playerShade').onclick=()=>setExpanded(false);
 function showPlayingBook(b){
+  if(document.body.classList.contains('cinema'))paintBackdrop(b);
   const playing=isPlaying(b);
   playerInfo.classList.toggle('playing',playing);
   $('playState').textContent=playing?'Now playing':b.done?'Finished':'Paused';
@@ -395,6 +397,14 @@ scrubber.onchange=()=>{
 document.addEventListener('keydown',e=>{
   if(e.defaultPrevented)return;
   if(dialog.open||menu.matches(':popover-open')||$('settingsPanel').open)return;
+  if(e.key==='F11'&&current()&&!reading&&!mini){
+    e.preventDefault();
+    if(!e.repeat)setImmersive(!document.body.classList.contains('cinema'));
+    return;
+  }
+  if(e.key==='Escape'&&document.body.classList.contains('cinema')&&!$('speedPanel').matches(':popover-open')){
+    e.preventDefault();setImmersive(false);return;
+  }
   if(!playerInfo.hidden&&!$('speedPanel').matches(':popover-open')){
     if(e.key==='Escape'){e.preventDefault();setExpanded(false);return;}
     if(e.ctrlKey&&[',','f','o'].includes(e.key.toLowerCase()))setExpanded(false);
@@ -471,3 +481,36 @@ if(navigator.mediaSession){
 }
 window.finalState=()=>{measurePlayback(true);rememberReading();remember();endSession();audio.pause();return state;};
 host.postMessage('ready');
+
+// The existing audio element and scrubber remain mounted in all three layouts.
+function paintBackdrop(b){
+  const shade=$('playerShade'),key=JSON.stringify([b.id,b.customCover,b.cover,b.title]);
+  if(shade.dataset.key===key)return;
+  shade.dataset.key=key;
+  shade.innerHTML=cover(b);
+  shade.setAttribute('aria-hidden','true');
+  const image=shade.querySelector('img');
+  if(image)image.loading='eager';
+}
+async function setImmersive(enabled){
+  if(enabled){
+    if(!current()||mini||reading||resizing)return;
+    setExpanded(true);
+  }
+  try{
+    document.body.classList.toggle('cinema',enabled);
+    if(enabled)paintBackdrop(current());
+    else{
+      $('playerShade').replaceChildren();
+      delete $('playerShade').dataset.key;
+    }
+    $('immersive').title=(enabled?'Exit full screen':'Full screen')+' (F11)';
+    $('immersive').setAttribute('aria-pressed',String(enabled));
+    $('immersive').innerHTML=icon(enabled?'compact':'expand');
+    await call('immersive',{enabled});
+  }catch(err){
+    document.body.classList.remove('cinema');
+    toast(err.message);
+  }
+}
+$('immersive').onclick=()=>setImmersive(!document.body.classList.contains('cinema'));

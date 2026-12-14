@@ -80,7 +80,7 @@ sealed partial class Bookrest {
         foreach(string mode in new[]{"redirect","wrong","valid"}){
             updates.Scenario=mode;
             await Js("($('recheck')||$('updateAction')).click()");
-            await WaitJs("!updateTask && updateInfo.available && updateInfo.latest==='2.5.0' && !dialog.querySelector('.releaseText i')");
+            await WaitJs("!updateTask && updateInfo.available && updateInfo.latest==='2.6.0' && !dialog.querySelector('.releaseText i')");
             if(mode=="valid"){
                 await Shot("update-available");
                 await Js("dialog.close();state.autoUpdates=true;updateInfo.available=false;startUpdates(updateInfo)");
@@ -95,7 +95,7 @@ sealed partial class Bookrest {
         await Check("updateInfo.prepared && !updateError");
         await Shot("update-verified");
         updates.Launch(); // TEST builds verify the staged file without executing it.
-        if(File.ReadAllText(Path.Combine(data,"Updates","Pagewave-2.5.0-Setup-x64.exe"))!="inert Pagewave test installer")throw new Exception("Incorrect update file");
+        if(File.ReadAllText(Path.Combine(data,"Updates","Pagewave-2.6.0-Setup-x64.exe"))!="inert Pagewave test installer")throw new Exception("Incorrect update file");
         await Js("$('autoCheck').click()");
         await Check("!state.autoUpdates");
         await Js("dialog.close();$('status').hidden=true");
@@ -190,6 +190,15 @@ sealed partial class Bookrest {
         ClientSize=new Size(1280,820);
         await Js("window.playerFits=()=>{const p=$('player'),r=p.getBoundingClientRect();return p.scrollWidth<=p.clientWidth && p.scrollHeight<=p.clientHeight+1 && Math.abs((r.left+r.right)/2-innerWidth/2)<2 && Math.abs((r.top+r.bottom)/2-innerHeight/2)<2};$('status').hidden=true;window.listening=audio;window.playingAt=audio.currentTime;expandPlayer.click()");
         await Shot("expanded");
+        var normalBounds=Bounds;
+        await Js("$('immersive').click()");
+        await WaitJs("document.body.classList.contains('cinema') && document.querySelector('#playerShade .cover') && audio===listening && !audio.paused");
+        if(FormBorderStyle!=System.Windows.Forms.FormBorderStyle.None||Bounds!=System.Windows.Forms.Screen.FromControl(this).Bounds)throw new Exception("Not full screen");
+        await Shot("immersive");
+        await Js("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))");
+        await WaitJs("!document.body.classList.contains('cinema') && !playerInfo.hidden && innerWidth===1280");
+        if(Bounds!=normalBounds)throw new Exception("Window position changed");
+        File.AppendAllText(Path.Combine(home,"results.txt"),"IMMERSIVE PASS\n");
         await Check("chapterEnd.offsetWidth>0 && chapterEnd.textContent.startsWith('Ends ') && chapterEnd.getBoundingClientRect().right<=scrubber.getBoundingClientRect().right+1");
         await Check("playerFits() && !playerInfo.hidden && document.querySelector('main').inert && audio===listening && !audio.paused && audio.currentTime>playingAt && $('playingTitle').textContent===current().title && $('playingChapter').textContent==='Two keys'");
         await Js("$('toggle').click()");

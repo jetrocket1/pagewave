@@ -55,6 +55,10 @@ Pagewave estimates timing from chapter lengths and word counts. If the editions 
 
 ## Expand the player
 
+Press **F11** for full-screen listening with a softly moving backdrop in the colours of your current cover. Press **Esc** to return to the expanded player.
+
+![Immersive full-screen playback](docs/images/immersive.png)
+
 Click the **up arrow** beside the title in the bottom bar for a larger cover, current chapter and playback controls. Click the down arrow or press **Esc** to return to your shelf without interrupting the audio. The arrow stays out of the way while you’re reading an EPUB.
 
 [![Expanded player with the current chapter, progress and listening controls](docs/images/expanded.png)](docs/guide.md#expanded-player)

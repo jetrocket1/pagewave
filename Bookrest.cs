@@ -68,6 +68,8 @@ sealed partial class Bookrest : Form {
     Rectangle fullBounds;
     Size fullMinimum;
     bool maximised, compact;
+    bool immersive,wasMaximised;
+    Rectangle originalBounds;
     Point? compactLocation;
 
     [STAThread]
@@ -203,7 +205,8 @@ sealed partial class Bookrest : Form {
                         await Import(folders.ToArray(),Sources.S(args,"mode")=="startup"?"startup":"rescan",known);
                         result=true;
                     }
-                    else if(op=="miniPlayer")result=SetCompact(!compact);
+                    else if(op=="immersive")result=SetImmersive(Sources.S(args,"enabled")=="True");
+                    else if(op=="miniPlayer"){SetImmersive(false);result=SetCompact(!compact);}
                     else if(op=="updateInstall"){
                         await InstallUpdate();
                         return;
@@ -250,6 +253,23 @@ sealed partial class Bookrest : Form {
             }
         }
         return new Uri(output).AbsoluteUri;
+    }
+
+    bool SetImmersive(bool enable){
+        if(immersive==enable||compact)return immersive;
+        if(enable){
+            var screen=Screen.FromControl(this).Bounds;
+            wasMaximised=WindowState==FormWindowState.Maximized;
+            originalBounds=wasMaximised?RestoreBounds:Bounds;
+            WindowState=FormWindowState.Normal;
+            FormBorderStyle=FormBorderStyle.None;
+            Bounds=screen;
+        }else{
+            FormBorderStyle=FormBorderStyle.Sizable;
+            Bounds=originalBounds;
+            if(wasMaximised)WindowState=FormWindowState.Maximized;
+        }
+        return immersive=enable;
     }
 
     bool SetCompact(bool enable) {

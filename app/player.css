@@ -75,3 +75,23 @@ body.expanded{grid-template-rows:minmax(0,1fr) var(--dockHeight)}
 }
 @keyframes raisePlayer{from{opacity:0;transform:translateY(26px)}}
 @keyframes pulseBar{from{transform:scaleY(.32)}to{transform:scaleY(1.1)}}
+
+body:not(.expanded) #immersive{display:none}
+#immersive{position:absolute;top:18px;right:68px;width:40px;height:40px;border-radius:50%;background:var(--hover)}
+#immersive:hover{background:var(--active)}
+@media(max-width:950px),(max-height:660px){#immersive{top:13px;right:64px}}
+.cinema #playerShade{background:#10111b;overflow:hidden;backdrop-filter:none}
+.cinema #playerShade .cover{position:absolute;inset:-20%;width:140%;height:140%;filter:blur(55px) saturate(1.7);opacity:.69;aspect-ratio:auto}
+.cinema #playerShade:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,#03020d11,#050711a6 65%),linear-gradient(0deg,#06061287,transparent)}
+.cinema #playerShade .ribbon{display:none}
+.cinema #playerShade .cloth{opacity:.5}
+:root body.cinema #player{width:min(92vw,1440px);border:none;box-shadow:none;background:transparent;color:white;
+ --ink:#fff;--green:#fff;--onAccent:#171821;--muted:#ffffffdd;--line:#ffffff40;--track:#ffffff57;--hover:#ffffff20;--active:#ffffff24;--focus:#fff}
+.cinema #now .cover{max-width:60vh;margin:auto;box-shadow:0 30px 70px -15px #000a,0 2px 4px #0003}
+.cinema #playingTitle{font-size:clamp(32px,3.6vw,56px)}
+.cinema #immersive,.cinema #expandPlayer{position:fixed;top:24px}
+.cinema #player:has(.playing) #toggle{box-shadow:0 0 32px #ffffff36}
+@media(prefers-reduced-motion:no-preference){
+  .cinema:has(.playing) #playerShade .cover{animation:drift 32s infinite alternate ease-in-out}
+}
+@keyframes drift{from{transform:scale(1.02) translate(-4%,3%)}to{transform:scale(1.22) translate(5%,-4%)}}

@@ -63,6 +63,16 @@ const Library = (() => {
     }
     return stacks.map(stack=>stack.sort(volumeOrder));
   }
+  // Only rotate the visible jackets. Opening a stack always uses the original reading order.
+  function stackCovers(items,currentId){
+    if(!items.length)return [];
+    const active=items.find(b=>b.id===currentId && inProgress(b));
+    const last=active||items.reduce((a,b)=>b.played>(a?.played||0)?b:a,null);
+    const start=last?items.indexOf(last)+(last.done||last.dnf?1:0):0;
+    const ordered=items.slice(start).concat(items.slice(0,start));
+    const first=ordered.find(b=>!b.done&&!b.dnf)||last||items[0];
+    return [first,...ordered.filter(b=>b!==first)].slice(0,3);
+  }
   function group(tracks,mode) {
     const groups = new Map();
     for (const t of tracks) {
@@ -233,6 +243,6 @@ const Library = (() => {
     if(source===target&&index>from)index--;
     target.items.splice(Math.max(0,index),0,item);
   }
-  return {compare,group,locate,chapters,timeline,detectSeries,seriesGroups,seriesStacks,seriesOrder,inProgress,narrators,dayKey,addListening,streaks,readingYear,listeningDelta,timeForWord,findPassages,packShelf,moveDisplayItem};
+  return {compare,group,locate,chapters,timeline,detectSeries,seriesGroups,seriesStacks,stackCovers,seriesOrder,inProgress,narrators,dayKey,addListening,streaks,readingYear,listeningDelta,timeForWord,findPassages,packShelf,moveDisplayItem};
 })();
 if(typeof module!=='undefined') module.exports=Library;

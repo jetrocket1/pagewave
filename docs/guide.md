@@ -181,6 +181,8 @@ Open a cover to rate the book from one to five stars, or give an exceptional boo
 
 In **All books**, choose **Group by series** next to the shelf and list buttons. In smaller windows, look for the stack icon. Open a stack for the volumes in reading order. Search and filters narrow each stack to matching books. A single match appears on its own. Switch back to **Shelf view** or **List view** to ungroup. Pagewave remembers your choice.
 
+The book you’re listening to stays on top of the stack when you pause. Finishing a volume brings the next unfinished book to the front, skipping DNF titles. Opening the stack still shows the series in order. This changes the cover without starting playback or editing your queue.
+
 ### Reading journey
 
 Open **Statistics** and choose a year. **Annual goals** lets you set a listening target, a books target or both. Your current and best streaks span years.

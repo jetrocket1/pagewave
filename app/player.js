@@ -114,6 +114,7 @@ function start(b,pos,play=true) {
   measurePlayback(true);
   remember();
   const change=current()!==b;
+  const replay=b.done;
   if(change||(sleepPlan?.end&&(pos<sleepPlan.first||pos>=sleepPlan.end)))clearSleep();
   if(change)queue=Library.chapters(b);
   const target=Math.max(0,Math.min(pos??(b.done||b.pos>=b.duration?0:b.pos),Math.max(0,b.duration-.05)));
@@ -192,7 +193,7 @@ function start(b,pos,play=true) {
       if(a===audio&&!a.error&&err.name!=='AbortError')toast('Playback failed. Check the audio file and try again.');
     });
   }else audio.pause();
-  if(change||page==='progress'||page==='finished'||page==='series')render();
+  if(change||replay||page==='progress'||page==='finished'||page==='series')render();
   saved();updatePlayer();
 }
 function seek(t) {

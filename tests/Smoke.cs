@@ -102,6 +102,7 @@ sealed partial class Bookrest {
         await Js("caseClick('Add');$('pickArt').click();$('caseTarget').value=1");
         await Shot("decor");
         await Js("document.querySelector('[data-art=globe]').click();caseClick('Arrange');caseArea.scrollTop=0");
+        await Task.Delay(350); // Let WebView2 present the rearranged shelves before sending pointer input.
         var coords=json.Deserialize<int[]>(await web.ExecuteScriptAsync("['.caseItem.plant','.caseItem.print'].flatMap(s=>{const r=document.querySelector(s).getBoundingClientRect();return [Math.round(r.left+r.width/3),Math.round(r.top+25)]})"));
         await web.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",json.Serialize(new {type="mousePressed",button="left",buttons=1,clickCount=1,x=coords[0],y=coords[1]}));
         await web.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",json.Serialize(new {type="mouseMoved",button="left",buttons=1,x=coords[0]+10,y=coords[1]}));
@@ -172,6 +173,15 @@ sealed partial class Bookrest {
         await Js("navigate('all');$('status').hidden=true;$('stackView').click()");
         await Check("state.stackSeries && document.querySelector('.bookStack .open').children.length===4 && document.querySelector('article:not(.bookStack)')");
         await Shot("stacks");
+        await Js("window.stackTop=()=>document.querySelector('.bookStack .cover:nth-last-child(2) .cloth span').textContent;window.vol2=state.books.find(b=>b.series==='The Islands'&&b.volume===2);state.trackingPaused=true;start(vol2)");
+        await WaitJs("!audio.paused && stackTop()===vol2.title");
+        await Js("audio.pause();render()");
+        await Check("stackTop()===vol2.title");
+        await Js("start(vol2,19.55)");
+        await WaitJs("vol2.done && stackTop()==='The Mapmakers'");
+        await Js("start(vol2,0,false)");
+        await Check("stackTop()===vol2.title");
+        await Js("stopPlayer();vol2.played=vol2.pos=0;state.trackingPaused=false;render()");
         await Js("document.querySelector('.bookStack .open').click()");
         await Check("Array.from(document.querySelectorAll('.stackList [data-id]'),r=>book(r.dataset.id).volume).join()==='1,2,3,4'");
         await Js("document.querySelector('.stackList [data-do=details]').click()");

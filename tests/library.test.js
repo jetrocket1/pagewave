@@ -1,6 +1,24 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const lib=require('../app/library');
+test('stack follows the current volume, advances past finished and DNF, and keeps reading order',()=>{
+  const items=[1,2,3,4,5].map(id=>({id,played:0}));
+  const front=id=>lib.stackCovers(items,id)[0].id;
+  assert.equal(front(),1);
+  items[3].played=4;
+  assert.equal(front(4),4);
+  assert.equal(front('other'),4);
+  items[3].done=true;
+  assert.equal(front(4),5);
+  items[4].dnf=true;
+  items[0].done=true;
+  assert.equal(front(4),2);
+  items[1].played=3;
+  assert.equal(front(2),2);
+  items.forEach(b=>b.done=true);
+  assert.equal(front(),4);
+  assert.deepEqual(items.map(b=>b.id),[1,2,3,4,5]);
+});
 test('series stacks keep standalone matches, honour the shelf sort and order volumes numerically',()=>{
   const books=[{series:'Sea Glass',volume:10},{title:'West'},{series:'SEA  glass ',volume:2},
     {title:'East'},{series:'Other',volume:1},{series:'Sea Glass',volume:1.5}];

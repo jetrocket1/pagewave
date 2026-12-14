@@ -188,12 +188,14 @@ function render() {
   section.innerHTML=groups.map((items,index)=>{
     if(items.length===1)return tile(items[0]);
     const count=items.length,name=esc(items[0].series),done=items.filter(b=>b.done).length;
+    const jackets=Library.stackCovers(items,state.current),front=jackets[0];
+    const label=esc((front.volume!=null?'Book '+front.volume+' · ':'')+front.title);
     return `<article class="bookStack">
-      <div class="jacket"><button class="open" data-stack="${index}" aria-label="Open ${name}, ${count} books">
-        ${items.slice(0,3).reverse().map(cover).join('')}<span>${icon('stacks')}${count}</span>
+      <div class="jacket"><button class="open" data-stack="${index}" aria-label="Open ${name}, ${count} books, ${label} on top">
+        ${jackets.reverse().map(cover).join('')}<span>${icon('stacks')}${count}</span>
       </button></div>
       <div class="meta"><button class="title" data-stack="${index}" title="${name}">${name}</button>
-        <span>${count} books in series</span></div>
+        <span title="${label}">${label}</span></div>
       <div class="progress"><span>${done} finished</span><progress aria-label="Series progress" max="${count}" value="${done}"></progress></div>
     </article>`;
   }).join('');

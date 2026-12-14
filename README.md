@@ -28,6 +28,8 @@ Already using Pagewave v1.3.0 or later? Open **Settings → Updates → Check no
 
 The [sidebar](docs/guide.md#find-your-way-around) keeps **All books**, **In progress** and **Play queue** at the top. Expand **History** to revisit books you finished or set aside. The shuffle and circular arrows beside Settings open **Mystery pick** and **Scan for books**.
 
+**Make the sidebar yours.** Drag a shortcut into place, or right-click the sidebar to [choose what to show](docs/guide.md#customise-the-sidebar). Your layout stays on this PC and is included in library backups.
+
 ## True black and nine colour schemes
 
 Press **Ctrl+,** in the library or click the **Settings** cog. Switch on **True black** for a pure black library and player. Switch it off to restore your previous colours. To bring the same look to your books, choose **Settings → EPUB reader → Match app**.

@@ -54,7 +54,7 @@ aside [aria-expanded=true] i{transform:rotate(90deg)}
 #historyNav button{font-size:14px;gap:7px;padding-inline:8px}
 #historyNav svg{width:16px}
 #firstShelf{margin-top:var(--sectionGap);color:#ffffffc9}
-aside nav:has([hidden] [aria-current]) [aria-expanded=false]{color:var(--gold)}
+aside :is(#historyGroup,#shelfGroup):has([hidden] [aria-current]) [aria-expanded=false]{color:var(--gold)}
 .sideActions{margin:0 var(--sidePad);padding:12px 0;border-top:1px solid #ffffff29;display:flex;align-items:center;gap:2px}
 #settings{flex:1;min-width:0;text-align:left;line-height:1.2;padding-right:0;min-height:34px}
 #updateBadge:not(:empty){display:block}

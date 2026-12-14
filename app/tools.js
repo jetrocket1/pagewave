@@ -139,8 +139,8 @@ async function relinkFolder(only){
 }
 
 function exportData(){
-  const {books,shelves,bookcase}=librarySnapshot();
-  return JSON.stringify({format:'Pagewave 1',shelves,bookcase,books:books.map(b=>({
+  const {books,shelves,bookcase,sidebar}=librarySnapshot();
+  return JSON.stringify({format:'Pagewave 1',shelves,bookcase,sidebar:Sidebar.layout(sidebar,shelves),books:books.map(b=>({
     id:b.id,title:b.title,author:b.author,series:b.series,volume:b.volume,narrator:b.narrator,
     shelves:b.shelves,reader:b.reader,bookmarks:b.bookmarks,cover:b.cover,customCover:b.customCover,
     rating:b.rating,fav:b.fav,done:b.done,dnf:b.dnf,pos:b.pos,played:b.played,speed:b.speed,
@@ -210,13 +210,14 @@ function restorePlan(data){
           return caseItem(kind,{size:Math.max(55,Math.min(160,number(item.size,100))),book:ref,src:image(item.src)});
         })}))};
   }
-  return {books,shelves,bookcase,changed};
+  const sidebar=data.sidebar?Sidebar.layout(data.sidebar,shelves):state.sidebar;
+  return {books,shelves,bookcase,changed,sidebar};
 }
 function restorePreview(data){
   const plan=restorePlan(data);
   const existing=state.books.filter(b=>plan.changed.has(b.id)).length;
   modal('Restore library?',`<div class="libraryTools"><p>${plan.books.length} books · ${plan.shelves.length} shelves</p>
-    <p>Restore saved progress and ratings for ${existing} matching books, add ${plan.books.length-existing} books and restore the bookcase layout. Other books stay in your library.</p>
+    <p>Restore saved progress and ratings for ${existing} matching books, add ${plan.books.length-existing} books and restore the bookcase${data.sidebar?' and sidebar':''} layout. Other books stay in your library.</p>
     <p>Only restore your own backup. Audio, artwork and EPUBs must still be available separately. A recovery copy of your current library will be kept on this PC.</p>
     <p id="restoreNotice" role="alert"></p></div>`,'Restore library',()=>{
     applyRestore(data);return false;
@@ -231,12 +232,13 @@ async function applyRestore(data){
     if(current()){remember();audio.pause();endSession();}
     saved();await call('beforeRestore');
     if(!dialog.open||!notice.isConnected)return;
-    const {books,shelves,bookcase,changed}=restorePlan(data);
+    const {books,shelves,bookcase,changed,sidebar}=restorePlan(data);
     stopPlayer();
     state.books=books.concat(state.books.filter(b=>!changed.has(b.id)));
     const restored=new Set(shelves.map(s=>s.id));
     state.shelves=shelves.concat(state.shelves.filter(s=>!restored.has(s.id)));
     state.bookcase=bookcase;
+    state.sidebar=Sidebar.layout(sidebar,state.shelves);
     caseHistory.length=0;
     dialog.close();saved();navigate('all');updatePlayer();
     toast('Library restored. Use Relink moved books if your folders have changed.',7000);

@@ -33,29 +33,29 @@
 <link rel="stylesheet" href="extras.css">
 <script defer src="discovery.js"></script>
 <script defer src="timing.js"></script>
+<script defer src="sidebar.js"></script>
+<link rel="stylesheet" href="sidebar.css">
 <script defer src="player.js"></script>
 </head>
 <body>
 <aside>
   <div class="brand"><img src="pagewave.svg" alt="">Pagewave</div>
   <div id="sideScroll">
-    <nav aria-label="Listening">
-      <div id="nav"></div>
+    <nav id="nav" aria-label="Library">
       <button id="queueButton" data-do="upNext" data-icon="queue" aria-haspopup="dialog">Play queue<small id="queueCount"></small></button>
-    </nav>
-    <nav aria-label="Library">
-      <div class="sideHeading">Library</div>
-      <div id="libraryNav"></div>
-      <button id="historyToggle" aria-expanded="false" aria-controls="historyNav" data-icon="history">History<i data-icon="right"></i></button>
-      <div id="historyNav" hidden></div>
-    </nav>
-    <nav aria-label="My shelves">
-      <div class="sideHeading" id="shelfHeading">
-        <button id="shelvesToggle" aria-expanded="true" aria-controls="shelves">My shelves<i data-icon="right"></i></button>
-        <button class="icon" data-do="new" data-icon="plus" title="New shelf" aria-label="New shelf"></button>
+      <div id="libraryLabel" class="sideHeading">Library</div>
+      <div id="historyGroup">
+        <button id="historyToggle" aria-expanded="false" aria-controls="historyNav" data-icon="history">History<i data-icon="right"></i></button>
+        <div id="historyNav" hidden></div>
       </div>
-      <div id="shelves"></div>
-      <button id="firstShelf" data-do="new" data-icon="plus">Create a shelf</button>
+      <div id="shelfGroup">
+        <div class="sideHeading" id="shelfHeading">
+          <button id="shelvesToggle" aria-expanded="true" aria-controls="shelves">My shelves<i data-icon="right"></i></button>
+          <button class="icon" data-do="new" data-icon="plus" title="New shelf" aria-label="New shelf"></button>
+        </div>
+        <div id="shelves"></div>
+        <button id="firstShelf" data-do="new" data-icon="plus">Create a shelf</button>
+      </div>
     </nav>
   </div>
   <div class="sideActions">
@@ -76,6 +76,7 @@
   <div class="settingsGrid">
     <section><h3>Look &amp; reading</h3>
       <button id="customise" data-do="customise" data-icon="paint"><span>Appearance<small id="schemeName"></small></span></button>
+      <button data-do="sidebar" data-icon="list"><span>Sidebar<small>Reorder items and choose what to show</small></span></button>
       <button data-do="appearance" data-icon="chapters"><span>EPUB reader<small>Paper, text size, margins &amp; page turns</small></span></button>
       <button data-do="casePrefs" data-icon="bookcase"><span>My bookcase<small>Wood, lighting, size &amp; startup view</small></span></button>
     </section>

@@ -1,0 +1,252 @@
+'use strict';
+
+const Sidebar=(()=>{
+  function layout(raw,shelves){
+    const defaults={
+      menu:['all','progress','queue','label','fav','series','case','stats','history','shelfGroup'],
+      history:['finished','dnf'], shelves:shelves.map(s=>'shelf-'+s.id), tools:['settings','mystery','scan']
+    };
+    const list=value=>Array.isArray(value)?value:[];
+    const result={};
+    for(const [key,ids] of Object.entries(defaults)){
+      const allowed=new Set(ids);
+      result[key]=[...new Set([...list(raw?.[key]).filter(id=>allowed.has(id)),...ids])];
+    }
+    const valid=new Set(Object.values(defaults).flat());
+    result.hidden=[...new Set(list(raw?.hidden).filter(id=>id!=='settings'&&valid.has(id)))];
+    return result;
+  }
+  // Insert relative to a visible neighbour, keeping any hidden items in the list.
+  function move(order,id,target,after){
+    if(id===target||!order.includes(id)||!order.includes(target))return;
+    order.splice(order.indexOf(id),1);
+    order.splice(order.indexOf(target)+Number(after),0,id);
+  }
+  return {layout,move};
+})();
+if(typeof module!=='undefined')module.exports=Sidebar;
+
+function sidebarItems(){
+  return new Map([
+    ...filters.map(([id,name,symbol])=>[id,[name,symbol]]),
+    ['queue',['Play queue','queue']],['label',['Library heading','list']],
+    ['series',['Series','series']],['case',['My bookcase','bookcase']],['stats',['Statistics','stats']],
+    ['history',['History','history']],['shelfGroup',['My shelves','shelf']],
+    ...state.shelves.map(s=>['shelf-'+s.id,[s.name,s.rule?'stacks':'shelf']]),
+    ['settings',['Settings','settings']],['mystery',['Mystery pick','shuffle']],['scan',['Scan for books','updates']]
+  ]);
+}
+function sidebarGroups(){
+  $('shelfHeading').hidden=!state.shelves.length;
+  $('firstShelf').hidden=!!state.shelves.length;
+  $('historyNav').hidden=!state.historyOpen;
+  $('shelves').hidden=!!state.shelvesClosed;
+  $('historyToggle').setAttribute('aria-expanded',!$('historyNav').hidden);
+  $('shelvesToggle').setAttribute('aria-expanded',!$('shelves').hidden);
+}
+function setupSidebar(){
+  for(const [id,key] of [['historyToggle','historyOpen'],['shelvesToggle','shelvesClosed']]){
+    $(id).onclick=()=>{
+      state[key]=!state[key];
+      sidebarGroups();
+      saved();
+    };
+  }
+  const side=document.querySelector('aside');
+  side.oncontextmenu=e=>{
+    e.preventDefault();
+    if(!dialog.open&&!settingsPanel.open)editSidebar();
+  };
+  bindSidebarDrag(side,$('sideScroll'),(group,id,target,after)=>{
+    const layout=Sidebar.layout(state.sidebar,state.shelves);
+    Sidebar.move(layout[group],id,target,after);
+    state.sidebar=layout;
+    renderSidebar(state.books);
+    saved();
+  });
+}
+if(typeof document!=='undefined')setupSidebar();
+
+let sidebarDraft;
+function renderSidebar(books){
+  const layout=Sidebar.layout(sidebarDraft||state.sidebar,state.shelves);
+  const hidden=new Set(layout.hidden),items=sidebarItems();
+  const counts=new Map(filters.map(([id,,,f])=>[id,books.filter(f).length]));
+  counts.set('series',new Set(books.filter(b=>b.series).map(b=>b.series.trim().toLowerCase().replace(/\s+/g,' '))).size);
+  for(const s of state.shelves)counts.set('shelf-'+s.id,books.filter(b=>onShelf(b,s)).length);
+  queueCount();
+  const elements={queue:$('queueButton'),label:$('libraryLabel'),history:$('historyGroup'),shelfGroup:$('shelfGroup'),
+    settings:$('settings'),mystery:$('mystery'),scan:$('scan')};
+  const lists={menu:$('nav'),history:$('historyNav'),shelves:$('shelves'),tools:document.querySelector('.sideActions')};
+  for(const [group,parent] of Object.entries(lists)){
+    parent.dataset.sideList=group;
+    const rows=layout[group].map(id=>{
+      let node=elements[id];
+      if(!node){
+        const [name,symbol]=items.get(id),n=counts.get(id);
+        node=document.createElement('button');
+        node.dataset.do='nav';
+        node.dataset.id=group==='shelves'?id.slice(6):id;
+        if(page===node.dataset.id)node.setAttribute('aria-current','page');
+        node.innerHTML=icon(symbol)+'<span title="'+esc(name)+'">'+esc(name)+'</span>'+(n?'<small>'+n+'</small>':'');
+      }
+      node.dataset.side=id;
+      node.hidden=hidden.has(id)||(id==='history'&&layout.history.every(k=>hidden.has(k)));
+      return node;
+    });
+    parent.replaceChildren(...rows);
+  }
+  const menu=layout.menu.filter(id=>!hidden.has(id)&&!(id==='history'&&elements.history.hidden));
+  const label=menu.indexOf('label');
+  elements.label.hidden=label<0||!menu.slice(label+1).some(k=>k!=='shelfGroup');
+  sidebarGroups();
+}
+
+// Pointer gestures only. Native file drops continue to belong to audiobook import.
+function bindSidebarDrag(root,scroller,apply){
+  root.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0||e.target.closest('input,[data-move],[data-do=new]'))return;
+    const row=e.target.closest('[data-side]');
+    if(!row||!root.contains(row))return;
+    const parent=row.parentElement,group=parent.dataset.sideList;
+    const pointer=e.pointerId;
+    let dragging=false,target=null,after=false,frame=0,x=e.clientX,y=e.clientY;
+    function clear(){
+      target?.classList.remove('insertBefore','insertAfter');
+      target=null;
+    }
+    function mark(){
+      clear();
+      const bounds=parent.getBoundingClientRect();
+      if(x<bounds.left||x>bounds.right||y<bounds.top-8||y>bounds.bottom+8)return;
+      const vertical=group!=='tools'||root.id==='sideRows';
+      for(const candidate of parent.children){
+        if(candidate.hidden)continue;
+        const rect=candidate.getBoundingClientRect();
+        after=vertical?y>rect.top+rect.height/2:x>rect.left+rect.width/2;
+        target=candidate;
+        if(!after)break;
+      }
+      if(target&&target!==row)target.classList.add(after?'insertAfter':'insertBefore');
+    }
+    function autoScroll(){
+      if(!dragging)return;
+      const r=scroller.getBoundingClientRect();
+      if(scroller.contains(row)&&x>=r.left&&x<=r.right){
+        const step=y<r.top+24?-7:y>r.bottom-24?7:0;
+        if(step){scroller.scrollTop+=step;mark();}
+      }
+      frame=requestAnimationFrame(autoScroll);
+    }
+    function move(event){
+      if(event.pointerId!==pointer)return;
+      x=event.clientX;y=event.clientY;
+      if(!dragging){
+        if(Math.hypot(x-e.clientX,y-e.clientY)<6)return;
+        if(!root.isConnected||!row.isConnected)return finish();
+        dragging=true;
+        root.setPointerCapture(pointer);
+        row.classList.add('sideMoving');
+        autoScroll();
+      }
+      mark();
+    }
+    function release(event){
+      if(event.pointerId!==pointer)return;
+      const dest=target?.dataset.side;
+      finish();
+      if(dest&&dest!==row.dataset.side)apply(group,row.dataset.side,dest,after);
+    }
+    function escape(event){
+      if(event.key==='Escape'){if(dragging)event.preventDefault();finish();}
+    }
+    function finish(){
+      clear();cancelAnimationFrame(frame);
+      row.classList.remove('sideMoving');
+      window.removeEventListener('pointermove',move);
+      window.removeEventListener('pointerup',release);
+      window.removeEventListener('pointercancel',finish);
+      window.removeEventListener('blur',finish);
+      window.removeEventListener('keydown',escape,true);
+      if(root.hasPointerCapture(pointer))root.releasePointerCapture(pointer);
+    }
+    window.addEventListener('pointermove',move);
+    window.addEventListener('pointerup',release);
+    window.addEventListener('pointercancel',finish);
+    window.addEventListener('blur',finish);
+    window.addEventListener('keydown',escape,true);
+  });
+}
+
+function editSidebar(){
+  const items=sidebarItems(),tabs={menu:'Menu',history:'History',shelves:'My shelves',tools:'Bottom bar'};
+  let group='menu';
+  sidebarDraft=Sidebar.layout(state.sidebar,state.shelves);
+  modal('Customise sidebar','<div id="sideEditor">'+
+    '<p>Drag to reorder or use the arrows. Untick an item to hide it.</p>'+
+    '<div class="sideTabs">'+Object.entries(tabs).map(([key,name])=>'<button type="button" data-tab="'+key+'">'+name+'</button>').join('')+'</div>'+
+    '<div id="sideRows"></div><small id="sideHint" role="status"></small></div>','Save',()=>{
+      state.sidebar=Sidebar.layout(sidebarDraft,state.shelves);
+      sidebarDraft=null;
+    });
+  const rows=$('sideRows'),editor=$('sideEditor');
+  const reset=document.createElement('button');
+  reset.type='button';reset.id='sideReset';reset.textContent='Restore defaults';
+  dialog.querySelector('.actions').prepend(reset);
+  function draw(){
+    const hidden=new Set(sidebarDraft.hidden);
+    for(const tab of editor.querySelectorAll('[data-tab]'))tab.setAttribute('aria-pressed',tab.dataset.tab===group);
+    rows.dataset.sideList=group;
+    const ids=sidebarDraft[group];
+    rows.innerHTML=ids.map((id,index)=>{
+      const [name,symbol]=items.get(id),label=esc(name);
+      const arrow=(move,title,iconName,disabled)=>'<button class="icon" type="button" data-move="'+move+'" title="'+title+'" aria-label="'+title+' · '+label+'" '+(disabled?'disabled':'')+'>'+icon(iconName)+'</button>';
+      return '<div class="sideRow" data-side="'+esc(id)+'">'+
+        '<i class="grip" aria-hidden="true"></i>'+icon(symbol)+'<span title="'+label+'">'+label+'</span>'+
+        arrow(-1,'Move up','earlier',!index)+arrow(1,'Move down','later',index===ids.length-1)+
+        '<input type="checkbox" aria-label="Show '+label+'" '+(hidden.has(id)?'':'checked')+
+        (id==='settings'?' disabled title="Settings stays available so you can restore hidden items"':'')+'></div>';
+    }).join('')||'<p>Create a shelf in your library to arrange it here.</p>';
+    const parent=group==='history'?'history':group==='shelves'?'shelfGroup':null;
+    $('sideHint').textContent=parent&&hidden.has(parent)?'This group is hidden. Show it in Menu to see these items.':
+      group==='tools'?'The bottom bar runs from left to right. Settings always stays visible.':
+      group==='shelves'?'Hiding a shelf keeps its books and rules.':
+      group==='history'?'History disappears when both items are hidden.':'Changes appear in the sidebar as you edit.';
+    renderSidebar(state.books);
+  }
+  function reorder(key,id,target,after,control){
+    Sidebar.move(sidebarDraft[key],id,target,after);
+    draw();
+    const row=rows.children[sidebarDraft[key].indexOf(id)];
+    row.scrollIntoView({block:'nearest'});
+    if(control){
+      const button=row.querySelector('[data-move="'+control+'"]');
+      (button.disabled?row.querySelector('[data-move]:enabled'):button)?.focus({preventScroll:true});
+    }
+  }
+  bindSidebarDrag(rows,rows,reorder);
+  editor.onclick=e=>{
+    const tab=e.target.closest('[data-tab]'),button=e.target.closest('[data-move]');
+    if(tab){group=tab.dataset.tab;draw();rows.scrollTop=0;}
+    if(button){
+      const id=button.parentElement.dataset.side,step=Number(button.dataset.move),ids=sidebarDraft[group];
+      reorder(group,id,ids[ids.indexOf(id)+step],step>0,step);
+    }
+  };
+  rows.onchange=e=>{
+    const id=e.target.parentElement.dataset.side;
+    if(e.target.checked)sidebarDraft.hidden=sidebarDraft.hidden.filter(k=>k!==id);
+    else sidebarDraft.hidden.push(id);
+    renderSidebar(state.books);
+  };
+  reset.onclick=()=>{
+    sidebarDraft=Sidebar.layout(null,state.shelves);
+    group='menu';draw();rows.scrollTop=0;
+    $('sideHint').textContent='Default order and visibility restored. Save to keep these changes.';
+  };
+  dialog.addEventListener('close',()=>{
+    sidebarDraft=null;
+    renderSidebar(state.books);
+  },{once:true});
+  draw();
+}

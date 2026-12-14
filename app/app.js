@@ -97,35 +97,6 @@ function cover(b) {
     (Library.inProgress(b)?'<i class="ribbon"></i>':'')+'</div>';
 }
 document.addEventListener('error',e=>{if(e.target.matches?.('.cover img'))e.target.remove()},true);
-function navItem(id,name,symbol,n) {
-  return '<button data-do="nav" data-id="'+esc(id)+'" '+(page===id?'aria-current="page"':'')+'>'+icon(symbol)+'<span title="'+esc(name)+'">'+esc(name)+'</span>'+(n?'<small>'+n+'</small>':'')+'</button>';
-}
-function sidebarGroups(){
-  $('shelfHeading').hidden=!state.shelves.length;
-  $('firstShelf').hidden=!!state.shelves.length;
-  $('historyNav').hidden=!state.historyOpen;
-  $('shelves').hidden=!!state.shelvesClosed;
-  $('historyToggle').setAttribute('aria-expanded',!$('historyNav').hidden);
-  $('shelvesToggle').setAttribute('aria-expanded',!$('shelves').hidden);
-}
-for(const [id,key] of [['historyToggle','historyOpen'],['shelvesToggle','shelvesClosed']]){
-  $(id).onclick=()=>{
-    state[key]=!state[key];
-    sidebarGroups();
-    saved();
-  };
-}
-function renderSidebar(books){
-  const links=Object.fromEntries(filters.map(([id,name,symbol,f])=>[id,navItem(id,name,symbol,books.filter(f).length)]));
-  queueCount();
-  $('nav').innerHTML=links.all+links.progress;
-  $('libraryNav').innerHTML=links.fav+
-    navItem('series','Series','series',new Set(books.filter(b=>b.series).map(b=>b.series.trim().toLowerCase().replace(/\s+/g,' '))).size)+
-    navItem('case','My bookcase','bookcase')+navItem('stats','Statistics','stats');
-  $('historyNav').innerHTML=links.finished+links.dnf;
-  $('shelves').innerHTML=state.shelves.map(s=>navItem(s.id,s.name,s.rule?'stacks':'shelf',books.filter(b=>onShelf(b,s)).length)).join('');
-  sidebarGroups();
-}
 function updateNarrators(books){
   const select=$('narratorFilter'),previous=select.value;
   const names=new Map();
@@ -456,6 +427,7 @@ document.addEventListener('click',e=>{
       return;
     case 'updates':return showUpdates();
     case 'customise':return customise();
+    case 'sidebar':return editSidebar();
     case 'all':return navigate('all');
     case 'clear':return navigate(page);
     case 'add':return popup(el,[['files','Choose files','file'],['folder','Add folder','folder'],['combine','Combine files as one book','chapters'],['separate','One book per file','library'],['connections','Browse connections','cloud']]);

@@ -62,6 +62,16 @@ Choose **Create a shelf** to make your first shelf. After that, use **+** beside
 
 The bottom row stays visible when you scroll. Next to **Settings**, the shuffle arrows open **Mystery pick** and the circular arrows **Scan for books**.
 
+### Customise the sidebar
+
+Drag a shortcut directly in the sidebar and release it at the highlighted line. Pagewave saves the new order immediately. You can move **History** or **My shelves** as a group, or drag individual items within each group. Drag the bottom shortcuts left or right.
+
+For more control, right-click the sidebar or open **Settings → Sidebar**. Choose **Menu**, **History**, **My shelves** or **Bottom bar**. Drag a row or use its up and down arrows. Untick anything you want to hide. Hiding a shelf keeps its books and rules. Settings stays visible so you can bring items back.
+
+The sidebar previews your changes. Choose **Save** to keep them or **Cancel** to discard them. To start again, select **Restore defaults → Save**. Library backups include the order and visibility of your shortcuts and shelves.
+
+![Customise sidebar with drag handles, move arrows and visibility controls](images/sidebar.png)
+
 ### Find a cover
 
 To use your own picture, open **Book details → Find cover → Choose from PC**. If you’ve already chosen artwork, the button says **Change cover**. Select a JPEG or PNG up to 25 MB, check the preview and press **Use cover**. No internet connection is needed.

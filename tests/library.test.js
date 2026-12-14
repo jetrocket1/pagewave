@@ -255,3 +255,22 @@ test('recaps stop mid-paragraph, personalise by earlier names and bookmarks and 
   assert.equal(result.at(-1).text,'A morning mist.');
   assert.deepEqual(timing.recapItems(doc,{section:0,index:0,offset:0},'personal'),[]);
 });
+
+const sidebar=require('../app/sidebar');
+test('sidebar reconciles saved choices with new shelves and keeps Settings reachable',()=>{
+  const input={menu:['series','series','bad'],shelves:['shelf-gone','shelf-b'],hidden:['settings','stats','stats','shelf-gone','shelf-b']};
+  const result=sidebar.layout(input,[{id:'a'},{id:'b'}]);
+  assert.deepEqual(result.shelves,['shelf-b','shelf-a']);
+  assert.deepEqual(result.hidden,['stats','shelf-b']);
+  assert.deepEqual(result.menu.slice(0,3),['series','all','progress']);
+  assert.deepEqual(result.tools,['settings','mystery','scan']);
+  assert.deepEqual(sidebar.layout({menu:42,tools:null},[]),sidebar.layout(null,[]));
+});
+test('sidebar supports moving in either direction without losing hidden neighbours',()=>{
+  const order=['a','hidden','b','c'];
+  sidebar.move(order,'a','c',true);
+  assert.deepEqual(order,['hidden','b','c','a']);
+  sidebar.move(order,'a','b',false);
+  sidebar.move(order,'missing','a',true);
+  assert.deepEqual(order,['hidden','a','b','c']);
+});

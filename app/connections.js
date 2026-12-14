@@ -5,7 +5,7 @@ let accounts=[],source=null,trail=[],entries=[],selection=new Set(),busy=false,s
 const downloading=new Set();
 const actionBtn=(action,text,symbol,id='')=>'<button type="button" data-do="'+action+'" data-id="'+esc(id)+'">'+(symbol?icon(symbol):'')+esc(text)+'</button>';
 function panel(title,html){
-  dialog.innerHTML='<div class="services"><div class="dialoghead"><h2>'+esc(title)+'</h2><button type="button" class="icon" title="Close" data-do="close">'+icon('close')+'</button></div>'+html+'<div id="notice" role="status"></div></div>';
+  dialog.innerHTML='<div class="services">'+dialogHeader(title)+html+'<div id="notice" role="status"></div></div>';
   if(!dialog.open)dialog.showModal();
 }
 function notice(message){

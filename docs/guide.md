@@ -96,16 +96,18 @@ For exceptions, choose **Add books → Combine files as one book** or **One book
 
 ## Customise Pagewave
 
-Select **Settings → Appearance** at the bottom left. Try a few combinations while a book plays. **Save** keeps your choices on this PC. **Cancel** or **Esc** restores the last saved look. To return to the original settings, choose **Reset → Save**.
+Click the **Settings** cog at the bottom left or press **Ctrl+,** in the library. The **True black** switch changes the library and player to a pure black background. Switch it off to restore your previous scheme. Pagewave remembers your choice between sessions.
+
+Select **Appearance** to fine-tune the look. **Save** keeps your choices on this PC. **Cancel** or **Esc** restores the last saved look. To return to the original settings, choose **Reset → Save**.
 
 ![The Appearance panel showing the Orchid colour scheme, accent controls and shelf options](images/appearance.png)
 
-- **Colour scheme** changes the library, playback controls, mini player and menus. The light choices are Evergreen, Coast, Blush and Honey. For a darker library, try Midnight, Orchid, Ember or Graphite.
+- **Colour scheme** changes the library, playback controls, mini player and menus. The light choices are Evergreen, Coast, Blush and Honey. For a darker library, try Midnight, Orchid, Ember, Graphite or True black.
 - **Accent colour** changes buttons, links and progress bars. Choose **Auto** for the scheme’s own accent, select a swatch or use the multicoloured **+** to pick your own. Pagewave may lighten or darken it to keep text readable.
 - **Headings** switches between Classic and Modern. Your EPUB text keeps its reading font and size.
 - **Shelf view** adjusts the size of book covers in the library grid. The number of books per row depends on the window width. Clear **Show wooden shelves** to display covers on a plain background. These controls leave the layout and finish of **My bookcase** alone.
 
-To use the same colours when reading, open an EPUB and select **Reading appearance → Match app**.
+Choose **Settings → EPUB reader → Match app** to follow the library colours. To keep pages black even when the library is light, choose **True black** in the reader settings. Changing the library scheme leaves your chosen paper alone.
 
 ## My bookcase
 
@@ -128,7 +130,7 @@ Open the audiobook’s details and choose **Attach EPUB**. Select a local, unenc
 
 **Pages** fits the text to the window. Turn pages with Previous and Next, the mouse wheel, the arrow keys or Page Up and Page Down. Page numbers are per section and adapt to text size and window dimensions. **Scroll** displays a continuous section.
 
-Open **Reading appearance** to choose Paper, Sepia, Dark, Midnight, Blush or **Match app**. The same panel controls side margins and optional page animations. Animations respect the system preference for reduced motion.
+Open **Reading appearance** while reading or **Settings → EPUB reader** from the library to choose Paper, Sepia, Dark, Midnight, Blush, True black or **Match app**. The same panel controls side margins and optional page animations. Animations respect the system preference for reduced motion.
 
 ### Follow the narrator
 
@@ -238,6 +240,7 @@ Pagewave keeps listening progress, shelves, bookmarks, ratings and statistics on
 | --- | --- |
 | **Space** | Play or pause |
 | **[** / **]** | Slow down or speed up by 0.05× |
+| **Ctrl+,** | Open Settings from the library |
 | **Ctrl+O** | Add files |
 | **Ctrl+F** | Search a library shelf or the open EPUB |
 | **Ctrl+B** | Bookmark the audio time and available text |
@@ -245,19 +248,33 @@ Pagewave keeps listening progress, shelves, bookmarks, ratings and statistics on
 | **Ctrl+← / Ctrl+→** | Skip back or forward 15 seconds |
 | **Shift+← / Shift+→** | Previous or next chapter |
 | **← / →** or **Page Up / Page Down** | Turn pages in Pages mode |
-| **Ctrl+Z** | Undo a bookcase change while styling or arranging |
+| **Ctrl+Z** | Undo a seek, or undo a bookcase change while styling or arranging |
 | **Esc** | Close a panel, leave the reader or restore the full player |
 
 ## Library and playback
 
-Open **Settings → Library & playback**.
+Open **Settings**. Use the back arrow in a panel to return to Settings. You can adjust **My bookcase** and **Soundscapes** here too.
 
-![Library and playback settings in the Midnight theme](images/library-tools.png)
+![Settings with True black turned on](images/settings.png)
+
+### Playback
+
+**Settings → Playback** controls chapter time, queue autoplay, sleep timer options and the starting speed for new books. Books you’ve already played keep their own speeds.
 
 - **Prioritise headset controls** is optional. If another app takes your media keys, enable this to reserve play/pause, stop and previous/next for Pagewave until it closes. Leave it off to let Windows choose the active app.
 
 - **Smart resume** replays ten seconds when you press Play after at least five minutes away. Your saved position stays intact until you catch up. An explicit seek chooses a new position. Turn the switch off to resume exactly where you paused.
-- **Offline downloads** shows the space used by each downloaded book. Choose **Remove** and confirm to remove the managed local audio. Pagewave keeps the library entry, ratings, bookmarks and position. Reconnect to the original service to stream or download it again.
+
+### Offline downloads
+
+**Settings → Offline downloads** shows the space used by each downloaded book. Choose **Remove** and confirm to remove the managed local audio. Pagewave keeps the library entry, ratings, bookmarks and position. Reconnect to the original service to stream or download it again.
+
+### Backup & relink
+
+Open **Settings → Backup & relink**.
+
+![Relink moved books, export a backup or restore one](images/library-tools.png)
+
 - **Relink moved books** checks a folder and its subfolders for files with matching names and durations. Review the list and untick anything you do not want to change. Use this before importing or scanning the new folder. Ambiguous, already assigned or incomplete matches are skipped. For an individual book, use **⋯ → Relink moved files**. Update your startup folders separately in **Settings → Library folders**.
 - **Export library backup** saves a private `.pagewave` file containing file references, book details, listening positions, bookmarks, ratings, reading settings for attached books, shelves and bookcase layout. It can include personal notes and paths. Keep it somewhere private. Audio, artwork, EPUB contents, login credentials and listening statistics are separate.
 - **Restore from backup** previews how many books will be updated or added. Confirm to restore your saved entries and layout. Other books remain in your library. Only open backups you trust. After a move, relink changed audio paths and reconnect online services. Pagewave saves the previous library as `before-restore.json` in its profile.

@@ -2,26 +2,13 @@
 
 function libraryTools(){
   const item=(id,art,label,hint)=>`<button id="${id}" type="button">${icon(art)}<span>${label}<small>${hint}</small></span></button>`;
-  modal('Library & playback',`<div class="libraryTools">
-    <label><input type="checkbox" id="smartResume" ${state.smartResume!==false?'checked':''}><span>Smart resume<small>Replay 10 seconds after a break of 5 minutes or more.</small></span></label>
-    <label><input type="checkbox" id="mediaPriority" ${state.mediaPriority?'checked':''}><span>Prioritise headset controls<small>Reserve Windows play, pause and chapter keys for Pagewave while it’s open.</small></span></label>
-    ${item('manageDownloads','download','Offline downloads','Review disk usage and remove local copies.')}
+  modal('Backup & relink',`<div class="libraryTools">
     ${item('moveLibrary','folder','Relink moved books','Find matching files in a new folder without importing them again.')}
     ${item('saveBackup','shelf','Export library backup','Save progress, bookmarks, ratings, shelves and bookcase layout. No audio or passwords.')}
     ${item('readBackup','file','Restore from backup','Review a .pagewave file before applying changes.')}
     <input type="file" id="backupFile" accept=".pagewave" hidden>
     <p id="toolsNotice" role="status"></p></div>`);
   const notice=$('toolsNotice'),picker=$('backupFile');
-  $('smartResume').onchange=e=>{state.smartResume=e.target.checked;saved();};
-  $('mediaPriority').onchange=async e=>{
-    const box=e.target;
-    box.disabled=true;
-    await setMediaPriority(box.checked);
-    box.checked=state.mediaPriority;
-    box.disabled=false;
-    saved();
-  };
-  $('manageDownloads').onclick=downloadsManager;
   $('moveLibrary').onclick=()=>relinkFolder();
   $('saveBackup').onclick=async()=>{
     try{

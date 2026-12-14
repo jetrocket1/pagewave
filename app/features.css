@@ -54,7 +54,8 @@ body[data-paper=sepia] #prose .spoken{background:#eed08b}
 body[data-paper=dark] #prose .spoken{background:#53472e}
 #readingMode{background:var(--hover)}
 #follow[aria-pressed=true]{background:var(--active);color:var(--ink)}
-.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:6px 0 24px}
+.themes{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:6px 0 24px}
+.themes [data-theme=app]{grid-column:span 2}
 .themes button{background:var(--sample);flex-direction:column;padding:10px 5px;font-size:13px;gap:4px;text-transform:capitalize;border:1px solid #867f704d}
 .themes button span{font:26px Georgia,serif}
 .themes button:hover{outline:1px solid var(--ink)}

@@ -231,8 +231,12 @@ function popup(el,items) {
   menu.style.top=(r.bottom+menu.offsetHeight+12<innerHeight?r.bottom+6:Math.max(8,r.top-menu.offsetHeight-6))+'px';
   menu.querySelector('button')?.focus();
 }
+function dialogHeader(title){
+  const back=dialog.dataset.settings?'<button class="icon settingsBack" type="button" title="Back to Settings" data-do="settingsHome">'+icon('left')+'</button>':'';
+  return '<div class="dialoghead">'+back+'<h2>'+esc(title)+'</h2><button type="button" class="icon" title="Close" data-do="close">'+icon('close')+'</button></div>';
+}
 function modal(title,html,submit,fn) {
-  dialog.innerHTML='<form><div class="dialoghead"><h2>'+esc(title)+'</h2><button type="button" class="icon" title="Close" data-do="close">'+icon('close')+'</button></div>'+
+  dialog.innerHTML='<form>'+dialogHeader(title)+
     html+(submit?'<div class="actions"><button type="button" class="secondary" data-do="close">Cancel</button><button class="primary">'+submit+'</button></div>':'')+'</form>';
   if(!dialog.open)dialog.showModal();
   dialog.querySelector('form').onsubmit=e=>{
@@ -383,18 +387,27 @@ $('search').oninput=render;
 $('ratingFilter').onchange=render;
 $('narratorFilter').onchange=render;
 $('sort').onchange=e=>{state[page==='all'?'allSort':'sort']=e.target.value;saved();render();};
-$('settingsPanel').onbeforetoggle=()=>{
-  $('trackingBadge').textContent=state.trackingPaused?'Paused':'';
-  $('settingsPanel').style.bottom=Math.max(8,innerHeight-$('settings').getBoundingClientRect().top+5)+'px';
-};
 dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-do]');
   if(!el)return;
   const action=el.dataset.do, id=el.closest('[data-id]')?.dataset.id,b=book(id),s=shelf();
   if(menu.contains(el))menu.hidePopover();
-  if($('settingsPanel').contains(el))$('settingsPanel').hidePopover();
+  if($('settingsPanel').open&&$('settingsPanel').contains(el)){
+    dialog.dataset.settings=action;
+    $('settingsPanel').close();
+  }
   switch(action){
+    case 'settingsHome':{
+      const previous=dialog.dataset.settings;
+      delete dialog.dataset.settings;
+      dialog.close();
+      applyLook();
+      return showSettings(previous);
+    }
+    case 'casePrefs':return casePreferences();
+    case 'playbackPrefs':return playbackPreferences();
+    case 'annualGoals':return editGoals(new Date().getFullYear());
     case 'nav':return navigate(id);
     case 'updates':return showUpdates();
     case 'customise':return customise();
@@ -490,7 +503,7 @@ document.addEventListener('click',e=>{
       if(b.done){completeBook(b);dequeue(b.id);}else undoCompletion(b);
       break;
     case 'close':return dialog.close();
-    case 'help':return modal('Keyboard shortcuts','<dl>'+[['Play or pause','Space'],['Slower / faster (0.05×)','[ / ]'],['Mini player','Ctrl + Shift + M'],['Save bookmark','Ctrl + B'],['Turn EPUB pages','PgUp / PgDn'],['Turn pages in Pages mode','← / →'],['Skip 15 seconds','Ctrl + ← / →'],['Previous or next chapter','Shift + ← / →'],['Search shelf or EPUB','Ctrl + F'],['Add files','Ctrl + O'],['Close panel','Esc']].map(([label,key])=>'<dt>'+label+'</dt><dd>'+key+'</dd>').join('')+'</dl>');
+    case 'help':return modal('Keyboard shortcuts','<dl>'+[['Settings','Ctrl + ,'],['Undo seek','Ctrl + Z'],['Play or pause','Space'],['Slower / faster (0.05×)','[ / ]'],['Mini player','Ctrl + Shift + M'],['Save bookmark','Ctrl + B'],['Turn EPUB pages','PgUp / PgDn'],['Turn pages in Pages mode','← / →'],['Skip 15 seconds','Ctrl + ← / →'],['Previous or next chapter','Shift + ← / →'],['Search shelf or EPUB','Ctrl + F'],['Add files','Ctrl + O'],['Close panel','Esc']].map(([label,key])=>'<dt>'+label+'</dt><dd>'+key+'</dd>').join('')+'</dl>');
     case 'play':dialog.close();return isPlaying(b)?audio.pause():start(b);
     default:
       if(action.startsWith('case'))return caseAction(action,el,b);

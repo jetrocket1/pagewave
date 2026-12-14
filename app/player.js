@@ -298,6 +298,11 @@ $('speedPresets').onclick=e=>{
 };
 $('extendedSpeed').onchange=e=>{
   configureSpeeds(e.target.checked);
+  state.defaultRate=Math.min(state.defaultRate||1,Number(speedRange.max));
+  if($('defaultSpeed')){
+    $('defaultSpeed').max=speedRange.max;
+    $('defaultSpeed').oninput();
+  }
   setSpeed(state.rate);
   saved();
 };
@@ -335,7 +340,8 @@ scrubber.onchange=()=>{
 };
 document.addEventListener('keydown',e=>{
   if(e.defaultPrevented)return;
-  if(dialog.open||menu.matches(':popover-open')||$('settingsPanel').matches(':popover-open'))return;
+  if(dialog.open||menu.matches(':popover-open')||$('settingsPanel').open)return;
+  if(e.ctrlKey&&e.key===','&&!mini&&!reading){e.preventDefault();showSettings();return;}
   if(previousSeek&&e.ctrlKey&&e.key.toLowerCase()==='z'&&!e.target.matches('textarea,input:not([type=range])')&&!e.target.isContentEditable){
     e.preventDefault();$('undoSeek').click();return;
   }

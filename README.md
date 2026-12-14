@@ -26,9 +26,13 @@ Windows 10 (1809+) or Windows 11, x64. No account is needed for local books or u
 
 Already using Pagewave v1.3.0 or later? Open **Settings → Updates → Check now** (or **Updates** in the sidebar on earlier versions) to get the latest version.
 
-## Choose your colours
+## True black and nine colour schemes
 
-Open [**Settings → Appearance**](docs/guide.md#customise-pagewave) to try eight light and dark schemes, pick a custom accent and resize your covers. You can hide the wooden shelves in the library grid and keep your display bookcase just as you arranged it.
+Press **Ctrl+,** in the library or click the **Settings** cog. Switch on **True black** for a pure black library and player. Switch it off to restore your previous colours. To bring the same look to your books, choose **Settings → EPUB reader → Match app**.
+
+[![Pagewave in True black](docs/images/true-black.png)](docs/guide.md#customise-pagewave)
+
+Open [**Settings → Appearance**](docs/guide.md#customise-pagewave) to preview all nine schemes, pick a custom accent, resize covers or hide the wooden shelves.
 
 [![Pagewave with the Orchid scheme and a live preview of the appearance settings](docs/images/appearance.png)](docs/guide.md#customise-pagewave)
 
@@ -61,7 +65,7 @@ Press **Ctrl+Shift+M** to pin the mini player above your other windows. Click th
 
 ## Your library and listening history
 
-Open [**Settings → Library & playback**](docs/guide.md#library-and-playback) to export or restore a library backup, relink moved audiobooks, manage offline copies or turn smart resume off.
+In [**Settings**](docs/guide.md#library-and-playback), choose **Backup & relink** to export or restore a library or find moved books. **Offline downloads** shows how much space each book uses. **Playback** lets you set a starting speed for new books, switch to chapter time and turn smart resume on or off.
 
 Missing artwork? Open a book and choose [**Find cover**](docs/guide.md#find-a-cover). Pick **Choose from PC** to preview your own JPEG or PNG, or search Open Library. Your chosen artwork works offline.
 

@@ -11,13 +11,14 @@ const schemes={
   Midnight:palette('#141e32','#1d2b44','#e5eeff','#b2c1dd','#0d1425','#91c4ff','#ffd18d',true),
   Orchid:palette('#251e32','#32293f','#f6ecff','#cfbfdc','#191326','#d4adff','#f7bde2',true),
   Ember:palette('#2a1e1d','#392825','#ffefe2','#dfc1b2','#1b1113','#ffa57e','#ffd68a',true),
-  Graphite:palette('#191a1d','#24262a','#f0f1f3','#bcbec6','#101113','#c5cfde','#f0f1f3',true)
+  Graphite:palette('#191a1d','#24262a','#f0f1f3','#bcbec6','#101113','#c5cfde','#f0f1f3',true),
+  Black:palette('#000000','#111111','#f3f3f3','#b9b9b9','#000000','#8de5c4','#ffcf89',true)
 };
 const papers={
   paper:schemes.Evergreen,
   sepia:palette('#f2e4c7','#f9efd7','#4d3927','#715d42','#503323','#764319','#ffda93'),
   dark:palette('#182320','#202f2a','#eceae0','#b6c4ba','#13221f','#91c9a7','#f1bf79',true),
-  midnight:schemes.Midnight,blush:schemes.Blush
+  midnight:schemes.Midnight,blush:schemes.Blush,black:schemes.Black
 };
 const accents={Auto:'',Jade:'#168468',Ocean:'#237bd2',Iris:'#9252dc',Berry:'#cd427a',Copper:'#d56631'};
 function normaliseLook(value){
@@ -37,7 +38,7 @@ function luminance(hex){
 // Keep the selected hue usable for small links on both the page and raised panels.
 function readableAccent(choice,p){
   if(!choice)return p.green;
-  const background=luminance(p.dark?p.controls:p.paper);
+  const background=p.dark?Math.max(luminance(p.controls),luminance('#101216')):luminance(p.paper);
   const channels=choice.slice(1).match(/../g).map(pair=>parseInt(pair,16));
   for(let i=0;i<=100;i++){
     const hex='#'+channels.map(v=>Math.round(v+((p.dark?255:0)-v)*i/100).toString(16).padStart(2,'0')).join('');
@@ -52,6 +53,7 @@ function applyLook(look=state.look){
   const fixed=!mini&&Object.hasOwn(papers,paper);
   const p=fixed?papers[paper]:schemes[look.scheme];
   root.dataset.tone=p.dark?'dark':'light';
+  root.toggleAttribute('data-black',p===schemes.Black);
   root.dataset.scheme=look.scheme;
   root.classList.toggle('modern',look.modern);
   root.classList.toggle('noBoards',!look.boards);
@@ -64,14 +66,19 @@ function applyLook(look=state.look){
 function paperChoices(){
   return [...Object.entries(papers),['app',schemes[state.look.scheme]]].map(([id,p])=>
     `<button type="button" data-do="theme" data-theme="${id}" style="--sample:${p.paper};color:${p.ink}" aria-pressed="${state.theme===id}">
-       <span>Aa</span>${id==='app'?'Match app':id}</button>`).join('');
+       <span>Aa</span>${id==='app'?'Match app':id==='black'?'True black':id}</button>`).join('');
+}
+function saveLook(look){
+  if(look.scheme==='Black'&&state.look.scheme!=='Black')state.previousScheme=state.look.scheme;
+  state.look=look;
+  applyLook();saved();
 }
 function customise(){
   let draft={...state.look};
   const choices=Object.entries(schemes).map(([name,p])=>
     `<button type="button" data-scheme="${name}">
       <span class="sample" style="--wall:${p.paper};--rail:${p.pine};--book:${p.green};--foil:${p.gold}" aria-hidden="true"><i></i><i></i><i></i></span>
-      ${name}</button>`).join('');
+      ${name==='Black'?'True black':name}</button>`).join('');
   const colours=Object.entries(accents).map(([name,value])=>
     `<button type="button" title="${name}" aria-label="${name}" data-accent="${value}" style="--swatch:${value||'var(--natural)'}">${icon('check')}</button>`).join('');
   modal('Appearance',`<div id="lookPanel">
@@ -124,7 +131,7 @@ function customise(){
   $('resetLook').onclick=()=>{draft=normaliseLook();preview();};
   // Only a saved choice belongs in the library, even if playback autosaves mid-preview.
   dialog.querySelector('form').onsubmit=e=>{
-    e.preventDefault();state.look=draft;saved();dialog.close();
+    e.preventDefault();saveLook(draft);dialog.close();
   };
   dialog.addEventListener('close',()=>applyLook(),{once:true});
   preview();

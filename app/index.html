@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="appearance.css">
 <link rel="stylesheet" href="journey.css">
 <link rel="stylesheet" href="covers.css">
+<link rel="stylesheet" href="settings.css">
 <script defer src="library.js"></script>
 <script defer src="app.js"></script>
 <script defer src="covers.js"></script>
@@ -26,6 +27,7 @@
 <script defer src="ornaments.js"></script>
 <script defer src="bookcase.js"></script>
 <script defer src="tools.js"></script>
+<script defer src="settings.js"></script>
 <script defer src="player.js"></script>
 </head>
 <body>
@@ -36,18 +38,40 @@
   <div class="shelves-head">My shelves<button class="icon" data-do="new" data-icon="plus" title="New shelf"></button></div>
   <nav id="shelves" aria-label="My shelves"></nav>
   <button id="scan" data-do="scan" data-icon="updates" title="Scan library folders for new audiobooks">Scan for books</button>
-  <button id="settings" popovertarget="settingsPanel" data-icon="settings">Settings<small id="updateBadge"></small></button>
+  <button id="settings" aria-haspopup="dialog" data-icon="settings" title="Settings (Ctrl+,)">Settings<small id="updateBadge"></small></button>
 </aside>
-<section id="settingsPanel" popover aria-label="Settings">
-  <h3>Settings</h3>
-  <button id="customise" data-do="customise" data-icon="paint">Appearance</button>
-  <button data-do="folders" data-icon="folder">Library folders</button>
-  <button data-do="libraryTools" data-icon="download">Library &amp; playback</button>
-  <button data-do="connections" data-icon="cloud">Connections</button>
-  <button data-do="tracking" data-icon="stats">Reading statistics<small id="trackingBadge"></small></button>
-  <button id="updates" data-do="updates" data-icon="updates">Updates<small id="updateStatus"></small></button>
-  <button data-do="help" data-icon="keyboard">Keyboard shortcuts</button>
-</section>
+<dialog id="settingsPanel" aria-labelledby="settingsHeading">
+  <div class="settingsHead">
+    <h2 id="settingsHeading">Settings</h2>
+    <small id="appVersion"></small>
+    <label class="blackSwitch" title="Turn off to restore your previous colour scheme">
+      <i data-icon="moon"></i>True black<input type="checkbox" role="switch" id="trueBlack">
+    </label>
+    <button class="icon" id="dismissSettings" title="Close settings" data-icon="close"></button>
+  </div>
+  <div class="settingsGrid">
+    <section><h3>Look &amp; reading</h3>
+      <button id="customise" data-do="customise" data-icon="paint"><span>Appearance<small id="schemeName"></small></span></button>
+      <button data-do="appearance" data-icon="chapters"><span>EPUB reader<small>Paper, text size, margins &amp; page turns</small></span></button>
+      <button data-do="casePrefs" data-icon="bookcase"><span>My bookcase<small>Wood, lighting, size &amp; startup view</small></span></button>
+    </section>
+    <section><h3>Library</h3>
+      <button data-do="folders" data-icon="folder"><span>Library folders<small id="folderSummary"></small></span></button>
+      <button data-do="libraryTools" data-icon="shelf"><span>Backup &amp; relink<small>Export, restore or find moved books</small></span></button>
+      <button data-do="downloads" data-icon="download"><span>Offline downloads<small id="downloadSummary"></small></span></button>
+    </section>
+    <section><h3>Listening</h3>
+      <button data-do="playbackPrefs" data-icon="phones"><span>Playback<small>Speed, chapters, resume &amp; headset</small></span></button>
+      <button data-do="ambience" data-icon="waves"><span>Soundscapes<small>Rain, waves, fire &amp; volume</small></span></button>
+      <button data-do="tracking" data-icon="stats"><span>Reading statistics<small id="trackingBadge"></small></span></button>
+    </section>
+    <section><h3>Pagewave</h3>
+      <button data-do="connections" data-icon="cloud"><span>Connections<small>Drive, Audiobookshelf &amp; Jellyfin</small></span></button>
+      <button id="updates" data-do="updates" data-icon="updates"><span>Updates<small id="updateStatus"></small></span></button>
+      <button data-do="help" data-icon="keyboard"><span>Keyboard shortcuts<small>Player, reader &amp; library controls</small></span></button>
+    </section>
+  </div>
+</dialog>
 <main>
   <header>
     <h1 id="heading">All books</h1>

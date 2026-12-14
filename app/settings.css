@@ -1,0 +1,60 @@
+/* The library, navigation, player and matching EPUB share a pure black canvas. */
+:root[data-black] aside{border-right:1px solid var(--line)}
+:root[data-black] #collection.bookcase,:root[data-black] #player,:root[data-black] #reader{background:#000}
+:root[data-black] #player{box-shadow:inset 0 1px var(--line)}
+:root[data-black] :is(dialog,#menu,#status,#speedPanel,.goals){outline:1px solid var(--track)}
+:root[data-black] dialog:not(:has(#lookPanel))::backdrop{background:#0009}
+:root[data-black] #reader #prose .spoken{background:#473818}
+:root[data-black] #reader #prose .savedPassage{color:#fff}
+:root[data-black] .brand img{filter:none}
+
+#settingsPanel{width:min(770px,calc(100vw - 40px));max-height:calc(100vh - 36px);padding:0}
+.settingsHead{display:flex;align-items:center;gap:13px;padding:18px 24px 18px 30px;border-bottom:1px solid var(--line)}
+.settingsHead small{margin-right:auto}
+.settingsHead h2{font-size:29px}
+.blackSwitch{display:flex;align-items:center;gap:9px;cursor:pointer;font-size:14px;font-weight:600}
+.blackSwitch svg{width:18px;height:18px;color:var(--green)}
+.blackSwitch input{appearance:none;width:40px;height:23px;padding:3px;margin:0 7px 0 0;border-radius:16px;background:var(--muted);cursor:pointer}
+.blackSwitch input:checked{background:var(--green)}
+.blackSwitch input:before{display:block;content:"";width:17px;height:17px;border-radius:50%;background:var(--controls)}
+.blackSwitch input:checked:before{transform:translateX(17px)}
+.settingsGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 34px;padding:21px 26px 26px}
+.settingsGrid h3{font-size:21px;margin:0 5px 6px}
+.modern :is(.settingsHead h2,.settingsGrid h3){font-family:"Segoe UI",sans-serif;font-weight:600;line-height:1.35}
+.settingsGrid button{width:100%;justify-content:flex-start;gap:15px;text-align:left;font-size:15px;padding:10px 8px}
+.settingsGrid button:hover,.settingsGrid .hasUpdate{background:var(--hover)}
+.settingsGrid button:after{content:"";width:6px;height:6px;transform:rotate(-45deg);border:solid var(--muted);border-width:0 1.5px 1.5px 0;margin:0 5px 0 auto;flex:none}
+.settingsGrid svg,.settingsGrid .hasUpdate small{color:var(--green)}
+.settingsGrid small,.prefs small{display:block;font-weight:400;font-size:13px;margin-top:2px;color:var(--muted)}
+.dialoghead:has(.settingsBack) h2{margin-right:auto}
+.settingsBack{color:var(--green);margin-left:-7px}
+.readerPrefs,.readerPrefs label,.woodPref{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.readerPrefs,.woodPref{margin-bottom:18px;font-size:14px;font-weight:600}
+.readerPrefs select,.woodPref select{padding:7px;border:1px solid var(--track);border-radius:6px;font-weight:400}
+.prefs h4{margin:18px 0 5px}
+.prefs .prefCheck{display:flex;align-items:flex-start;gap:12px;cursor:pointer;padding:10px 0}
+.prefs .prefCheck input{margin:3px 0 0;flex:none}
+.prefRange{display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px;font-weight:600}
+.prefRange input{grid-column:1/-1;width:100%}
+.prefRange output{color:var(--green);font-variant-numeric:tabular-nums}
+.prefs>small{margin:5px 0 9px}
+.prefs #toolsNotice{font-size:14px;color:var(--terra)}
+.tracking [data-do=annualGoals]{color:var(--green);margin:14px 18px 0 0}
+@media(max-height:690px){
+  .settingsHead{padding-block:12px}
+  .settingsGrid{row-gap:14px;padding-block:14px}
+  .settingsGrid button{padding-block:6px}
+  .settingsGrid h3{font-size:19px;margin-bottom:2px}
+}
+@media(max-height:580px){
+  .settingsHead{padding-block:9px}
+  .settingsHead h2{font-size:24px}
+  .settingsGrid{row-gap:12px}
+  .settingsGrid button{padding-block:5px;font-size:14px}
+  .settingsGrid small{margin-top:0;font-size:12px}
+}
+@media(max-width:700px){
+  .settingsGrid{grid-template-columns:1fr}
+  .settingsHead small{display:none}
+  .settingsHead h2{margin-right:auto}
+}

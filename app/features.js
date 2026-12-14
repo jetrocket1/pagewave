@@ -28,6 +28,7 @@ function trackingSettings(){
   modal('Reading statistics',`<div class="tracking">
     <label><input id="countTime" type="checkbox" ${state.trackingPaused?'':'checked'}>Record listening time and finished books</label>
     <p>Turn this off while testing. Pagewave still saves your place, bookmarks and library changes. Sessions you skip won’t be added later.</p>
+    <button type="button" class="secondary" data-do="annualGoals">${icon('edit')}Annual goals for ${new Date().getFullYear()}</button>
     <button type="button" data-do="resetStats">Reset statistics…</button>
     <p>Clear listening history, streaks and completion totals for every year. Keep your annual goals and your library.</p>
     </div><div class="actions"><button type="button" class="primary" data-do="close">Done</button></div>`);
@@ -195,14 +196,14 @@ function refreshStatistics(){
     $('finishFilter').focus({preventScroll:true});
   };
 }
-function editGoals(){
-  const target=state.activity.goals[statsYear]||{};
+function editGoals(year=statsYear){
+  const target=state.activity.goals[year]||{};
   function input(name,label){
     return '<label class="field">'+label+'<input type="number" min="1" step="1" max="10000" name="'+name+'" value="'+(target[name]||'')+'"></label>';
   }
-  modal(statsYear+' goals',input('hours','Listening hours')+input('books','Books to finish')+
+  modal(year+' goals',input('hours','Listening hours')+input('books','Books to finish')+
     '<small>Leave a field empty to remove its goal.</small>','Save goals',data=>{
-    state.activity.goals[statsYear]={books:+data.get('books'),hours:+data.get('hours')};
+    state.activity.goals[year]={books:+data.get('books'),hours:+data.get('hours')};
   });
 }
 
@@ -237,19 +238,39 @@ function applyAppearance(){
   $('reader').style.setProperty('--pageWidth',(96-(44-state.margin)*1.25)+'%');
 }
 function appearance(){
-  modal('Reading appearance','<div class="themes">'+paperChoices()+
+  modal('EPUB reader','<div class="themes">'+paperChoices()+
+    '</div><div class="readerPrefs"><label>Layout<select id="readerLayout"><option value="pages">Pages</option><option value="scroll">Scroll</option></select></label>'+
+    '<label>Text size<select id="readerFont">'+Array.from({length:20},(_,i)=>'<option value="'+(15+i)+'">'+(15+i)+' px</option>').join('')+'</select></label>'+
     '</div><label class="marginLabel" for="margin">Side margins</label><input id="margin" type="range" min="0" max="22" value="'+(44-state.margin)+'">'+
     '<div class="marginEnds"><small>Narrow</small><small>Wide</small></div>'+
     '<label class="turnChoice"><input type="checkbox" id="turns" '+(state.turns?'checked':'')+'>Animate page turns</label>'+
     '<div class="actions"><button type="button" class="primary" data-do="close">Done</button></div>');
   $('turns').onchange=e=>{state.turns=e.target.checked;saved();};
-  const anchor=reading.b.reader.word;
+  const anchor=reading?.b.reader.word;
+  $('readerLayout').value=paged()?'pages':'scroll';
+  $('readerLayout').onchange=e=>{
+    $('readingMode').value=e.target.value;
+    if(reading)$('readingMode').dispatchEvent(new Event('change'));
+    else {state.readingMode=e.target.value;saved();}
+  };
+  $('readerFont').value=state.fontSize||21;
+  $('readerFont').onchange=e=>{
+    state.fontSize=+e.target.value;
+    if(reading){
+      rememberReading();
+      $('reader').style.setProperty('--size',state.fontSize+'px');
+      reflow(reading.b.reader.word);
+    }
+    saved();
+  };
   fill($('margin'));
   $('margin').oninput=e=>{
     fill(e.target);
     state.margin=44-Number(e.target.value);
-    applyAppearance();
-    reflow(reading.b.reader.follow?reading.b.reader.word:anchor);
+    if(reading){
+      applyAppearance();
+      reflow(reading.b.reader.follow?reading.b.reader.word:anchor);
+    }
   };
   $('margin').onchange=saved;
 }
@@ -338,7 +359,9 @@ function featureAction(action,el,b){
     case 'goals':editGoals();break;
     case 'appearance':rememberReading();appearance();break;
     case 'theme':
-      state.theme=el.dataset.theme;applyAppearance();saved();
+      state.theme=el.dataset.theme;
+      if(reading)applyAppearance();
+      saved();
       dialog.querySelectorAll('[data-theme]').forEach(t=>t.setAttribute('aria-pressed',t===el));break;
     case 'bookmark':addBookmark();break;
     case 'marks':showMarks(b);break;

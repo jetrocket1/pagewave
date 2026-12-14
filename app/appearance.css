@@ -68,11 +68,11 @@ dialog:has(#lookPanel) .actions{margin:0;padding:14px 22px;border-top:1px solid 
 #lookPanel h4{margin:18px 0 10px}
 #lookPanel h4:first-child{margin-top:0}
 #lookPanel small{font-weight:400;font-size:12px}
-.schemes{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
-.schemes button{padding:4px 4px 6px;min-width:0;flex-direction:column;font-size:12px;gap:4px;border:1px solid var(--line);border-radius:9px}
+.schemes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.schemes button{padding:5px;min-width:0;justify-content:flex-start;font-size:12px;gap:7px;border:1px solid var(--line);border-radius:9px}
 .schemes button:hover{background:var(--hover)}
 .schemes button[aria-pressed=true]{background:var(--active);border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
-.sample{display:flex;align-items:flex-end;justify-content:center;position:relative;gap:3px;background:var(--wall);height:42px;width:100%;border-radius:5px;overflow:hidden;padding:0 0 9px 19%}
+.sample{display:flex;align-items:flex-end;justify-content:center;position:relative;gap:2px;background:var(--wall);height:39px;width:41px;flex:none;border-radius:5px;overflow:hidden;padding:0 0 9px 8px;box-shadow:inset 0 0 0 1px #8883}
 .sample:before{content:"";position:absolute;inset:0 auto 0 0;width:21%;background:radial-gradient(circle at 50% 24%,var(--foil) 2px,transparent 2.5px),var(--rail)}
 .sample:after{content:"";position:absolute;bottom:6px;width:60%;height:3px;border-radius:1px;background:var(--book);opacity:.5}
 .sample i{width:15%;height:22px;border-radius:1px;background:linear-gradient(90deg,#0002,transparent 50%),var(--book);box-shadow:0 1px 3px #0002}
@@ -107,6 +107,7 @@ dialog:has(#lookPanel) .actions{margin:0;padding:14px 22px;border-top:1px solid 
   #lookPanel h4{margin-bottom:6px}
   #lookPanel h4:not(:first-child),.lookRow,#lookPanel .turnChoice{margin-top:8px}
   .schemes{row-gap:6px}
+  .sample{height:32px}
   .schemes button{padding-block:3px;gap:2px}
   .accents{margin-block:9px 5px}
   .lookRow{padding-block:5px}

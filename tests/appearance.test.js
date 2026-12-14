@@ -16,6 +16,13 @@ test('older libraries and malformed settings fall back to the original appearanc
   assert.deepEqual(normaliseLook(saved),saved);
 });
 
+test('true black uses an unlit background in the app and reader and survives normalisation',()=>{
+  assert.equal(schemes.Black.paper,'#000000');
+  assert.equal(schemes.Black.pine,'#000000');
+  assert.equal(papers.black,schemes.Black);
+  assert.equal(normaliseLook({scheme:'Black'}).scheme,'Black');
+});
+
 test('all schemes and reading papers have readable text, controls and custom accents',()=>{
   const custom=['#000000','#ffffff','#808080','#ffff00','#00ffff','#ff0000','#00ff00','#0000ff'];
   for(const [name,p] of Object.entries({...schemes,...papers})){

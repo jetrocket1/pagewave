@@ -26,8 +26,6 @@ dialog:has(.codex){width:550px}
 #mysteryResult button{width:100%;justify-content:flex-start;text-align:left}
 #mysteryResult .cover{width:76px;flex:none}
 .seriesGaps{background:var(--active);color:var(--green);font-weight:600;padding:8px 14px;border-radius:9px;font-size:14px}
-@media(max-height:710px){aside #nav button,aside #mystery,aside #queueButton{height:28px}}
-@media(max-height:570px){aside #nav button,aside #mystery,aside #queueButton{height:24px}aside #settings,aside #scan{height:26px}}
 
 .statHeading{flex-wrap:wrap}
 dialog:has(#passport){width:640px}

@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+  history:'M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v5l3 2',
   shuffle:'M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-4-4 4 4-4 4',
   settings:'M10.4 2.1H13.6L14.2 4.3L15.9 5L17.9 3.9L20.1 6.1L19 8.1L19.7 9.8L21.9 10.4V13.6L19.7 14.2L19 15.9L20.1 17.9L17.9 20.1L15.9 19L14.2 19.7L13.6 21.9H10.4L9.8 19.7L8.1 19L6.1 20.1L3.9 17.9L5 15.9L4.3 14.2L2.1 13.6V10.4L4.3 9.8L5 8.1L3.9 6.1L6.1 3.9L8.1 5L9.8 4.3ZM15.3 12a3.3 3.3 0 1 1-6.6 0 3.3 3.3 0 0 1 6.6 0',
   swap:'M4 8h15l-4-4M20 16H5l4 4',
@@ -97,7 +98,33 @@ function cover(b) {
 }
 document.addEventListener('error',e=>{if(e.target.matches?.('.cover img'))e.target.remove()},true);
 function navItem(id,name,symbol,n) {
-  return '<button data-do="nav" data-id="'+id+'" '+(page===id?'aria-current="page"':'')+'>'+icon(symbol)+'<span>'+esc(name)+'</span><small>'+n+'</small></button>';
+  return '<button data-do="nav" data-id="'+esc(id)+'" '+(page===id?'aria-current="page"':'')+'>'+icon(symbol)+'<span title="'+esc(name)+'">'+esc(name)+'</span>'+(n?'<small>'+n+'</small>':'')+'</button>';
+}
+function sidebarGroups(){
+  $('shelfHeading').hidden=!state.shelves.length;
+  $('firstShelf').hidden=!!state.shelves.length;
+  $('historyNav').hidden=!state.historyOpen;
+  $('shelves').hidden=!!state.shelvesClosed;
+  $('historyToggle').setAttribute('aria-expanded',!$('historyNav').hidden);
+  $('shelvesToggle').setAttribute('aria-expanded',!$('shelves').hidden);
+}
+for(const [id,key] of [['historyToggle','historyOpen'],['shelvesToggle','shelvesClosed']]){
+  $(id).onclick=()=>{
+    state[key]=!state[key];
+    sidebarGroups();
+    saved();
+  };
+}
+function renderSidebar(books){
+  const links=Object.fromEntries(filters.map(([id,name,symbol,f])=>[id,navItem(id,name,symbol,books.filter(f).length)]));
+  queueCount();
+  $('nav').innerHTML=links.all+links.progress;
+  $('libraryNav').innerHTML=links.fav+
+    navItem('series','Series','series',new Set(books.filter(b=>b.series).map(b=>b.series.trim().toLowerCase().replace(/\s+/g,' '))).size)+
+    navItem('case','My bookcase','bookcase')+navItem('stats','Statistics','stats');
+  $('historyNav').innerHTML=links.finished+links.dnf;
+  $('shelves').innerHTML=state.shelves.map(s=>navItem(s.id,s.name,s.rule?'stacks':'shelf',books.filter(b=>onShelf(b,s)).length)).join('');
+  sidebarGroups();
 }
 function updateNarrators(books){
   const select=$('narratorFilter'),previous=select.value;
@@ -111,13 +138,7 @@ function updateNarrators(books){
 }
 function render() {
   const books=state.books;
-  queueCount();
-  $('nav').innerHTML=filters.map(([id,name,symbol,f])=>navItem(id,name,symbol,books.filter(f).length)).join('')+
-    navItem('case','My bookcase','bookcase','')+
-    navItem('series','Series','series',new Set(books.filter(b=>b.series).map(b=>b.series.trim().toLowerCase().replace(/\s+/g,' '))).size)+
-    navItem('stats','Statistics','stats','');
-  $('shelves').innerHTML=state.shelves.map(s=>navItem(s.id,s.name,s.rule?'stacks':'shelf',books.filter(b=>onShelf(b,s)).length)).join('') ||
-    '<button data-do="new">'+icon('shelf')+'Create a shelf</button>';
+  renderSidebar(books);
   const custom=shelf(), filter=filters.find(f=>f[0]===page);
   $('heading').textContent=custom?custom.name:filter?.[1]||(page==='case'?'My bookcase':page==='series'?'Series':'Reading journey');
   $('heading').title=$('heading').textContent;
@@ -219,10 +240,13 @@ function openStack(items){
 function navigate(id) {
   if(id!=='case')caseMode='';
   page=id;
+  if(shelf())state.shelvesClosed=false;
+  if(id==='finished'||id==='dnf')state.historyOpen=true;
   $('ratingFilter').value='';
   $('narratorFilter').value='';
   $('search').value='';
   render();
+  document.querySelector('aside [aria-current]')?.scrollIntoView({block:'nearest'});
   $('collection').scrollTop=0;
 }
 function popup(el,items) {
@@ -323,7 +347,7 @@ function details(b) {
 function setScanning(active){
   scanning=active;
   $('scan').disabled=active;
-  $('scan').lastChild.textContent=active?'Scanning…':'Scan for books';
+  $('scan').ariaLabel=$('scan').title=active?'Scanning…':'Scan for books';
   for(const button of dialog.querySelectorAll('#folderList button')){
     button.disabled=active||(button.dataset.do==='scan'&&!dialog.querySelector('.scanRoot'));
   }
@@ -426,7 +450,10 @@ document.addEventListener('click',e=>{
     case 'casePrefs':return casePreferences();
     case 'playbackPrefs':return playbackPreferences();
     case 'annualGoals':return editGoals(new Date().getFullYear());
-    case 'nav':return navigate(id);
+    case 'nav':
+      navigate(id);
+      document.querySelector('aside [aria-current]')?.focus({preventScroll:true});
+      return;
     case 'updates':return showUpdates();
     case 'customise':return customise();
     case 'all':return navigate('all');

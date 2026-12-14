@@ -4,7 +4,7 @@
 function queueCount(){
   const ids=new Set(state.books.map(b=>b.id));
   state.upNext=state.upNext.filter(id=>ids.has(id));
-  $('queueCount').textContent=state.upNext.length;
+  $('queueCount').textContent=state.upNext.length||'';
 }
 function dequeue(id){
   state.upNext=state.upNext.filter(v=>v!==id);

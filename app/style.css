@@ -30,23 +30,59 @@ small{font-size:13px;color:var(--muted)}
 .round{border-radius:50%;width:43px;height:43px;color:var(--onAccent);background:var(--green)}
 .round:hover,.primary:hover{background:var(--green);filter:brightness(1.08)}
 .row,.controls,.sound,.timeline,.actions,.dialoghead{display:flex;align-items:center;gap:12px}
-aside{background:var(--pine);color:#e5ebde;display:flex;flex-direction:column;padding:0 16px 20px;min-height:0;overflow:auto;scrollbar-color:#598074 transparent}
-.brand{display:flex;align-items:center;gap:12px;font-size:29px;padding:34px 12px 43px;color:#fff5dd}
-.brand svg{width:31px;height:34px;color:var(--gold)}
-aside button{height:45px;justify-content:flex-start;flex:none;width:100%;padding:0 14px;font-size:15px;gap:14px;font-weight:500}
-nav button+button{margin-top:4px}
-nav button span,.meta>*,#now span,.chapters span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-aside button:hover{background:#ffffff10}
+/* Only the navigation list scrolls. Keep the brand and utilities in reach. */
+aside{--sidePad:14px;--row:41px;--inset:12px;--sectionGap:18px;display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--pine);color:#ffffffe0}
+.brand{display:flex;align-items:center;gap:8px;font-size:29px;padding:24px calc(var(--sidePad) + 6px);color:white}
+.brand img{width:41px;height:41px}
+#sideScroll{flex:1;min-height:0;overflow:auto;scrollbar-color:#ffffff50 transparent;padding:0 var(--sidePad) 6px}
+aside button{width:100%;height:var(--row);justify-content:flex-start;gap:11px;padding:0 var(--inset);font-size:15px;font-weight:500;white-space:nowrap}
+aside nav button span,.meta>*,#now span,.chapters span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+aside button:hover,aside .icon:hover{background:#ffffff10;color:white}
 aside button[aria-current]{background:#ffffff21;color:white;font-weight:600}
 aside button[aria-current] svg{color:var(--gold)}
-aside small{margin-left:auto;color:#c0d0bf;font-variant-numeric:tabular-nums}
+aside small{margin-left:auto;font-size:12px;color:#ffffffb8;font-variant-numeric:tabular-nums}
 aside .icon{padding:0;justify-content:center}
-aside .icon:hover{background:#ffffff19}
-aside :focus-visible{outline-color:var(--gold)}
-.shelves-head{display:flex;align-items:center;justify-content:space-between;margin:26px 10px 7px;padding-top:19px;border-top:1px solid #ffffff24;letter-spacing:.13em;text-transform:uppercase;font-size:11px;font-weight:700;color:#c3d2c6}
-.shelves-head .icon{margin-right:-6px}
-#shelves{padding-bottom:32px}
-.help{margin-top:auto;font-size:13px;color:#c5d6c9;gap:10px}
+aside :focus-visible{outline-color:var(--gold);outline-offset:-2px}
+.sideHeading{display:flex;align-items:center;margin:var(--sectionGap) 0 3px;min-height:29px;padding-left:var(--inset);font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:#ffffffae;font-weight:700}
+.sideHeading button:not(.icon){flex:1;gap:6px;height:30px;letter-spacing:inherit;text-transform:inherit;color:inherit;font:inherit;padding:0}
+.sideHeading .icon{height:30px;width:30px;margin-right:3px}
+.sideHeading .icon svg{width:17px}
+aside [aria-expanded] i svg{width:14px;height:14px}
+aside [aria-expanded=true] i{transform:rotate(90deg)}
+#historyToggle i{margin-left:auto}
+#historyNav{border-left:1px solid #ffffff38;margin-left:calc(var(--inset) + 9px);padding-left:7px}
+#historyNav button{font-size:14px;gap:7px;padding-inline:8px}
+#historyNav svg{width:16px}
+#firstShelf{margin-top:var(--sectionGap);color:#ffffffc9}
+aside nav:has([hidden] [aria-current]) [aria-expanded=false]{color:var(--gold)}
+.sideActions{margin:0 var(--sidePad);padding:12px 0;border-top:1px solid #ffffff29;display:flex;align-items:center;gap:2px}
+#settings{flex:1;min-width:0;text-align:left;line-height:1.2;padding-right:0;min-height:34px}
+#updateBadge:not(:empty){display:block}
+#scan:disabled svg{animation:scanTurn 2s linear infinite}
+@keyframes scanTurn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#scan:disabled svg{animation:none}}
+@media(max-height:800px){
+  aside{--row:36px;--sectionGap:12px}
+  .brand{padding-block:16px}
+  .sideActions{padding-block:9px}
+}
+@media(max-height:680px){
+  aside{--row:32px;--sectionGap:8px}
+  .brand{padding-block:9px;font-size:24px}
+  .brand img{width:34px;height:34px}
+  aside button{font-size:14px}
+  .sideActions{padding-block:6px}
+}
+@media(max-height:570px){
+  aside{--row:28px;--sectionGap:4px}
+  .brand{padding-block:6px}
+  .sideHeading{margin-bottom:0;min-height:23px}
+}
+@media(max-height:550px){
+  aside{--row:27px}
+  #sideScroll{padding-bottom:0}
+  .sideHeading:not(#shelfHeading){font-size:0;min-height:0;margin:5px var(--inset);border-top:1px solid #ffffff29}
+}
 main{display:flex;flex-direction:column;min-width:0}
 header{display:flex;align-items:center;gap:14px;padding:30px var(--gutter) 25px;border-bottom:1px solid var(--line)}
 .search{display:flex;align-items:center;border-radius:9px;background:var(--hover);height:43px;width:clamp(200px,23vw,350px);padding:0 13px;gap:10px;color:var(--muted);font-size:14px}
@@ -236,14 +272,15 @@ footer:not([hidden])~#status{bottom:124px}
   .grid{grid-template-columns:repeat(auto-fill,minmax(calc(var(--coverSize,157px) - 12px),1fr))}
 }
 @media(max-width:940px){
-  #nav button{gap:9px;padding-inline:10px}
+  aside{--sidePad:9px;--inset:8px}
+  aside button{gap:8px}
+  #historyNav button{padding-inline:5px}
+  .brand img{width:34px;height:34px}
   #tools{gap:10px;flex-wrap:wrap}
   #tools .sort{gap:2px}
   #tools .sort select{max-width:127px}
   body{grid-template-columns:186px minmax(0,1fr)}
-  aside{padding-inline:9px}
-  .brand{font-size:25px;gap:8px}
-  .help{padding:0 8px;font-size:12px}
+  .brand{font-size:24px}
   header{gap:9px}
   h1{font-size:30px}
   .search{width:196px;font-size:13px}
@@ -254,12 +291,9 @@ footer:not([hidden])~#status{bottom:124px}
 }
 @media(max-height:680px){
   header{padding-block:17px}
-  .brand{padding-block:22px}
   .welcome{padding-bottom:0}
   .welcome img{width:min(78%,58vh);margin-bottom:8px}
   .welcome p{margin:8px 0 16px}
   .welcome small{margin-top:12px}
-  .shelves-head{margin-top:16px;padding-top:11px}
-  #shelves{padding-bottom:12px}
   #collection{padding-bottom:18px}
 }

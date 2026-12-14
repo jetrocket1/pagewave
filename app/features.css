@@ -1,18 +1,4 @@
 /* Library views */
-.brand{padding-block:26px}
-aside button{height:41px}
-.shelves-head{margin-top:18px;padding-top:12px}
-#shelves{padding-bottom:20px}
-#nav button{gap:11px}
-@media(max-height:760px){
-  aside{padding-bottom:10px}
-  .brand{padding-block:14px}
-  aside button{height:35px}
-  nav button+button{margin-top:1px}
-  .shelves-head{margin-top:10px;padding-top:6px}
-  #shelves{padding-bottom:10px}
-}
-@media(max-width:940px){#nav button{gap:9px}}
 #collection.statistics,#collection.seriesList{padding-top:28px}
 .statHeading,.seriesHeading,.marginEnds,.turnChoice,.themes,.markRow{display:flex;align-items:center}
 .statHeading,.seriesHeading,.marginEnds{justify-content:space-between}

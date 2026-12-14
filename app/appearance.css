@@ -15,9 +15,6 @@
 :focus-visible{outline-color:var(--focus)}
 :root ::selection{background:var(--gold);color:var(--pine)}
 body,body *{scrollbar-color:var(--track) transparent}
-aside{scrollbar-color:#ffffff50 transparent}
-.brand,.shelves-head,aside small,aside .help,aside button{color:#ffffffe0}
-.brand,aside button[aria-current]{color:white}
 #customise{gap:11px}
 option{background:var(--controls);color:var(--ink)}
 #drop{background:var(--controls)}
@@ -35,26 +32,6 @@ option{background:var(--controls);color:var(--ink)}
 }
 :root.noBoards .grid .jacket:after{display:none}
 :root.noBoards .grid .jacket{margin-bottom:14px}
-@media(max-height:740px){
-  aside button{height:32px}
-  aside .brand{padding-block:8px}
-  #shelves{padding-bottom:6px}
-}
-@media(min-height:741px) and (max-height:900px){
-  aside button{height:35px}
-  aside .brand{padding-block:16px}
-  .shelves-head{margin-top:12px;padding-top:10px}
-  #shelves{padding-bottom:8px}
-}
-@media(max-height:625px){
-  aside button{height:26px;font-size:14px}
-  nav button+button,#queueButton,aside .help{margin-top:0}
-  #shelves{padding-bottom:2px}
-  aside{padding-block:5px 2px}
-  aside .brand{padding-block:2px 6px;font-size:22px}
-  .shelves-head{margin-top:5px;padding-top:4px}
-}
-
 /* Keep the library visible while trying a new look. */
 dialog:has(#lookPanel){width:420px;max-height:calc(100vh - 32px);margin:auto 16px auto auto;overflow:hidden}
 dialog:has(#lookPanel)::backdrop{background:#0c0b160d}

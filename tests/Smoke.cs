@@ -276,6 +276,31 @@ sealed partial class Bookrest {
         dynamic picker=json.DeserializeObject(await web.CallDevToolsProtocolMethodAsync("DOM.querySelector",query));
         await web.CallDevToolsProtocolMethodAsync("DOM.setFileInputFiles",json.Serialize(new {nodeId=picker["nodeId"],files=new[]{path}}));
     }
+    async Task SidebarTest(){
+        await Js("navigate('all');$('status').hidden=$('undoSeek').hidden=true;if(!$('historyNav').hidden)$('historyToggle').click()");
+        await Check("$('nav').firstChild.dataset.id==='all' && $('nav').lastChild.dataset.id==='progress' && $('historyNav').hidden && !$('shelves').hidden");
+        await Js("$('historyToggle').click();$('historyNav').querySelector('[data-id=finished]').click()");
+        await Check("page==='finished' && document.activeElement.matches('[aria-current]') && !$('historyNav').hidden");
+        await Js("$('historyNav').querySelector('[data-id=dnf]').click();$('historyToggle').click();render()");
+        await Check("page==='dnf' && $('historyNav').hidden && $('historyToggle').getAttribute('aria-expanded')==='false'");
+        await Js("navigate('all');$('shelvesToggle').click();render()");
+        await Check("$('shelves').hidden && $('shelvesToggle').getAttribute('aria-expanded')==='false'");
+        await Js("$('shelvesToggle').click();$('queueButton').click()");
+        await Check("dialog.open && $('queueChoices')");
+        await Js("dialog.close();window.pinCheck=()=>['settings','mystery','scan'].every(id=>{const r=$(id).getBoundingClientRect();return r.bottom<=$('player').getBoundingClientRect().top && r.left>=0 && r.right<=document.querySelector('aside').clientWidth})");
+        ClientSize=new Size(1280,840);
+        await Task.Delay(200);
+        await Shot("sidebar");
+        await Check("pinCheck() && $('sideScroll').scrollHeight<=$('sideScroll').clientHeight");
+        ClientSize=new Size(810,510);
+        await Task.Delay(200);
+        await Shot("sidebar-small");
+        await Check("pinCheck() && $('sideScroll').scrollWidth<=$('sideScroll').clientWidth && $('sideScroll').scrollHeight<=$('sideScroll').clientHeight");
+        await Js("window.shelfTotal=state.shelves.length;for(let i=0;i<24;i++)state.shelves.push({id:uid(),name:'Long shelf name for audiobooks '+i});navigate(state.shelves.at(-1).id)");
+        await Check("$('sideScroll').scrollTop>0 && pinCheck() && $('sideScroll').scrollWidth<=$('sideScroll').clientWidth && $('shelves').lastChild.getBoundingClientRect().bottom<=$('settings').getBoundingClientRect().top");
+        await Js("state.shelves.length=shelfTotal;navigate('all');saved()");
+        File.AppendAllText(Path.Combine(home,"results.txt"),"SIDEBAR PASS\n");
+    }
     async Task ShelfTest(){
         await Js("document.querySelector('[data-do=new]').click();$('autoShelf').click();dialog.querySelector('[name=name]').value='Island escapes';dialog.querySelector('[name=match]').value='The Islands';dialog.querySelector('form').requestSubmit()");
         await Check("shelf().rule.match==='The Islands' && document.querySelectorAll('#collection article').length===4 && restorePlan(JSON.parse(exportData())).shelves.some(s=>s.rule?.match==='The Islands')");
@@ -701,7 +726,7 @@ sealed partial class Bookrest {
         File.WriteAllText(Path.Combine(home,"results.txt"),"Running\n");
         await Task.Delay(450);
         await WaitJs("!scanning");
-        await Js("delete state.bookcase;state.stackSeries=false;state.chapterTime=false;state.scanOnLaunch=true;state.skipOnLaunch=[];state.allSort='series';state.trackingPaused=false;page='all';state.look=normaliseLook();applyLook();state.defaultRate=1;configureSpeeds(false);setSpeed(1)");
+        await Js("delete state.bookcase;state.historyOpen=state.shelvesClosed=false;state.stackSeries=false;state.chapterTime=false;state.scanOnLaunch=true;state.skipOnLaunch=[];state.allSort='series';state.trackingPaused=false;page='all';state.look=normaliseLook();applyLook();state.defaultRate=1;configureSpeeds(false);setSpeed(1)");
         await Js("window.errors=[];window.onerror=(m,s,l)=>errors.push(m+' '+l);state.books=[];state.shelves=[];state.current=null;state.view='grid';state.fontSize=21;state.readingMode='pages';state.sort='recent';state.activity={days:{},completed:{},goals:{},earlier:[]};state.margin=32;state.theme='paper';state.turns=true;render();updatePlayer()");
         if(Environment.GetEnvironmentVariable("TEST_PORT")!=null)await UpdateTest();
         await Js("state.upNext=[];state.autoNext=true;state.scene='off';state.volume=.85;state.bedBookmark=true;state.fadeSleep=true;render()");
@@ -734,6 +759,7 @@ sealed partial class Bookrest {
         await Js("pickStars(3);dialog.querySelector('.dnf').click();");
         await Check("audio.paused && abandoned.dnf && abandoned.pos>=7 && !abandoned.done && !filters[1][3](abandoned)");
         await Js("dialog.close();navigate('dnf')");
+        await Check("!$('historyNav').hidden && $('historyNav').querySelector('[aria-current]').dataset.id==='dnf'");
         await Check("document.querySelectorAll('article').length===1 && document.querySelector('.score').textContent==='3'");
         await Js("start(abandoned)");
         await WaitJs("isPlaying(abandoned)&&!abandoned.dnf");
@@ -819,6 +845,7 @@ sealed partial class Bookrest {
         await Check("dialog.querySelector('[name=title]')");
         await Js("dialog.close();audio.pause();document.querySelector('[data-do=new]').click();dialog.querySelector('input').value='Weekend';dialog.querySelector('form').requestSubmit();document.querySelector('#assign').click();dialog.querySelector('input').click();dialog.querySelector('form').requestSubmit()");
         await Check("state.books[0].shelves.includes(page)&&document.querySelectorAll('article').length===1");
+        await SidebarTest();
         await Js("navigate('all');document.querySelector('[data-do=list]').click();window.mp=state.books.find(b=>b.title.includes('Harbour'));start(mp,4.7)");
         ClientSize=new Size(900,580);
         await Task.Delay(1400);

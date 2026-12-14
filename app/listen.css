@@ -1,6 +1,4 @@
 /* Listening tools */
-#queueButton{gap:11px;margin-top:4px}
-#queueCount:not(:empty){font-variant-numeric:tabular-nums}
 .controls{gap:clamp(4px,1.1vw,17px)}
 #soundscapes,#compact{color:var(--muted)}
 #soundscapes[aria-pressed=true]{background:var(--active,#dfebdf);color:var(--green)}
@@ -10,22 +8,6 @@
   .controls{gap:6px}
   .readingTools{gap:4px;padding-inline:14px}
   .readingTools button{padding-inline:5px}
-  #queueButton{gap:9px;padding-inline:10px}
-}
-@media(max-height:780px){
-  aside{padding-bottom:9px}
-  aside button{height:34px}
-  .brand{padding-block:18px}
-  #shelves{padding-bottom:8px}
-  .shelves-head{margin-top:10px;padding-top:6px}
-  nav button+button,#queueButton{margin-top:1px}
-}
-@media(max-height:660px){
-  aside{padding-top:10px}
-  .brand{font-size:22px;padding-block:0 10px}
-  .brand svg{height:26px}
-  aside button{height:31px;font-size:14px}
-  .shelves-head{margin:6px 10px 1px;padding-top:4px}
 }
 .seriesHeading h3{margin-right:auto}
 .seriesQueue{font-size:13px;color:var(--green);white-space:nowrap;padding:6px 8px}

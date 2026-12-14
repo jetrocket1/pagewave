@@ -38,13 +38,31 @@
 <body>
 <aside>
   <div class="brand"><img src="pagewave.svg" alt="">Pagewave</div>
-  <nav id="nav" aria-label="Library"></nav>
-  <button id="queueButton" data-do="upNext" data-icon="queue">Play queue<small id="queueCount"></small></button>
-  <button id="mystery" data-do="mystery" data-icon="shuffle">Mystery pick</button>
-  <div class="shelves-head">My shelves<button class="icon" data-do="new" data-icon="plus" title="New shelf"></button></div>
-  <nav id="shelves" aria-label="My shelves"></nav>
-  <button id="scan" data-do="scan" data-icon="updates" title="Scan library folders for new audiobooks">Scan for books</button>
-  <button id="settings" aria-haspopup="dialog" data-icon="settings" title="Settings (Ctrl+,)">Settings<small id="updateBadge"></small></button>
+  <div id="sideScroll">
+    <nav aria-label="Listening">
+      <div id="nav"></div>
+      <button id="queueButton" data-do="upNext" data-icon="queue" aria-haspopup="dialog">Play queue<small id="queueCount"></small></button>
+    </nav>
+    <nav aria-label="Library">
+      <div class="sideHeading">Library</div>
+      <div id="libraryNav"></div>
+      <button id="historyToggle" aria-expanded="false" aria-controls="historyNav" data-icon="history">History<i data-icon="right"></i></button>
+      <div id="historyNav" hidden></div>
+    </nav>
+    <nav aria-label="My shelves">
+      <div class="sideHeading" id="shelfHeading">
+        <button id="shelvesToggle" aria-expanded="true" aria-controls="shelves">My shelves<i data-icon="right"></i></button>
+        <button class="icon" data-do="new" data-icon="plus" title="New shelf" aria-label="New shelf"></button>
+      </div>
+      <div id="shelves"></div>
+      <button id="firstShelf" data-do="new" data-icon="plus">Create a shelf</button>
+    </nav>
+  </div>
+  <div class="sideActions">
+    <button id="settings" aria-haspopup="dialog" data-icon="settings" title="Settings (Ctrl+,)"><span>Settings<small id="updateBadge"></small></span></button>
+    <button id="mystery" class="icon" data-do="mystery" data-icon="shuffle" aria-label="Mystery pick" title="Mystery pick" aria-haspopup="dialog"></button>
+    <button id="scan" class="icon" data-do="scan" data-icon="updates" aria-label="Scan for books" title="Scan for books"></button>
+  </div>
 </aside>
 <dialog id="settingsPanel" aria-labelledby="settingsHeading">
   <div class="settingsHead">

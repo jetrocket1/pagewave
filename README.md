@@ -26,6 +26,8 @@ Windows 10 (1809+) or Windows 11, x64. No account is needed for local books or u
 
 Already using Pagewave v1.3.0 or later? Open **Settings → Updates → Check now** (or **Updates** in the sidebar on earlier versions) to get the latest version.
 
+The [sidebar](docs/guide.md#find-your-way-around) keeps **All books**, **In progress** and **Play queue** at the top. Expand **History** to revisit books you finished or set aside. The shuffle and circular arrows beside Settings open **Mystery pick** and **Scan for books**.
+
 ## True black and nine colour schemes
 
 Press **Ctrl+,** in the library or click the **Settings** cog. Switch on **True black** for a pure black library and player. Switch it off to restore your previous colours. To bring the same look to your books, choose **Settings → EPUB reader → Match app**.

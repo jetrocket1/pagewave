@@ -1,5 +1,4 @@
 .connections{margin-top:auto}
-aside .help{margin-top:3px}
 .bookTools,.remoteActions,.account,.remoteRow,.readingTools,.pageNav{display:flex;align-items:center;gap:14px}
 .bookTools{border-block:1px solid var(--line);padding:15px 0;margin:20px 0 0}
 .bookTools button{height:38px;padding:0 12px}
@@ -66,4 +65,4 @@ dialog:has(.services){width:610px}
 .remoteActions{margin-top:14px}
 .remoteActions small{margin-right:auto}
 @media(max-width:930px){.readingTools{gap:4px}.readingTools button{padding:8px}.readingTools{padding-inline:12px}}
-@media(max-height:640px){aside button{height:38px}.brand{padding:16px 10px}.shelves-head{margin-top:9px;padding-top:6px}.services{padding:19px}}
+@media(max-height:640px){.services{padding:19px}}

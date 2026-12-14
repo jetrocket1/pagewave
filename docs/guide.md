@@ -54,6 +54,14 @@ Drag files or a folder onto the library, or choose **Add books**. The folder pic
 - **Organise** with **Create a shelf** and **Edit shelf**. A book can belong to multiple shelves. Use **⋯ → Edit book** to edit its title, author, narrator, series and volume.
 - **Add cover art** before importing. Pagewave reads embedded art, a matching image such as `Book.jpg` alongside `Book.m4b`, or `cover.jpg` in a book’s folder.
 
+### Find your way around
+
+The top of the sidebar keeps **All books**, **In progress** and **Play queue** together. Under **Library**, open **Favourites**, **Series**, **My bookcase** or **Statistics**. Expand **History** to find **Finished** and **Did not finish**.
+
+Choose **Create a shelf** to make your first shelf. After that, use **+** beside **My shelves**. Click **My shelves** or **History** to fold or unfold the list. Pagewave remembers your choices. If a shelf name is shortened, hover over it to read the full name.
+
+The bottom row stays visible when you scroll. Next to **Settings**, the shuffle arrows open **Mystery pick** and the circular arrows **Scan for books**.
+
 ### Find a cover
 
 To use your own picture, open **Book details → Find cover → Choose from PC**. If you’ve already chosen artwork, the button says **Change cover**. Select a JPEG or PNG up to 25 MB, check the preview and press **Use cover**. No internet connection is needed.
@@ -74,7 +82,7 @@ The catalogue includes print editions, so the design may differ from the audiobo
 
 Pagewave checks saved folders and their subfolders for new audiobooks each time you open the app. This is on by default. To change it, open **Settings → Library folders** and tick or untick **Scan for new books when Pagewave opens**. The change is saved immediately and applies the next time you open Pagewave.
 
-If no folders are saved, Pagewave opens without prompting. Select **Scan for books** above the Settings cog to choose your first folder. **Add books → Add folder** also remembers the folder you choose. Selecting individual files does not register their parent folders.
+If no folders are saved, Pagewave opens without prompting. Select **Scan for books** (the circular arrows beside Settings) to choose your first folder. **Add books → Add folder** also remembers the folder you choose. Selecting individual files does not register their parent folders.
 
 Startup scans run in the background and keep you on your current shelf. They skip known file paths and leave missing books, listening positions and edits alone. A moved or renamed file can be imported as a new book.
 
@@ -186,7 +194,7 @@ Unlock a golden cup for your first finish, a crescent moon for ten listening hou
 
 ## Smart shelves and discovery
 
-Choose **+** beside **My shelves**, name the shelf and tick **Smart shelf**. Combine reading status, minimum stars, maximum hours, title or creator text, favourites and EPUB availability. Every rule must match. Use **Edit rules** to change them. Smart shelves update from your library and travel with backups.
+Choose **Create a shelf** or **+** beside **My shelves**, name the shelf and tick **Smart shelf**. Combine reading status, minimum stars, maximum hours, title or creator text, favourites and EPUB availability. Every rule must match. Use **Edit rules** to change them. Smart shelves update from your library and travel with backups.
 
 **Mystery pick** draws from your current custom shelf or the whole library. It starts with unfinished books excluding DNF. Pick again to try another match or open the result for details.
 
@@ -236,7 +244,7 @@ Click the book cover or the title in the bottom bar to see each chapter’s **St
 
 ## Ratings, series and statistics
 
-Open a cover to rate the book from one to five stars, or give an exceptional book six. Choose **Clear** to remove a rating. Use **All ratings** to filter or **Highest rated** to sort. **DNF** means “did not finish”. It pauses the book and keeps your place and rating. Choose **Undo DNF** in **Did not finish**, or play the book again.
+Open a cover to rate the book from one to five stars, or give an exceptional book six. Choose **Clear** to remove a rating. Use **All ratings** to filter or **Highest rated** to sort. **DNF** means “did not finish”. It pauses the book and keeps your place and rating. Choose **Undo DNF** in **History → Did not finish**, or play the book again.
 
 **Series** uses available metadata, titles such as “River Road, Book 2” and folders such as “River Road/Book 2 – Winter”. **Up next** skips finished and DNF books. Choose **Edit book** to fix a series, enter a fractional number such as 0.5 for a prequel, or clear its series name.
 

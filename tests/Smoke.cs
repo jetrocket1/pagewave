@@ -80,7 +80,7 @@ sealed partial class Bookrest {
         foreach(string mode in new[]{"redirect","wrong","valid"}){
             updates.Scenario=mode;
             await Js("($('recheck')||$('updateAction')).click()");
-            await WaitJs("!updateTask && updateInfo.available && updateInfo.latest==='2.7.0' && !dialog.querySelector('.releaseText i')");
+            await WaitJs("!updateTask && updateInfo.available && updateInfo.latest==='3.0.0' && !dialog.querySelector('.releaseText i')");
             if(mode=="valid"){
                 await Shot("update-available");
                 await Js("dialog.close();state.autoUpdates=true;updateInfo.available=false;startUpdates(updateInfo)");
@@ -95,7 +95,7 @@ sealed partial class Bookrest {
         await Check("updateInfo.prepared && !updateError");
         await Shot("update-verified");
         updates.Launch(); // TEST builds verify the staged file without executing it.
-        if(File.ReadAllText(Path.Combine(data,"Updates","Pagewave-2.7.0-Setup-x64.exe"))!="inert Pagewave test installer")throw new Exception("Incorrect update file");
+        if(File.ReadAllText(Path.Combine(data,"Updates","Pagewave-3.0.0-Setup-x64.exe"))!="inert Pagewave test installer")throw new Exception("Incorrect update file");
         await Js("$('autoCheck').click()");
         await Check("!state.autoUpdates");
         await Js("dialog.close();$('status').hidden=true");
@@ -319,6 +319,13 @@ sealed partial class Bookrest {
         await Js("window.realHistory=state.activity;window.demoYear=2024;state.activity={days:{},completed:{},goals:{2024:{books:12,hours:160}}};for(let m=0;m<12;m++)for(let i=1;i<=28;i++){if((i*7+m)%11<3+m%7)state.activity.days[Library.dayKey(new Date(2024,m,i))]=300+(i*439+m*1309)%4200}state.activity.days['2024-02-29']=3600;state.books.slice(0,7).forEach((b,i)=>state.activity.completed[b.id]={2024:i===0?'2024-02-29':Library.dayKey(new Date(2024,i+1,i+4))});statsYear=demoYear;navigate('stats')");
         await Check("document.querySelectorAll('.months button').length===12 && document.querySelectorAll('.finishTrail button').length===7");
         await Shot("year-log");
+        await Js("document.querySelector('[data-do=passport]').click()");
+        await Check("dialog.open && document.querySelectorAll('.stamp').length===7 && document.querySelectorAll('.award').length===6 && document.querySelectorAll('.earned').length>=2");
+        await Shot("passport");
+        await Js("dialog.close();window.beforeRewards=state.bookcase;navigate('case');addToCase(0);$('pickArt').click();dialog.querySelector('[data-art=cup]').click()");
+        await Check("document.querySelector('.caseItem.cup use').getAttribute('href')==='#orn-cup'");
+        await Js("state.bookcase=beforeRewards;navigate('stats')");
+        File.AppendAllText(Path.Combine(home,"results.txt"),"PASSPORT PASS\n");
         await Js("$('journeyBooks').scrollIntoView({block:'start'})");
         await Shot("year-books");
         await Js("document.querySelector('[data-month=\"1\"]').click()");

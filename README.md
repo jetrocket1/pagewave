@@ -79,6 +79,10 @@ Press **Ctrl+Shift+M** to pin the mini player above your other windows. Click th
 
 ## Your library and listening history
 
+Open **Statistics → Passport** for stamps and achievement progress. Unlock a golden cup, crescent moon, lighthouse and compass to display on your bookcase.
+
+![Reading passport with earned decorations and stamps](docs/images/passport.png)
+
 Create [smart shelves](docs/guide.md#smart-shelves-and-discovery) with rules, see missing volumes in **Series**, or choose **Mystery pick** for a suggestion from your collection.
 
 In [**Settings**](docs/guide.md#library-and-playback), choose **Backup & relink** to export or restore a library or find moved books. **Offline downloads** shows how much space each book uses. **Playback** lets you set a starting speed for new books, switch to chapter time and turn smart resume on or off.

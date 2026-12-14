@@ -65,6 +65,7 @@ function showStatistics(){
   container.innerHTML=`<div class="statHeading">
     <select id="statYear" aria-label="Statistics year">${[...years].sort((a,b)=>b-a).map(y=>'<option '+(y===statsYear?'selected':'')+'>'+y+'</option>').join('')}</select>
     <button data-do="tracking">${icon('settings')}${state.trackingPaused?'Tracking paused':'Tracking'}</button>
+    <button data-do="passport">${icon('chapters')}Passport</button>
     <button class="secondary" data-do="goals">${icon('edit')}Annual goals</button></div>
     <div id="activity">
       <section class="goals"><div id="goalLines"></div><div class="coastline" aria-hidden="true"></div></section>
@@ -355,6 +356,7 @@ function featureAction(action,el,b){
   const id=el.closest('[data-mark]')?.dataset.mark;
   const mark=id&&b?.bookmarks?.find(m=>m.id===id);
   switch(action){
+    case 'passport':readingPassport();break;
     case 'tracking':trackingSettings();break;
     case 'resetStats':confirmReset();break;
     case 'goals':editGoals();break;
@@ -376,4 +378,46 @@ function featureAction(action,el,b){
     default:return false;
   }
   return true;
+}
+
+'use strict';
+function passportData(activity,books){
+  const stamps=[];
+  for(const b of books){
+    for(const date of Object.values(activity.completed[b.id]||{}))stamps.push({b,date});
+  }
+  stamps.sort((a,b)=>b.date.localeCompare(a.date));
+  const hours=Math.floor(Object.values(activity.days).reduce((a,b)=>a+b,0)/3600);
+  const days=Library.streaks(activity.days).longest;
+  const authors=new Set(stamps.map(x=>x.b.author?.trim().toLowerCase()).filter(Boolean)).size;
+  const awards=[
+    ['cup','First finish',stamps.length,1,'book'],
+    ['moon','Night sky',hours,10,'hours'],
+    ['beacon','Steady light',days,7,'days in a row'],
+    ['compass','Explorer',authors,5,'authors'],
+    ['','Well travelled',stamps.length,25,'books'],
+    ['','Century club',hours,100,'hours']
+  ].map(([kind,title,value,target,unit])=>({kind,title,value,target,unit,earned:value>=target}));
+  return {stamps,awards};
+}
+function readingPassport(){
+  const {stamps,awards}=passportData(state.activity,state.books);
+  modal('Reading passport','<div id="passport"><div class="passTop">'+icon('chapters')+
+    '<div><strong>'+stamps.length+' stamp'+(stamps.length===1?'':'s')+'</strong><span>'+awards.filter(x=>x.earned).length+' of '+awards.length+' achievements</span></div></div>'+
+    '<div class="awardList">'+awards.map(a=>'<div class="award '+(a.earned?'earned':'')+'">'+
+      (a.kind?ornamentArt(a.kind):icon('star'))+'<div><b>'+a.title+'</b><small>'+a.value+' / '+a.target+' '+a.unit+'</small>'+
+      '<progress max="'+a.target+'" value="'+Math.min(a.target,a.value)+'"></progress><small>'+
+      (a.kind?ornaments[a.kind][0]+(a.earned?' · Unlocked':' · Locked'):a.earned?'Earned':'In progress')+'</small></div></div>').join('')+
+    '</div><p>Place your rewards in My bookcase → Add items → Decor.</p><h3>Travel log</h3><small>'+
+      (state.trackingPaused?'Tracking is paused. ':'')+'One stamp per recorded book per year.</small><div class="stampList"></div></div>');
+  const list=dialog.querySelector('.stampList');
+  if(!stamps.length)list.textContent='Finish a book with tracking on to collect your first stamp.';
+  for(const {b,date} of stamps){
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.innerHTML='<span class="stamp">'+new Date(date+'T12:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+'</span>'+
+      '<span class="meta"><strong>'+esc(b.title)+'</strong><small>'+esc(b.author)+'</small></span>'+icon('right');
+    btn.onclick=()=>details(b);
+    list.append(btn);
+  }
 }

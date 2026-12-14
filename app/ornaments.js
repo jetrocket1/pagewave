@@ -3,7 +3,8 @@
 const ornaments={
   plant:['Rubber plant',.72,.88],lamp:['Brass lamp',.66,1.05],cat:['Sleeping cat',.88,.46],
   print:['Mountain print',.95,.78],globe:['Desk globe',.74,.94],space:['Empty space',.38,.30],
-  photo:['Framed photo',.88,.74]
+  photo:['Framed photo',.88,.74],
+  cup:['Golden cup',.65,.76],moon:['Crescent moon',.67,.70],beacon:['Lighthouse',.60,1.02],compass:['Compass',.69,.75]
 };
 const ornamentArt=(kind)=>'<svg class="caseArt" aria-hidden="true"><use href="#orn-'+kind+'"/></svg>';
 const leafShapes=[
@@ -25,6 +26,17 @@ document.body.insertAdjacentHTML('beforeend','<svg aria-hidden="true" width="0" 
   '<linearGradient id="nightMount" x2="0" y2="1"><stop stop-color="#235067"/><stop offset=".5" stop-color="#eea86e"/><stop offset="1" stop-color="#f8d194"/></linearGradient>'+
   '<linearGradient id="tabby" x2="0" y2="1"><stop stop-color="#e09247"/><stop offset=".7" stop-color="#af542c"/><stop offset="1" stop-color="#713821"/></linearGradient>'+
   '</defs>'+
+  '<symbol id="orn-cup" viewBox="0 0 150 175">'+
+  '<path d="M41 27H8Q7 88 58 84M109 27H142Q143 88 92 84" stroke="#da9c42" fill="none" stroke-width="10"/>'+
+  '<path fill="url(#brass)" d="M29 13H121Q121 92 83 103V126L109 140H41L67 126V103Q29 92 29 13Z"/>'+
+  '<rect x="23" y="7" width="104" height="11" fill="#f5ce74" rx="4"/><path d="M75 32L83 48 101 50 88 63 91 81 75 72 59 81 62 63 49 50 67 48Z" fill="#844a21"/>'+
+  '<rect x="31" y="139" width="88" height="35" fill="#3e271b" rx="6"/><path fill="url(#brass)" d="M47 147H103V165H47Z"/></symbol>'+
+  '<symbol id="orn-moon" viewBox="0 0 156 163"><path d="M106 11A68 68 0 1 0 145 104A58 58 0 0 1 106 11" fill="#ffcf81" stroke="#dfa246" stroke-width="4"/>'+
+  '<path d="M110 25L117 48 139 55 117 62 110 85 103 62 81 55 103 48Z" fill="#fff1aa"/><rect x="25" y="141" width="106" height="22" fill="url(#brass)" rx="6"/></symbol>'+
+  '<symbol id="orn-beacon" viewBox="0 0 124 212"><path fill="#fbebce" d="M40 68H84L104 194H20Z"/><path fill="#b84936" d="M40 68H84L89 99H35ZM30 130H94L99 161H25Z"/>'+
+  '<path fill="#263e50" d="M16 60H108V73H16ZM10 189H114V212H10ZM49 189V171Q62 155 75 171V189ZM21 31L62 2 103 31Z"/><rect x="39" y="31" width="46" height="29" fill="#ffdf87" stroke="#363639" stroke-width="6"/></symbol>'+
+  '<symbol id="orn-compass" viewBox="0 0 156 170"><circle cx="78" cy="76" r="69" fill="#203e48" stroke="url(#brass)" stroke-width="13"/><circle cx="78" cy="76" r="54" fill="none" stroke="#ffedb8" stroke-width="6" stroke-dasharray="2 8"/>'+
+  '<path fill="#e5794f" d="M50 119L63 61 107 31 93 91Z"/><path fill="#ffedb8" d="M50 119L63 61 93 91Z"/><circle cx="78" cy="76" r="10" fill="url(#brass)"/><rect x="21" y="144" width="114" height="26" fill="url(#brass)" rx="8"/></symbol>'+
   '<symbol id="orn-plant" viewBox="0 0 150 185">'+
   '<path fill="none" stroke="#38512c" stroke-width="3" d="M74 131Q71 78 74 21M62 132Q42 117 32 86M81 132Q111 112 110 84"/>'+leafShapes+
   '<path fill="url(#ceramic)" d="M33 127H117L107 181Q75 189 43 181Z"/><ellipse fill="#4a2e1b" cx="75" cy="127" rx="43" ry="5"/>'+

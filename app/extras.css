@@ -28,3 +28,25 @@ dialog:has(.codex){width:550px}
 .seriesGaps{background:var(--active);color:var(--green);font-weight:600;padding:8px 14px;border-radius:9px;font-size:14px}
 @media(max-height:710px){aside #nav button,aside #mystery,aside #queueButton{height:28px}}
 @media(max-height:570px){aside #nav button,aside #mystery,aside #queueButton{height:24px}aside #settings,aside #scan{height:26px}}
+
+.statHeading{flex-wrap:wrap}
+dialog:has(#passport){width:640px}
+.passTop{background:var(--pine);color:#fff;display:flex;gap:17px;align-items:center;border-radius:12px;padding:18px;outline:1px dashed var(--gold);outline-offset:-6px}
+.passTop svg{width:38px;height:38px;color:var(--gold)}
+.passTop strong{display:block;font:26px Georgia,serif}
+.passTop span{color:var(--gold);font-size:14px}
+.awardList{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.award{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px}
+.award.earned{background:var(--active)}
+.award svg{flex:none;width:50px;height:60px;color:var(--green)}
+.award:not(.earned) svg{filter:grayscale(1);opacity:.55}
+.award div{flex:1}.award small,.award progress{display:block}
+.award progress{margin:6px 0}
+#passport h3{margin-top:18px}
+#passport p{font-size:14px;color:var(--muted)}
+.stampList{margin-top:14px}
+.stampList button{width:100%;padding:10px 5px;justify-content:flex-start;text-align:left;border-top:1px solid var(--line)}
+.stampList button:hover{background:var(--hover)}
+.stampList svg{margin-left:auto}
+.stamp{padding:7px 10px;border-radius:7px;border:3px double currentColor;color:var(--green);text-transform:uppercase;font-size:12px;letter-spacing:.045em;flex:none;transform:rotate(-3deg)}
+.stampList button:nth-child(even) .stamp{color:var(--terra);transform:rotate(2deg)}

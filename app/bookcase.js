@@ -149,6 +149,7 @@ caseArea.addEventListener('change',e=>{
 
 // Keep a draft selection even if the user changes search or filters.
 function addToCase(index){
+  const locked=new Set(passportData(state.activity,state.books).awards.filter(a=>!a.earned&&a.kind).map(a=>a.kind));
   const c=state.bookcase,chosen=new Set();
   const books=state.books.filter(b=>!onCase(b.id)).sort((a,b)=>Number(!!b.fav)-Number(!!a.fav)||(b.rating||0)-(a.rating||0)||Library.compare(a.title,b.title));
   modal('Add to bookcase','<div id="addCase"><div class="pickCase"><select id="caseTarget" aria-label="Destination shelf">'+
@@ -157,7 +158,7 @@ function addToCase(index){
     '<div id="caseLibrary"><div class="pickFilters"><input type="search" id="pickQuery" aria-label="Search books" placeholder="Search by title or author"><label><input id="pickLiked" type="checkbox">Favourites</label></div>'+
     '<div id="pickList"></div><div class="actions"><select id="caseFormat" aria-label="Display as"><option value="face">Covers</option><option value="spine">Spines</option><option value="mix">Mixed</option></select>'+
     '<button type="button" class="primary" id="placeBooks" disabled>Add books</button></div></div>'+
-    '<div id="pickDecor" hidden>'+Object.entries(ornaments).map(([kind,[label]])=>
+    '<div id="pickDecor" hidden>'+Object.entries(ornaments).filter(([kind])=>!locked.has(kind)).map(([kind,[label]])=>
       '<button type="button" data-art="'+kind+'">'+(kind==='space'?'<span>↔</span>':kind==='photo'?icon('plus'):ornamentArt(kind))+label+'</button>').join('')+'</div></div>');
   const target=()=>+$('caseTarget').value;
   function showBooks(show){

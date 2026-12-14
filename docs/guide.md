@@ -168,6 +168,12 @@ Press **Ctrl+B** or select the bookmark button to save the audio time. Select te
 
 Open **Bookmarks** in book details or **View bookmarks** in the reader menu to add notes, remove bookmarks or return to both positions with playback paused. If you replace or detach the EPUB, the original excerpt and audio time remain available.
 
+## Reading passport
+
+**Statistics → Passport** shows all tracked years together, with one stamp per finished book per year. Select a stamp to see book details. Only books still in the library count towards finish and author awards.
+
+Unlock a golden cup for your first finish, a crescent moon for ten listening hours, a lighthouse for a seven-day streak and a compass for finishing books by five distinct authors. Place them in **My bookcase → Add items → Decor**. Resetting statistics clears progress and stamps. Decorations already placed stay on display.
+
 ## Smart shelves and discovery
 
 Choose **+** beside **My shelves**, name the shelf and tick **Smart shelf**. Combine reading status, minimum stars, maximum hours, title or creator text, favourites and EPUB availability. Every rule must match. Use **Edit rules** to change them. Smart shelves update from your library and travel with backups.

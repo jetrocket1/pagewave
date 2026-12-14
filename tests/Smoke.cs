@@ -153,9 +153,11 @@ sealed partial class Bookrest {
         ClientSize=new Size(1280,820);
         await Js("window.playerFits=()=>{const p=$('player'),r=p.getBoundingClientRect();return p.scrollWidth<=p.clientWidth && p.scrollHeight<=p.clientHeight+1 && Math.abs((r.left+r.right)/2-innerWidth/2)<2 && Math.abs((r.top+r.bottom)/2-innerHeight/2)<2};$('status').hidden=true;window.listening=audio;window.playingAt=audio.currentTime;expandPlayer.click()");
         await Shot("expanded");
+        await Check("chapterEnd.offsetWidth>0 && chapterEnd.textContent.startsWith('Ends ') && chapterEnd.getBoundingClientRect().right<=scrubber.getBoundingClientRect().right+1");
         await Check("playerFits() && !playerInfo.hidden && document.querySelector('main').inert && audio===listening && !audio.paused && audio.currentTime>playingAt && $('playingTitle').textContent===current().title && $('playingChapter').textContent==='Two keys'");
         await Js("$('toggle').click()");
         await WaitJs("audio.paused && $('playState').textContent==='Paused'");
+        await Check("chapterEnd.textContent.startsWith('≈ ') && !chapterEnd.title.includes('finish')");
         await Js("window.atPause=current().pos;$('rate').click()");
         await Check("$('speedPanel').matches(':popover-open')");
         await Js("$('speedPanel').hidePopover();$('playingChapter').click()");
@@ -164,6 +166,7 @@ sealed partial class Bookrest {
         await Check("playerInfo.hidden && !document.querySelector('main').inert && current().pos===atPause && audio.paused && document.activeElement===expandPlayer");
         ClientSize=new Size(810,510);
         await Shot("player-docked");
+        await Check("chapterEnd.offsetWidth>0 && scrubber.offsetWidth>=100 && chapterEnd.getBoundingClientRect().bottom<=innerHeight");
         await Js("expandPlayer.click();$('playingTitle').textContent='The Very Long Night and the Shortest Morning of All the Years We Spent Together';$('playingByline').textContent='Alex Lee · Narrated by Jo Rivers, Michael Stone, Jane Lewis, Caroline Smith'");
         await Shot("expanded-small");
         await Check("playerFits() && $('volume').offsetWidth>40 && $('seek').offsetWidth>300 && $('chapterBtn').offsetWidth>0");
@@ -173,22 +176,30 @@ sealed partial class Bookrest {
         File.AppendAllText(Path.Combine(home,"results.txt"),"EXPANDED PASS\n");
     }
     async Task ChapterTest(){
-        await Check("!state.chapterTime && !timeMode.hidden && audio.paused && Number(scrubber.max)>41");
+        await Check("!state.chapterTime && !timeMode.hidden && chapterEnd.hidden && audio.paused && Number(scrubber.max)>41");
         await Js("window.beforeClock=testBook.pos;timeMode.click()");
         await Check("state.chapterTime && audio.paused && testBook.pos===beforeClock && timeMode.textContent==='Ch. 2/2' && Math.abs(Number(scrubber.max)-30)<.1 && $('elapsed').textContent==='00:00'");
         await Js("scrubber.value=5.5;scrubber.dispatchEvent(new Event('input'))");
         await Check("$('elapsed').textContent==='00:05' && $('remaining').textContent==='−00:25' && testBook.pos===beforeClock");
+        await Check("chapterEnd.textContent==='≈ 25 sec'");
         await Js("scrubber.dispatchEvent(new Event('change'))");
         await WaitJs("audio.paused && !audio.seeking && Math.abs(audio.currentTime-17.5)<.1 && Math.abs(testBook.pos-17.5)<.1");
+        await Js("setSpeed(2)");
+        await Check("chapterEnd.textContent==='≈ 13 sec' && chapterEnd.title.includes('2×') && $('remaining').textContent==='−00:25'");
+        await Js("setSpeed(1)");
         await Js("timeMode.click()");
-        await Check("timeMode.textContent==='Book' && Math.abs(scrubber.valueAsNumber-17.5)<.1 && $('elapsed').textContent==='00:17'");
+        await Check("timeMode.textContent==='Book' && chapterEnd.hidden && Math.abs(scrubber.valueAsNumber-17.5)<.1 && $('elapsed').textContent==='00:17'");
         await Js("timeMode.click();document.querySelector('[data-do=back]').click()");
         await WaitJs("!audio.seeking && timeMode.textContent==='Ch. 1/2' && Math.abs(testBook.pos-2.5)<.1 && Number(scrubber.max)===12");
+        await Check("chapterEnd.textContent==='≈ 10 sec'");
         await Js("document.querySelector('[data-do=forward]').click()");
         await WaitJs("!audio.seeking && timeMode.textContent==='Ch. 2/2' && Math.abs(scrubber.valueAsNumber-5.5)<.1 && audio.paused");
         await Check("Array.from(document.querySelectorAll('#settings svg,.controls [data-do=back] svg,.controls [data-do=forward] svg')).every(s=>{const r=s.getBBox();return r.x>=1 && r.y>=1 && r.x+r.width<=23 && r.y+r.height<=23})");
         await Js("start(testBook,11.6)");
         await WaitJs("!audio.paused && timeMode.textContent==='Ch. 2/2' && scrubber.valueAsNumber<2");
+        await Check("!chapterEnd.hidden && chapterEnd.textContent.startsWith('Ends ') && chapterEnd.title.includes('Estimated finish')");
+        await Check("(()=>{const now=Date.now();setSpeed(1.5);const ms=(displayedRange.length-displayedRange.elapsed)*1000/1.5;return [now,Date.now()].some(t=>chapterEnd.textContent==='Ends '+finishTime.format(t+ms)) && chapterEnd.title.includes('1.5×')})()");
+        await Js("setSpeed(1)");
         await Js("window.playingSource=audio;timeMode.click()");
         await Check("!audio.paused && audio===playingSource && !audio.seeking && timeMode.textContent==='Book' && scrubber.valueAsNumber>=12");
         await Js("timeMode.click()");
@@ -823,7 +834,7 @@ sealed partial class Bookrest {
         await Js("audio.pause();showSection(1,55)");
         await Js("pages.dispatchEvent(new KeyboardEvent('keydown',{key:'M',ctrlKey:true,shiftKey:true,bubbles:true}))");
         await WaitJs("mini && innerWidth<500");
-        await Check("timeMode.textContent==='Ch. 2/2' && timeMode.offsetWidth>0 && document.body.scrollHeight<=innerHeight && scrubber.offsetWidth>120");
+        await Check("timeMode.textContent==='Ch. 2/2' && timeMode.offsetWidth>0 && document.body.scrollHeight<=innerHeight && scrubber.offsetWidth>120 && chapterEnd.offsetWidth>0 && chapterEnd.getBoundingClientRect().right<=innerWidth");
         await Shot("chapter-mini");
         await Js("$('rate').click();$('faster').click()");
         await Check("audio.playbackRate===1.05 && $('speedPanel').matches(':popover-open') && $('speedPanel').scrollHeight<=$('speedPanel').clientHeight && $('rate').offsetWidth>0");

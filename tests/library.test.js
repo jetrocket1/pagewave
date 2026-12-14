@@ -106,6 +106,18 @@ test('out-of-order and duplicate chapter markers cannot create a zero-length sli
   const r=lib.timeline(parts,30,45,true);
   assert.equal(r.start+r.elapsed,30);
 });
+test('chapter finish uses only the current chapter and real listening speed, including across midnight',()=>{
+  const start=Date.UTC(2026,0,1,23,50);
+  const parts=[{at:0,seconds:300},{at:300,seconds:1800},{at:2100,seconds:600}];
+  const range=lib.timeline(parts,660,2700,true);
+  assert.deepEqual(lib.chapterEstimate(range,1.5,start),{seconds:960,finish:Date.UTC(2026,0,2,0,6)});
+  assert.equal(lib.chapterEstimate(range,0.5,start).seconds,2880);
+  assert.equal(lib.chapterEstimate(range,3,start).seconds,480);
+  assert.equal(lib.chapterEstimate(lib.timeline(parts,2100,2700,true),2,start).seconds,300);
+  assert.equal(lib.chapterEstimate(lib.timeline(parts,2700,2700,true),2,start).seconds,0);
+  assert.equal(lib.chapterEstimate(lib.timeline(parts,660,2700,false),1.5,start),null);
+  assert.equal(lib.chapterEstimate(range,0,start),null);
+});
 test('series names prevent separate volumes from being merged as chapters',()=>{
   const books=lib.group(['North, Book 10 - Snow','North, Book 2 - Wind','North, Book 1.5 - Rain'].map(t=>track(t)));
   assert.equal(books.length,3);

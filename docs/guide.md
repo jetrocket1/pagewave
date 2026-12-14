@@ -166,6 +166,10 @@ Click the **down arrow**, click outside the player or press **Esc** to return to
 
 On a book with multiple chapters, choose **Book** beside the playback bar to switch to chapter time. **Ch. 2/8** means you’re in chapter 2 of 8. The left timer shows elapsed time in this chapter, and the right timer counts down to its end. Drag the slider to seek within the chapter. The timers reset as playback moves into the next chapter.
 
+**Ends 21:46** gives the estimated local finish time if you keep listening at your current speed. Hover over the estimate to see the listening time left. For example, if the recording has **−24:00** left at **1.5×**, you have **16 minutes** of listening left. Starting at 21:30, you’ll finish around 21:46.
+
+Pause to see the remaining listening time in place of the finish time. Seeking or changing speed updates the estimate immediately. The estimate appears in the bottom bar, expanded player, EPUB reader and mini player when chapter time is selected.
+
 Select the chapter number to return to the full book. Pagewave remembers your choice in the library, EPUB reader and mini player, including after a restart. A recording with no chapter divisions uses whole-book time. A multi-file book can use each file as a chapter.
 
 Click the book cover or the title in the bottom bar to see each chapter’s **Start** time and **Length**. Choose a row to play from that point. Changing the timeline leaves your saved position and bookmarks in place.

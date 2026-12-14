@@ -136,6 +136,12 @@ const Library = (() => {
     const length=local?chapter.seconds:duration;
     return {index,local,start,length,elapsed:Math.max(0,Math.min(length,pos-start))};
   }
+  function chapterEstimate(range,rate,now=Date.now()){
+    if(!range?.local||!Number.isFinite(rate)||rate<=0)return null;
+    const seconds=Math.max(0,range.length-range.elapsed)/rate;
+    if(!Number.isFinite(seconds))return null;
+    return {seconds:Math.ceil(seconds),finish:now+seconds*1000};
+  }
   function dayKey(date){
     return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
   }
@@ -250,6 +256,6 @@ const Library = (() => {
     if(source===target&&index>from)index--;
     target.items.splice(Math.max(0,index),0,item);
   }
-  return {compare,group,locate,chapters,timeline,detectSeries,seriesGroups,seriesStacks,stackCovers,seriesOrder,inProgress,narrators,dayKey,addListening,streaks,readingYear,listeningDelta,timeForWord,estimatedTime,resumePosition,findPassages,packShelf,moveDisplayItem};
+  return {compare,group,locate,chapters,timeline,chapterEstimate,detectSeries,seriesGroups,seriesStacks,stackCovers,seriesOrder,inProgress,narrators,dayKey,addListening,streaks,readingYear,listeningDelta,timeForWord,estimatedTime,resumePosition,findPassages,packShelf,moveDisplayItem};
 })();
 if(typeof module!=='undefined') module.exports=Library;

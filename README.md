@@ -63,7 +63,7 @@ Press **Ctrl+Shift+M** to pin the mini player above your other windows. Click th
 
 ![Pagewave mini player with playback speed, chapter, bookmark and volume controls](docs/images/mini.png)
 
-- **See how long the chapter has left.** Select **Book** beside the playback bar to [switch to chapter time](docs/guide.md#chapter-or-whole-book-time). Open book details to see every chapter’s start time and length.
+- **See when the chapter will finish.** Select **Book** beside the playback bar to [switch to chapter time](docs/guide.md#chapter-or-whole-book-time). Pagewave shows the estimated finish time at your current speed. Pause to see how many minutes of listening remain.
 - **Set your pace.** Click **1×** to [change playback speed](docs/guide.md#listening-tools) from 0.5× to 2× in 0.05× steps and see how much listening time is left.
 - **Queue a series.** Add the remaining books in reading order. Pagewave skips finished titles and books marked *did not finish*.
 - **Set the mood.** Mix rain, ocean waves or a crackling fire beneath the narration. All three [soundscapes](docs/guide.md#listening-tools) work offline.

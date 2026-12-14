@@ -87,11 +87,28 @@ function showPlayingProgress(b,index){
   $('playingProgress').textContent=percent(b)+'% complete';
 }
 let displayedRange;
+const chapterEnd=$('chapterEnd');
+const finishTime=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit'});
+function showChapterEnd(){
+  const estimate=Library.chapterEstimate(displayedRange,audio.playbackRate);
+  chapterEnd.hidden=!estimate||displayedRange.book.done;
+  if(chapterEnd.hidden)return;
+  const {seconds,finish}=estimate;
+  const minutes=Math.round(seconds/60);
+  const left=seconds<60?seconds+' sec':minutes<60?minutes+' min':Math.floor(minutes/60)+'h '+minutes%60+'m';
+  const end=finishTime.format(finish);
+  const label=audio.paused?'≈ '+left:'Ends '+end;
+  if(chapterEnd.textContent!==label)chapterEnd.textContent=label;
+  chapterEnd.title=clock(seconds)+' left in this chapter at '+audio.playbackRate+'×'+
+    (audio.paused?'':' · Estimated finish '+end);
+}
 function showTimes(elapsed){
   const length=displayedRange.length;
   $('elapsed').textContent=clock(elapsed);
   // Subtract the displayed seconds so both clocks add up to the stated length.
   $('remaining').textContent='−'+clock(Math.max(0,Math.floor(length)-Math.floor(elapsed)));
+  displayedRange.elapsed=elapsed;
+  showChapterEnd();
   scrubber.setAttribute('aria-valuetext',clock(elapsed)+' of '+clock(length));
   fill(scrubber);
 }
@@ -229,9 +246,10 @@ function start(b,pos,play=true,continuing=false) {
     };
     source.onseeking=()=>{if(source===audio)listeningSample=null;};
     source.onwaiting=()=>{if(source===audio){measurePlayback(true);mixScene();}};
-    source.onratechange=()=>{if(source===audio)measurePlayback();};
+    source.onratechange=()=>{if(source===audio){measurePlayback();showChapterEnd();}};
     source.onplaying=()=>{
-      if(source!==audio)return;
+      // A queued playing event can arrive after marking the book DNF paused it.
+      if(source!==audio||source.paused)return;
       measurePlayback();
       if(state.upNext.includes(b.id)){
         dequeue(b.id);saved();
@@ -309,6 +327,7 @@ function setSpeed(value){
   state.rate=speedRange.valueAsNumber;
   if(current())current().speed=state.rate;
   audio.defaultPlaybackRate=audio.playbackRate=state.rate;
+  showChapterEnd();
   const label=state.rate+'×';
   $('rateLabel').textContent=$('speedValue').value=label;
   $('rate').setAttribute('aria-label','Playback speed, '+label);

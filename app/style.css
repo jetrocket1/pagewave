@@ -65,6 +65,9 @@ header:has(#manage:not([hidden])) h1{margin-right:0}
 .switch button{height:30px;width:35px;border-radius:6px;color:var(--muted)}
 .switch button[aria-pressed=true]{background:var(--controls);color:var(--green);box-shadow:0 2px 5px #59411d24}
 .switch svg{width:17px}
+#stackView{gap:5px;font-size:13px}
+@media(min-width:1250px){#stackView{width:auto;padding-inline:10px}}
+@media(max-width:1249px){#stackView span{display:none}}
 #collection{flex:1;min-height:0;overflow:auto;padding:18px var(--gutter) 50px;container-type:inline-size}
 .empty{display:flex;text-align:center}
 .welcome{margin:auto;width:100%;padding-bottom:4vh}
@@ -93,6 +96,24 @@ article{min-width:0;position:relative}
 .ribbon{position:absolute;right:11%;top:0;width:9%;height:19%;background:#e7a046;clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)}
 .grid .open{transition:transform .22s cubic-bezier(.2,.8,.25,1)}
 .grid .jacket:hover .open{transform:translateY(-5px)}
+.bookStack .open{position:relative;aspect-ratio:1}
+.bookStack .open .cover{position:absolute;width:89%;left:0;bottom:0;transition:transform .24s ease-out}
+.bookStack .open .cover:first-child{left:11%;bottom:11%}
+.bookStack .open .cover:nth-last-child(3):not(:first-child){left:5.5%;bottom:5.5%}
+.bookStack .open>span{position:absolute;bottom:8px;right:14%;background:var(--controls);color:var(--ink);display:flex;align-items:center;gap:5px;padding:4px 9px;border-radius:6px;box-shadow:0 3px 9px #14090438;font-size:14px}
+.bookStack .open>span svg{width:16px}
+.grid .bookStack .meta{padding-right:0}
+@media(prefers-reduced-motion:no-preference){
+  .bookStack .open:is(:hover,:focus-visible) .cover:first-child{transform:translate(2%,-2%) rotate(4deg)}
+  .bookStack .open:is(:hover,:focus-visible) .cover:nth-last-child(2){transform:translateX(-2%) rotate(-3deg)}
+}
+dialog:has(.stackList){width:540px}
+.stackList>div{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.stackList button:first-child{flex:1;min-width:0;justify-content:flex-start;text-align:left;gap:15px;padding:5px}
+.stackList button:first-child:hover{background:var(--hover)}
+.stackList .cover{width:64px;flex:none}
+.stackList small{color:var(--green)}
+.stackList .meta span{font-weight:400}
 .quick{position:absolute;right:9px;bottom:9px;opacity:0;box-shadow:0 3px 10px #0003;background:var(--paper);color:var(--green);transition:opacity .16s}
 .quick:hover{color:white}
 article:hover .quick,article:focus-within .quick,.quick.playing{opacity:1}

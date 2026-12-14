@@ -133,6 +133,8 @@ sealed partial class Bookrest : Form {
                         result=await Task.Run(()=>Epub.Parse(path,data));
                     }else if(op=="read")result=await Task.Run(()=>Epub.Load(Sources.S(args,"epub"),data));
                     else if(op=="framePhoto")result=await Task.Run(()=>FramePhoto(path));
+                    else if(op=="previewLocalCover")result=await covers.PreviewLocal(path);
+                    else if(op=="saveLocalCover")result=covers.SaveLocal(Sources.S(args,"key"));
                     else if(op=="coverSearch" || op=="coverPreview" || op=="coverSave")result=await covers.Call(op,args);
                     else if(op=="libraryFolders")result=LibraryFolders();
                     else if(op=="addFolder")result=ChooseLibraryFolder();

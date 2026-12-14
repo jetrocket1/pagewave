@@ -47,10 +47,13 @@ function confirmReset(){
     state.activity={days:{},completed:{},earlier:[],goals:state.activity.goals};
     state.trackingPaused=data.has('pause');
     statsYear=new Date().getFullYear();
+    journeyMonth=journeyDay=null;
     measurePlayback();
     toast(state.trackingPaused?'Statistics reset. Tracking is paused.':'Statistics reset.');
   });
 }
+let journeyMonth=null,journeyDay=null,journeySort='latest';
+const monthName=(i,style='long')=>new Date(statsYear,i,1).toLocaleDateString('en-GB',{month:style});
 function showStatistics(){
   const container=$('collection');
   container.className='statistics';
@@ -62,60 +65,135 @@ function showStatistics(){
     <select id="statYear" aria-label="Statistics year">${[...years].sort((a,b)=>b-a).map(y=>'<option '+(y===statsYear?'selected':'')+'>'+y+'</option>').join('')}</select>
     <button data-do="tracking">${icon('settings')}${state.trackingPaused?'Tracking paused':'Tracking'}</button>
     <button class="secondary" data-do="goals">${icon('edit')}Annual goals</button></div>
-    <div id="activity"></div><section id="journeyBooks"></section>`;
-  $('statYear').onchange=e=>{statsYear=+e.target.value;refreshStatistics();};
+    <div id="activity">
+      <section class="goals"><div id="goalLines"></div><div class="coastline" aria-hidden="true"></div></section>
+      <div class="streaks"></div>
+      <div class="history">
+        <section class="yearGraph"><h3>Listening by month</h3><p id="yearNote"></p>
+          <div class="months">${Array.from({length:12},(_,i)=>`<button data-month="${i}"><span class="bar"><i></i></span><small>${monthName(i,'short')}</small></button>`).join('')}</div>
+        </section>
+        <section class="dayGraph"><h3 id="monthLabel"></h3><p id="monthNote"></p>
+          <div class="calendar"></div>
+          <div class="calendarKey"><span data-level="1">Under 30m</span><span data-level="2">30m+</span><span data-level="3">1h+</span><span>Finished</span></div>
+          <p id="dayNote" aria-live="polite"></p>
+        </section>
+      </div>
+      <section id="journeyBooks"><div class="trailHeading"><h3>Books you finished</h3>
+        <select id="finishFilter" aria-label="Filter finished books by month"><option value="">All year</option>${Array.from({length:12},(_,i)=>`<option value="${i}">${monthName(i)}</option>`).join('')}</select>
+        <select id="finishSort" aria-label="Order finished books"><option value="latest">Latest first</option><option value="earliest">Earliest first</option><option value="rated">Highest rated</option></select></div>
+        <div id="finishList"></div></section>
+      <p class="totals"></p>
+    </div>`;
+  $('statYear').onchange=e=>{
+    statsYear=+e.target.value;
+    journeyMonth=journeyDay=null;
+    refreshStatistics();
+  };
+  $('finishSort').value=journeySort;
+  $('finishSort').onchange=e=>{journeySort=e.target.value;refreshStatistics();};
+  const chooseMonth=m=>{
+    journeyMonth=m;
+    journeyDay=null;
+    refreshStatistics();
+  };
+  $('finishFilter').onchange=e=>chooseMonth(e.target.value===''?null:+e.target.value);
+  container.querySelector('.months').onclick=e=>{
+    const btn=e.target.closest('[data-month]');
+    if(btn)chooseMonth(journeyMonth===+btn.dataset.month?null:+btn.dataset.month);
+  };
+  container.querySelector('.calendar').onclick=e=>{
+    const btn=e.target.closest('[data-day]');
+    if(btn){
+      journeyDay=journeyDay===+btn.dataset.day?null:+btn.dataset.day;
+      refreshStatistics();
+    }
+  };
   refreshStatistics();
 }
 function refreshStatistics(){
   const panel=$('activity');
   if(!panel)return;
-  const {days,completed,goals,earlier=[]}=state.activity;
-  const finished=Object.entries(completed).filter(([,record])=>record[statsYear])
-    .map(([id,record])=>({id,date:record[statsYear]})).sort((a,b)=>b.date.localeCompare(a.date));
-  const allBooks=new Set([...earlier,...Object.keys(completed).filter(id=>Object.keys(completed[id]).length)]);
-  const goal=goals[statsYear]||{};
-  const streak=Library.streaks(days);
-  const months=Array(12).fill(0);
-  let total=0,activeDays=0;
-  for(const [date,seconds] of Object.entries(days)){
-    total+=seconds;
-    if(+date.slice(0,4)===statsYear){
-      months[+date.slice(5,7)-1]+=seconds;
-      if(seconds>=1)activeDays++;
-    }
+  const {months,seconds,active,finished,distinct,total}=Library.readingYear(state.activity,statsYear);
+  const goal=state.activity.goals[statsYear]||{};
+  const streak=Library.streaks(state.activity.days);
+  $('goalLines').innerHTML=progressLine('Books finished',finished.length,goal.books,finished.length,'books')+
+    progressLine('Listening time',seconds/3600,goal.hours,listeningTime(seconds),'hours');
+  const currentYear=statsYear===new Date().getFullYear();
+  panel.querySelector('.streaks').innerHTML=`
+    <div>${icon('phones')}<strong>${active}</strong>listening ${active===1?'day':'days'}</div>
+    <div>${icon('waves')}<strong>${streak.current}</strong>day streak</div>
+    <div>${icon('star')}<strong>${streak.longest}</strong>best streak</div>`;
+  panel.querySelector('.totals').textContent=`All time · ${listeningTime(total)} listened · ${distinct} distinct ${distinct===1?'book':'books'} finished`;
+
+  const peak=Math.max(...months.map(m=>m.seconds));
+  const best=months.findIndex(m=>m.seconds===peak);
+  const monthIndex=journeyMonth??(currentYear?new Date().getMonth():best);
+  const month=months[monthIndex];
+  $('yearNote').textContent=peak?`Most listening in ${monthName(best)} · ${listeningTime(peak)}`:
+    state.trackingPaused?'Tracking is paused.':'Play a book to start tracking your time.';
+  for(const btn of panel.querySelectorAll('[data-month]')){
+    const i=+btn.dataset.month,m=months[i];
+    const label=`${monthName(i)} · ${listeningTime(m.seconds)} · ${m.finishes.length} finished`;
+    btn.title=label;
+    btn.setAttribute('aria-label',label);
+    btn.setAttribute('aria-pressed',i===journeyMonth);
+    btn.classList.toggle('shown',i===monthIndex);
+    btn.querySelector('i').style.height=(m.seconds?Math.max(4,m.seconds/peak*100):0)+'%';
   }
-  const yearly=months.reduce((a,b)=>a+b,0);
-  const peak=Math.max(1,...months);
-  const chart=months.map((seconds,i)=>{
-    const name=new Date(statsYear,i,1).toLocaleDateString('en-GB',{month:'short'});
-    const label=name+' · '+listeningTime(seconds);
-    return '<div title="'+label+'" aria-label="'+label+'"><div class="bar"><i style="height:'+
-      (seconds?Math.max(5,seconds/peak*100):0)+'%"></i></div><small>'+name+'</small></div>';
-  }).join('');
-  panel.innerHTML=`<div class="goals">
-    ${progressLine('Listening time',yearly/3600,goal.hours,listeningTime(yearly),'hours')}
-    ${progressLine('Books completed',finished.length,goal.books,finished.length,'books')}
-    <div class="coastline" aria-hidden="true"></div>
-    </div>
-    <div class="streaks">
-      <div>${icon('phones')}<strong>${activeDays}</strong>listening ${activeDays===1?'day':'days'} in ${statsYear}</div>
-      <div>${icon('waves')}<strong>${streak.current}</strong>day streak</div>
-      <div>${icon('star')}<strong>${streak.longest}</strong>best streak</div>
-    </div>
-    <div class="history"><h3>Listening by month</h3><div class="months">${chart}</div></div>
-    <p class="totals">All time · ${listeningTime(total)} listened · ${allBooks.size} distinct ${allBooks.size===1?'book':'books'} finished</p>`;
-  const trail=$('journeyBooks'),key=JSON.stringify([statsYear,finished]);
+  $('monthLabel').textContent=monthName(monthIndex);
+  $('monthNote').textContent=`${listeningTime(month.seconds)} · ${month.active} active ${month.active===1?'day':'days'} · ${month.finishes.length} finished`;
+  const calendar=panel.querySelector('.calendar');
+  if(calendar.dataset.key!==month.days[0].key){
+    calendar.dataset.key=month.days[0].key;
+    const offset=(new Date(statsYear,monthIndex,1).getDay()+6)%7;
+    calendar.innerHTML=Array.from('MTWTFSS',letter=>`<span>${letter}</span>`).join('')+
+      month.days.map((day,i)=>`<button data-day="${i}" ${i===0?'style="grid-column:'+(offset+1)+'"':''}>${i+1}</button>`).join('');
+  }
+  function dayLabel(day){
+    const date=new Date(day.key+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+    return `${date} · ${listeningTime(day.seconds)}${day.finishes.length?' · '+day.finishes.length+' finished':''}`;
+  }
+  for(const btn of calendar.querySelectorAll('button')){
+    const i=+btn.dataset.day,day=month.days[i];
+    btn.title=dayLabel(day);
+    btn.setAttribute('aria-label',btn.title);
+    btn.setAttribute('aria-pressed',i===journeyDay);
+    btn.dataset.level=day.seconds>=3600?3:day.seconds>=1800?2:day.seconds>0?1:0;
+    btn.classList.toggle('hasFinish',day.finishes.length>0);
+  }
+  const day=month.days[journeyDay];
+  $('dayNote').textContent=day?dayLabel(day):'Pick a day to see your listening time.';
+  $('finishFilter').value=journeyMonth??'';
+  const entries=day?day.finishes:journeyMonth===null?finished:month.finishes;
+  const trail=$('finishList'),key=JSON.stringify([statsYear,journeySort,journeyMonth,journeyDay,entries]);
   if(trail.dataset.key===key)return;
   trail.dataset.key=key;
   const books=new Map(state.books.map(b=>[b.id,b]));
-  const cards=finished.map(({id,date})=>{
+  const cards=entries.slice().sort((a,b)=>{
+    if(journeySort==='rated'){
+      const diff=(books.get(b.id)?.rating||0)-(books.get(a.id)?.rating||0);
+      if(diff)return diff;
+    }
+    return (journeySort==='earliest'?1:-1)*a.date.localeCompare(b.date);
+  }).map(({id,date})=>{
     const b=books.get(id);
     if(!b)return '';
-    const day=new Date(date+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
-    return `<button data-do="details" data-id="${id}">${cover(b)}<span><small>${day}</small><strong>${esc(b.title)}</strong><small>${esc(b.author||'Unknown author')}</small></span></button>`;
+    const when=new Date(date+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+    return `<button data-do="details" data-id="${esc(id)}" title="${esc(b.title)}">${cover(b)}
+      <span><small>${when}${b.rating?`<b>${icon('star')}${b.rating}</b>`:''}</small>
+      <strong>${esc(b.title)}</strong><small>${esc(b.author||'Unknown author')}</small></span></button>`;
   }).join('');
-  trail.innerHTML=`<h3>Books you finished</h3>`+(cards?`<div class="finishTrail">${cards}</div>`:
-    `<p>${finished.length?'The books you finished this year are no longer in your library.':state.trackingPaused?'Tracking is paused. Turn it back on to record new finishes.':'Finish a book to see its cover and completion date here.'}</p>`);
+  const filtered=day||journeyMonth!==null;
+  const scope=day?(journeyDay+1)+' '+monthName(monthIndex,'short'):monthName(monthIndex);
+  const summary=filtered?`<button id="clearDates">${scope} · Show all year ${icon('close')}</button>`:'';
+  const empty=entries.length?'These books are no longer in your library.':filtered?'No books finished in this period.':
+    state.trackingPaused?'Tracking is paused. Turn it back on to record new finishes.':'Finish a book to see its cover and completion date here.';
+  trail.innerHTML=summary+(cards?`<div class="finishTrail">${cards}</div>`:`<p>${empty}</p>`);
+  if(filtered)$('clearDates').onclick=()=>{
+    journeyMonth=journeyDay=null;
+    refreshStatistics();
+    $('finishFilter').focus({preventScroll:true});
+  };
 }
 function editGoals(){
   const target=state.activity.goals[statsYear]||{};

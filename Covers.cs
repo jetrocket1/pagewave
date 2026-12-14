@@ -119,21 +119,60 @@ sealed class Covers {
         return rows;
     }
 
-    static byte[] Jpeg(byte[] bytes){
+    static byte[] Jpeg(byte[] bytes,bool local=false){
         using(var input=new MemoryStream(bytes))
         using(var picture=Image.FromStream(input,false,false)){
-            if(picture.Width<32 || picture.Height<32 || (long)picture.Width*picture.Height>16000000)
-                throw new InvalidDataException("Invalid cover size.");
+            if(local && !picture.RawFormat.Equals(ImageFormat.Jpeg) && !picture.RawFormat.Equals(ImageFormat.Png))
+                throw new InvalidDataException("Choose a JPEG or PNG image.");
+            if(picture.Width<32 || picture.Height<32 || (long)picture.Width*picture.Height>(local?50000000:16000000))
+                throw new InvalidDataException("Choose a cover at least 32 pixels on each side and up to 50 megapixels.");
+            if(local && picture.PropertyIdList.Contains(274)){
+                int orientation=picture.GetPropertyItem(274).Value[0];
+                var flips=new[]{0,0,4,2,6,5,1,7,3};
+                if(orientation<flips.Length)picture.RotateFlip((RotateFlipType)flips[orientation]);
+            }
             double scale=Math.Min(1,1200.0/Math.Max(picture.Width,picture.Height));
-            using(var bmp=new Bitmap((int)(picture.Width*scale),(int)(picture.Height*scale)))
+            using(var bmp=new Bitmap(Math.Max(1,(int)(picture.Width*scale)),Math.Max(1,(int)(picture.Height*scale))))
             using(var g=Graphics.FromImage(bmp))
             using(var output=new MemoryStream()){
                 g.Clear(Color.White);
+                g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
                 g.DrawImage(picture,0,0,bmp.Width,bmp.Height);
                 bmp.Save(output,ImageFormat.Jpeg);
                 return output.ToArray();
             }
         }
+    }
+    // Preview the exact bytes we will keep. Cancelling never writes to the profile.
+    byte[] pendingImage;
+    string pendingKey;
+    int localRequest;
+    public async Task<object> PreviewLocal(string path){
+        int request=++localRequest;
+        pendingImage=null;
+        if(path==null || !new[]{".png",".jpg",".jpeg"}.Contains(Path.GetExtension(path),StringComparer.OrdinalIgnoreCase))
+            throw new InvalidDataException("Choose a JPEG or PNG image.");
+        byte[] bytes;
+        try{
+            bytes=await Task.Run(()=>{
+                using(var file=File.OpenRead(path)){
+                    if(file.Length>25*1024*1024)throw new InvalidDataException("Choose a picture up to 25 MB.");
+                    using(var reader=new BinaryReader(file))return Jpeg(reader.ReadBytes((int)file.Length),true);
+                }
+            });
+        }catch(InvalidDataException){throw;}
+        catch(Exception){throw new IOException("Couldn’t read that image. Try another JPEG or PNG.");}
+        if(request!=localRequest)throw new OperationCanceledException();
+        pendingImage=bytes;
+        using(var hash=System.Security.Cryptography.SHA256.Create())
+            pendingKey=BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-","");
+        return new {key=pendingKey,src="data:image/jpeg;base64,"+Convert.ToBase64String(bytes)};
+    }
+    public string SaveLocal(string key){
+        if(pendingImage==null || key!=pendingKey)throw new InvalidOperationException("Choose the picture again.");
+        string path=Store(Path.Combine(directory,"local-"+pendingKey+".jpg"),pendingImage);
+        pendingImage=null;
+        return path;
     }
     async Task<byte[]> Picture(int id,string size){
         var bytes=await Get(images+"/b/id/"+id+"-"+size+".jpg?default=false");
@@ -162,6 +201,11 @@ sealed class Covers {
         if(!File.Exists(file)){
             try{bytes=await Picture(id,"L");}
             catch(Exception){ /* Use the preview when the larger edition is unavailable. */ }
+        }
+        return Store(file,bytes);
+    }
+    string Store(string file,byte[] bytes){
+        if(!File.Exists(file)){
             Directory.CreateDirectory(directory);
             string temp=file+"."+Guid.NewGuid().ToString("N")+".tmp";
             try{

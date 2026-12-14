@@ -3,9 +3,12 @@
 function findCover(b){
   modal(b.customCover?'Change cover':'Find cover',
     '<section id="coverPanel">'+
-    '<p>Search sends only the title and author below to Open Library. Editing these fields won’t change your book.</p>'+
+    '<div class="localCover"><button class="secondary" type="button" id="chooseCover">'+icon('folder')+'Choose from PC</button>'+
+    '<span>JPEG or PNG up to 25 MB. Your picture stays on this PC.</span></div>'+
+    '<p>Search sends the title and optional author below to Open Library.</p>'+
     '<div class="coverQuery">'+field('Title','title',b.title)+field('Author (optional)','author',b.author,false)+
     '<button class="primary" id="coverSearch">'+icon('search')+'Search</button></div>'+
+    '<input id="coverFile" type="file" hidden accept=".jpg,.jpeg,.png">'+
     '<p role="status" id="coverStatus"></p><div id="coverResults"></div>'+
     '<div class="actions">'+(b.customCover?'<button type="button" id="restoreCover">Restore original cover</button>':'')+
     '<button type="button" class="secondary" id="cancelCover">Cancel</button>'+
@@ -24,6 +27,35 @@ function findCover(b){
     saved();render();updatePlayer();details(b);
   }
   if(b.customCover)$('restoreCover').onclick=()=>apply(null);
+
+  const picker=$('coverFile');
+  $('chooseCover').onclick=()=>picker.click();
+  picker.onchange=async()=>{
+    const file=picker.files[0];
+    picker.value='';
+    if(!file||saving)return;
+    const n=++turn;
+    selected=null;
+    search.disabled=false;
+    use.disabled=true;
+    results.replaceChildren();
+    status.textContent='Preparing preview…';
+    try{
+      const preview=await call('previewLocalCover',{},file);
+      if(!active(n))return;
+      const image=new Image();
+      image.alt='Preview of '+file.name;
+      image.src=preview.src;
+      await image.decode();
+      if(!active(n))return;
+      results.append(image);
+      status.textContent=file.name;
+      selected={key:preview.key};
+      use.disabled=false;
+    }catch(error){
+      if(active(n))status.textContent=error.message;
+    }
+  };
 
   async function showMatches(n,query){
     const rows=await call('coverSearch',query);
@@ -60,7 +92,7 @@ function findCover(b){
         if(saving)return;
         results.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false');
         option.setAttribute('aria-pressed','true');
-        selected=row.coverId;
+        selected={coverId:row.coverId};
         use.disabled=false;
       };
       slots[index].replaceWith(option);
@@ -99,7 +131,7 @@ function findCover(b){
     panel.inert=true;
     status.textContent='Saving cover…';
     try{
-      const url=await call('coverSave',{coverId:selected});
+      const url=await call(selected.key?'saveLocalCover':'coverSave',selected);
       if(active(n))apply(url);
     }catch{
       if(active(n)){

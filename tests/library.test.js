@@ -1,6 +1,25 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const lib=require('../app/library');
+test('series stacks keep standalone matches, honour the shelf sort and order volumes numerically',()=>{
+  const books=[{series:'Sea Glass',volume:10},{title:'West'},{series:'SEA  glass ',volume:2},
+    {title:'East'},{series:'Other',volume:1},{series:'Sea Glass',volume:1.5}];
+  assert.deepEqual(lib.seriesStacks(books),[[books[5],books[2],books[0]],[books[1]],[books[3]],[books[4]]]);
+  assert.deepEqual(lib.seriesStacks(books.slice(0,2)),[[books[0]],[books[1]]]);
+});
+test('reading year handles leap days, repeat finishes, reset history and distinct lifetime books',()=>{
+  const a={days:{'2024-02-29':5400,'2024-03-01':.5,'2023-12-31':100},earlier:['a','old'],
+    completed:{a:{2023:'2023-12-31',2024:'2024-02-29'},b:{2024:'2024-02-29'},removed:{}}};
+  const year=lib.readingYear(a,2024);
+  assert.equal(year.months[1].days.length,29);
+  assert.deepEqual(year.months[1].days[28].finishes.map(f=>f.id),['a','b']);
+  assert.equal(year.active,1);
+  assert.equal(year.seconds,5400.5);
+  assert.equal(year.total,5500.5);
+  assert.equal(year.distinct,3);
+  assert.equal(lib.readingYear(a,2023).months[1].days.length,28);
+  assert.equal(lib.readingYear({days:{},completed:{}},2026).finished.length,0);
+});
 test('All books keeps related volumes together with numeric and unknown book numbers',()=>{
   const books=[{title:'River'},...[10,8,null,1.5,1,2].map(volume=>({title:'Part '+volume,series:volume===1?' RIVER ':'River',volume})),{title:'Another book'}];
   assert.deepEqual(books.sort(lib.seriesOrder).map(b=>b.volume),[undefined,undefined,1,1.5,2,8,10,null]);

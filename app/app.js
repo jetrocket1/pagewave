@@ -15,6 +15,7 @@ const icons={
   compact:'M2 4h20v16H2zM12 11h7v6h-7z',
   expand:'M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6',
   waves:'M2 7q3-3 6 0t6 0t7 0M2 12q3-3 6 0t6 0t7 0M2 17q3-3 6 0t6 0t7 0',
+  stacks:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
   findText:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6',
   earlier:'M5 14l7-7 7 7',later:'M5 10l7 7 7-7',
   updates:'M21 4v6h-6M3 20v-6h6M21 10a9 9 0 0 0-16-4M3 14a9 9 0 0 0 16 4',
@@ -128,7 +129,9 @@ function render() {
   $('search').disabled=!books.length;
   const order=page==='all'?state.allSort:state.sort;
   $('sort').value=order;
-  document.querySelectorAll('.switch button').forEach(el=>el.setAttribute('aria-pressed',el.dataset.do===state.view));
+  const stacked=page==='all'&&state.stackSeries;
+  $('stackView').hidden=page!=='all';
+  document.querySelectorAll('.switch button').forEach(el=>el.setAttribute('aria-pressed',el.dataset.do===(stacked?'stacks':state.view)));
   const q=$('search').value.trim().toLowerCase();
   if(page==='case')return renderCase();
   if(page==='stats')return showStatistics();
@@ -150,7 +153,7 @@ function render() {
   results.sort((a,b)=>compare(a,b)||b.added-a.added);
   $('count').textContent=results.length+(results.length===1?' book':' books');
   const section=$('collection');
-  section.className=results.length?state.view:'empty';
+  section.className=results.length?(stacked?'grid stacked':state.view):'empty';
   if(!results.length) {
     const [title,desc,action,text]= rating||narrator ? ['No matching books','Try another narrator or rating, or clear your filters.','clear','Clear filters']:
       q ? ['No matches','Try a different title or author.','clear','Clear search']:
@@ -168,7 +171,8 @@ function render() {
       '</div>'+(!action?'<small>MP3, M4B, M4A, FLAC, WAV and more</small>':'')+'</div>';
     return;
   }
-  section.innerHTML=results.map(b=>'<article data-id="'+b.id+'">'+
+  function tile(b){
+    return '<article data-id="'+b.id+'">'+
     '<div class="jacket"><button class="open" data-do="details" title="'+esc(b.title)+'" aria-label="Open '+esc(b.title)+'">'+cover(b)+'</button>'+
     '<button data-do="play" class="quick round" title="Play '+esc(b.title)+'">'+icon(isPlaying(b)?'pause':'play')+'</button></div>'+
     '<div class="meta"><button class="title" data-do="details" title="'+esc(b.title)+'">'+esc(b.title)+'</button><div class="byline">'+
@@ -177,7 +181,34 @@ function render() {
     (b.series&&b.volume!=null?'Book '+esc(b.volume)+' · ':'')+esc(b.author||'Unknown author')+'</span></div></div>'+
     '<div class="progress"><span>'+left(b)+'</span><progress max="100" value="'+percent(b)+'" aria-label="Listening progress"></progress></div>'+
     '<button class="icon fav '+(b.fav?'liked':'')+'" data-do="fav" title="'+(b.fav?'Remove from favourites':'Add to favourites')+'">'+icon('heart')+'</button>'+
-    '<button class="icon more" data-do="options" title="Book options">'+icon('more')+'</button></article>').join('');
+    '<button class="icon more" data-do="options" title="Book options">'+icon('more')+'</button></article>';
+  }
+  if(!stacked){section.innerHTML=results.map(tile).join('');return;}
+  const groups=Library.seriesStacks(results);
+  section.innerHTML=groups.map((items,index)=>{
+    if(items.length===1)return tile(items[0]);
+    const count=items.length,name=esc(items[0].series),done=items.filter(b=>b.done).length;
+    return `<article class="bookStack">
+      <div class="jacket"><button class="open" data-stack="${index}" aria-label="Open ${name}, ${count} books">
+        ${items.slice(0,3).reverse().map(cover).join('')}<span>${icon('stacks')}${count}</span>
+      </button></div>
+      <div class="meta"><button class="title" data-stack="${index}" title="${name}">${name}</button>
+        <span>${count} books in series</span></div>
+      <div class="progress"><span>${done} finished</span><progress aria-label="Series progress" max="${count}" value="${done}"></progress></div>
+    </article>`;
+  }).join('');
+  for(const el of section.querySelectorAll('[data-stack]'))el.onclick=()=>openStack(groups[+el.dataset.stack]);
+}
+function openStack(items){
+  modal(items[0].series,'<div class="stackList">'+items.map(b=>`
+    <div data-id="${esc(b.id)}">
+      <button type="button" data-do="details">${cover(b)}<span class="meta">
+        <small>${b.volume==null?'Unnumbered':'Book '+esc(b.volume)} · ${left(b)}</small>
+        <strong>${esc(b.title)}</strong><span>${esc(b.author)}</span>
+      </span></button>
+      <button type="button" class="icon" data-do="play" title="${isPlaying(b)?'Pause':'Play'} ${esc(b.title)}">${icon(isPlaying(b)?'pause':'play')}</button>
+    </div>`).join('')+'</div>');
+  dialog.scrollTop=0;
 }
 function navigate(id) {
   if(id!=='case')caseMode='';
@@ -374,7 +405,8 @@ document.addEventListener('click',e=>{
       if(scanning)return;
       importMode=action;
       return $('files').click();
-    case 'grid':case 'list':state.view=action;break;
+    case 'stacks':state.stackSeries=!state.stackSeries;break;
+    case 'grid':case 'list':if(page==='all')state.stackSeries=false;state.view=action;break;
     case 'new':return shelfForm(null,b);
     case 'manage':return popup(el,[['rename','Rename shelf','edit'],['delete','Delete shelf','trash']]);
     case 'rename':return shelfForm(s);

@@ -70,7 +70,11 @@
       <option value="series">Series order</option><option value="narrator">Narrator</option>
       <option value="recent">Recently played</option><option value="rating">Highest rated</option><option value="added">Date added</option><option value="title">Title</option><option value="author">Author</option><option value="duration">Duration</option>
     </select></label>
-    <div class="switch"><button class="icon" title="Shelf view" data-do="grid" data-icon="grid"></button><button class="icon" title="List view" data-do="list" data-icon="list"></button></div>
+    <div class="switch">
+      <button class="icon" title="Shelf view" data-do="grid" data-icon="grid"></button>
+      <button class="icon" title="List view" data-do="list" data-icon="list"></button>
+      <button id="stackView" title="Group by series" aria-label="Group by series" data-do="stacks" data-icon="stacks"><span>Group by series</span></button>
+    </div>
   </div>
   <section id="collection" aria-label="Books"></section>
 </main>

@@ -4,6 +4,9 @@
 .findCover:hover,#restoreCover:hover{background:var(--hover)}
 dialog:has(#coverPanel){width:740px}
 #coverPanel p{font-size:14px;color:var(--muted)}
+.localCover{display:flex;align-items:center;gap:16px;padding-bottom:18px;margin-bottom:18px;border-bottom:1px solid var(--line);font-size:14px;color:var(--muted)}
+#chooseCover{color:var(--green);flex:none}
+#coverResults>img{grid-column:1/-1;justify-self:center;max-width:100%;max-height:clamp(160px,34vh,350px);border-radius:4px}
 .coverQuery{display:grid;grid-template-columns:1.3fr 1fr auto;align-items:end;gap:12px;margin:18px 0}
 .coverQuery .field{margin:0;min-width:0}
 #coverSearch{height:42px}
@@ -14,7 +17,7 @@ dialog:has(#coverPanel){width:740px}
 #coverResults button:hover{background:var(--active)}
 #coverResults button[aria-pressed=true]{border-color:var(--green);background:var(--active);position:relative}
 #coverResults button[aria-pressed=true]::after{content:'✓';position:absolute;right:6px;top:6px;border-radius:50%;width:26px;line-height:26px;background:var(--green);color:var(--onAccent)}
-#coverResults img{height:clamp(105px,18vh,162px);width:100%;object-fit:contain;margin-bottom:5px}
+#coverResults button img{height:clamp(105px,18vh,162px);width:100%;object-fit:contain;margin-bottom:5px}
 #coverResults strong,#coverResults small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #coverResults strong{font-size:14px}
 #coverResults small{color:var(--muted);font-weight:400}

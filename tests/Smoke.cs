@@ -162,6 +162,49 @@ sealed partial class Bookrest {
         await Js("audio.pause();$('status').hidden=true");
         File.AppendAllText(Path.Combine(home,"results.txt"),"CHAPTER TIME PASS\n");
     }
+    async Task ChooseCoverFile(string path){
+        dynamic doc=json.DeserializeObject(await web.CallDevToolsProtocolMethodAsync("DOM.getDocument","{}"));
+        var query=json.Serialize(new {nodeId=doc["root"]["nodeId"], selector="#coverFile"});
+        dynamic picker=json.DeserializeObject(await web.CallDevToolsProtocolMethodAsync("DOM.querySelector",query));
+        await web.CallDevToolsProtocolMethodAsync("DOM.setFileInputFiles",json.Serialize(new {nodeId=picker["nodeId"],files=new[]{path}}));
+    }
+    async Task ShelfTest(){
+        await Js("navigate('all');$('status').hidden=true;$('stackView').click()");
+        await Check("state.stackSeries && document.querySelector('.bookStack .open').children.length===4 && document.querySelector('article:not(.bookStack)')");
+        await Shot("stacks");
+        await Js("document.querySelector('.bookStack .open').click()");
+        await Check("Array.from(document.querySelectorAll('.stackList [data-id]'),r=>book(r.dataset.id).volume).join()==='1,2,3,4'");
+        await Js("document.querySelector('.stackList [data-do=details]').click()");
+        await Check("focusBook.volume===1 && dialog.querySelector('.detail')");
+        await Js("dialog.close();$('search').value=focusBook.title;render()");
+        await Check("!document.querySelector('.bookStack') && document.querySelector('article').dataset.id===focusBook.id");
+        await Js("navigate('progress')");
+        await Check("$('stackView').hidden");
+        await Js("navigate('all');document.querySelector('[data-do=grid]').click()");
+        await Check("!state.stackSeries && document.querySelectorAll('#collection article').length===state.books.length");
+        File.AppendAllText(Path.Combine(home,"results.txt"),"STACKS PASS\n");
+    }
+    async Task CalendarTest(){
+        await Js("window.realHistory=state.activity;window.demoYear=2024;state.activity={days:{},completed:{},goals:{2024:{books:12,hours:160}}};for(let m=0;m<12;m++)for(let i=1;i<=28;i++){if((i*7+m)%11<3+m%7)state.activity.days[Library.dayKey(new Date(2024,m,i))]=300+(i*439+m*1309)%4200}state.activity.days['2024-02-29']=3600;state.books.slice(0,7).forEach((b,i)=>state.activity.completed[b.id]={2024:i===0?'2024-02-29':Library.dayKey(new Date(2024,i+1,i+4))});statsYear=demoYear;navigate('stats')");
+        await Check("document.querySelectorAll('.months button').length===12 && document.querySelectorAll('.finishTrail button').length===7");
+        await Shot("year-log");
+        await Js("$('journeyBooks').scrollIntoView({block:'start'})");
+        await Shot("year-books");
+        await Js("document.querySelector('[data-month=\"1\"]').click()");
+        await Check("document.querySelectorAll('.calendar button').length===29 && document.querySelectorAll('.finishTrail button').length===1");
+        await Js("document.querySelector('.calendar button:last-child').click();refreshStatistics()");
+        await Check("$('dayNote').textContent.includes('1 hr') && document.querySelector('.finishTrail button').dataset.id===state.books[0].id");
+        await Js("$('clearDates').click();$('finishSort').value='earliest';$('finishSort').dispatchEvent(new Event('change'))");
+        await Check("document.querySelector('.finishTrail button').dataset.id===state.books[0].id && document.querySelectorAll('.finishTrail button').length===7");
+        Size before=ClientSize;
+        ClientSize=new Size(840,580);
+        await Js("applyLook(normaliseLook({scheme:'Midnight',modern:true}));$('collection').scrollTop=0");
+        await Shot("year-small");
+        await Check("$('collection').scrollWidth<=$('collection').clientWidth && !errors.length");
+        ClientSize=before;
+        await Js("applyLook();state.activity=realHistory;statsYear=new Date().getFullYear();journeySort='latest';navigate('stats')");
+        File.AppendAllText(Path.Combine(home,"results.txt"),"CALENDAR PASS\n");
+    }
     async Task CoverTest(){
         await Js("window.oldArt=testBook.cover;window.oldTitle=testBook.title;details(testBook);dialog.querySelector('[data-do=findCover]').click()");
         await Check("$('coverPanel') && dialog.querySelector('[name=title]').value===oldTitle && !$('coverResults').children.length && $('useCover').disabled");
@@ -180,6 +223,24 @@ sealed partial class Bookrest {
         await Js("$('useCover').click()");
         await WaitJs("testBook.customCover?.endsWith('/openlibrary-44.jpg') && dialog.querySelector('.chosenArt')?.naturalWidth>0");
         await Check("testBook.title===oldTitle && testBook.cover===oldArt && !errors.length");
+        await Js("dialog.querySelector('[data-do=findCover]').click()");
+        string sample=Path.Combine(home,"upload test #1.png");
+        File.WriteAllText(sample,"invalid image");
+        await ChooseCoverFile(sample);
+        await WaitJs("$('coverStatus').textContent.includes('another JPEG') && $('useCover').disabled");
+        File.Copy(Path.Combine(home,"chapters.png"),sample,true);
+        await ChooseCoverFile(sample);
+        await WaitJs("$('coverResults').querySelector('img')?.naturalWidth>0 && !$('useCover').disabled");
+        await Js("$('cancelCover').click()");
+        await Check("testBook.customCover.endsWith('/openlibrary-44.jpg')");
+        await Js("dialog.close();details(finishedBook);dialog.querySelector('[data-do=findCover]').click()");
+        await ChooseCoverFile(sample);
+        await WaitJs("!$('useCover').disabled");
+        await Shot("local-preview");
+        File.Delete(sample);
+        await Js("$('useCover').click()");
+        await WaitJs("finishedBook.customCover?.includes('/local-') && dialog.querySelector('.chosenArt')?.naturalWidth>0");
+        await Check("!finishedBook.customCover.includes('upload') && !errors.length");
         await Js("dialog.close()");
         File.AppendAllText(Path.Combine(home,"results.txt"),"COVERS PASS\n");
     }
@@ -360,7 +421,12 @@ sealed partial class Bookrest {
             await Check("state.look.scheme==='Midnight' && state.look.accent==='#81c9ed' && state.look.covers===175 && !state.look.boards && state.look.modern && document.documentElement.dataset.tone==='dark'");
             await Check("!state.autoNext && book(state.upNext[0]).title==='Solstice' && state.soundLevel===.25 && !mini && !sleepPlan");
             await Check("current().pos>=12 && state.books.some(b=>b.shelves.length===1) && audio.paused && current().reader.section===1");
-            await Check("current().rating===6 && state.books.some(b=>b.dnf && b.rating===3)");
+            await Check("current().rating===6 && state.books.some(b=>b.dnf && b.rating===3) && state.stackSeries");
+            await Js("window.uploadBook=state.books.find(b=>b.title==='Kingfisher');details(uploadBook)");
+            await WaitJs("uploadBook.customCover?.includes('/local-') && dialog.querySelector('.chosenArt')?.naturalWidth>0");
+            await Js("dialog.querySelector('[data-do=findCover]').click();$('restoreCover').click()");
+            await Check("!uploadBook.customCover");
+            await Js("dialog.close()");
             await WaitJs("current().customCover?.endsWith('/openlibrary-44.jpg') && $('now').querySelector('.chosenArt')?.naturalWidth>0");
             await Js("details(current());dialog.querySelector('[data-do=findCover]').click();$('restoreCover').click()");
             await Check("!current().customCover && !dialog.querySelector('.chosenArt')");
@@ -389,7 +455,7 @@ sealed partial class Bookrest {
         File.WriteAllText(Path.Combine(home,"results.txt"),"Running\n");
         await Task.Delay(450);
         await WaitJs("!scanning");
-        await Js("delete state.bookcase;state.chapterTime=false;state.scanOnLaunch=true;state.skipOnLaunch=[];state.allSort='series';state.trackingPaused=false;page='all';state.look=normaliseLook();applyLook();configureSpeeds(false);setSpeed(1)");
+        await Js("delete state.bookcase;state.stackSeries=false;state.chapterTime=false;state.scanOnLaunch=true;state.skipOnLaunch=[];state.allSort='series';state.trackingPaused=false;page='all';state.look=normaliseLook();applyLook();configureSpeeds(false);setSpeed(1)");
         await Js("window.errors=[];window.onerror=(m,s,l)=>errors.push(m+' '+l);state.books=[];state.shelves=[];state.current=null;state.view='grid';state.fontSize=21;state.readingMode='pages';state.sort='recent';state.activity={days:{},completed:{},goals:{},earlier:[]};state.margin=32;state.theme='paper';state.turns=true;render();updatePlayer()");
         if(Environment.GetEnvironmentVariable("TEST_PORT")!=null)await UpdateTest();
         await Js("state.upNext=[];state.autoNext=true;state.scene='off';state.volume=.85;state.bedBookmark=true;state.fadeSleep=true;render()");
@@ -407,6 +473,7 @@ sealed partial class Bookrest {
         await Check("state.books.length===9");
         await Check("Library.seriesGroups(state.books).some(g=>g.name==='The Islands'&&g.books.map(b=>b.volume).join()==='1,2,3,4')");
         await Check("state.books.find(b=>b.title==='Solstice').cover");
+        await ShelfTest();
         await Import(new[]{folder},"auto");
         await Task.Delay(350);
         await Check("state.books.length===9 && $('status').textContent.includes('already')");
@@ -471,6 +538,7 @@ sealed partial class Bookrest {
         await Js("$('status').hidden=true");
         await Check("document.querySelector('.goals').clientHeight>=130 && document.querySelector('.goals').scrollHeight<=document.querySelector('.goals').clientHeight && document.querySelectorAll('.finishTrail button').length===3");
         await Shot("statistics");
+        await CalendarTest();
         await Js("navigate('all')");
         await Js("window.testBook=state.books.find(b=>b.title.includes('Glasshouse'));start(testBook,3)");
         await Task.Delay(1200);
@@ -614,6 +682,7 @@ sealed partial class Bookrest {
         await AppearanceTest();
         await JourneyTest();
         await CoverTest();
+        await Js("navigate('all');$('stackView').click();navigate('case');saved()");
         await ScanTest();
         File.AppendAllText(Path.Combine(home,"results.txt"),"PASS\n");
         Close();

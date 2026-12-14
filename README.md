@@ -57,13 +57,15 @@ Press **Ctrl+Shift+M** to pin the mini player above your other windows. Click th
 
 ## Your library and listening history
 
-Missing artwork? Open a book and choose [**Find cover**](docs/guide.md#find-a-cover). Check the title and author, search Open Library and pick the edition you recognise. The cover stays on your PC for offline listening.
+Missing artwork? Open a book and choose [**Find cover**](docs/guide.md#find-a-cover). Pick **Choose from PC** to preview your own JPEG or PNG, or search Open Library. Your chosen artwork works offline.
 
 Pagewave checks saved folders for new books when it opens. Use **Settings → Library folders** to change this or manage your folders. You can always select [**Scan for books**](docs/guide.md#scan-for-new-books) to check again.
 
-**All books** puts each series in reading order. Look up a narrator by name, or use **Edit book → Narrated by** to add a missing credit. To set a book aside, use **Remove from In progress**. Your place is saved.
+In **All books**, choose **Group by series** to stack the covers of related books. Open a stack to pick a volume in reading order. You can still filter by rating or narrator and see standalone books alongside your series.
 
-**Statistics** shows a year of listening, from your reading streak to the covers of books you finished. You can pause tracking or reset its history in **Settings → Reading statistics**.
+Use **Edit book → Narrated by** to add a missing credit. **Remove from In progress** puts a book aside and keeps your place.
+
+**Statistics** turns your listening year into a shelf of 12 book spines. Pick a month to explore your listening calendar, then choose a day to see what you finished. Sort the books by date or rating. You can pause tracking or reset its history in **Settings → Reading statistics**.
 
 | [Organise your shelves](docs/guide.md#import-your-audiobooks) | [Track listening goals](docs/guide.md#ratings-series-and-statistics) |
 | --- | --- |

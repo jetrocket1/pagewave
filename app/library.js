@@ -49,6 +49,20 @@ const Library = (() => {
       return g;
     });
   }
+  // Preserve the first matching position in the chosen sort. Order volumes inside each stack.
+  function seriesStacks(books){
+    const stacks=[],byName=new Map();
+    for(const book of books){
+      const key=seriesKey(book);
+      if(key && byName.has(key))byName.get(key).push(book);
+      else{
+        const stack=[book];
+        stacks.push(stack);
+        if(key)byName.set(key,stack);
+      }
+    }
+    return stacks.map(stack=>stack.sort(volumeOrder));
+  }
   function group(tracks,mode) {
     const groups = new Map();
     for (const t of tracks) {
@@ -137,6 +151,36 @@ const Library = (() => {
     const now=Date.parse(dayKey(today)+'T00:00:00Z')/86400000;
     return {current:last>=now-1?current:0,longest};
   }
+  function readingYear({days,completed,earlier=[]},year){
+    const months=Array.from({length:12},(_,i)=>({
+      seconds:0,active:0,finishes:[],days:Array.from({length:new Date(year,i+1,0).getDate()},(_,index)=>{
+        const key=dayKey(new Date(year,i,index+1));
+        return {key,seconds:days[key]||0,finishes:[]};
+      })
+    }));
+    let seconds=0,active=0;
+    for(const month of months){
+      for(const day of month.days){
+        month.seconds+=day.seconds;
+        if(day.seconds>=1)month.active++;
+      }
+      seconds+=month.seconds;
+      active+=month.active;
+    }
+    const distinct=new Set(earlier),finished=[];
+    for(const [id,history] of Object.entries(completed)){
+      if(Object.keys(history).length)distinct.add(id);
+      const date=history[year];
+      if(!date)continue;
+      const month=months[+date.slice(5,7)-1],day=month?.days[+date.slice(8)-1];
+      if(day?.key!==date)continue;
+      const entry={id,date};
+      finished.push(entry);
+      month.finishes.push(entry);
+      day.finishes.push(entry);
+    }
+    return {months,seconds,active,finished,distinct:distinct.size,total:Object.values(days).reduce((a,b)=>a+b,0)};
+  }
   function listeningDelta(sample,position,time){
     if(!sample)return 0;
     const elapsed=(time-sample.time)/1000;
@@ -189,6 +233,6 @@ const Library = (() => {
     if(source===target&&index>from)index--;
     target.items.splice(Math.max(0,index),0,item);
   }
-  return {compare,group,locate,chapters,timeline,detectSeries,seriesGroups,seriesOrder,inProgress,narrators,dayKey,addListening,streaks,listeningDelta,timeForWord,findPassages,packShelf,moveDisplayItem};
+  return {compare,group,locate,chapters,timeline,detectSeries,seriesGroups,seriesStacks,seriesOrder,inProgress,narrators,dayKey,addListening,streaks,readingYear,listeningDelta,timeForWord,findPassages,packShelf,moveDisplayItem};
 })();
 if(typeof module!=='undefined') module.exports=Library;

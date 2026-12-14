@@ -56,6 +56,12 @@ Drag files or a folder onto the library, or choose **Add books**. The folder pic
 
 ### Find a cover
 
+To use your own picture, open **Book details → Find cover → Choose from PC**. If you’ve already chosen artwork, the button says **Change cover**. Select a JPEG or PNG up to 25 MB, check the preview and press **Use cover**. No internet connection is needed.
+
+Pagewave stores a JPEG copy up to 1,200 pixels on the longest side. You can move the original picture afterwards. **Change cover → Restore original cover** returns to the imported artwork or Pagewave’s generated jacket.
+
+To look up an edition online, follow these steps.
+
 1. Click a book to open **Book details → Find cover**, or choose **⋯ → Find cover**.
 2. Check the title and author. You can remove a series number or leave the author blank without changing your library.
 3. Press **Search**. Select a jacket to preview your choice, then press **Use cover**. **Cancel** leaves the artwork unchanged.
@@ -173,7 +179,17 @@ Open a cover to rate the book from one to five stars, or give an exceptional boo
 
 **Series** uses available metadata, titles such as “River Road, Book 2” and folders such as “River Road/Book 2 – Winter”. **Up next** skips finished and DNF books. Choose **Edit book** to fix a series, enter a fractional number such as 0.5 for a prequel, or clear its series name.
 
-**Statistics** opens your reading journey. Choose a year to see listening days, monthly listening time and the books you finished. Select a cover to revisit the book. **Annual goals** lets you set an hours target, a books target or both.
+In **All books**, choose **Group by series** next to the shelf and list buttons. In smaller windows, look for the stack icon. Open a stack for the volumes in reading order. Search and filters narrow each stack to matching books. A single match appears on its own. Switch back to **Shelf view** or **List view** to ungroup. Pagewave remembers your choice.
+
+### Reading journey
+
+Open **Statistics** and choose a year. **Annual goals** lets you set a listening target, a books target or both. Your current and best streaks span years.
+
+- Each spine in **Listening by month** represents a month. Taller spines mean more listening time. Pick one to explore the month and filter the books below.
+- The calendar shows how long you listened each day. Stronger shading marks 30 minutes and one hour. A dot marks a day you finished a book. Select a day to see its listening time and the books finished that day.
+- Under **Books you finished**, sort by latest, earliest or highest rated. Select a cover to open the book or **Show all year** to clear the date filter.
+
+![Example year with monthly listening totals and a daily calendar](images/stats.png)
 
 To test books without counting the sessions, open **Settings → Reading statistics** and turn off **Record listening time and finished books**. Pagewave still remembers your place. Switch it back on when you want to start recording again. Missed sessions stay out of your totals.
 

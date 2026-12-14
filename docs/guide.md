@@ -196,6 +196,36 @@ Press **Ctrl+B** or select the bookmark button to save the audio time. Select te
 
 Open **Bookmarks** in book details or **View bookmarks** in the reader menu to add notes, remove bookmarks or return to both positions with playback paused. If you replace or detach the EPUB, the original excerpt and audio time remain available.
 
+## Reading desk
+
+Open **History → Reading desk** or press **Ctrl+Shift+B** in the library or reader. If you have hidden History, the keyboard shortcut still works. You can also open **Bookmarks → Search all bookmarks** from a book.
+
+### Search all bookmarks
+
+Search by title, author, series, narrator, chapter, passage or note. Try a character’s name and an author’s surname together. Narrow the list to one book, bookmarks with notes, EPUB passages or audio bookmarks without a passage. New bookmarks appear first. Older ones without a creation date follow in title and audio order.
+
+Select a result to return to that spot with playback paused. The pencil edits your note. The card button appears when a bookmark contains a passage or note.
+
+![Reading desk with searchable bookmarks across the library](images/reading-desk.png)
+
+### Plan a finish
+
+Click an unfinished book’s cover and choose **Plan**, or use **Reading desk → Listening plans**. Choose a date, review the suggested pace and select **Save plan**. The 7, 14 and 30 day options include today.
+
+![A seven-day listening plan at double speed](images/planner.png)
+
+The target splits the remaining recording across the days left. For example, with six recorded hours left, three days and 2× playback, you need one listening hour today. **Listen to** gives the position on the full audiobook timeline. Skipping ahead or rewinding changes the amount left today. The plan recalculates from your position on the next day. It works with statistics paused.
+
+Open **My plan** on the book to change or remove the deadline. An overdue plan shows the remaining time until you choose another date. Finishing the book clears the plan. Library backups include saved plans.
+
+### Make a quote card
+
+Select a passage in the EPUB and press **Ctrl+B**. Find the bookmark in **Reading desk** or the book’s **Bookmarks** and choose **Create quote card**. Pick **Tide**, **Midnight** or **Rose** and decide whether to include the chapter and timestamp. When both an excerpt and a note exist, the passage is selected first. Choose **My note** to use your own words instead.
+
+Choose **Save PNG** and pick a location on your PC. The 1440 × 1800 image contains the text and attribution shown in the preview. Pagewave does not upload it.
+
+![Quote card preview with the Midnight palette selected](images/quote-card.png)
+
 ## Reading passport
 
 **Statistics → Passport** shows all tracked years together, with one stamp per finished book per year. Select a stamp to see book details. Only books still in the library count towards finish and author awards.
@@ -318,6 +348,7 @@ Pagewave keeps listening progress, shelves, bookmarks, ratings and statistics on
 | **Ctrl+Shift+F** | Find earlier mentions of the name selected in the EPUB |
 | **Ctrl+Shift+S** | Sync the selected EPUB word to the current audio position |
 | **Ctrl+B** | Bookmark the audio time and available text |
+| **Ctrl+Shift+B** | Open the Reading desk |
 | **Ctrl+Shift+M** | Toggle the mini player |
 | **F11** | Enter or exit immersive playback outside the EPUB reader |
 | **Ctrl+← / Ctrl+→** | Skip back or forward 15 seconds |

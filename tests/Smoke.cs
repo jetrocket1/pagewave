@@ -80,7 +80,7 @@ sealed partial class Bookrest {
         foreach(string mode in new[]{"redirect","wrong","valid"}){
             updates.Scenario=mode;
             await Js("($('recheck')||$('updateAction')).click()");
-            await WaitJs("!updateTask && updateInfo.available && updateInfo.latest==='3.2.0' && !dialog.querySelector('.releaseText i')");
+            await WaitJs("!updateTask && updateInfo.available && updateInfo.latest==='3.3.0' && !dialog.querySelector('.releaseText i')");
             if(mode=="valid"){
                 await Shot("update-available");
                 await Js("dialog.close();state.autoUpdates=true;updateInfo.available=false;startUpdates(updateInfo)");
@@ -95,7 +95,7 @@ sealed partial class Bookrest {
         await Check("updateInfo.prepared && !updateError");
         await Shot("update-verified");
         updates.Launch(); // TEST builds verify the staged file without executing it.
-        if(File.ReadAllText(Path.Combine(data,"Updates","Pagewave-3.2.0-Setup-x64.exe"))!="inert Pagewave test installer")throw new Exception("Incorrect update file");
+        if(File.ReadAllText(Path.Combine(data,"Updates","Pagewave-3.3.0-Setup-x64.exe"))!="inert Pagewave test installer")throw new Exception("Incorrect update file");
         await Js("$('autoCheck').click()");
         await Check("!state.autoUpdates");
         await Js("dialog.close();$('status').hidden=true");
@@ -555,6 +555,41 @@ sealed partial class Bookrest {
         await Check("state.bookcase.home && !errors.length");
         File.AppendAllText(Path.Combine(home,"results.txt"),"APPEARANCE PASS\n");
     }
+    async Task DeskTest(){
+        await Js("listeningPlan({...testBook,id:uid(),pos:1800,duration:23400,speed:2});dialog.querySelectorAll('[data-days]')[1].click()");
+        await Check("$('pacePreview').textContent.includes('26 min left today') && dialog.scrollWidth<=dialog.clientWidth");
+        await Shot("planner");
+        await Js("dialog.close()");
+        await Js("details(testBook);dialog.querySelector('[data-do=plan]').click();dialog.querySelector('[data-days]').click()");
+        await Check("$('deadline').value===Library.dayKey(new Date()) && $('pacePreview').textContent.includes('Due today')");
+        await Js("dialog.querySelectorAll('[data-days]')[1].click();dialog.querySelector('form').requestSubmit()");
+        await Check("testBook.plan.start===testBook.pos && restorePlan(JSON.parse(exportData())).books.find(x=>x.id===testBook.id).plan.by===testBook.plan.by");
+        await Js("dialog.close();window.another=state.books.find(b=>b!==testBook&&!b.done);window.extraMark={id:uid(),chapter:'Evening',at:1,note:'The harbour at sunset'};(another.bookmarks??=[]).push(extraMark);pages.dispatchEvent(new KeyboardEvent('keydown',{key:'b',ctrlKey:true,shiftKey:true,bubbles:true}))");
+        await Check("dialog.open && $('deskList').textContent.includes('Return here') && $('deskList').textContent.includes('harbour at sunset') && testBook.bookmarks.length===1");
+        await Shot("desk");
+        await Js("$('deskQuery').value='WELLS return';$('deskQuery').dispatchEvent(new Event('input'));$('deskKind').value='excerpt';$('deskKind').dispatchEvent(new Event('change'))");
+        await Check("$('deskList').children.length===1 && $('deskList').textContent.includes('Return here')");
+        await Js("dialog.querySelector('[data-open=card]').click();dialog.querySelector('[data-palette=Midnight]').click();$('cardTime').click()");
+        await Check("$('quotePreview').ariaLabel===testBook.bookmarks[0].excerpt && $('cardText').value==='quote' && dialog.scrollWidth<=dialog.clientWidth");
+        await Js("$('cardText').value='note';$('cardText').dispatchEvent(new Event('change'))");
+        await Check("$('quotePreview').ariaLabel==='Return here'");
+        await Js("$('cardText').value='quote';$('cardText').dispatchEvent(new Event('change'));$('cardTime').click();$('saveCard').click()");
+        await WaitJs("$('cardResult').textContent.includes('PNG saved')");
+        using(var card=new Bitmap(Path.Combine(data,"card.png"))){
+            if(card.Width!=1440||card.Height!=1800||card.GetPixel(2,2)==card.GetPixel(2,1798))throw new Exception("Invalid exported quote card");
+        }
+        await Shot("quote-card");
+        await Js("$('cardBack').click()");
+        await Check("$('deskQuery').value==='WELLS return' && $('deskList').children.length===1");
+        await Js("dialog.querySelector('[data-desk=plans]').click()");
+        await Check("$('deskList').textContent.includes(testBook.title) && $('deskList').textContent.includes('7 days')");
+        await Js("dialog.querySelector('[data-plan]').click();$('clearPlan').click()");
+        await Check("!testBook.plan && $('deskList') && !errors.length");
+        await Js("another.bookmarks.pop();dialog.close();showMarks(testBook);dialog.querySelector('[data-do=quote]').click()");
+        await Check("$('quotePreview').ariaLabel===testBook.bookmarks[0].excerpt");
+        await Js("$('cardBack').click()");
+        File.AppendAllText(Path.Combine(home,"results.txt"),"READING DESK PASS\n");
+    }
     async Task JourneyTest(){
         await Js("state.allSort='series';navigate('all');window.yearNow=new Date().getFullYear();window.listed=()=>Array.from(document.querySelectorAll('#collection article'),a=>book(a.dataset.id))");
         await Js("$('narratorFilter').value='c. banks';render()");
@@ -955,6 +990,7 @@ sealed partial class Bookrest {
         await Check("state.margin===32 && state.turns && document.body.dataset.paper==='sepia'");
         await Js("details(testBook);dialog.querySelector('[data-do=marks]').click();dialog.querySelector('[data-do=noteMark]').click();dialog.querySelector('[name=note]').value='Return here';dialog.querySelector('form').requestSubmit()");
         await Shot("marks");
+        await DeskTest();
         await Js("dialog.close();leaveReader();seek(1);addBookmark()");
         await WaitJs("testBook.bookmarks.length===2 && testBook.bookmarks[0].section===0 && testBook.bookmarks[0].excerpt");
         await Js("showMarks(testBook);dialog.querySelector('[data-do=deleteMark]').click();dialog.querySelector('form').requestSubmit();dialog.querySelector('[data-do=jumpMark]').click()");

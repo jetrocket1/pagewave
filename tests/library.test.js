@@ -274,3 +274,27 @@ test('sidebar supports moving in either direction without losing hidden neighbou
   sidebar.move(order,'missing','a',true);
   assert.deepEqual(order,['hidden','a','b','c']);
 });
+
+const desk=require('../app/desk');
+test('finish-by targets count local calendar days, adjust for speed and roll over',()=>{
+  const b={duration:10800,pos:1800};
+  const plan={start:0,day:'2026-03-28',by:'2026-03-30'};
+  assert.deepEqual(desk.pace(b,plan,plan.day,2),{days:3,target:3600,left:4500,today:900,progress:.5});
+  assert.equal(desk.pace(b,plan,'2026-03-29',1).target,6300);
+  assert.equal(desk.pace(b,plan,plan.by,1).today,9000);
+  assert.equal(desk.pace(b,plan,'2026-03-31',1).today,9000);
+  assert.equal(desk.pace({...b,pos:3700},plan,plan.day,1).today,0);
+  assert.deepEqual(desk.validate(plan,b.duration),plan);
+  assert.equal(desk.validate({...plan,by:'2026-02-30'},b.duration),undefined);
+  assert.equal(desk.validate({...plan,start:-1},b.duration),undefined);
+});
+test('reading desk searches across books and keeps older bookmarks accessible',()=>{
+  const a={title:'Storm',author:'María',id:'a',bookmarks:[{chapter:'Dawn',excerpt:'Stars over water',created:42}]};
+  const b={title:'River',author:'María',id:'b',bookmarks:[{note:'More stars'}]};
+  const books=[b,a,{title:'Early'}];
+  assert.deepEqual(desk.search(books,'STARS maría').map(r=>r.b.id),['a','b']);
+  assert.equal(desk.search(books,'stars','note')[0].b,b);
+  assert.equal(desk.search(books,'dawn','excerpt')[0].b,a);
+  assert.equal(desk.search(books,'','audio').length,1);
+  assert.equal(desk.search(books,'water','','b').length,0);
+});

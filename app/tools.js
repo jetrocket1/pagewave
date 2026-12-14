@@ -142,7 +142,7 @@ function exportData(){
   const {books,shelves,bookcase,sidebar}=librarySnapshot();
   return JSON.stringify({format:'Pagewave 1',shelves,bookcase,sidebar:Sidebar.layout(sidebar,shelves),books:books.map(b=>({
     id:b.id,title:b.title,author:b.author,series:b.series,volume:b.volume,narrator:b.narrator,
-    shelves:b.shelves,reader:b.reader,bookmarks:b.bookmarks,cover:b.cover,customCover:b.customCover,
+    shelves:b.shelves,reader:b.reader,bookmarks:b.bookmarks,plan:b.plan,cover:b.cover,customCover:b.customCover,
     rating:b.rating,fav:b.fav,done:b.done,dnf:b.dnf,pos:b.pos,played:b.played,speed:b.speed,
     progressHidden:b.progressHidden,added:b.added,remote:!!b.remote,pausedAt:b.pausedAt,
     tracks:b.tracks.map(t=>({src:t.remoteSrc||t.src,name:t.name,seconds:t.seconds,chapters:t.chapters,folder:t.folder}))
@@ -182,9 +182,10 @@ function restorePlan(data){
       pos:Math.min(next.duration,Math.max(0,number(b.pos))),played:number(b.played),pausedAt:number(b.pausedAt),
       cover:old?.cover||image(b.cover),customCover:image(b.customCover),
       speed:b.speed>=.5&&b.speed<=3?number(b.speed,1):undefined,
+      plan:!b.done?Desk.validate(b.plan,next.duration):undefined,
       rating:[1,2,3,4,5,6].includes(b.rating)?b.rating:0,shelves:b.shelves.filter(s=>shelfIds.has(s)),
       bookmarks:(b.bookmarks||[]).map(m=>({id:uid(),at:Math.max(0,Math.min(next.duration,number(m.at))),
-        chapter:text(m.chapter),note:text(m.note),excerpt:text(m.excerpt),epub:epub(m.epub),
+        created:number(m.created),chapter:text(m.chapter),note:text(m.note),excerpt:text(m.excerpt),epub:epub(m.epub),
         section:number(m.section),word:number(m.word)}))});
     if(epub(b.reader?.epub)&&(!old?.reader||old.reader.epub===b.reader.epub)){
       const r=b.reader;

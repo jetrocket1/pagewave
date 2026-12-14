@@ -3,6 +3,8 @@ const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+  calendar:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2',
+  card:'M3 4h18v16H3zM7 13l2-4h2l-1 4v2H7zM14 13l2-4h2l-1 4v2h-3z',
   history:'M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v5l3 2',
   shuffle:'M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-4-4 4 4-4 4',
   settings:'M10.4 2.1H13.6L14.2 4.3L15.9 5L17.9 3.9L20.1 6.1L19 8.1L19.7 9.8L21.9 10.4V13.6L19.7 14.2L19 15.9L20.1 17.9L17.9 20.1L15.9 19L14.2 19.7L13.6 21.9H10.4L9.8 19.7L8.1 19L6.1 20.1L3.9 17.9L5 15.9L4.3 14.2L2.1 13.6V10.4L4.3 9.8L5 8.1L3.9 6.1L6.1 3.9L8.1 5L9.8 4.3ZM15.3 12a3.3 3.3 0 1 1-6.6 0 3.3 3.3 0 0 1 6.6 0',
@@ -522,8 +524,11 @@ document.addEventListener('click',e=>{
       if(b.done){completeBook(b);dequeue(b.id);}else undoCompletion(b);
       break;
     case 'close':return dialog.close();
-    case 'help':return modal('Keyboard shortcuts','<dl>'+[['Settings','Ctrl + ,'],['Undo seek','Ctrl + Z'],['Play or pause','Space'],['Slower / faster (0.05×)','[ / ]'],['Full screen','F11'],['Mini player','Ctrl + Shift + M'],['Save bookmark','Ctrl + B'],['Turn EPUB pages','PgUp / PgDn'],['Turn pages in Pages mode','← / →'],['Skip 15 seconds','Ctrl + ← / →'],['Previous or next chapter','Shift + ← / →'],['Sync selected word','Ctrl + Shift + S'],['Search shelf or EPUB','Ctrl + F'],['Find earlier mentions of selected text','Ctrl + Shift + F'],['Add files','Ctrl + O'],['Close panel','Esc']].map(([label,key])=>'<dt>'+label+'</dt><dd>'+key+'</dd>').join('')+'</dl>');
-    case 'play':dialog.close();return isPlaying(b)?audio.pause():start(b);
+    case 'help':return modal('Keyboard shortcuts','<dl>'+[['Settings','Ctrl + ,'],['Undo seek','Ctrl + Z'],['Play or pause','Space'],['Slower / faster (0.05×)','[ / ]'],['Full screen','F11'],['Mini player','Ctrl + Shift + M'],['Save bookmark','Ctrl + B'],['Reading desk','Ctrl + Shift + B'],['Turn EPUB pages','PgUp / PgDn'],['Turn pages in Pages mode','← / →'],['Skip 15 seconds','Ctrl + ← / →'],['Previous or next chapter','Shift + ← / →'],['Sync selected word','Ctrl + Shift + S'],['Search shelf or EPUB','Ctrl + F'],['Find earlier mentions of selected text','Ctrl + Shift + F'],['Add files','Ctrl + O'],['Close panel','Esc']].map(([label,key])=>'<dt>'+label+'</dt><dd>'+key+'</dd>').join('')+'</dl>');
+    case 'play':
+      dialog.close();
+      if(reading&&reading.b!==b)leaveReader();
+      return isPlaying(b)?audio.pause():start(b);
     default:
       if(action.startsWith('case'))return caseAction(action,el,b);
       if(listenAction(action,el,b)||readerAction(action,el,b)||connectionAction(action,el,b)||featureAction(action,el,b))return;

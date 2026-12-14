@@ -23,6 +23,7 @@ function bookTools(b) {
   return '<div class="bookTools" data-id="'+b.id+'"><button class="secondary" type="button" data-do="'+(b.reader?'read':'attach')+'">'+
     icon('chapters')+(b.reader?'Read & listen':'Attach EPUB')+'</button>'+
     (b.remote?(b.offline?'<small>Available offline</small>':'<button type="button" class="secondary" data-do="offline">'+icon('download')+'Download</button>'):'')+
+    (!b.done?'<button type="button" class="secondary" data-do="plan">'+icon('calendar')+(b.plan?'My plan':'Plan')+'</button>':'')+
     '<button type="button" data-do="marks" class="secondary">'+icon('bookmark')+'Bookmarks ('+(b.bookmarks?.length||0)+')</button></div>';
 }
 let reading=null,attachTo=null,readSave;

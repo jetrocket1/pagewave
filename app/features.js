@@ -2,6 +2,7 @@
 
 // Keep completion history across replays. A title contributes once per calendar year.
 function completeBook(b){
+  delete b.plan;
   if(state.trackingPaused)return;
   const key=Library.dayKey(new Date());
   const finishes=state.activity.completed[b.id]??={};
@@ -306,7 +307,7 @@ async function addBookmark(note=''){
   if(!b)return;
   remember();
   const at=b.pos,chapters=Library.chapters(b);
-  const mark={id:uid(),at,chapter:chapters.findLast(c=>c.at<=at)?.title||b.title};
+  const mark={id:uid(),created:Date.now(),at,chapter:chapters.findLast(c=>c.at<=at)?.title||b.title};
   if(note)mark.note=note;
   const epub=b.reader?.epub;
   if(epub){
@@ -332,10 +333,11 @@ function showMarks(b){
   const list=marks.length?marks.map(m=>'<div class="markRow" data-id="'+b.id+'" data-mark="'+m.id+'">'+
       '<button type="button" data-do="jumpMark" title="Go to bookmark"><strong>'+clock(m.at)+' · '+esc(m.chapter)+'</strong>'+
       (m.excerpt?'<span>'+esc(m.excerpt)+'</span>':'')+(m.note?'<em>'+esc(m.note)+'</em>':'')+'</button>'+
+      (m.excerpt||m.note?'<button type="button" class="icon" data-do="quote" title="Create quote card">'+icon('card')+'</button>':'')+
       '<button type="button" class="icon" data-do="noteMark" title="Edit note">'+icon('edit')+'</button>'+
       '<button type="button" class="icon" data-do="deleteMark" title="Remove bookmark">'+icon('trash')+'</button></div>').join(''):
       '<p>Use the bookmark button in the player or press Ctrl+B. Select a passage in the reader first to save those words.</p>';
-  modal('Bookmarks','<div class="bookmarks"><h3>'+esc(b.title)+'</h3>'+list+'</div>');
+  modal('Bookmarks','<div class="bookmarks"><h3>'+esc(b.title)+'</h3>'+list+'</div><div class="actions"><button type="button" class="secondary" data-do="desk">'+icon('search')+'Search all bookmarks</button></div>');
 }
 async function jumpMark(b,mark){
   dialog.close();
@@ -356,6 +358,9 @@ function featureAction(action,el,b){
   const id=el.closest('[data-mark]')?.dataset.mark;
   const mark=id&&b?.bookmarks?.find(m=>m.id===id);
   switch(action){
+    case 'desk':openDesk();break;
+    case 'plan':listeningPlan(b);break;
+    case 'quote':quoteCard(b,mark,()=>showMarks(b));break;
     case 'passport':readingPassport();break;
     case 'tracking':trackingSettings();break;
     case 'resetStats':confirmReset();break;

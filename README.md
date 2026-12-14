@@ -61,6 +61,14 @@ Click a paragraph and choose **Sync here** or select a word and press **Ctrl+Shi
 
 Pagewave estimates timing between matching cues or manual corrections. Without these it uses [chapter lengths and word counts](docs/guide.md#follow-the-narrator).
 
+## Reading desk
+
+Press **Ctrl+Shift+B** or open [**History → Reading desk**](docs/guide.md#reading-desk). Search all your saved passages and notes, jump back to a bookmark, or turn a favourite line into a PNG quote card on your PC.
+
+Want to finish by the weekend? Open a book and choose **Plan**. Set a finish date to see how long to listen today at your preferred speed and where to stop in the recording.
+
+![Creating a Midnight quote card from an EPUB passage](docs/images/quote-card.png)
+
 ## Expand the player
 
 Press **F11** for full-screen listening with a softly moving backdrop in the colours of your current cover. Press **Esc** to return to the expanded player.

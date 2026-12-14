@@ -141,6 +141,14 @@ timeMode.onclick=()=>{
 function reportPosition() {
   const b=current();
   if(!b)return;
+  if(b.plan)refreshPlan(b);
+  if(dialog.open){
+    const panel=dialog.querySelector('[data-pace="'+b.id+'"]');
+    if(panel&&panel.second!==Math.floor(b.pos)){
+      panel.second=Math.floor(b.pos);
+      panel.refreshPace?.();
+    }
+  }
   if($('speedPanel').matches(':popover-open'))showListeningTime();
   followPosition(b);
   const chapter=showTimeline(b);
@@ -423,6 +431,9 @@ document.addEventListener('keydown',e=>{
     e.preventDefault();if(!e.repeat)toggleMini();return;
   }
   if(mini&&e.key==='Escape'){toggleMini();return;}
+  if(e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==='b'){
+    e.preventDefault();if(!mini&&!e.repeat)openDesk();return;
+  }
   if(e.ctrlKey&&e.key.toLowerCase()==='b'&&current()){
     e.preventDefault();if(!e.repeat)addBookmark();return;
   }

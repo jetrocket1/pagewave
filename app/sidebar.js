@@ -4,7 +4,7 @@ const Sidebar=(()=>{
   function layout(raw,shelves){
     const defaults={
       menu:['all','progress','queue','label','fav','series','case','stats','history','shelfGroup'],
-      history:['finished','dnf'], shelves:shelves.map(s=>'shelf-'+s.id), tools:['settings','mystery','scan']
+      history:['finished','dnf','desk'], shelves:shelves.map(s=>'shelf-'+s.id), tools:['settings','mystery','scan']
     };
     const list=value=>Array.isArray(value)?value:[];
     const result={};
@@ -32,6 +32,7 @@ function sidebarItems(){
     ['queue',['Play queue','queue']],['label',['Library heading','list']],
     ['series',['Series','series']],['case',['My bookcase','bookcase']],['stats',['Statistics','stats']],
     ['history',['History','history']],['shelfGroup',['My shelves','shelf']],
+    ['desk',['Reading desk','bookmark']],
     ...state.shelves.map(s=>['shelf-'+s.id,[s.name,s.rule?'stacks':'shelf']]),
     ['settings',['Settings','settings']],['mystery',['Mystery pick','shuffle']],['scan',['Scan for books','updates']]
   ]);
@@ -85,7 +86,7 @@ function renderSidebar(books){
       if(!node){
         const [name,symbol]=items.get(id),n=counts.get(id);
         node=document.createElement('button');
-        node.dataset.do='nav';
+        node.dataset.do=id==='desk'?'desk':'nav';
         node.dataset.id=group==='shelves'?id.slice(6):id;
         if(page===node.dataset.id)node.setAttribute('aria-current','page');
         node.innerHTML=icon(symbol)+'<span title="'+esc(name)+'">'+esc(name)+'</span>'+(n?'<small>'+n+'</small>':'');
@@ -211,7 +212,7 @@ function editSidebar(){
     $('sideHint').textContent=parent&&hidden.has(parent)?'This group is hidden. Show it in Menu to see these items.':
       group==='tools'?'The bottom bar runs from left to right. Settings always stays visible.':
       group==='shelves'?'Hiding a shelf keeps its books and rules.':
-      group==='history'?'History disappears when both items are hidden.':'Changes appear in the sidebar as you edit.';
+      group==='history'?'History disappears when all items are hidden.':'Changes appear in the sidebar as you edit.';
     renderSidebar(state.books);
   }
   function reorder(key,id,target,after,control){

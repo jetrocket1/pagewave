@@ -177,6 +177,7 @@ sealed partial class Bookrest : Form {
                     else if(op=="framePhoto")result=await Task.Run(()=>FramePhoto(path));
                     else if(op=="previewLocalCover")result=await covers.PreviewLocal(path);
                     else if(op=="exportLibrary")result=ExportLibrary(Sources.S(args,"contents"));
+                    else if(op=="saveCard")result=SaveCard(Sources.S(args,"png"));
                     else if(op=="mediaPriority")result=MediaPriority(Sources.S(args,"enabled")=="True");
                     else if(op=="beforeRestore"){
                         if(File.Exists(library))File.Copy(library,Path.Combine(data,"before-restore.json"),true);
@@ -321,6 +322,31 @@ sealed partial class Bookrest : Form {
         using(var picker=new FolderBrowserDialog{Description="Find moved audiobooks in this folder and its subfolders",ShowNewFolderButton=false})
             return picker.ShowDialog(this)==DialogResult.OK?picker.SelectedPath:null;
 #endif
+    }
+    bool SaveCard(string png){
+        if(String.IsNullOrEmpty(png)||png.Length>6000000)throw new InvalidDataException("Invalid card size.");
+        byte[] bytes=Convert.FromBase64String(png);
+        if(bytes.Length<24||BitConverter.ToString(bytes,0,24)!="89-50-4E-47-0D-0A-1A-0A-00-00-00-0D-49-48-44-52-00-00-05-A0-00-00-07-08")
+            throw new InvalidDataException("Expected a 1440 by 1800 PNG card.");
+#if TEST
+        string destination=Path.Combine(data,"card.png");
+#else
+        string destination;
+        using(var picker=new SaveFileDialog{Title="Save quote card",FileName="Pagewave-card-"+DateTime.Now.ToString("yyyy-MM-dd-HHmmss")+".png",
+            DefaultExt="png",Filter="PNG image (*.png)|*.png",OverwritePrompt=true}){
+            if(picker.ShowDialog(this)!=DialogResult.OK)return false;
+            destination=picker.FileName;
+        }
+#endif
+        if(!destination.EndsWith(".png",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Choose a .png filename.");
+        string temp=destination+"."+Guid.NewGuid().ToString("N")+".tmp";
+        try{
+            using(var stream=new MemoryStream(bytes))
+            using(var bitmap=new Bitmap(stream))bitmap.Save(temp,System.Drawing.Imaging.ImageFormat.Png);
+            if(File.Exists(destination))File.Replace(temp,destination,null);
+            else File.Move(temp,destination);
+        }finally{if(File.Exists(temp))File.Delete(temp);}
+        return true;
     }
     bool ExportLibrary(string contents){
         if(contents.Length>32000000)throw new InvalidDataException("This library exceeds the backup size limit.");

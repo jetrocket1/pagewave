@@ -79,6 +79,8 @@ Press **Ctrl+Shift+M** to pin the mini player above your other windows. Click th
 
 ## Your library and listening history
 
+Create [smart shelves](docs/guide.md#smart-shelves-and-discovery) with rules, see missing volumes in **Series**, or choose **Mystery pick** for a suggestion from your collection.
+
 In [**Settings**](docs/guide.md#library-and-playback), choose **Backup & relink** to export or restore a library or find moved books. **Offline downloads** shows how much space each book uses. **Playback** lets you set a starting speed for new books, switch to chapter time and turn smart resume on or off.
 
 Missing artwork? Open a book and choose [**Find cover**](docs/guide.md#find-a-cover). Pick **Choose from PC** to preview your own JPEG or PNG, or search Open Library. Your chosen artwork works offline.

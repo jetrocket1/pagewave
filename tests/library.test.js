@@ -212,3 +212,12 @@ test('codex uses only earlier words and finished earlier numbered volumes',()=>{
   const b={series:'Sea',volume:2,reader:{epub:'b'}},old={series:' SEA ',volume:1,reader:{epub:'a'},done:true};
   assert.deepEqual(previousVolumes([old,b,{...old,volume:3},{...old,volume:null},{...old,dnf:true},{...old,done:false},{...old,series:'Hill'}],b),[old]);
 });
+
+test('missing volumes ignore duplicates and fractional novellas and never infer a final volume',()=>{
+  const {missingVolumes,matchesRule,ruleFrom}=require('../app/discovery.js');
+  assert.deepEqual(missingVolumes([2,2.5,4,4,8].map(volume=>({volume}))),['1','3','5–7']);
+  const r=ruleFrom({status:'open',rating:'4',hours:'6',epub:'on',match:'RIVERS'});
+  const b={rating:5,duration:18000,narrator:'Jo Rivers',reader:{epub:'a'}};
+  assert.ok(matchesRule(b,r));
+  for(const change of [{done:true},{dnf:true},{rating:3},{duration:24000},{reader:null}])assert.ok(!matchesRule({...b,...change},r));
+});

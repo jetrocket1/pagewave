@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+  shuffle:'M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-4-4 4 4-4 4',
   settings:'M10.4 2.1H13.6L14.2 4.3L15.9 5L17.9 3.9L20.1 6.1L19 8.1L19.7 9.8L21.9 10.4V13.6L19.7 14.2L19 15.9L20.1 17.9L17.9 20.1L15.9 19L14.2 19.7L13.6 21.9H10.4L9.8 19.7L8.1 19L6.1 20.1L3.9 17.9L5 15.9L4.3 14.2L2.1 13.6V10.4L4.3 9.8L5 8.1L3.9 6.1L6.1 3.9L8.1 5L9.8 4.3ZM15.3 12a3.3 3.3 0 1 1-6.6 0 3.3 3.3 0 0 1 6.6 0',
   swap:'M4 8h15l-4-4M20 16H5l4 4',
   mic:'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4M9 22h6',
@@ -115,12 +116,13 @@ function render() {
     navItem('case','My bookcase','bookcase','')+
     navItem('series','Series','series',new Set(books.filter(b=>b.series).map(b=>b.series.trim().toLowerCase().replace(/\s+/g,' '))).size)+
     navItem('stats','Statistics','stats','');
-  $('shelves').innerHTML=state.shelves.map(s=>navItem(s.id,s.name,'shelf',books.filter(b=>b.shelves.includes(s.id)).length)).join('') ||
+  $('shelves').innerHTML=state.shelves.map(s=>navItem(s.id,s.name,s.rule?'stacks':'shelf',books.filter(b=>onShelf(b,s)).length)).join('') ||
     '<button data-do="new">'+icon('shelf')+'Create a shelf</button>';
   const custom=shelf(), filter=filters.find(f=>f[0]===page);
   $('heading').textContent=custom?custom.name:filter?.[1]||(page==='case'?'My bookcase':page==='series'?'Series':'Reading journey');
   $('heading').title=$('heading').textContent;
   $('manage').hidden=$('assign').hidden=!custom;
+  $('assign').lastChild.textContent=custom?.rule?'Edit rules':'Edit shelf';
   $('caseActions').hidden=page!=='case';
   $('caseTools').hidden=true;
   $('add').hidden=page==='case';
@@ -139,7 +141,7 @@ function render() {
   if(page==='series')return showSeries(q);
   const rating=$('ratingFilter').value;
   const narrator=updateNarrators(books);
-  const results=books.filter(b=>(custom?b.shelves.includes(page):filter[3](b))&&
+  const results=books.filter(b=>(custom?onShelf(b,custom):filter[3](b))&&
     (!rating||(b.rating||0)===Number(rating))&&
     (!narrator||(narrator===':missing:'?!Library.narrators(b).length:Library.narrators(b).some(n=>n.toLowerCase()===narrator)))&&
     [b.title,b.author,b.narrator,b.series].join(' ').toLowerCase().includes(q));
@@ -158,6 +160,7 @@ function render() {
   if(!results.length) {
     const [title,desc,action,text]= rating||narrator ? ['No matching books','Try another narrator or rating, or clear your filters.','clear','Clear filters']:
       q ? ['No matches','Try a different title or author.','clear','Clear search']:
+      custom?.rule?['No matches yet','New books appear when they match your rules.','assign','Edit rules']:
       custom?['This shelf is empty','Choose books from your library or add new ones here.',books.length?'assign':'add',books.length?'Choose books':'Add books']:
       ({
         all:['Build your bookshelf','Drop audiobook files or a folder here to get started.'],
@@ -250,7 +253,10 @@ function field(label,name,value,required=true) {
   return '<label class="field">'+label+'<input name="'+name+'" maxlength="180" value="'+esc(value)+'" '+(required?'required pattern=".*\\S.*"':'')+'></label>';
 }
 function shelfForm(s,b) {
-  modal(s?'Rename shelf':'New shelf',field('Shelf name','name',s?.name),s?'Save':'Create shelf',data=>{
+  const automatic=s?.rule||(!b&&!s);
+  const rules=automatic?(!s?'<label class="turnChoice"><input type="checkbox" id="autoShelf">Smart shelf · add matching books automatically</label>':'')+
+    '<div id="shelfRules" '+(s?'':'hidden')+'>'+ruleFields(s?.rule)+'<small id="ruleCount"></small></div>':'';
+  modal(s?.rule?'Edit smart shelf':s?'Rename shelf':'New shelf',field('Shelf name','name',s?.name)+rules,s?'Save':'Create shelf',data=>{
     const name=data.get('name').trim();
     if(state.shelves.some(x=>x!==s&&x.name.toLowerCase()===name.toLowerCase())){
       const input=dialog.querySelector('input');
@@ -259,14 +265,25 @@ function shelfForm(s,b) {
       input.oninput=()=>input.setCustomValidity('');
       return false;
     }
-    if(s)s.name=name;
+    const rule=automatic&&(s||$('autoShelf').checked)?ruleFrom(Object.fromEntries(data)):undefined;
+    if(s)Object.assign(s,{name,rule});
     else{
       const id=uid();
-      state.shelves.push({id,name});
+      state.shelves.push({id,name,rule});
       if(b)b.shelves.push(id);
       navigate(id);
     }
   });
+  if(automatic){
+    const form=dialog.querySelector('form');
+    form.oninput=()=>{
+      $('shelfRules').hidden=!s&&!$('autoShelf').checked;
+      const r=ruleFrom(Object.fromEntries(new FormData(form)));
+      $('ruleCount').textContent=state.books.filter(b=>matchesRule(b,r)).length+' matching books';
+      for(const el of $('shelfRules').querySelectorAll('input,select'))el.disabled=$('shelfRules').hidden;
+    };
+    form.oninput();
+  }
 }
 function checklist(items) {
   return '<div class="checks">'+items.map(([id,label,on])=>'<label><input name="ids" type="checkbox" value="'+id+'" '+(on?'checked':'')+'>'+esc(label)+'</label>').join('')+'</div>';
@@ -358,7 +375,7 @@ function imported({tracks,failed},mode) {
   const fresh=tracks.filter(t=>!known.has(t.src.toLowerCase()));
   const books=Library.group(fresh,mode);
   const target=state.shelves.find(s=>s.id===importShelf);
-  books.forEach(b=>{b.id=uid();b.added=Date.now();if(target)b.shelves.push(target.id);});
+  books.forEach(b=>{b.id=uid();b.added=Date.now();if(target&&!target.rule)b.shelves.push(target.id);});
   state.books=books.concat(state.books);
   if(books.length){
     if(state.skipOnLaunch.length){
@@ -427,13 +444,15 @@ document.addEventListener('click',e=>{
     case 'stacks':state.stackSeries=!state.stackSeries;break;
     case 'grid':case 'list':if(page==='all')state.stackSeries=false;state.view=action;break;
     case 'new':return shelfForm(null,b);
+    case 'mystery':return mysteryBook();
     case 'manage':return popup(el,[['rename','Rename shelf','edit'],['delete','Delete shelf','trash']]);
     case 'rename':return shelfForm(s);
     case 'delete':return modal('Delete shelf?','<p>“'+esc(s.name)+'” will be removed. Its books will stay in your library.</p>','Delete shelf',()=>{
       state.shelves=state.shelves.filter(x=>x!==s);
       state.books.forEach(x=>x.shelves=x.shelves.filter(v=>v!==page));navigate('all');
     });
-    case 'assign':return modal('Edit '+s.name,checklist(state.books.map(x=>[x.id,x.title,x.shelves.includes(page)])),'Save',data=>{
+    case 'assign':if(s.rule)return shelfForm(s);
+      return modal('Edit '+s.name,checklist(state.books.map(x=>[x.id,x.title,x.shelves.includes(page)])),'Save',data=>{
       const ids=new Set(data.getAll('ids'));
       for(const x of state.books){x.shelves=x.shelves.filter(v=>v!==page);if(ids.has(x.id))x.shelves.push(page);}
     });
@@ -460,7 +479,7 @@ document.addEventListener('click',e=>{
       b.progressHidden=true;
       toast('Removed from In progress. Play again to return at your saved position.');
       break;
-    case 'organise':return modal('Manage shelves',checklist(state.shelves.map(x=>[x.id,x.name,b.shelves.includes(x.id)]))+
+    case 'organise':return modal('Manage shelves',checklist(state.shelves.filter(x=>!x.rule).map(x=>[x.id,x.name,b.shelves.includes(x.id)]))+
       '<button type="button" class="new" data-do="new" data-id="'+id+'">'+icon('plus')+'New shelf</button>','Save',data=>b.shelves=data.getAll('ids'));
     case 'edit':return modal('Edit book',field('Title','title',b.title)+field('Author','author',b.author,false)+
       field('Narrated by <small>(separate names with commas)</small>','narrator',b.narrator,false)+

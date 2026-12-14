@@ -206,7 +206,7 @@ async function addRemote(rows,download){
     let b=state.books.find(x=>x.remote===key);
     if(!b){
       b={id:uid(),series:rows[0].series,volume:rows[0].volume,title:rows.length===1?rows[0].title.replace(/\.(mp3|m4b|m4a|aac|mp4|wav|flac|ogg|opus|oga)$/i,''):parent.id?parent.title:rows[0].title,
-        remote:key,author:rows[0].author||'',narrator:rows[0].narrator||'',tracks,shelves:s?[s.id]:[],added:Date.now(),pos:0,played:0,done:false,fav:false};
+        remote:key,author:rows[0].author||'',narrator:rows[0].narrator||'',tracks,shelves:s&&!s.rule?[s.id]:[],added:Date.now(),pos:0,played:0,done:false,fav:false};
       Library.detectSeries(b);
     }
     if(download){
@@ -217,7 +217,7 @@ async function addRemote(rows,download){
       b.duration=b.tracks.reduce((n,t)=>n+t.seconds,0);
     }
     if(!book(b.id))state.books.unshift(b);
-    if(s&&!b.shelves.includes(s.id))b.shelves.push(s.id);
+    if(s&&!s.rule&&!b.shelves.includes(s.id))b.shelves.push(s.id);
     dialog.close();saved();navigate(s?.id||'all');
     if(!download)start(b);
     else updatePlayer();

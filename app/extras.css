@@ -15,3 +15,16 @@ dialog:has(.codex){width:550px}
 .castStats strong{display:block;font:25px Georgia,serif;color:var(--green)}
 #pastVolumes p{margin-top:9px}
 #removePerson{color:var(--terra)}
+
+.rules{display:grid;grid-template-columns:1.3fr 1fr;gap:12px;margin:18px 0}
+.rules label{display:block;font-size:14px;font-weight:600;min-width:0}
+.rules label:nth-child(4){grid-column:1/-1;grid-row:3}
+.rules label:nth-child(3){grid-column:1/-1}
+.rules input:not([type=checkbox]),.rules select{display:block;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-top:5px;font-size:14px;font-weight:400;background:var(--paper)}
+.rules input[type=checkbox]{vertical-align:middle}
+#mysteryResult{padding:12px;background:var(--active);border-radius:10px;font-size:14px}
+#mysteryResult button{width:100%;justify-content:flex-start;text-align:left}
+#mysteryResult .cover{width:76px;flex:none}
+.seriesGaps{background:var(--active);color:var(--green);font-weight:600;padding:8px 14px;border-radius:9px;font-size:14px}
+@media(max-height:710px){aside #nav button,aside #mystery,aside #queueButton{height:28px}}
+@media(max-height:570px){aside #nav button,aside #mystery,aside #queueButton{height:24px}aside #settings,aside #scan{height:26px}}

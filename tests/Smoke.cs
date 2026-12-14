@@ -80,7 +80,7 @@ sealed partial class Bookrest {
         foreach(string mode in new[]{"redirect","wrong","valid"}){
             updates.Scenario=mode;
             await Js("($('recheck')||$('updateAction')).click()");
-            await WaitJs("!updateTask && updateInfo.available && updateInfo.latest==='2.6.0' && !dialog.querySelector('.releaseText i')");
+            await WaitJs("!updateTask && updateInfo.available && updateInfo.latest==='2.7.0' && !dialog.querySelector('.releaseText i')");
             if(mode=="valid"){
                 await Shot("update-available");
                 await Js("dialog.close();state.autoUpdates=true;updateInfo.available=false;startUpdates(updateInfo)");
@@ -95,7 +95,7 @@ sealed partial class Bookrest {
         await Check("updateInfo.prepared && !updateError");
         await Shot("update-verified");
         updates.Launch(); // TEST builds verify the staged file without executing it.
-        if(File.ReadAllText(Path.Combine(data,"Updates","Pagewave-2.6.0-Setup-x64.exe"))!="inert Pagewave test installer")throw new Exception("Incorrect update file");
+        if(File.ReadAllText(Path.Combine(data,"Updates","Pagewave-2.7.0-Setup-x64.exe"))!="inert Pagewave test installer")throw new Exception("Incorrect update file");
         await Js("$('autoCheck').click()");
         await Check("!state.autoUpdates");
         await Js("dialog.close();$('status').hidden=true");
@@ -260,6 +260,15 @@ sealed partial class Bookrest {
         await web.CallDevToolsProtocolMethodAsync("DOM.setFileInputFiles",json.Serialize(new {nodeId=picker["nodeId"],files=new[]{path}}));
     }
     async Task ShelfTest(){
+        await Js("document.querySelector('[data-do=new]').click();$('autoShelf').click();dialog.querySelector('[name=name]').value='Island escapes';dialog.querySelector('[name=match]').value='The Islands';dialog.querySelector('form').requestSubmit()");
+        await Check("shelf().rule.match==='The Islands' && document.querySelectorAll('#collection article').length===4 && restorePlan(JSON.parse(exportData())).shelves.some(s=>s.rule?.match==='The Islands')");
+        await Js("$('mystery').click();$('roll').click();window.firstPick=$('mysteryResult').firstChild.dataset.id;$('roll').click()");
+        await Check("firstPick!==$('mysteryResult').firstChild.dataset.id && book(firstPick).series==='The Islands'");
+        await Shot("mystery");
+        await Js("dialog.close();$('assign').click();dialog.querySelector('[name=rating]').value=6;dialog.querySelector('form').requestSubmit()");
+        await Check("shelf().rule.rating===6 && !$('collection').querySelector('article')");
+        await Js("state.shelves.pop();navigate('all')");
+        File.AppendAllText(Path.Combine(home,"results.txt"),"DISCOVERY PASS\n");
         await Js("navigate('all');$('status').hidden=true;$('stackView').click()");
         await Check("state.stackSeries && document.querySelector('.bookStack .open').children.length===4 && document.querySelector('article:not(.bookStack)')");
         await Shot("stacks");

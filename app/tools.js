@@ -157,7 +157,7 @@ function restorePlan(data){
   const image=x=>/^file:\/\/\/[^?#]+\.(jpg|jpeg|png)$/i.test(text(x))?x:undefined;
   const epub=x=>/^[a-f0-9]{32}$/.test(text(x))?x:undefined;
   check(data.format==='Pagewave 1'&&Array.isArray(data.books)&&Array.isArray(data.shelves));
-  const shelves=data.shelves.map(s=>({id:id(s.id),name:text(s.name)}));
+  const shelves=data.shelves.map(s=>({id:id(s.id),name:text(s.name),rule:ruleFrom(s.rule)}));
   const shelfIds=new Set(shelves.map(s=>s.id));
   check(shelfIds.size===shelves.length);
   const known=new Map(),ids=new Map(),changed=new Set(),books=[];

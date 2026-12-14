@@ -168,6 +168,14 @@ Press **Ctrl+B** or select the bookmark button to save the audio time. Select te
 
 Open **Bookmarks** in book details or **View bookmarks** in the reader menu to add notes, remove bookmarks or return to both positions with playback paused. If you replace or detach the EPUB, the original excerpt and audio time remain available.
 
+## Smart shelves and discovery
+
+Choose **+** beside **My shelves**, name the shelf and tick **Smart shelf**. Combine reading status, minimum stars, maximum hours, title or creator text, favourites and EPUB availability. Every rule must match. Use **Edit rules** to change them. Smart shelves update from your library and travel with backups.
+
+**Mystery pick** draws from your current custom shelf or the whole library. It starts with unfinished books excluding DNF. Pick again to try another match or open the result for details.
+
+**Series** shows gaps among positive whole volume numbers from 1 to the highest number you own. Fractional novellas are skipped. Pagewave cannot infer missing sequels beyond the last known volume.
+
 ## Listening tools
 
 ### Expanded player

@@ -134,11 +134,21 @@ Open **Reading appearance** while reading or **Settings → EPUB reader** from t
 
 ### Follow the narrator
 
-Click the paragraph you hear and choose **Sync here**. Pagewave matches its first word to the audio position at the moment you clicked. It saves this correction with the attached EPUB and resumes following. Click another paragraph to correct it again, or choose **⋯ → Reset chapter matching** to clear the adjustment. **Listen from here** does the reverse and moves the audio to the paragraph.
+**Follow audio** highlights the current paragraph and word and turns the page automatically. Turn a page or scroll manually to read independently. Choose **Follow audio** to catch up. To keep just the paragraph highlight, open **⋯ → Read-along timing** and clear **Highlight individual words**.
 
-**Follow audio** highlights the estimated paragraph and turns the page automatically. Turning a page or scrolling manually lets you read independently while the audio continues. Choose **Follow audio** to catch up.
+Click a paragraph as the narrator begins it and choose **Sync here**. For a precise correction, pause the audio, select the word you hear and press **Ctrl+Shift+S**. Pagewave remembers the timing for this EPUB. Repeat later in the book to correct drift. The points must follow the same order in the text and audio. Click a paragraph and choose **Listen from here** to move the audio to that passage.
+
+If you have an SRT or WebVTT transcript timed from the start of the whole audiobook, choose **⋯ → Read-along timing → Choose timing file**. Review the match count and time range before replacing existing points. Pagewave looks for distinct phrases in the EPUB and skips ambiguous or mismatched lines. At least two matching cues are required. Use **Reset to estimates** to clear the points. Matching runs locally without a speech download or online transcription service.
+
+Pagewave uses the exact times of saved points and matched cue starts. It estimates word timing between them, so pauses or skipped passages can introduce drift. Word-level captions give the best results. Imports support files up to 16 MB and 50,000 timing points. A multi-word cue can use two points. For longer books, use sentence-level captions or a shorter transcript with the original timestamps.
 
 When chapter and EPUB section counts match, Pagewave pairs them in order. Otherwise it estimates timing across the whole book using word counts and elapsed audio. An introduction or a different edition can throw off the estimate. Play a known chapter, open the corresponding EPUB section, then choose **⋯ → Match this section to current chapter**. Abridged editions can still drift.
+
+### Previously in this book
+
+In the reader, choose **⋯ → Previously in this book**. **Quick recap** shows up to three short extracts. **My highlights** shows up to six and prioritises bookmarked paragraphs and characters saved in the Codex. **Recent only** follows the latest passages in order.
+
+Pagewave selects quotations from the preceding text on this PC. The cutoff is the reader position when you open the recap. If the audio and text have drifted, correct the position first. Opening a recap leaves playback and your page in place.
 
 ### Name finder
 
@@ -288,6 +298,7 @@ Pagewave keeps listening progress, shelves, bookmarks, ratings and statistics on
 | **Ctrl+O** | Add files |
 | **Ctrl+F** | Search a library shelf or the open EPUB |
 | **Ctrl+Shift+F** | Find earlier mentions of the name selected in the EPUB |
+| **Ctrl+Shift+S** | Sync the selected EPUB word to the current audio position |
 | **Ctrl+B** | Bookmark the audio time and available text |
 | **Ctrl+Shift+M** | Toggle the mini player |
 | **F11** | Enter or exit immersive playback outside the EPUB reader |

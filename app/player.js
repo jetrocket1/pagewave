@@ -397,6 +397,7 @@ scrubber.onchange=()=>{
 document.addEventListener('keydown',e=>{
   if(e.defaultPrevented)return;
   if(dialog.open||menu.matches(':popover-open')||$('settingsPanel').open)return;
+  if(reading&&!mini&&e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==='s'){e.preventDefault();if(!e.repeat)syncSelection();return;}
   if(e.key==='F11'&&current()&&!reading&&!mini){
     e.preventDefault();
     if(!e.repeat)setImmersive(!document.body.classList.contains('cinema'));

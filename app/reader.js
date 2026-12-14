@@ -47,10 +47,11 @@ function rememberReading(){
   if(!reading||paged()||mini)return;
   const r=reading.b.reader;
   r.offset=pages.scrollTop/Math.max(1,pages.scrollHeight-pages.clientHeight);
-  r.word=firstWord(word=>wordRect(word).bottom>pages.getBoundingClientRect().top);
+  if(!r.follow)r.word=firstWord(word=>wordRect(word).bottom>pages.getBoundingClientRect().top);
 }
 function leaveReader(){
   if(!reading)return;
+  CSS.highlights.delete('narration');
   nameFinder.hidden=true;
   rememberReading();
   reading=null;
@@ -76,6 +77,7 @@ async function readDocument(epub){
 }
 async function openReader(b){
   const doc=await readDocument(b.reader.epub);
+  if(b.reader.points&&!Timing.valid(b.reader.points,b.duration,doc.words))delete b.reader.points;
   dialog.close();
   if(current()!==b){
     clearSleep();remember();endSession();resetAudio();state.current=b.id;queue=Library.chapters(b);loadBookRate(b);
@@ -94,6 +96,7 @@ async function openReader(b){
   pages.focus({preventScroll:true});
 }
 function showSection(i,anchor,offset=0){
+  CSS.highlights.delete('narration');
   CSS.highlights.delete('found');
   const {sections,b}=reading;
   if(!sections[i])return;
@@ -126,7 +129,7 @@ function blockAt(word){
   return low;
 }
 // Measure one word at a time. A paragraph can run across several columns.
-function wordRect(word){
+function wordRange(word){
   const index=blockAt(word);
   const p=currentSection().blocks[index];
   p.starts??=Array.from(p.text.matchAll(/\S+/g),m=>m.index);
@@ -134,8 +137,12 @@ function wordRect(word){
   const node=prose.children[index+1].firstChild;
   const range=document.createRange();
   range.setStart(node,start);
-  range.setEnd(node,Math.min(start+1,node.length));
-  return range.getBoundingClientRect();
+  range.setEnd(node,p.starts[Math.floor(word)-p.at+1]??node.length);
+  return range;
+}
+function wordRect(word){
+  const range=wordRange(word);
+  return range.getClientRects()[0]||range.getBoundingClientRect();
 }
 function firstWord(condition){
   const section=currentSection();
@@ -205,6 +212,7 @@ $('readingMode').onchange=e=>{
 };
 function toggleFollow(on){
   if(!reading)return;
+  CSS.highlights.delete('narration');
   const {b}=reading;
   b.reader.follow=on;
   $('follow').setAttribute('aria-pressed',on);
@@ -212,11 +220,16 @@ function toggleFollow(on){
   reading.active=null;
   if(on){
     followPosition(b);
-    toast(paged()?'Pages turn with estimated narration timing. Turn a page to read independently.':'Estimated from audio timing. Scroll to read independently.');
+    toast(b.reader.points?.length?'Following saved timing. Words between points are estimated.':paged()?'Pages turn with estimated narration timing. Turn a page to read independently.':'Estimated from audio timing. Scroll to read independently.');
   }
   saved();
 }
 function passageAt(b,{sections,words},position,chapters){
+  if(b.reader.points?.length>1){
+    const value=Timing.interpolate(b.reader.points,'at',position,'word',words,b.duration);
+    const word=Math.max(0,Math.min(words-1,Math.floor(value+1e-7)));
+    return {word,section:Math.max(0,sections.findLastIndex(s=>s.start<=word))};
+  }
   position=Math.max(0,Math.min(b.duration,position+(b.reader.correction||0)));
   const n=chapters.findLastIndex(c=>c.at<=position);
   let word=position/Math.max(.01,b.duration)*words;
@@ -236,13 +249,15 @@ function followPosition(b){
   if(i!==previous)showSection(i);
   const index=blockAt(word);
   const node=prose.children[index+1];
+  if(b.reader.highlightWords!==false)CSS.highlights.set('narration',new Highlight(wordRange(word)));
   if(node&&node!==reading.active){
     reading.active?.classList.remove('spoken');
     node.classList.add('spoken');
     reading.active=node;
     if(!paged())node.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   }
-  if(paged()&&b.reader.word!==word){
+  if(!paged())b.reader.word=word;
+  else if(b.reader.word!==word){
     const next=pageOf(word);
     if(next!==reading.page)displayPage(next,word);
     else b.reader.word=word;
@@ -358,17 +373,13 @@ prose.onclick=e=>{
 function readerAction(action,el,b) {
   switch(action){
     case 'codex':codexDirectory(reading,readerCutoff());break;
+    case 'timing':timingPanel();break;
+    case 'recap':recapPanel();break;
     case 'listenHere':case 'syncHere':{
       if(!reading?.anchor)break;
       const {audio,section,word}=reading.anchor,{b}=reading;
       if(action==='listenHere'){jumpTo(b,Library.timeForWord(reading,b,queue,section,word));break;}
-      delete b.reader.correction;
-      const chapter=queue.findLastIndex(c=>c.at<=audio);
-      if(chapter>=0 && (reading.sections.length===queue.length||Number.isInteger(b.reader.shift)))
-        b.reader.shift=section-chapter;
-      b.reader.correction=Library.estimatedTime(reading,b,queue,section,word)-audio;
-      toggleFollow(true);
-      toast('Paragraph synced at '+clock(audio)+'. Reset in Reading options.');
+      syncPoint({audio,section,word});
       break;
     }
     case 'attach':attachTo=b;$('epub').click();break;
@@ -385,12 +396,14 @@ function readerAction(action,el,b) {
       saved();break;
     }
     case 'readingOptions':
-      popup(el,[['codex','Character Codex','chapters'],['bookmark','Save bookmark','bookmark'],['marks','View bookmarks','list',reading.b.id],['appearance','Reading appearance','palette'],['align','Match this section to current chapter','phones'],['resetAlign','Reset chapter matching','chapters'],['attach','Replace EPUB','file',reading.b.id],['detach','Detach EPUB','close']]);break;
+      popup(el,[['recap','Previously in this book','chapters'],['timing','Read-along timing','phones'],['codex','Character Codex','chapters'],['bookmark','Save bookmark','bookmark'],['marks','View bookmarks','list',reading.b.id],['appearance','Reading appearance','palette'],['align','Match this section to current chapter','phones'],...(reading.b.reader.points?.length>1?[]:[['resetAlign','Reset chapter matching','chapters']]),['attach','Replace EPUB','file',reading.b.id],['detach','Detach EPUB','close']]);break;
     case 'align':
+      if(reading.b.reader.points?.length>1){toast('Reset saved points in Read-along timing before matching sections.');break;}
+      delete reading.b.reader.points;
       delete reading.b.reader.correction;
       reading.b.reader.shift=reading.b.reader.section-Math.max(0,queue.findLastIndex(c=>c.at<=reading.b.pos));
       toggleFollow(true);break;
-    case 'resetAlign':delete reading.b.reader.shift;delete reading.b.reader.correction;toggleFollow(true);break;
+    case 'resetAlign':delete reading.b.reader.points;delete reading.b.reader.shift;delete reading.b.reader.correction;toggleFollow(true);break;
     case 'detach':{
       const item=reading.b;
       modal('Detach EPUB?','<p>This clears your reading position. The original EPUB and audiobook will stay on your PC.</p>','Detach',()=>{

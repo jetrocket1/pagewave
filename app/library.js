@@ -208,6 +208,10 @@ const Library = (() => {
     return enabled && !b.done && b.pausedAt && now-b.pausedAt>=300000?Math.max(0,b.pos-10):b.pos;
   }
   function timeForWord(doc,b,chapters,section,word){
+    if(b.reader.points?.length>1){
+      const timing=typeof module!=='undefined'?require('./timing'):Timing;
+      return timing.interpolate(b.reader.points,'word',word,'at',doc.words,b.duration);
+    }
     const time=estimatedTime(doc,b,chapters,section,word)-(b.reader.correction||0);
     return Math.max(0,Math.min(b.duration,time));
   }

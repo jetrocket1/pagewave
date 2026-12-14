@@ -42,16 +42,20 @@ Open the [Character Codex](docs/guide.md#character-codex) from the reader’s **
 
 **Who was that again?** Select a name in the EPUB and choose [**Find earlier mentions**](docs/guide.md#name-finder). Pagewave shows the most recent passages first and stops at the exact spot you highlighted. It searches only the open EPUB, on your PC.
 
-Click the paragraph you hear and choose **Sync here** to correct drifting narration, or choose **Listen from here** to move the audio. Pagewave saves the correction with that EPUB.
+**Returning after a break?** Choose [**⋯ → Previously in this book**](docs/guide.md#previously-in-this-book). Catch up with short extracts from earlier pages, including passages you bookmarked and characters in your Codex.
 
-Open a book, choose **Attach EPUB** and turn on **Follow audio**. Pagewave highlights the current paragraph and turns the page as you listen. Turn a page yourself to read ahead, then switch following back on to catch up.
+![Personal recap showing earlier passages from the current EPUB](docs/images/recap.png)
+
+Open a book, choose **Attach EPUB** and turn on **Follow audio**. Pagewave highlights individual words and turns the page as you listen. Turn a page yourself to read ahead, then switch following back on to catch up.
+
+Click a paragraph and choose **Sync here** or select a word and press **Ctrl+Shift+S**. Pagewave remembers multiple timing points. If you have a timed transcript, import it from **⋯ → Read-along timing**. Matching runs on your PC.
 
 | Follow the narration in dark mode | Search the EPUB in sepia |
 | --- | --- |
 | [![A highlighted passage in the dark EPUB reader](docs/images/reader.png)](docs/images/reader.png) | [![Two search results with estimated audio times and Listen buttons](docs/images/find.png)](docs/images/find.png) |
 | Select a passage and press **Ctrl+B** to save the text and audio time together. | Press **Ctrl+F** and choose **Listen** beside a match to hear that passage. |
 
-Pagewave estimates timing from chapter lengths and word counts. If the editions differ, [match a section to the current chapter](docs/guide.md#follow-the-narrator).
+Pagewave estimates timing between matching cues or manual corrections. Without these it uses [chapter lengths and word counts](docs/guide.md#follow-the-narrator).
 
 ## Expand the player
 

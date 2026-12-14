@@ -80,7 +80,7 @@ sealed partial class Bookrest {
         foreach(string mode in new[]{"redirect","wrong","valid"}){
             updates.Scenario=mode;
             await Js("($('recheck')||$('updateAction')).click()");
-            await WaitJs("!updateTask && updateInfo.available && updateInfo.latest==='3.0.0' && !dialog.querySelector('.releaseText i')");
+            await WaitJs("!updateTask && updateInfo.available && updateInfo.latest==='3.1.0' && !dialog.querySelector('.releaseText i')");
             if(mode=="valid"){
                 await Shot("update-available");
                 await Js("dialog.close();state.autoUpdates=true;updateInfo.available=false;startUpdates(updateInfo)");
@@ -95,7 +95,7 @@ sealed partial class Bookrest {
         await Check("updateInfo.prepared && !updateError");
         await Shot("update-verified");
         updates.Launch(); // TEST builds verify the staged file without executing it.
-        if(File.ReadAllText(Path.Combine(data,"Updates","Pagewave-3.0.0-Setup-x64.exe"))!="inert Pagewave test installer")throw new Exception("Incorrect update file");
+        if(File.ReadAllText(Path.Combine(data,"Updates","Pagewave-3.1.0-Setup-x64.exe"))!="inert Pagewave test installer")throw new Exception("Incorrect update file");
         await Js("$('autoCheck').click()");
         await Check("!state.autoUpdates");
         await Js("dialog.close();$('status').hidden=true");
@@ -184,6 +184,23 @@ sealed partial class Bookrest {
         await Js("reading.sections[0]=firstSection");
         await Js("dialog.close();getSelection().removeAllRanges();showSection(1,nameWord)");
         File.AppendAllText(Path.Combine(home,"results.txt"),"NAME FINDER PASS\n");
+    }
+    async Task TimingTest(){
+        await Js("(()=>{const node=prose.querySelector('p').firstChild;getSelection().setBaseAndExtent(node,3,node,6);pages.dispatchEvent(new KeyboardEvent('keydown',{key:'S',ctrlKey:true,shiftKey:true,bubbles:true}));getSelection().removeAllRanges()})()");
+        await Check("testBook.reader.points[0].word===currentSection().blocks[1].at+1 && testBook.reader.points[0].at===12");
+        await Js("syncPoint({audio:20,word:currentSection().blocks[2].at,section:1});leaveReader();openReader(testBook)");
+        await WaitJs("reading && testBook.reader.points.length===2 && testBook.reader.word===currentSection().blocks[1].at+1");
+        await Js("readerAction('timing');(()=>{const dt=new DataTransfer();dt.items.add(new File([['WEBVTT','','00:00:12.000 --> 00:00:16.000','In the half-light of a December afternoon,','','00:00:20.000 --> 00:00:25.000','One was made of brass'].join(String.fromCharCode(10))],'captions.vtt'));$('transcript').files=dt.files;$('transcript').dispatchEvent(new Event('change'))})()");
+        await WaitJs("$('applyTiming') && !$('applyTiming').hidden");
+        await Shot("timing");
+        await Js("$('applyTiming').click()");
+        await Check("CSS.highlights.has('narration') && reading.active===prose.querySelector('p') && passageAt(testBook,reading,20,queue).word===currentSection().blocks[2].at && Library.timeForWord(reading,testBook,queue,1,currentSection().blocks[2].at)===20");
+        await Check("restorePlan(JSON.parse(exportData())).books.find(x=>x.id===testBook.id).reader.points.length===4");
+        await Js("toggleFollow(false);showSection(1,currentSection().blocks[3].at);readerAction('recap');dialog.querySelector('[data-recap=personal]').click()");
+        await Check("$('recapList').textContent.includes('Saved character') && $('recapList').textContent.includes('violet') && !$('recapList').textContent.includes('sensible') && !$('recapList').textContent.includes('expecting')");
+        await Shot("recap");
+        await Js("dialog.close();readerAction('resetAlign');toggleFollow(false);showSection(1,reading.sections[1].start);getSelection().removeAllRanges();$('status').hidden=true");
+        File.AppendAllText(Path.Combine(home,"results.txt"),"TIMING & RECAP PASS\n");
     }
     async Task ExpandedTest(){
         var oldSize=ClientSize;
@@ -843,6 +860,7 @@ sealed partial class Bookrest {
         File.AppendAllText(Path.Combine(home,"results.txt"),"SYNC REOPEN PASS\n");
         await Js("readerAction('resetAlign');toggleFollow(false);showSection(1,reading.sections[1].start)");
         await NameFinderTest();
+        await TimingTest();
         await Check("paged() && reading.page===0 && reading.count>1");
         await Js("clickReader('pageNext')");
         await Check("reading.page===1 && !testBook.reader.follow && testBook.pos===12 && leaf.scrollLeft>0");

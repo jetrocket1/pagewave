@@ -189,6 +189,8 @@ function restorePlan(data){
     if(epub(b.reader?.epub)&&(!old?.reader||old.reader.epub===b.reader.epub)){
       const r=b.reader;
       next.reader={epub:r.epub,section:number(r.section),word:number(r.word),offset:number(r.offset),
+        highlightWords:r.highlightWords!==false,
+        points:Timing.valid(r.points,next.duration)?r.points.map(p=>({at:p.at,word:p.word,estimated:!!p.estimated})):undefined,
         characters:(r.characters||[]).map(c=>({name:text(c.name).slice(0,100),note:text(c.note).slice(0,2000),
           section:number(c.section),index:number(c.index),offset:number(c.offset)})).filter(c=>c.name),
         follow:!!r.follow,shift:Number.isInteger(r.shift)?r.shift:undefined,correction:number(r.correction)};

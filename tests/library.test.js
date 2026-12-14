@@ -221,3 +221,37 @@ test('missing volumes ignore duplicates and fractional novellas and never infer 
   assert.ok(matchesRule(b,r));
   for(const change of [{done:true},{dnf:true},{rating:3},{duration:24000},{reader:null}])assert.ok(!matchesRule({...b,...change},r));
 });
+
+const timing=require('../app/timing');
+test('word timing is reversible, ordered, and rejects inconsistent points',()=>{
+  const first=[{word:15,at:10}];
+  assert.equal(timing.add(first,{word:3,at:18},40),null);
+  const points=timing.add(first,{word:45,at:20},40);
+  assert.equal(timing.add(points,{word:15,at:11},40).length,2);
+  assert.equal(timing.valid(points,40,45),false);
+  assert.equal(timing.valid(points,20),false);
+  for(const word of [0,4,15,22,45,65,99]){
+    const at=lib.timeForWord({words:100},{reader:{points},duration:40},[],0,word);
+    assert.ok(Math.abs(timing.interpolate(points,'at',at,'word',100,40)-word)<1e-7);
+  }
+});
+test('local timed captions match unique text and ignore ambiguous and unrelated cues',()=>{
+  const doc={sections:[{blocks:[{text:'Once upon a time. Once upon a time. The sky turned grey.',at:0}]}]};
+  const cues='1\n00:00:01,000 --> 00:00:03,000\nOnce upon a time\n\n2\n00:00:03,000 --> 00:00:05,000\nThe sky turned\n\n3\n00:00:07,000 --> 00:00:08,000\nNothing in common';
+  const result=timing.transcript(doc,cues,30);
+  assert.equal(result.matched,1);
+  assert.deepEqual(result.points[0],{at:3,word:8});
+  const vtt='WEBVTT\n\n00:01.000 --> 00:02.000\nThe\n\n00:02.000 --> 00:03.000\nSKY\n\n00:03.000 --> 00:04.000\nturned';
+  assert.deepEqual(timing.transcript(doc,vtt,30).points,[{at:1,word:8},{at:2,word:9},{at:3,word:10}]);
+});
+test('recaps stop mid-paragraph, personalise by earlier names and bookmarks and never read ahead',()=>{
+  const blocks=['A voice called across the sea.','Jack found a lantern.','The path was empty.','The sun rose again.','A morning mist. Future surprise.'].map((text,i)=>({text,at:i*10}));
+  blocks.push({get text(){throw Error('Read ahead')}});
+  const characters=[{name:'Jack',section:0,index:1,offset:3},{name:'mist',section:0,index:5,offset:0}];
+  const doc={sections:[{blocks}],b:{reader:{epub:'e',characters},bookmarks:[{epub:'e',word:1},{epub:'e',word:44}]}};
+  const limit={section:0,index:4,offset:15};
+  const result=timing.recapItems(doc,limit,'brief');
+  assert.deepEqual(result.map(x=>x.label),['Bookmarked','Saved character','Earlier passage']);
+  assert.equal(result.at(-1).text,'A morning mist.');
+  assert.deepEqual(timing.recapItems(doc,{section:0,index:0,offset:0},'personal'),[]);
+});

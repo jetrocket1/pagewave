@@ -10,6 +10,7 @@ const icons={
   speed:'M4 19a10 10 0 1 1 16 0H4zM12 14l5-6M5 13h1M12 6v1M7 8l1 1M18 13h1',
   bookcase:'M3 3h18v18H3zM3 12h18M7 7v5M10 6v6M15 6l2 6M8 17h8M8 20h8',
   left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',
+  caret:'M5 15l7-7 7 7',
   undo:'M4 11h10a6 6 0 0 1 0 12H9M4 11l6-6M4 11l6 6',
   queue:'M3 5h17M3 11h10M3 17h7M16 14l6 4-6 4z',
   compact:'M2 4h20v16H2zM12 11h7v6h-7z',

@@ -47,6 +47,7 @@ function playQueued(b){
 let mini=false,resizing=false;
 async function toggleMini(){
   if(resizing||!current())return;
+  setExpanded(false);
   resizing=true;
   if(reading&&!mini)rememberReading();
   try{

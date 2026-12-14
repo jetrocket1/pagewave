@@ -80,7 +80,7 @@ sealed partial class Bookrest {
         foreach(string mode in new[]{"redirect","wrong","valid"}){
             updates.Scenario=mode;
             await Js("($('recheck')||$('updateAction')).click()");
-            await WaitJs("!updateTask && updateInfo.available && updateInfo.latest==='2.2.0' && !dialog.querySelector('.releaseText i')");
+            await WaitJs("!updateTask && updateInfo.available && updateInfo.latest==='2.3.0' && !dialog.querySelector('.releaseText i')");
             if(mode=="valid"){
                 await Shot("update-available");
                 await Js("dialog.close();state.autoUpdates=true;updateInfo.available=false;startUpdates(updateInfo)");
@@ -95,7 +95,7 @@ sealed partial class Bookrest {
         await Check("updateInfo.prepared && !updateError");
         await Shot("update-verified");
         updates.Launch(); // TEST builds verify the staged file without executing it.
-        if(File.ReadAllText(Path.Combine(data,"Updates","Pagewave-2.2.0-Setup-x64.exe"))!="inert Pagewave test installer")throw new Exception("Incorrect update file");
+        if(File.ReadAllText(Path.Combine(data,"Updates","Pagewave-2.3.0-Setup-x64.exe"))!="inert Pagewave test installer")throw new Exception("Incorrect update file");
         await Js("$('autoCheck').click()");
         await Check("!state.autoUpdates");
         await Js("dialog.close();$('status').hidden=true");
@@ -147,6 +147,30 @@ sealed partial class Bookrest {
         await Js("saved();errors");
         await Check("!errors.length");
         File.AppendAllText(Path.Combine(home,"results.txt"),"BOOKCASE PASS\n");
+    }
+    async Task ExpandedTest(){
+        var oldSize=ClientSize;
+        ClientSize=new Size(1280,820);
+        await Js("window.playerFits=()=>{const p=$('player'),r=p.getBoundingClientRect();return p.scrollWidth<=p.clientWidth && p.scrollHeight<=p.clientHeight+1 && Math.abs((r.left+r.right)/2-innerWidth/2)<2 && Math.abs((r.top+r.bottom)/2-innerHeight/2)<2};$('status').hidden=true;window.listening=audio;window.playingAt=audio.currentTime;expandPlayer.click()");
+        await Shot("expanded");
+        await Check("playerFits() && !playerInfo.hidden && document.querySelector('main').inert && audio===listening && !audio.paused && audio.currentTime>playingAt && $('playingTitle').textContent===current().title && $('playingChapter').textContent==='Two keys'");
+        await Js("$('toggle').click()");
+        await WaitJs("audio.paused && $('playState').textContent==='Paused'");
+        await Js("window.atPause=current().pos;$('rate').click()");
+        await Check("$('speedPanel').matches(':popover-open')");
+        await Js("$('speedPanel').hidePopover();$('playingChapter').click()");
+        await Check("dialog.open && dialog.querySelector('.chapters') && !playerInfo.hidden");
+        await Js("dialog.close();document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))");
+        await Check("playerInfo.hidden && !document.querySelector('main').inert && current().pos===atPause && audio.paused && document.activeElement===expandPlayer");
+        ClientSize=new Size(810,510);
+        await Shot("player-docked");
+        await Js("expandPlayer.click();$('playingTitle').textContent='The Very Long Night and the Shortest Morning of All the Years We Spent Together';$('playingByline').textContent='Alex Lee · Narrated by Jo Rivers, Michael Stone, Jane Lewis, Caroline Smith'");
+        await Shot("expanded-small");
+        await Check("playerFits() && $('volume').offsetWidth>40 && $('seek').offsetWidth>300 && $('chapterBtn').offsetWidth>0");
+        await Js("$('playerShade').click()");
+        await Check("playerInfo.hidden && current().pos===atPause && audio.paused");
+        ClientSize=oldSize;
+        File.AppendAllText(Path.Combine(home,"results.txt"),"EXPANDED PASS\n");
     }
     async Task ChapterTest(){
         await Check("!state.chapterTime && !timeMode.hidden && audio.paused && Number(scrubber.max)>41");
@@ -342,6 +366,11 @@ sealed partial class Bookrest {
         await Shot("black-settings");
         await Js("$('dismissSettings').click();$('collection').scrollTop=0");
         await Shot("true-black");
+        await Js("$('collection').scrollTop=$('collection').scrollHeight;window.shelfY=$('collection').scrollTop;expandPlayer.click()");
+        await Shot("expanded-black");
+        await Check("!playerInfo.hidden && getComputedStyle($('player')).backgroundColor==='rgb(0, 0, 0)'");
+        await Js("expandPlayer.click()");
+        await Check("playerInfo.hidden && $('collection').scrollTop===shelfY");
         await Js("document.dispatchEvent(new KeyboardEvent('keydown',{key:',',ctrlKey:true}))");
         await Check("settingsPanel.open && $('trueBlack').checked");
         await Js("$('trueBlack').click();$('dismissSettings').click()");
@@ -493,6 +522,12 @@ sealed partial class Bookrest {
     }
     async Task RunTests() {
         web.IsMuted=true;
+        if(Environment.GetCommandLineArgs().Length>1&&Environment.GetCommandLineArgs()[1]=="expanded"){
+            await Task.Delay(500);
+            await Js("navigate('all');start(state.books.find(b=>b.title.includes('Glasshouse')),14)");
+            await WaitJs("!audio.paused && audio.currentTime>=14");
+            await ExpandedTest();Close();return;
+        }
         if(Environment.GetCommandLineArgs().Length>1&&Environment.GetCommandLineArgs()[1]=="preferences"){
             await Task.Delay(400);
             await PreferencesTest();Close();return;
@@ -633,8 +668,8 @@ sealed partial class Bookrest {
         await Js("$('soundscapes').click();window.sceneButton=n=>dialog.querySelector('[data-scene='+n+']').click();sceneButton('fire');sceneButton('surf');sceneButton('rain');$('sceneVolume').value='25';$('sceneVolume').dispatchEvent(new Event('input'))");
         await WaitJs("sceneName==='rain' && sceneSource.buffer.numberOfChannels===2 && state.soundLevel===.25 && sceneGain.gain.value>0");
         await Shot("soundscapes");
-        await Js("dialog.close();$('compact').click()");
-        await WaitJs("mini && innerWidth<500 && !audio.paused && document.body.scrollHeight<=innerHeight");
+        await Js("dialog.close();expandPlayer.click();$('compact').click()");
+        await WaitJs("mini && innerWidth<500 && !audio.paused && document.body.scrollHeight<=innerHeight && playerInfo.hidden && !expandPlayer.offsetWidth");
         if(!TopMost)throw new Exception("Mini player was not pinned");
         await Shot("mini");
         await Js("$('toggle').click()");
@@ -671,6 +706,9 @@ sealed partial class Bookrest {
         await Js("start(testBook,11.1);state.bedBookmark=false;setSleep('chapter')");
         await WaitJs("audio.paused && !sleepPlan && Math.abs(testBook.pos-12)<.05 && audio.volume===state.volume");
         await ChapterTest();
+        await Js("start(testBook,14)");
+        await WaitJs("!audio.paused && audio.currentTime>=14");
+        await ExpandedTest();
         await Js("state.bedBookmark=true;start(testBook,12.3);$('status').hidden=true");
         await Shot("shelf");
         await Js("details(testBook)");
@@ -710,6 +748,7 @@ sealed partial class Bookrest {
         args=json.Serialize(new {nodeId=input["nodeId"], files=new[]{Path.Combine(folder,"read.epub")}});
         await web.CallDevToolsProtocolMethodAsync("DOM.setFileInputFiles",args);
         await WaitJs("reading && !window.testLeak && reading.sections.length===2 && !audio.paused");
+        await Check("expandPlayer.offsetWidth===0 && playerInfo.hidden");
         await Js("toggleFollow(true);$('status').hidden=true");
         await WaitJs("testBook.reader.section===1 && $('prose').querySelector('.spoken')");
         await Shot("reader");
@@ -722,7 +761,10 @@ sealed partial class Bookrest {
         await Js("audio.pause();seek(12);window.clickReader=a=>document.querySelector('#reader [data-do='+a+'], #player [data-do='+a+']').click()");
         await Js("window.paragraph=prose.querySelectorAll('p')[1]||prose.querySelector('p');paragraph.click();menu.querySelector('[data-do=syncHere]').click()");
         await Check("testBook.reader.follow && Number.isFinite(testBook.reader.correction) && reading.active===paragraph");
-        await Js("window.syncedText=paragraph.textContent;leaveReader();openReader(testBook)");
+        await Js("window.syncedText=paragraph.textContent;leaveReader();expandPlayer.click()");
+        await Check("!playerInfo.hidden && expandPlayer.offsetWidth>0 && testBook.reader.epub");
+        await Js("openReader(testBook)");
+        await WaitJs("reading && playerInfo.hidden && expandPlayer.offsetWidth===0 && !document.querySelector('main').inert");
         await WaitJs("reading?.active?.textContent===syncedText && testBook.reader.follow");
         File.AppendAllText(Path.Combine(home,"results.txt"),"SYNC REOPEN PASS\n");
         await Js("readerAction('resetAlign');toggleFollow(false);showSection(1,reading.sections[1].start)");

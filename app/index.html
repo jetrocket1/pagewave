@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="journey.css">
 <link rel="stylesheet" href="covers.css">
 <link rel="stylesheet" href="settings.css">
+<link rel="stylesheet" href="player.css">
 <script defer src="library.js"></script>
 <script defer src="app.js"></script>
 <script defer src="covers.js"></script>
@@ -120,9 +121,19 @@
   <div class="pageNav"><button data-do="pageBack" data-icon="prev">Previous</button><small id="pageNumber"></small><button data-do="pageNext">Next<i data-icon="next"></i></button></div>
 </section>
 <button id="undoSeek" hidden></button>
-<footer id="player" hidden>
-  <button id="now" data-do="current"></button>
+<div id="playerShade" hidden></div>
+<footer id="player" aria-label="Audiobook player" hidden>
+  <div class="nowDock">
+    <button id="now" data-do="current"></button>
+    <button class="icon" id="expandPlayer" data-icon="caret" aria-expanded="false" aria-controls="playerInfo" title="Expand player"></button>
+  </div>
   <div class="transport">
+    <div id="playerInfo" hidden>
+      <div class="playState"><i aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><span id="playState"></span></div>
+      <h2 id="playingTitle"></h2>
+      <p id="playingByline"></p>
+      <div class="chapterLine"><button id="playingChapter" data-do="current" title="View chapters"></button><small id="playingProgress"></small></div>
+    </div>
     <div class="controls">
       <button class="icon" id="soundscapes" data-do="ambience" data-icon="waves" title="Soundscapes"></button>
       <button class="icon" data-do="prev" data-icon="prev" title="Previous chapter"></button>

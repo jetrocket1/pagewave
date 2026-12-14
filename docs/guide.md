@@ -154,13 +154,21 @@ Open **Bookmarks** in book details or **View bookmarks** in the reader menu to a
 
 ## Listening tools
 
+### Expanded player
+
+Click the **up arrow** beside the current book in the bottom bar, even when playback is paused. The player opens in the centre of the window. Click the cover or chapter name to see the chapter list. The percentage shows progress through the entire book, even when the timers show just the current chapter.
+
+Click the **down arrow**, click outside the player or press **Esc** to return to your shelf. Playback continues from the same point. Opening the EPUB also collapses the player. The up arrow returns when you leave the reader, even if the EPUB is still attached.
+
+![The expanded player and chapter timer](images/expanded.png)
+
 ### Chapter or whole-book time
 
 On a book with multiple chapters, choose **Book** beside the playback bar to switch to chapter time. **Ch. 2/8** means you’re in chapter 2 of 8. The left timer shows elapsed time in this chapter, and the right timer counts down to its end. Drag the slider to seek within the chapter. The timers reset as playback moves into the next chapter.
 
 Select the chapter number to return to the full book. Pagewave remembers your choice in the library, EPUB reader and mini player, including after a restart. A recording with no chapter divisions uses whole-book time. A multi-file book can use each file as a chapter.
 
-Open the book cover or click the title in the full player to see each chapter’s **Start** time and **Length**. Choose a row to play from that point. Changing the timeline leaves your saved position and bookmarks in place.
+Click the book cover or the title in the bottom bar to see each chapter’s **Start** time and **Length**. Choose a row to play from that point. Changing the timeline leaves your saved position and bookmarks in place.
 
 ![Chapter start times and lengths in book details](images/chapters.png)
 
@@ -249,7 +257,7 @@ Pagewave keeps listening progress, shelves, bookmarks, ratings and statistics on
 | **Shift+← / Shift+→** | Previous or next chapter |
 | **← / →** or **Page Up / Page Down** | Turn pages in Pages mode |
 | **Ctrl+Z** | Undo a seek, or undo a bookcase change while styling or arranging |
-| **Esc** | Close a panel, leave the reader or restore the full player |
+| **Esc** | Close a panel, collapse the expanded player, leave the reader or exit the mini player |
 
 ## Library and playback
 

@@ -49,6 +49,12 @@ Open a book, choose **Attach EPUB** and turn on **Follow audio**. Pagewave highl
 
 Pagewave estimates timing from chapter lengths and word counts. If the editions differ, [match a section to the current chapter](docs/guide.md#follow-the-narrator).
 
+## Expand the player
+
+Click the **up arrow** beside the title in the bottom bar for a larger cover, current chapter and playback controls. Click the down arrow or press **Esc** to return to your shelf without interrupting the audio. The arrow stays out of the way while you’re reading an EPUB.
+
+[![Expanded player with the current chapter, progress and listening controls](docs/images/expanded.png)](docs/guide.md#expanded-player)
+
 ## Keep listening while you work
 
 Each book remembers its playback speed. **Smart resume** replays ten seconds after a five-minute break and protects your saved position until you catch up. Use **Undo seek** or **Ctrl+Z** after a mistaken jump. Compatible Windows media controls can play, pause and skip while another app has focus.

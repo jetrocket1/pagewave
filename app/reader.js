@@ -80,6 +80,7 @@ async function openReader(b){
     clearSleep();remember();endSession();resetAudio();state.current=b.id;queue=Library.chapters(b);loadBookRate(b);
   }
   reading={b,...doc,active:null,page:0,count:1};
+  setExpanded(false);
   const {sections}=doc;
   $('sectionSelect').innerHTML=sections.map((s,i)=>'<option value="'+i+'">'+(i+1)+' · '+esc(s.title)+'</option>').join('');
   $('reader').hidden=false;

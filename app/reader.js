@@ -51,6 +51,7 @@ function rememberReading(){
 }
 function leaveReader(){
   if(!reading)return;
+  nameFinder.hidden=true;
   rememberReading();
   reading=null;
   CSS.highlights.delete('found');
@@ -151,6 +152,7 @@ function pageOf(word){
   return Math.max(0,Math.min(reading.count-1,Math.floor((x+1)/reading.stride)));
 }
 function displayPage(number,word){
+  nameFinder.hidden=true;
   const r=reading.b.reader;
   reading.page=number;
   r.word=word??firstWord(w=>pageOf(w)>=number);
@@ -248,6 +250,7 @@ function followPosition(b){
   if(i!==previous||reading.page!==previousPage)animateTurn((i-previous)||(reading.page-previousPage));
 }
 pages.onscroll=()=>{
+  nameFinder.hidden=true;
   if(!reading||paged())return;
   clearTimeout(readSave);
   readSave=setTimeout(()=>{rememberReading();saved();},250);
@@ -263,6 +266,84 @@ pages.addEventListener('wheel',e=>{
 pages.addEventListener('pointerdown',()=>{if(!paged())manual();});
 pages.addEventListener('keydown',e=>{if(!paged()&&['PageUp','PageDown','ArrowUp','ArrowDown','Home','End'].includes(e.key))manual();});
 $('sectionSelect').onchange=e=>{manual();showSection(+e.target.value);rememberReading();saved();};
+const nameFinder=$('nameFinder');
+function selectedName(){
+  const selection=getSelection();
+  if(!reading||mini||dialog.open||!selection.rangeCount||selection.isCollapsed)return;
+  const range=selection.getRangeAt(0),node=range.startContainer;
+  if(node.nodeType!==Node.TEXT_NODE||range.endContainer!==node||node.parentElement?.parentElement!==prose)return;
+  const index=Array.prototype.indexOf.call(prose.children,node.parentElement)-1;
+  if(index<0||range.endOffset-range.startOffset>100)return;
+  const name=range.toString().trim().replace(/^[“‘"'«(]+|[.,;:!?”’"'»)]+$/gu,'').replace(/['’]s$/iu,'');
+  if(!/\p{L}/u.test(name))return;
+  return {section:reading.b.reader.section,index,offset:range.startOffset,name};
+}
+document.addEventListener('selectionchange',()=>{
+  nameFinder.hidden=true;
+  if(!selectedName())return;
+  const r=getSelection().getRangeAt(0).getBoundingClientRect(),view=leaf.getBoundingClientRect();
+  if(!r.width||r.right<view.left||r.left>view.right||r.bottom<0||r.top>innerHeight)return;
+  nameFinder.hidden=false;
+  const w=nameFinder.offsetWidth,h=nameFinder.offsetHeight;
+  nameFinder.style.left=Math.max(8,Math.min(innerWidth-w-8,(r.left+r.right-w)/2))+'px';
+  nameFinder.style.top=(r.top>h+12?r.top-h-8:r.bottom+8)+'px';
+});
+nameFinder.onmousedown=e=>e.preventDefault();
+nameFinder.onclick=findName;
+function mentionText(hit,from,to){
+  let html=from?'…':'',at=from;
+  for(const {start,end} of hit.matches){
+    if(start<from||end>to)continue;
+    html+=esc(hit.text.slice(at,start))+'<mark>'+esc(hit.text.slice(start,end))+'</mark>';
+    at=end;
+  }
+  return html+esc(hit.text.slice(at,to))+(hit.clipped||to<hit.text.length?'…':'');
+}
+function findName(){
+  const selection=selectedName();
+  if(!selection)return toast('Highlight a name in one paragraph first.');
+  nameFinder.hidden=true;
+  const matches=Library.earlierPassages(reading,selection);
+  let next=matches.next().value,count=0;
+  modal('Name finder','<div id="namePanel"><div class="nameSummary"><strong>'+esc(selection.name)+'</strong>'+
+    '<small id="mentionCount" role="status"></small></div>'+
+    '<div id="mentions" tabindex="0" aria-label="Earlier passages"></div>'+
+    '<button type="button" class="secondary" id="olderMentions">Show older passages</button>'+
+    '<small class="nameLimit">'+icon('chapters')+'Only text before your selection in this EPUB</small></div>');
+  const list=$('mentions'),more=$('olderMentions');
+  function showMore(){
+    for(let n=0;next&&n<10;n++){
+      const hit=next,last=hit.matches.at(-1);
+      const from=Math.max(0,hit.text.lastIndexOf(' ',last.start-110)+1);
+      const space=hit.text.indexOf(' ',last.end+140);
+      const to=space<0?hit.text.length:space;
+      const number='Section '+(hit.section+1);
+      const title=hit.section<selection.section?reading.sections[hit.section].title:'';
+      const label=hit.section===selection.section?'This section':title&&title!==number?number+' · '+title:number;
+      const row=document.createElement('div');
+      row.className='mention';
+      row.innerHTML='<small>'+esc(label)+'</small><p>'+mentionText(hit,from,to)+'</p>';
+      if(from||to<hit.text.length){
+        const button=document.createElement('button');
+        button.type='button';
+        button.textContent='More context';
+        button.onclick=()=>{
+          row.querySelector('p').innerHTML=mentionText(hit,0,hit.text.length);
+          button.remove();
+        };
+        row.append(button);
+      }
+      list.append(row);
+      count++;
+      next=matches.next().value;
+    }
+    more.hidden=!next;
+    $('mentionCount').textContent=count?count+(next?'+':'')+' earlier passage'+(count===1?'':'s')+' · Most recent first':'No earlier mentions';
+    if(!count)list.textContent='This is the first appearance of that name so far. Try selecting just the first name or surname.';
+  }
+  more.onclick=showMore;
+  showMore();
+}
 prose.onclick=e=>{
   const node=e.target.closest('p,h2');
   if(!reading||!node||!getSelection().isCollapsed)return;

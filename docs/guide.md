@@ -140,11 +140,21 @@ Click the paragraph you hear and choose **Sync here**. Pagewave matches its firs
 
 When chapter and EPUB section counts match, Pagewave pairs them in order. Otherwise it estimates timing across the whole book using word counts and elapsed audio. An introduction or a different edition can throw off the estimate. Play a known chapter, open the corresponding EPUB section, then choose **⋯ → Match this section to current chapter**. Abridged editions can still drift.
 
+### Name finder
+
+Highlight a name in the EPUB, then choose **Find earlier mentions** or press **Ctrl+Shift+F**. For a full name, drag across the words within one paragraph. If you get no matches, try just the first name or surname.
+
+The results start with the most recent passage. Choose **More context** to expand a long paragraph in place, or **Show older passages** to keep looking back. Even in the same paragraph, the text stops **before the start of your selection**. The cutoff comes from the text you highlighted, independent of your audio position.
+
+This search runs on your PC and covers only the open EPUB. It ignores capitalisation and matches whole names, so searching for Ann skips Annette. Close the panel with **Esc** to return. Listening continues if the audio was playing.
+
+![Name finder showing two earlier passages about Elin](images/name-finder.png)
+
 ### Find a passage
 
 ![Searching for “brass” in two passages of the same EPUB chapter](images/find.png)
 
-Press **Ctrl+F** in the reader and enter a name or phrase. Select a passage to highlight it without moving the audio. Choose **Listen** next to a result to play from its estimated timestamp. Choose **Follow audio** when you want automatic page turns again.
+Press **Ctrl+F** in the reader and enter a name or phrase. This searches the entire EPUB, including pages ahead. Select a passage to highlight it without moving the audio. Choose **Listen** next to a result to play from its estimated timestamp. Choose **Follow audio** when you want automatic page turns again.
 
 ### Save a bookmark
 
@@ -255,6 +265,7 @@ Pagewave keeps listening progress, shelves, bookmarks, ratings and statistics on
 | **Ctrl+,** | Open Settings from the library |
 | **Ctrl+O** | Add files |
 | **Ctrl+F** | Search a library shelf or the open EPUB |
+| **Ctrl+Shift+F** | Find earlier mentions of the name selected in the EPUB |
 | **Ctrl+B** | Bookmark the audio time and available text |
 | **Ctrl+Shift+M** | Toggle the mini player |
 | **Ctrl+← / Ctrl+→** | Skip back or forward 15 seconds |

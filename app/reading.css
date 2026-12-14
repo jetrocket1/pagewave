@@ -17,6 +17,22 @@ body:has(#reader:not([hidden])) :is(main,aside){display:none}
 .runningTitle{text-align:center;color:var(--muted);font:14px "Segoe UI",sans-serif;padding-bottom:26px}
 #prose h2{font-size:1.55em;text-align:center;margin:1em 0}
 #prose p{margin:0 0 .9em}
+#nameFinder{position:fixed;z-index:2;background:var(--green);color:var(--onAccent);border-radius:10px;box-shadow:0 4px 18px #0003;padding:9px 14px;font-size:14px}
+#nameFinder svg,.nameLimit svg{width:17px;height:17px}
+dialog:has(#namePanel){width:600px}
+.nameSummary{background:var(--active);padding:13px 17px;border-radius:10px;overflow-wrap:anywhere}
+.nameSummary strong{font-size:20px;color:var(--green)}
+.nameSummary small{display:block;margin-top:2px;color:var(--ink)}
+#mentions{max-height:44vh;overflow:auto;padding:0 12px 0 3px;margin-top:12px;overscroll-behavior:contain}
+.mention{padding:12px 0}
+.mention+.mention{border-top:1px solid var(--line)}
+.mention small,.mention button{font-size:13px;font-weight:600;color:var(--green)}
+#mentions p{font:17px/1.6 Georgia,serif;margin:4px 0 0;color:var(--ink)}
+.mention mark{background:#f5cc77;color:#382715;border-radius:3px;padding:1px 2px}
+.mention button{margin-top:7px}
+.mention button:hover{text-decoration:underline}
+#olderMentions{display:flex;margin:10px auto}
+.nameLimit{display:flex;align-items:center;gap:8px;margin-top:12px}
 #prose .spoken{background:#f9e8b9;box-shadow:0 0 0 .32em #f9e8b9;border-radius:2px}
 .pageNav{justify-content:center;border-top:1px solid var(--line);gap:28px;padding-block:6px}
 #pages.paged{padding-block:clamp(14px,3vh,40px);overflow:hidden;scrollbar-gutter:auto}

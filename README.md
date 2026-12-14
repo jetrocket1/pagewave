@@ -38,6 +38,8 @@ Open [**Settings → Appearance**](docs/guide.md#customise-pagewave) to preview 
 
 ## Read along or find a line you remember
 
+**Who was that again?** Select a name in the EPUB and choose [**Find earlier mentions**](docs/guide.md#name-finder). Pagewave shows the most recent passages first and stops at the exact spot you highlighted. It searches only the open EPUB, on your PC.
+
 Click the paragraph you hear and choose **Sync here** to correct drifting narration, or choose **Listen from here** to move the audio. Pagewave saves the correction with that EPUB.
 
 Open a book, choose **Attach EPUB** and turn on **Follow audio**. Pagewave highlights the current paragraph and turns the page as you listen. Turn a page yourself to read ahead, then switch following back on to catch up.

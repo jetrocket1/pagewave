@@ -235,6 +235,26 @@ const Library = (() => {
       }
     }
   }
+  // The cutoff is a DOM text offset, before normalisation or matching. Even an
+  // expanded result can only contain text from before the selected occurrence.
+  function* earlierPassages(doc,{section,index,offset,name}){
+    const selected=doc.sections[section]?.blocks[index];
+    if(!selected||!Number.isInteger(offset)||offset<0||offset>selected.text.length)return;
+    const term=name.trim().normalize('NFC');
+    if(!term||term.length>100)return;
+    const literal=term.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s+').replace(/['’]/g,"['’]");
+    const word='[\\p{L}\\p{M}\\p{N}_]';
+    const pattern=new RegExp('(?<!'+word+')'+literal+'(?!'+word+')','giu');
+    for(let i=section;i>=0;i--){
+      const blocks=doc.sections[i].blocks;
+      for(let j=i===section?index:blocks.length-1;j>=0;j--){
+        const clipped=i===section&&j===index;
+        const text=(clipped?blocks[j].text.slice(0,offset):blocks[j].text).normalize('NFC').trimEnd();
+        const matches=Array.from(text.matchAll(pattern),m=>({start:m.index,end:m.index+m[0].length}));
+        if(matches.length)yield {section:i,text,matches,clipped};
+      }
+    }
+  }
   // Wrap display items onto physical planks without changing the user's shelf groups.
   function packShelf(items,available,gap){
     const planks=[[]];
@@ -256,6 +276,6 @@ const Library = (() => {
     if(source===target&&index>from)index--;
     target.items.splice(Math.max(0,index),0,item);
   }
-  return {compare,group,locate,chapters,timeline,chapterEstimate,detectSeries,seriesGroups,seriesStacks,stackCovers,seriesOrder,inProgress,narrators,dayKey,addListening,streaks,readingYear,listeningDelta,timeForWord,estimatedTime,resumePosition,findPassages,packShelf,moveDisplayItem};
+  return {compare,group,locate,chapters,timeline,chapterEstimate,detectSeries,seriesGroups,seriesStacks,stackCovers,seriesOrder,inProgress,narrators,dayKey,addListening,streaks,readingYear,listeningDelta,timeForWord,estimatedTime,resumePosition,findPassages,earlierPassages,packShelf,moveDisplayItem};
 })();
 if(typeof module!=='undefined') module.exports=Library;

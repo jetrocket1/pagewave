@@ -80,7 +80,7 @@ sealed partial class Bookrest {
         foreach(string mode in new[]{"redirect","wrong","valid"}){
             updates.Scenario=mode;
             await Js("($('recheck')||$('updateAction')).click()");
-            await WaitJs("!updateTask && updateInfo.available && updateInfo.latest==='2.3.0' && !dialog.querySelector('.releaseText i')");
+            await WaitJs("!updateTask && updateInfo.available && updateInfo.latest==='2.4.0' && !dialog.querySelector('.releaseText i')");
             if(mode=="valid"){
                 await Shot("update-available");
                 await Js("dialog.close();state.autoUpdates=true;updateInfo.available=false;startUpdates(updateInfo)");
@@ -95,7 +95,7 @@ sealed partial class Bookrest {
         await Check("updateInfo.prepared && !updateError");
         await Shot("update-verified");
         updates.Launch(); // TEST builds verify the staged file without executing it.
-        if(File.ReadAllText(Path.Combine(data,"Updates","Pagewave-2.3.0-Setup-x64.exe"))!="inert Pagewave test installer")throw new Exception("Incorrect update file");
+        if(File.ReadAllText(Path.Combine(data,"Updates","Pagewave-2.4.0-Setup-x64.exe"))!="inert Pagewave test installer")throw new Exception("Incorrect update file");
         await Js("$('autoCheck').click()");
         await Check("!state.autoUpdates");
         await Js("dialog.close();$('status').hidden=true");
@@ -147,6 +147,34 @@ sealed partial class Bookrest {
         await Js("saved();errors");
         await Check("!errors.length");
         File.AppendAllText(Path.Combine(home,"results.txt"),"BOOKCASE PASS\n");
+    }
+    async Task NameFinderTest(){
+        await Js("window.nameTime=audio.currentTime;window.nameWord=testBook.reader.word;$('status').hidden=true");
+        await Task.Delay(300);
+        var coords=json.Deserialize<int[]>(await Js("(()=>{const node=prose.querySelector('p').firstChild,r=new Range(),at=node.data.indexOf('Elin');r.setStart(node,at);r.setEnd(node,at+4);const rect=r.getBoundingClientRect();return [Math.round(rect.left+rect.width/2),Math.round(rect.top+rect.height/2)]})()"));
+        for(int clicks=1;clicks<=2;clicks++){
+            await web.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",json.Serialize(new {type="mousePressed",button="left",buttons=1,clickCount=clicks,x=coords[0],y=coords[1]}));
+            await web.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",json.Serialize(new {type="mouseReleased",button="left",buttons=0,clickCount=clicks,x=coords[0],y=coords[1]}));
+        }
+        await Shot("name-selection");
+        await Check("getSelection().toString().trim()==='Elin' && !nameFinder.hidden && !menu.matches(':popover-open')");
+        var button=json.Deserialize<int[]>(await Js("(()=>{const r=nameFinder.getBoundingClientRect();return [Math.round(r.left+20),Math.round(r.top+18)]})()"));
+        await web.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",json.Serialize(new {type="mousePressed",button="left",buttons=1,clickCount=1,x=button[0],y=button[1]}));
+        await web.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",json.Serialize(new {type="mouseReleased",button="left",buttons=0,clickCount=1,x=button[0],y=button[1]}));
+        await WaitJs("dialog.open && $('namePanel')");
+        await Check("$('mentions').querySelectorAll('mark').length===2 && $('mentions').firstChild.textContent.includes('violet') && !$('mentions').textContent.includes('expecting') && !$('mentions').textContent.includes('afternoon')");
+        await Shot("name-finder");
+        await Js("dialog.close();getSelection().removeAllRanges()");
+        await Check("testBook.reader.word===nameWord && audio.paused && audio.currentTime===nameTime && !testBook.reader.follow");
+        await Js("window.selectFirst=()=>{const p=prose.querySelector('p').firstChild;getSelection().setBaseAndExtent(p,4,p,0);pages.dispatchEvent(new KeyboardEvent('keydown',{key:'F',ctrlKey:true,shiftKey:true,bubbles:true}))};showSection(0);selectFirst()");
+        await Check("dialog.open && $('mentionCount').textContent==='No earlier mentions' && !$('mentions').querySelector('mark')");
+        await Js("dialog.close();getSelection().removeAllRanges();window.firstSection=reading.sections[0];const blocks=Array.from({length:12},(_,i)=>({text:'Elin crossed bridge '+i+'.',at:i*4}));blocks.push({text:'<b>Earlier</b> '+('rain '.repeat(40))+'Elin paused. Then Elin read the SPOILER.',at:48});reading.sections[0]={start:0,end:96,blocks,title:'SPOILER'};showSection(0);const node=prose.lastChild.firstChild,at=node.data.lastIndexOf('Elin');getSelection().setBaseAndExtent(node,at+4,node,at);findName()");
+        await Check("$('mentions').childElementCount===10 && !$('olderMentions').hidden && !$('namePanel').textContent.includes('SPOILER')");
+        await Js("$('mentions').querySelector('button').click();$('olderMentions').click()");
+        await Check("$('mentions').childElementCount===13 && $('olderMentions').hidden && $('mentions').textContent.includes('<b>Earlier</b>') && !$('mentions').querySelector('b') && !$('namePanel').textContent.includes('SPOILER') && $('mentions').querySelectorAll('mark').length===13");
+        await Js("reading.sections[0]=firstSection");
+        await Js("dialog.close();getSelection().removeAllRanges();showSection(1,nameWord)");
+        File.AppendAllText(Path.Combine(home,"results.txt"),"NAME FINDER PASS\n");
     }
     async Task ExpandedTest(){
         var oldSize=ClientSize;
@@ -779,6 +807,7 @@ sealed partial class Bookrest {
         await WaitJs("reading?.active?.textContent===syncedText && testBook.reader.follow");
         File.AppendAllText(Path.Combine(home,"results.txt"),"SYNC REOPEN PASS\n");
         await Js("readerAction('resetAlign');toggleFollow(false);showSection(1,reading.sections[1].start)");
+        await NameFinderTest();
         await Check("paged() && reading.page===0 && reading.count>1");
         await Js("clickReader('pageNext')");
         await Check("reading.page===1 && !testBook.reader.follow && testBook.pos===12 && leaf.scrollLeft>0");
@@ -831,7 +860,7 @@ sealed partial class Bookrest {
         await WaitJs("document.querySelector('[data-listen]')");
         await Js("document.querySelector('[data-listen]').click()");
         await WaitJs("testBook.pos>20 && CSS.highlights.has('found') && !audio.paused && !audio.seeking");
-        await Js("audio.pause();showSection(1,55)");
+        await Js("audio.pause();window.miniWord=reading.sections[1].start+48;showSection(1,miniWord)");
         await Js("pages.dispatchEvent(new KeyboardEvent('keydown',{key:'M',ctrlKey:true,shiftKey:true,bubbles:true}))");
         await WaitJs("mini && innerWidth<500");
         await Check("timeMode.textContent==='Ch. 2/2' && timeMode.offsetWidth>0 && document.body.scrollHeight<=innerHeight && scrubber.offsetWidth>120 && chapterEnd.offsetWidth>0 && chapterEnd.getBoundingClientRect().right<=innerWidth");
@@ -841,7 +870,7 @@ sealed partial class Bookrest {
         await Shot("speed-mini");
         await Js("$('slower').click();$('rate').click()");
         await Js("$('now').click()");
-        await WaitJs("!mini && innerWidth>800 && reading && reading.page===pageOf(55) && testBook.reader.word===55");
+        await WaitJs("!mini && innerWidth>800 && reading && reading.page===pageOf(miniWord) && testBook.reader.word===miniWord");
         File.AppendAllText(Path.Combine(home,"results.txt"),"LISTENING TOOLS PASS\n");
         await Js("leaveReader();audio.pause();connections()");
         await Shot("config");

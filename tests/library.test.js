@@ -118,6 +118,30 @@ test('chapter finish uses only the current chapter and real listening speed, inc
   assert.equal(lib.chapterEstimate(lib.timeline(parts,660,2700,false),1.5,start),null);
   assert.equal(lib.chapterEstimate(range,0,start),null);
 });
+test('name finder stops at the exact selection, newest paragraph first, with no later context',()=>{
+  const text='Mira crossed the water. When Mira returned, the secret was out.';
+  const doc={sections:[
+    {blocks:[{text:'Mira brought a map.'},{text:'MIRANDA'}]},
+    {blocks:[{text:'Mira & Mira’s sister.'},{text}, {get text(){throw Error('later block');}}]},
+    {get blocks(){throw Error('later section');}}
+  ]};
+  const selection={section:1,index:1,offset:text.lastIndexOf('Mira'),name:'Mira'};
+  const hits=[...lib.earlierPassages(doc,selection)];
+  assert.deepEqual(hits.map(h=>h.text),['Mira crossed the water. When','Mira & Mira’s sister.','Mira brought a map.']);
+  assert.deepEqual(hits.map(h=>h.matches.length),[1,2,1]);
+  assert.deepEqual([...lib.earlierPassages(doc,{...selection,section:0,index:0,offset:0})],[]);
+  assert.deepEqual([...lib.earlierPassages(doc,{...selection,offset:999})],[]);
+});
+test('name finder matches Unicode names and literal punctuation without partial words',()=>{
+  const text="Joanne met ANN, Annette, D’Arcy  Jones, Zoe\u0308 and A.B. AxB";
+  const doc={sections:[{blocks:[{text},{text:'now'}]}]};
+  const find=name=>[...lib.earlierPassages(doc,{section:0,index:1,offset:0,name})]
+    .flatMap(h=>h.matches.map(m=>h.text.slice(m.start,m.end)));
+  assert.deepEqual(find('Ann'),['ANN']);
+  assert.deepEqual(find("D'Arcy Jones"),['D’Arcy  Jones']);
+  assert.deepEqual(find('ZOË'),['Zoë']);
+  assert.deepEqual(find('A.B'),['A.B']);
+});
 test('series names prevent separate volumes from being merged as chapters',()=>{
   const books=lib.group(['North, Book 10 - Snow','North, Book 2 - Wind','North, Book 1.5 - Rain'].map(t=>track(t)));
   assert.equal(books.length,3);

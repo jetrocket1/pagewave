@@ -415,10 +415,14 @@ document.addEventListener('keydown',e=>{
   if(e.ctrlKey&&e.key.toLowerCase()==='b'&&current()){
     e.preventDefault();if(!e.repeat)addBookmark();return;
   }
+  if(reading&&!mini&&e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==='f'){e.preventDefault();findName();return;}
   if(e.ctrlKey&&e.key.toLowerCase()==='f'){e.preventDefault();if(!mini)reading?findText():$('search').focus();return;}
   if(mini&&e.ctrlKey&&e.key.toLowerCase()==='o'){e.preventDefault();return;}
   if(e.ctrlKey&&e.key.toLowerCase()==='o'){e.preventDefault();$('files').click();return;}
-  if(e.key==='Escape'&&reading){leaveReader();return;}
+  if(e.key==='Escape'&&reading){
+    if(!nameFinder.hidden){nameFinder.hidden=true;return;}
+    leaveReader();return;
+  }
   if(e.target.matches('input,select,textarea')||!current())return;
   if(!mini&&reading&&paged()&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&['ArrowLeft','ArrowRight','PageUp','PageDown'].includes(e.key)){
     e.preventDefault();

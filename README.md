@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.0.0/Pagewave-5.0.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.1.0/Pagewave-5.1.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v4.0.0/Pagewave-4.0.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v5.0.0">v5.0.0 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v5.1.0">v5.1.0 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -39,6 +39,8 @@
 Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/latest) over the existing app to keep your downloads.
 
 ## New in the Windows player
+
+**[Listener profiles](docs/guide.md#listener-profiles)** share one Windows library while each person keeps their own place, ratings, bookmarks and shelves. Select the Pagewave logo to get started.
 
 **[Pagewave 5.0 navigation](docs/guide.md#navigation-presets)** gives you Simple, Balanced and Power user layouts, each with its own shortcuts. Switch under **Settings → Personalisation → Navigation**. Your existing custom sidebar stays available as Original layout.
 

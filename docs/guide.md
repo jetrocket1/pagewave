@@ -61,6 +61,16 @@ Drag files or a folder onto the library, or choose **Add books**. The folder pic
 - **Organise** with **Create a shelf** and **Edit shelf**. A book can belong to multiple shelves. Use **⋯ → Edit book** to edit its title, author, narrator, series and volume.
 - **Add cover art** before importing. Pagewave reads embedded art, a matching image such as `Book.jpg` alongside `Book.m4b`, or `cover.jpg` in a book’s folder.
 
+## Listener profiles
+
+Select the Pagewave logo or avatar at the upper left, or choose **Settings → Personalisation → Profiles**. Your original library becomes the Owner profile. Before migrating an existing library, Pagewave keeps a copy in `%LOCALAPPDATA%\Bookrest\before-profiles.json`. Keep this file private.
+
+![Choosing between two listeners on Windows](images/profiles.png)
+
+The owner can add a listener, choose a name and avatar, and change **At startup**. Adding a listener turns on **Ask who’s listening**. Choose a name instead to open that profile automatically. Switching saves your place and stops playback and any active Connect session.
+
+Audio, metadata, covers and attached EPUBs come from one shared library. Each listener has separate positions, bookmarks, ratings, shelves, statistics and appearance. The owner manages imports, connections, shared downloads and the library backup tool. An exported library backup contains the owner’s reading data only. It does not include other profiles.
+
 ### Home
 
 Use **Home** for a direct route back to the current book. Select the sliders next to the greeting to change the display name, startup page and section order. You can show or hide Continue listening, In progress, Next in your series, Reading journey, Recently added, Favourites and Play queue. Empty sections wait until there are matching books.

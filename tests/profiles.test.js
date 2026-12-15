@@ -1,0 +1,40 @@
+'use strict';
+const test=require('node:test'), assert=require('node:assert/strict');
+const P=require('../app/profiles');
+function fixture(){
+  const owner={books:[{id:'a',title:'Title',tracks:[{src:'audio'}],rating:6,pos:13,fav:true,
+    reader:{epub:'ebook',word:417,characters:[{name:'Owner only'}]},bookmarks:[{at:10}]}],
+    current:'a',shelves:[{name:'Owner only'}],activity:{days:{today:42}}};
+  const root=P.open(owner),person={id:'b',name:'Listener'};
+  root.members.push(person);
+  return {owner,person,root};
+}
+test('migration keeps existing fields and isolates listener reading data',()=>{
+  const {owner,person,root}=fixture();
+  assert.equal(P.project(root,root.owner),owner);
+  const profile=P.project(root,person),b=profile.books[0];
+  assert.equal(b.reader.epub,'ebook');
+  assert.equal(b.reader.characters,undefined);
+  assert.equal(b.pos,0);
+  assert.equal(profile.current,null);
+  assert.equal(profile.activity,undefined);
+  b.pos=4;b.reader.word=23;b.rating=2;b.tracks[0].src='other';
+  P.commit(root,person,profile);
+  assert.equal(person.items.a.tracks,undefined);
+  const reopened=P.open(JSON.parse(JSON.stringify(root)));
+  const copy=P.project(reopened,reopened.members[0]).books[0];
+  assert.deepEqual([copy.pos,copy.rating,copy.reader.word,copy.tracks[0].src],[4,2,23,'audio']);
+  assert.deepEqual([owner.books[0].pos,owner.books[0].rating,owner.books[0].reader.word],[13,6,417]);
+});
+test('shared metadata follows relinking, EPUB replacement and library removals',()=>{
+  const {owner,person,root}=fixture();
+  const profile=P.project(root,person);
+  profile.books[0].reader.word=12;profile.books[0].pos=9;profile.current='a';profile.upNext=['a'];
+  P.commit(root,person,profile);
+  owner.books[0].tracks[0].src='new';owner.books[0].reader.epub='new';
+  const b=P.project(root,person).books[0];
+  assert.equal(b.pos,9);assert.equal(b.tracks[0].src,'new');assert.equal(b.reader.word,undefined);
+  owner.books=[];
+  assert.deepEqual(P.project(root,person).upNext,[]);
+  assert.equal(P.project(root,person).current,null);
+});

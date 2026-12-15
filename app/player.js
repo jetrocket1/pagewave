@@ -449,6 +449,7 @@ scrubber.onchange=()=>{
   seek(displayedRange.start+scrubber.valueAsNumber);
 };
 document.addEventListener('keydown',e=>{
+  if($('listenerPanel').open)return;
   if(e.defaultPrevented)return;
   if(dialog.open||menu.matches(':popover-open')||$('settingsPanel').open)return;
   if(e.key==='Escape'&&document.body.classList.contains('focusListening')&&!$('speedPanel').matches(':popover-open')){
@@ -548,7 +549,7 @@ if(navigator.mediaSession){
     try{navigator.mediaSession.setActionHandler(key,()=>mediaControl(action));}catch{/* Unsupported Windows media action. */}
   }
 }
-window.finalState=()=>{measurePlayback(true);rememberReading();remember();endSession();audio.pause();return state;};
+window.finalState=()=>{measurePlayback(true);rememberReading();remember();endSession();audio.pause();return profileSnapshot();};
 host.postMessage('ready');
 
 // The existing audio element and scrubber remain mounted in all three layouts.

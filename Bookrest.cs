@@ -20,6 +20,8 @@ sealed partial class Bookrest : Form {
     readonly string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bookrest");
 #endif
     string library, page;
+    string nextListener;
+    bool started;
     bool scanning, ready, closing;
     CoreWebView2 web;
     Sources sources;
@@ -125,6 +127,13 @@ sealed partial class Bookrest : Form {
         try {
             Directory.CreateDirectory(data);
             library = Path.Combine(data,"library.json");
+#if TEST
+            if(Environment.GetCommandLineArgs().Contains("people")){
+                string testLibrary=Path.Combine(data,"profiles-test.json");
+                File.Copy(library,testLibrary,true);
+                library=testLibrary;
+            }
+#endif
             page = new Uri(Path.Combine(home,"app","index.html")).AbsoluteUri;
             var env = await CoreWebView2Environment.CreateAsync(null,Path.Combine(data,"WebView"));
             await view.EnsureCoreWebView2Async(env);
@@ -176,10 +185,16 @@ sealed partial class Bookrest : Form {
                 string contents = File.Exists(library) ? File.ReadAllText(library) : "null";
                 if (contents != "null" && json.Deserialize<Dictionary<string,object>>(contents) == null)
                     throw new InvalidDataException("Could not read library.json. Check the backup in " + data);
-                Send(new { type="load", contents, updates=updates.Status(), background=Environment.GetCommandLineArgs().Contains("--connect") });
+                var backup=Path.Combine(data,"before-profiles.json");
+                if(contents!="null"&&!File.Exists(backup)&&!json.Deserialize<Dictionary<string,object>>(contents).ContainsKey("householdVersion"))
+                    File.Copy(library,backup);
+                bool first=!started;
+                started=true;
+                Send(new { type="load", contents, listener=nextListener, updates=updates.Status(), background=first&&Environment.GetCommandLineArgs().Contains("--connect") });
+                nextListener=null;
                 ready = true;
 #if TEST
-                await RunTests();
+                if(first)await RunTests();
 #endif
             } else if (msg.StartsWith("studio:") && ready) {
                 var track=json.Deserialize<Dictionary<string,object>>(msg.Substring(7));
@@ -201,6 +216,16 @@ sealed partial class Bookrest : Form {
                     else if(op=="exportLibrary")result=ExportLibrary(Sources.S(args,"contents"));
                     else if(op.StartsWith("share",StringComparison.Ordinal))result=Sharing(op,args);
                     else if(op=="saveCard")result=SaveCard(Sources.S(args,"png"));
+                    else if(op=="switchListener"){
+                        if(scanning||closing)throw new InvalidOperationException("Wait for the library to finish saving.");
+                        Save(Sources.S(args,"contents"));
+                        nextListener=Sources.S(args,"listener");
+                        MediaPriority(false);
+                        StopSharing();
+                        ready=false;
+                        web.Reload();
+                        return;
+                    }
                     else if(op=="mediaPriority")result=MediaPriority(Sources.S(args,"enabled")=="True");
                     else if(op=="beforeRestore"){
                         if(File.Exists(library))File.Copy(library,Path.Combine(data,"before-restore.json"),true);

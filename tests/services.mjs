@@ -82,7 +82,8 @@ const server=http.createServer((req,res)=>{
 });
 server.listen(0,'127.0.0.1',()=>{
   const app=spawn('build/preview/Pagewave.exe',[],{windowsHide:true,env:{...process.env,TEST_PORT:String(server.address().port)}});
-  const timeout=setTimeout(()=>{app.kill();console.log('Timed out');},140000);
+  // The Windows UI suite captures screenshots at several sizes and exercises real-time playback.
+  const timeout=setTimeout(()=>{app.kill();console.log('Timed out');},240000);
   app.on('exit',code=>{
     clearTimeout(timeout);
     console.log(counts);

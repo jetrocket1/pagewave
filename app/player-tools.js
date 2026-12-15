@@ -347,7 +347,7 @@ function playerCommands(){
         ['recap','Previously in this book','history',recapPanel],
         ['sync','EPUB timing','mixer',timingPanel]
       ]:[
-        ['reader',b?.reader?.epub?'Read & listen':'Attach EPUB','library',()=>readerAction(b.reader?.epub?'read':'attach',null,b)],
+        ...(ownerActive()||b?.reader?.epub?[['reader',b?.reader?.epub?'Read & listen':'Attach EPUB','library',()=>readerAction(b.reader?.epub?'read':'attach',null,b)]]:[]),
         ...(b?.reader?.epub?[['cc',state.captions?'Hide captions':'Show captions','chapters',()=>{setExpanded(true);$('captionToggle').click();}]]:[]),
         ...(captionSource?.limit?[['cast','Characters','bookmark',click('captionCharacters')],['miss','What did I miss?','history',click('captionRecap')]]:[])
       ])
@@ -358,7 +358,7 @@ function playerCommands(){
         ['cinema',document.body.classList.contains('cinema')?'Exit full screen':'Full screen','expand',click('immersive')],
         ['mini','Mini player','compact',click('compact')]
       ]:[]),
-      ['share','Pagewave Connect','tv',click('playerConnect')],
+      ...(ownerActive()?[['share','Pagewave Connect','tv',click('playerConnect')]]:[]),
       ['options','Customise player','settings',click('tunePlayer')]
     ]]
   ];

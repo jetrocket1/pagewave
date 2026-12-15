@@ -111,7 +111,7 @@ function casePreferences(){
 }
 
 const preferenceGroups=[
-  ['Personalisation','paint',['navigation','customise','sidebar','homePrefs','appearance','casePrefs']],
+  ['Personalisation','paint',['profiles','navigation','customise','sidebar','homePrefs','appearance','casePrefs']],
   ['Listening','phones',['playbackPrefs','studio','ambience','tracking']],
   ['Library & files','library',['folders','libraryTools','downloads']],
   ['Connections','cloud',['connections','sharePanel']],
@@ -128,7 +128,7 @@ function filterSettings(group=prefSection){
   for(const entry of prefEntries){
     const action=entry.dataset.do;
     const text=(entry.textContent+' '+(settingsKeywords[action]||'')).toLowerCase();
-    entry.hidden=query?!query.split(/\s+/).every(word=>text.includes(word)):!preferenceGroups[group][2].includes(action);
+    entry.hidden=!allowedAction(action)||(query?!query.split(/\s+/).every(word=>text.includes(word)):!preferenceGroups[group][2].includes(action));
     if(!entry.hidden)found++;
   }
   for(const section of settingsPanel.querySelectorAll('.settingsGrid section'))section.hidden=!section.querySelector('button:not([hidden])');
@@ -175,12 +175,15 @@ function commandList(query){
     add(label,'Go to',symbol,visit(()=>id==='desk'?openDesk():navigate(id.replace(/^shelf-/,''))),id==='all'?'my library':'','nav:'+id);
   }
   add('Settings','Pagewave','settings',()=>showSettings());
-  add('Add books','Library','plus',visit(()=>$('add').click()),'import folder files');
-  add('Scan for books','Library','updates',visit(()=>$('scan').click()),'update folders');
+  if(ownerActive()){
+    add('Add books','Library','plus',visit(()=>$('add').click()),'import folder files');
+    add('Scan for books','Library','updates',visit(()=>$('scan').click()),'update folders');
+  }
   add('Mystery pick','Library','shuffle',visit(()=>$('mystery').click()),'random');
   add('Listening plans','Reading desk','calendar',()=>openDesk({tab:'plans'}),'finish by planner goals');
   if(!current())add('Play queue','Listening','queue',()=>$('queueButton').click(),'','tool:queue');
   for(const el of prefEntries){
+    if(!allowedAction(el.dataset.do))continue;
     const name=el.querySelector('span').firstChild.textContent;
     add(name,'Settings',el.dataset.icon,visit(()=>{showSettings();el.click();}),el.textContent+' '+(settingsKeywords[el.dataset.do]||''),'settings:'+el.dataset.do);
   }
@@ -198,7 +201,7 @@ function commandList(query){
   return [...actions,...books,...marks];
 }
 function commandPalette(){
-  if(mini||dialog.open||$('commands').open)return;
+  if(mini||dialog.open||$('commands').open||$('listenerPanel').open)return;
   if(settingsPanel.open)settingsPanel.close();
   const panel=$('commands'),find=$('commandQuery'),list=$('commandResults');
   let rows,active;

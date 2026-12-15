@@ -42,6 +42,8 @@
 <link rel="stylesheet" href="desk.css">
 <link rel="stylesheet" href="sidebar.css">
 <link rel="stylesheet" href="navigation.css">
+<link rel="stylesheet" href="profiles.css">
+<script defer src="profiles.js"></script>
 <script defer src="navigation.js"></script>
 <script defer src="waveform.js"></script>
 <script defer src="player-tools.js"></script>
@@ -51,7 +53,7 @@
 </head>
 <body>
 <aside>
-  <div class="brand"><img src="pagewave.svg" alt=""><span>Pagewave</span><button id="collapseNav" class="icon" data-icon="columns" aria-controls="nav" title="Collapse sidebar"></button></div>
+  <div class="brand"><button id="listeners" aria-label="Switch profile" aria-haspopup="dialog" title="Listener profiles"><img src="pagewave.svg" alt=""></button><span>Pagewave</span><button id="collapseNav" class="icon" data-icon="columns" aria-controls="nav" title="Collapse sidebar"></button></div>
   <div id="sideScroll">
     <nav id="nav" aria-label="Library">
       <button id="queueButton" data-do="upNext" data-icon="queue" aria-haspopup="dialog">Play queue<small id="queueCount"></small></button>
@@ -96,6 +98,7 @@
       <button id="customise" data-do="customise" data-icon="paint"><span>Appearance<small id="schemeName"></small></span></button>
       <button data-do="sidebar" data-icon="list"><span>Sidebar<small>Reorder items and choose what to show</small></span></button>
       <button data-do="navigation" data-icon="columns"><span>Navigation<small>Simple, Balanced and Power user layouts</small></span></button>
+      <button data-do="profiles" data-icon="listener"><span>Profiles<small>Switch listener, name and avatar</small></span></button>
       <button data-do="homePrefs" data-icon="home"><span>Home<small>Greeting, startup and sections</small></span></button>
       <button data-do="appearance" data-icon="chapters"><span>EPUB reader<small>Paper, text size, margins &amp; page turns</small></span></button>
       <button data-do="casePrefs" data-icon="bookcase"><span>My bookcase<small>Wood, lighting, size &amp; startup view</small></span></button>
@@ -294,6 +297,7 @@
 </section>
 <div id="menu" popover></div>
 <dialog id="dialog"></dialog>
+<dialog id="listenerPanel" aria-labelledby="listenerHeading"></dialog>
 <div id="status" role="status" hidden></div>
 <div id="drop" hidden>Drop to add to Pagewave</div>
 <input id="files" type="file" multiple hidden accept=".mp3,.m4a,.m4b,.wav,.flac,.ogg,.opus,.oga,.aac,.mp4">

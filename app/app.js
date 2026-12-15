@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+  listener:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2',
   pin:'M9 3h6v2l-1 1 1 6 3 2v2H6v-2l3-2 1-6-1-1zM12 16v6',
   home:'M3 10l9-7 9 7v11h-6v-7H9v7H3z',
   columns:'M3 4h18v16H3zM10 4v16',
@@ -83,7 +84,7 @@ const dialog=$('dialog'), menu=$('menu');
 const uid=()=>crypto.randomUUID();
 const book=id=>state.books.find(b=>b.id===id);
 const shelf=()=>state.shelves.find(s=>s.id===page);
-const saved=()=>host.postMessage('save:'+JSON.stringify(librarySnapshot()));
+const saved=()=>{if(household&&!switchingListener)host.postMessage('save:'+JSON.stringify(profileSnapshot()));};
 function toast(message,ms=4000) {
   clearTimeout(toastTimeout);
   $('status').textContent=message;
@@ -349,6 +350,7 @@ async function folderSettings(forget){
   }catch(err){toast(err.message);}
 }
 async function scanFolders(action){
+  if(!ownerActive())return;
   if(scanning)return toast('A scan is already in progress.');
   const startup=action==='startup',add=action==='folder';
   setScanning(true);
@@ -368,6 +370,7 @@ async function scanFolders(action){
   }catch(err){setScanning(false);toast(err.message,7000);}
 }
 function collect(files) {
+  if(!ownerActive())return;
   if(scanning||!files.length)return;
   setScanning(true);
   importShelf=shelf()?.id;
@@ -416,6 +419,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('[data-do]');
   if(!el)return;
   const action=el.dataset.do, id=el.closest('[data-id]')?.dataset.id,b=book(id),s=shelf();
+  if(!allowedAction(action))return toast('Only the library owner can do that.');
   if(menu.contains(el))menu.hidePopover();
   if($('settingsPanel').open&&$('settingsPanel').contains(el)){
     dialog.dataset.settings=action;
@@ -432,6 +436,7 @@ document.addEventListener('click',e=>{
     case 'casePrefs':return casePreferences();
     case 'homePrefs':return homePreferences();
     case 'navigation':return navigationPreferences();
+    case 'profiles':return chooseListener();
     case 'playbackPrefs':return playbackPreferences();
     case 'studio':return narratorStudio();
     case 'annualGoals':return editGoals(new Date().getFullYear());
@@ -552,7 +557,7 @@ document.addEventListener('click',e=>{
 });
 host.addEventListener('message',({data})=>{
   if(data.type==='load'){
-    Object.assign(state,JSON.parse(data.contents));
+    if(!loadHousehold(data))return;
     state.look=normaliseLook(state.look);
     state.activity.earlier??=state.books.filter(b=>(b.done||b.finishedBeforeTracking)&&!Object.keys(state.activity.completed[b.id]||{}).length).map(b=>b.id);
     applyLook();
@@ -562,7 +567,7 @@ host.addEventListener('message',({data})=>{
     if(state.bookcase?.home)page='case';
     else if(state.startView==='home'&&!state.sidebar?.hidden?.includes('home'))page='home';
     render();setupPlayer();startUpdates(data.updates);
-    if(data.background)resumeSharing();
+    if(data.background&&ownerActive())resumeSharing();
     if(state.scanOnLaunch)scanFolders('startup');
   } else if(data.type==='scanning'){
     setScanning(true);

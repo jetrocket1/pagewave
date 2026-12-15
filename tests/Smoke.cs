@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Drawing;
 using Microsoft.Web.WebView2.Core;
@@ -724,7 +725,7 @@ sealed partial class Bookrest {
         ClientSize=new Size(840,580);
         await Task.Delay(180);
         await Js("window.errors=[];window.onerror=(m,s,l)=>errors.push(m+' '+l);window.previousLook=state.look.scheme;window.tabPrefs=action=>settingsPanel.querySelector('[data-do='+action+']').click();window.toSettings=()=>dialog.querySelector('.settingsBack').click();$('status').hidden=true;navigate('all');$('settings').click()");
-        await Check("settingsPanel.open && settingsPanel.querySelectorAll('[data-do]').length===17 && settingsPanel.scrollWidth<=settingsPanel.clientWidth");
+        await Check("settingsPanel.open && settingsPanel.querySelectorAll('[data-do]').length===18 && settingsPanel.scrollWidth<=settingsPanel.clientWidth");
         await Shot("settings-small");
         await Js("$('trueBlack').click()");
         await Check("state.look.scheme==='Black' && getComputedStyle(document.documentElement).backgroundColor==='rgb(0, 0, 0)' && getComputedStyle($('player')).backgroundColor==='rgb(0, 0, 0)' && getComputedStyle(document.querySelector('aside')).backgroundColor==='rgb(0, 0, 0)'");
@@ -944,8 +945,29 @@ sealed partial class Bookrest {
         await Check("$('status').hidden && !dialog.open && !$('scan').disabled");
         File.AppendAllText(Path.Combine(home,"results.txt"),"SCAN OFF PASS\n");
     }
+    async Task SwitchTest(string id){
+        await Js("chooseListener();$('listenerPanel').querySelectorAll('[data-listen]')[people().findIndex(p=>p.id==='"+id+"'||p.name==='"+id+"')].click()");
+        await Task.Delay(650);
+        await WaitJs("!switchingListener && (listener.id==='"+id+"' || listener.name==='"+id+"')");
+    }
+    async Task ProfilesTest(){
+        await Task.Delay(700);
+        await WaitJs("ownerActive() && !scanning && state.books.length>1");
+        await Js("window.errors=[];stopPlayer();state.scanOnLaunch=false;state.books[0].pos=9;state.books[0].rating=6;state.books[0].bookmarks=[{note:'Owner only',at:3}];$('listeners').click();$('newListener').click();$('personForm').elements.name.value='River';$('personForm').requestSubmit()");
+        await Check("household.ask && household.members.length===1 && $('listenerPanel').open");
+        await Shot("profiles");
+        await SwitchTest("River");
+        await Check("!ownerActive() && state.books[0].pos===0 && !state.books[0].rating && !state.books[0].bookmarks && !state.current && !state.shelves.length");
+        await Js("state.books[0].pos=4;state.books[0].rating=3;state.books[0].bookmarks=[{at:2,note:'Private'}];saved()");
+        await SwitchTest("owner");
+        await Check("state.books[0].pos===9 && state.books[0].rating===6 && state.books[0].bookmarks[0].note==='Owner only'");
+        await SwitchTest("River");
+        await Check("state.books[0].pos===4 && state.books[0].rating===3 && state.books[0].bookmarks[0].note==='Private'");
+        await SwitchTest("owner");
+    }
     async Task RunTests() {
         web.IsMuted=true;
+        if(Environment.GetCommandLineArgs().Contains("people")){await ProfilesTest();Close();return;}
         if(Environment.GetCommandLineArgs().Length>1&&Environment.GetCommandLineArgs()[1]=="nav6"){
             await Task.Delay(550);
             await Js("window.errors=[];window.onerror=(m,s,l)=>errors.push(m+' '+l);navigate('all');");

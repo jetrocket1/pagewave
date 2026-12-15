@@ -85,10 +85,16 @@
     </label>
     <button class="icon" id="dismissSettings" title="Close settings" data-icon="close"></button>
   </div>
+  <div class="settingsBody">
+  <div class="settingsMenu">
+    <input type="search" id="findSettings" placeholder="Search settings" aria-label="Search settings">
+    <nav id="prefSections" aria-label="Settings categories"></nav>
+  </div>
   <div class="settingsGrid">
     <section><h3>Look &amp; reading</h3>
       <button id="customise" data-do="customise" data-icon="paint"><span>Appearance<small id="schemeName"></small></span></button>
       <button data-do="sidebar" data-icon="list"><span>Sidebar<small>Reorder items and choose what to show</small></span></button>
+      <button data-do="homePrefs" data-icon="home"><span>Home<small>Greeting, startup and sections</small></span></button>
       <button data-do="appearance" data-icon="chapters"><span>EPUB reader<small>Paper, text size, margins &amp; page turns</small></span></button>
       <button data-do="casePrefs" data-icon="bookcase"><span>My bookcase<small>Wood, lighting, size &amp; startup view</small></span></button>
     </section>
@@ -110,6 +116,13 @@
       <button data-do="help" data-icon="keyboard"><span>Keyboard shortcuts<small>Player, reader &amp; library controls</small></span></button>
     </section>
   </div>
+  </div>
+</dialog>
+<dialog id="commands" aria-label="Find anything">
+  <div class="commandHead"><i data-icon="search"></i><input type="search" placeholder="Find books, bookmarks, settings or actions" id="commandQuery" role="combobox" aria-label="Find anything" aria-expanded="true" aria-autocomplete="list" aria-controls="commandResults"><button class="icon" id="commandClose" title="Close" data-icon="close"></button></div>
+  <div id="commandResults" role="listbox" aria-label="Results"></div>
+  <p id="commandEmpty" hidden>No results. Try a title, narrator or feature name.</p>
+  <small>↑ ↓ to choose · Enter to open · Esc to close</small>
 </dialog>
 <main>
   <header>
@@ -118,6 +131,7 @@
     <button class="icon" id="manage" data-icon="more" data-do="manage" title="Manage shelf" hidden></button>
     <label class="search"><i data-icon="search"></i><input type="search" id="search" aria-label="Search books, authors, narrators or series" placeholder="Search this shelf"></label>
     <button class="primary" id="add" data-do="add" aria-haspopup="true" data-icon="plus">Add books</button>
+    <button id="commandTrigger" class="icon" title="Find anything (Ctrl+K)" aria-label="Find anything (Ctrl+K)" data-icon="keyboard"></button>
     <div id="caseActions" hidden>
       <button data-do="caseStyle" data-icon="palette" title="Bookcase appearance">Style</button>
       <button id="arrange" data-do="caseArrange" class="secondary"></button>

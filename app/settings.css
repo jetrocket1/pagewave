@@ -58,3 +58,33 @@
   .settingsHead small{display:none}
   .settingsHead h2{margin-right:auto}
 }
+
+#settingsPanel{width:min(850px,95vw)}
+.settingsBody{display:grid;grid-template-columns:220px minmax(0,1fr);height:min(455px,100vh - 134px)}
+.settingsMenu{border-right:1px solid var(--line);padding:20px 14px;overflow:auto}
+#prefSections{display:grid;gap:4px;margin-top:14px}
+#prefSections button{justify-content:start;text-align:left;padding:11px;font-size:14px}
+#prefSections button:hover{background:var(--hover)}
+#prefSections [aria-pressed=true]{background:var(--active);color:var(--green)}
+#findSettings{width:100%;font-size:14px;background:var(--hover);border:1px solid var(--line);border-radius:7px;padding:9px 10px;margin-bottom:4px}
+#findSettings::placeholder,#commandQuery::placeholder{color:var(--muted);opacity:1}
+.settingsBody .settingsGrid{display:block;min-width:0;overflow:auto;padding:18px 24px}
+.settingsGrid section+section:not([hidden]) h3{margin-top:8px}
+.settingsBody .settingsGrid button{padding:12px 9px}
+.settingsBody .settingsGrid section{padding-bottom:18px}
+#commands{padding:0;width:min(660px,92vw);background:var(--paper);color:var(--ink)}
+.commandHead{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:12px 18px}
+#commandQuery{flex:1;min-width:0;background:transparent;box-shadow:none;font-size:17px;border:0}
+#commands>small,#commandEmpty{display:block;padding:14px 21px;color:var(--muted);border-top:1px solid var(--line)}
+#commandResults{overflow:auto;max-height:min(440px,100vh - 176px);padding:10px}
+#commandResults button{display:flex;width:100%;gap:12px;padding:13px 12px;justify-content:flex-start;text-align:left}
+#commandResults :is(span,small){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#commandResults small{margin-left:auto;color:var(--muted);max-width:42%;font-weight:400}
+#commandResults button:hover{background:var(--hover)}
+#commandResults [aria-selected=true]{background:var(--active);color:var(--green)}
+@media(max-height:605px){
+  .settingsMenu{padding:11px}
+  #prefSections{margin-top:8px}
+  #prefSections button{padding:9px}
+  .settingsBody .settingsGrid button{padding:8px}
+}

@@ -83,6 +83,16 @@ Choose **Create a shelf** to make your first shelf. After that, use **+** beside
 
 The bottom row stays visible when you scroll. Next to **Settings**, the shuffle arrows open **Mystery pick** and the circular arrows **Scan for books**.
 
+### Find anything
+
+Press **Ctrl+K** from the library, player or EPUB reader, or select the keyboard icon beside **Add books**. Type a book title, narrator, bookmark phrase, setting or action. Use **↑** and **↓** to choose a result and **Enter** to open it. **Esc** cancels. Hidden sidebar destinations are included. Close any open tool or leave the mini player first.
+
+![Search results for a title with matching books and notes](images/palette.png)
+
+Press **Ctrl+,** for Settings. Choose a category on the left, or search across all categories for a term such as *smart resume*, *Jellyfin* or *dark mode*. Press **Enter** to open the first match. Use the back arrow to return to Settings.
+
+![Settings showing listening preferences and category navigation](images/settings-new.png)
+
 ### Customise the sidebar
 
 Drag a shortcut directly in the sidebar and release it at the highlighted line. Pagewave saves the new order immediately. You can move **History** or **My shelves** as a group, or drag individual items within each group. Drag the bottom shortcuts left or right.
@@ -437,6 +447,7 @@ Pagewave keeps listening progress, shelves, bookmarks, ratings and statistics on
 | **[** / **]** | Slow down or speed up by 0.05× |
 | **Ctrl+,** | Open Settings from the library |
 | **Ctrl+O** | Add files |
+| **Ctrl+K** | Find books, notes, actions and settings |
 | **Ctrl+F** | Search a library shelf or the open EPUB |
 | **Ctrl+Shift+F** | Find earlier mentions of the name selected in the EPUB |
 | **Ctrl+Shift+S** | Sync the selected EPUB word to the current audio position |

@@ -478,6 +478,28 @@ sealed partial class Bookrest {
         await Js("saved()");
         ClientSize=initial;
     }
+    async Task Navigation9(){
+        var initial=ClientSize;
+        ClientSize=new Size(1280,820);
+        await Js("$('settings').click();$('prefSections').children[1].click()");
+        await Check("!settingsPanel.querySelector('[data-do=studio]').hidden && settingsPanel.querySelector('[data-do=sidebar]').hidden");
+        await Shot("settings-new");
+        await Js("$('findSettings').value='jellyfin';$('findSettings').dispatchEvent(new Event('input'))");
+        await Check("!settingsPanel.querySelector('[data-do=connections]').hidden && settingsPanel.querySelector('[data-do=studio]').hidden");
+        await Js("$('dismissSettings').click();document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true,bubbles:true,cancelable:true}));window.paletteSearch=q=>{$('commandQuery').value=q;$('commandQuery').dispatchEvent(new Event('input'))};paletteSearch('Glasshouse')");
+        await Check("$('commands').open && $('commandResults').textContent.includes('Glasshouse')");
+        await Shot("palette");
+        await Js("paletteSearch('did not finish');$('commandQuery').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))");
+        await Check("page==='dnf' && !$('commands').open");
+        await Js("$('commandTrigger').click();paletteSearch('bookcase');$('commandQuery').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}))");
+        await Check("$('commandQuery').getAttribute('aria-activedescendant')==='command-1'");
+        await Js("paletteSearch('smart resume');$('commandQuery').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))");
+        await Check("dialog.open && $('smartResume')");
+        await Js("dialog.querySelector('.settingsBack').click()");
+        await Check("settingsPanel.open && document.activeElement.dataset.do==='playbackPrefs'");
+        await Js("$('dismissSettings').click();navigate('all')");
+        ClientSize=initial;
+    }
     async Task SidebarTest(){
         await Js("state.sidebar=Sidebar.layout({menu:[]},state.shelves)");
         await Js("navigate('all');$('status').hidden=$('undoSeek').hidden=true;if(!$('historyNav').hidden)$('historyToggle').click()");
@@ -673,7 +695,7 @@ sealed partial class Bookrest {
         ClientSize=new Size(840,580);
         await Task.Delay(180);
         await Js("window.errors=[];window.onerror=(m,s,l)=>errors.push(m+' '+l);window.previousLook=state.look.scheme;window.tabPrefs=action=>settingsPanel.querySelector('[data-do='+action+']').click();window.toSettings=()=>dialog.querySelector('.settingsBack').click();$('status').hidden=true;navigate('all');$('settings').click()");
-        await Check("settingsPanel.open && settingsPanel.querySelectorAll('[data-do]').length===15 && settingsPanel.scrollWidth<=settingsPanel.clientWidth");
+        await Check("settingsPanel.open && settingsPanel.querySelectorAll('[data-do]').length===16 && settingsPanel.scrollWidth<=settingsPanel.clientWidth");
         await Shot("settings-small");
         await Js("$('trueBlack').click()");
         await Check("state.look.scheme==='Black' && getComputedStyle(document.documentElement).backgroundColor==='rgb(0, 0, 0)' && getComputedStyle($('player')).backgroundColor==='rgb(0, 0, 0)' && getComputedStyle(document.querySelector('aside')).backgroundColor==='rgb(0, 0, 0)'");
@@ -913,6 +935,14 @@ sealed partial class Bookrest {
             await Task.Delay(550);
             await Js("window.errors=[];window.onerror=(m,s,l)=>errors.push(m+' '+l);navigate('all');");
             await Navigation8();
+            await Check("!errors.length");
+            Close();return;
+        }
+        if(Environment.GetCommandLineArgs().Length>1&&Environment.GetCommandLineArgs()[1]=="nav9"){
+            await Task.Delay(550);
+            await Js("window.errors=[];window.onerror=(m,s,l)=>errors.push(m+' '+l);navigate('all');");
+            await Navigation9();
+            await Js("errors");
             await Check("!errors.length");
             Close();return;
         }
@@ -1157,6 +1187,7 @@ sealed partial class Bookrest {
         await Navigation6();
         await Navigation7();
         await Navigation8();
+        await Navigation9();
         await SidebarTest();
         await Js("navigate('all');document.querySelector('[data-do=list]').click();window.mp=state.books.find(b=>b.title.includes('Harbour'));start(mp,4.7)");
         ClientSize=new Size(900,580);

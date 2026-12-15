@@ -13,9 +13,11 @@ function refreshSettings(){
 }
 function showSettings(previous){
   refreshSettings();
+  if(!previous)$('findSettings').value='';
+  filterSettings(previous?Math.max(0,preferenceGroups.findIndex(g=>g[2].includes(previous))):0);
   settingsPanel.showModal();
   if(previous)settingsPanel.querySelector('[data-do="'+previous+'"]')?.focus();
-  else settingsPanel.scrollTop=0;
+  else{settingsPanel.querySelector('.settingsGrid').scrollTop=0;$('findSettings').focus();}
 }
 $('settings').onclick=()=>showSettings();
 $('dismissSettings').onclick=()=>settingsPanel.close();
@@ -107,3 +109,132 @@ function casePreferences(){
   dialog.querySelector('[name=finish]').value=c.wood;
   prepareSliders();
 }
+
+const preferenceGroups=[
+  ['Personalisation','paint',['customise','sidebar','homePrefs','appearance','casePrefs']],
+  ['Listening','phones',['playbackPrefs','studio','ambience','tracking']],
+  ['Library & files','library',['folders','libraryTools','downloads']],
+  ['Connections','cloud',['connections','sharePanel']],
+  ['Pagewave','settings',['updates','help']]
+];
+const settingsKeywords={customise:'theme dark mode true black fonts colours',appearance:'read text pages margins font',sidebar:'navigation shortcuts pin hide',homePrefs:'dashboard widgets greeting startup name',casePrefs:'decorations shelf wood',playbackPrefs:'skip rewind volume timer controls chapters speed smart resume headset waveform',tracking:'reset annual goals pause statistics',libraryTools:'relink restore backup moved',connections:'google drive audiobookshelf jellyfin',sharePanel:'fire tv android sharing sync',studio:'equaliser equalizer normalisation voice enhancement',ambience:'soundscapes background rain waves fire'};
+const prefEntries=Array.from(settingsPanel.querySelectorAll('[data-do]'));
+let prefSection=0;
+function filterSettings(group=prefSection){
+  prefSection=group;
+  const query=$('findSettings').value.toLowerCase().trim();
+  for(const [i,btn] of Array.from($('prefSections').children).entries())btn.setAttribute('aria-pressed',String(i===group&&!query));
+  let found=0;
+  for(const entry of prefEntries){
+    const action=entry.dataset.do;
+    const text=(entry.textContent+' '+(settingsKeywords[action]||'')).toLowerCase();
+    entry.hidden=query?!query.split(/\s+/).every(word=>text.includes(word)):!preferenceGroups[group][2].includes(action);
+    if(!entry.hidden)found++;
+  }
+  for(const section of settingsPanel.querySelectorAll('.settingsGrid section'))section.hidden=!section.querySelector('button:not([hidden])');
+  $('noPreferences').hidden=found>0;
+}
+function setupPreferences(){
+  const sections=settingsPanel.querySelector('.settingsGrid');
+  const groups=preferenceGroups.map(([label,symbol,actions],index)=>{
+    const section=document.createElement('section');
+    section.innerHTML='<h3>'+label+'</h3>';
+    section.append(...actions.map(action=>prefEntries.find(el=>el.dataset.do===action)));
+    const btn=document.createElement('button');
+    btn.innerHTML=icon(symbol)+label;
+    btn.onclick=()=>{$('findSettings').value='';filterSettings(index);sections.scrollTop=0;};
+    $('prefSections').append(btn);
+    return section;
+  });
+  sections.replaceChildren(...groups);
+  sections.insertAdjacentHTML('beforeend','<p id="noPreferences" hidden>No matching settings. Try another keyword.</p>');
+  $('findSettings').oninput=()=>{filterSettings();sections.scrollTop=0;};
+  $('findSettings').onkeydown=e=>{
+    if(e.key==='Enter')sections.querySelector('button:not([hidden])')?.click();
+  };
+}
+setupPreferences();
+
+function commandList(query){
+  const match=text=>query.toLowerCase().trim().split(/\s+/).every(word=>text.toLowerCase().includes(word));
+  const actions=[];
+  function add(label,detail,symbol,run,keywords=''){
+    if(match([label,detail,keywords].join(' ')))actions.push({label,detail,symbol,run});
+  }
+  const visit=fn=>()=>{
+    if(reading)leaveReader();
+    setExpanded(false);
+    fn();
+  };
+  if(current()){
+    add(audio.paused?'Resume listening':'Pause listening',current().title,audio.paused?'play':'pause',()=>playerAction('toggle'));
+    for(const [menu,commands] of playerCommands())for(const [,name,symbol,run] of commands)add(name,menu,symbol,run);
+  }
+  for(const [id,[label,symbol]] of sidebarItems()){
+    if(['label','history','shelfGroup','queue','scan','mystery','settings'].includes(id))continue;
+    add(label,'Go to',symbol,visit(()=>id==='desk'?openDesk():navigate(id.replace(/^shelf-/,''))),id==='all'?'my library':'');
+  }
+  add('Settings','Pagewave','settings',()=>showSettings());
+  add('Add books','Library','plus',visit(()=>$('add').click()),'import folder files');
+  add('Scan for books','Library','updates',visit(()=>$('scan').click()),'update folders');
+  add('Mystery pick','Library','shuffle',visit(()=>$('mystery').click()),'random');
+  add('Listening plans','Reading desk','calendar',()=>openDesk({tab:'plans'}),'finish by planner goals');
+  if(!current())add('Play queue','Listening','queue',()=>$('queueButton').click());
+  for(const el of prefEntries){
+    const name=el.querySelector('span').firstChild.textContent;
+    if(actions.some(a=>a.label===name)&&!query.trim())continue;
+    add(name,'Settings',el.querySelector('[data-icon]')?.dataset.icon||el.dataset.icon,visit(()=>{showSettings();el.click();}),el.textContent+' '+(settingsKeywords[el.dataset.do]||''));
+  }
+  if(!query.trim())return actions;
+  const books=[];
+  for(const b of state.books){
+    if(!match([b.title,b.author,b.narrator,b.series].join(' ')))continue;
+    books.push({label:b.title,detail:[b.author,b.narrator,b.series].filter(Boolean).join(' · ')||'Book',symbol:'library',run:visit(()=>details(b))});
+    if(books.length===40)break;
+  }
+  const marks=Desk.search(state.books,query,'','').slice(0,12).map(({b,m})=>({
+    label:m.note||m.excerpt||m.chapter||'Bookmark',detail:b.title+' · '+clock(m.at),symbol:'bookmark',
+    run:()=>openDesk({tab:'marks',id:b.id,q:query,kind:'',limit:40})
+  }));
+  return [...actions,...books,...marks];
+}
+function commandPalette(){
+  if(mini||dialog.open||$('commands').open)return;
+  if(settingsPanel.open)settingsPanel.close();
+  const panel=$('commands'),find=$('commandQuery'),list=$('commandResults');
+  let rows,active;
+  function select(index){
+    if(!rows.length)return;
+    active=(index+rows.length)%rows.length;
+    for(const [i,btn] of Array.from(list.children).entries())btn.setAttribute('aria-selected',String(active===i));
+    find.setAttribute('aria-activedescendant','command-'+active);
+    list.children[active].scrollIntoView({block:'nearest'});
+  }
+  function draw(){
+    rows=commandList(find.value);active=0;
+    list.innerHTML=rows.map(({label,detail,symbol},i)=>'<button tabindex="-1" role="option" id="command-'+i+'" data-index="'+i+'">'+icon(symbol)+
+      '<span>'+esc(label)+'</span><small>'+esc(detail)+'</small></button>').join('');
+    $('commandEmpty').hidden=!!rows.length;
+    find.removeAttribute('aria-activedescendant');select(0);
+  }
+  function run(index){
+    const choice=rows[index];
+    if(choice){panel.close();choice.run();}
+  }
+  find.oninput=draw;
+  find.onkeydown=e=>{
+    if(e.isComposing)return;
+    if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();select(active+(e.key==='ArrowUp'?-1:1));}
+    if(e.key==='Enter'){e.preventDefault();run(active);}
+  };
+  list.onclick=e=>{const btn=e.target.closest('[data-index]');if(btn)run(+btn.dataset.index);};
+  find.value='';panel.showModal();find.focus();draw();
+}
+$('commands').onkeydown=e=>e.stopPropagation();
+$('commandTrigger').onclick=commandPalette;
+$('commandClose').onclick=()=>$('commands').close();
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='k'){
+    e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)commandPalette();
+  }
+},true);

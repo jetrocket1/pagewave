@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v4.0.0/Pagewave-4.0.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v4.1.0/Pagewave-4.1.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v4.0.0/Pagewave-4.0.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v4.0.0">v4.0.0 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v4.1.0">v4.1.0 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -37,6 +37,14 @@
 **Fire TV** · Install the same APK on an Android-based Fire TV running Fire OS 6 or later. Use the remote to browse, skip chapters and set a sleep timer. For Vega OS or a TV without Android, try the [browser player](docs/connect.md#pair-your-phone-or-tv) on your home network. [Fire TV installation](docs/firetv.md#fire-tv).
 
 Already installed? On Windows, open **Settings → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/latest) over the existing app to keep your downloads.
+
+## New in the Windows player
+
+Click the **up arrow** beside the current book to [expand the player](docs/guide.md#expanded-player). See your place in the chapter and the whole book at once. Hover to preview a jump, press **Ctrl+J** to find a chapter or bookmark, or choose the **cog** to set separate rewind and forward intervals.
+
+[![Expanded player with a cover-inspired background, whole-book progress and chapter timing](docs/images/expanded.png)](docs/guide.md#expanded-player)
+
+The Windows update includes a shortcut to **Pagewave Connect**. The Android and Fire TV app remains on v4.0.0.
 
 ## Pick up where you left off
 

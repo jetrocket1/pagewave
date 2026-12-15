@@ -71,7 +71,10 @@ function setExpanded(open){
     showPlayingBook(current());
     showPlayingProgress(current(),displayedRange?.index);
     $('toggle').focus({preventScroll:true});
-  }else if(current()&&!reading&&!mini)expandPlayer.focus({preventScroll:true});
+  }else{
+    $('seekHint').hidden=true;
+    if(current()&&!reading&&!mini)expandPlayer.focus({preventScroll:true});
+  }
 }
 expandPlayer.onclick=()=>setExpanded(playerInfo.hidden);
 $('playerShade').onclick=()=>setExpanded(false);
@@ -80,13 +83,15 @@ function showPlayingBook(b){
   const playing=isPlaying(b);
   playerInfo.classList.toggle('playing',playing);
   $('playState').textContent=playing?'Now playing':b.done?'Finished':'Paused';
+  $('playingSeries').textContent=$('playingSeries').title=b.series?[b.series,b.volume!=null?'Book '+b.volume:''].filter(Boolean).join(' · '):'';
   $('playingTitle').textContent=$('playingTitle').title=b.title;
   $('playingByline').textContent=$('playingByline').title=[b.author,b.narrator?'Narrated by '+b.narrator:''].filter(Boolean).join('  ·  ');
 }
 function showPlayingProgress(b,index){
   const chapter=queue.length>1?queue[index]?.title:'';
   $('playingChapter').textContent=chapter||'Whole book';
-  $('playingProgress').textContent=percent(b)+'% complete';
+  $('playingProgress').textContent=chapter&&displayedRange?.local?'Chapter '+(index+1)+' of '+queue.length:percent(b)+'% complete';
+  updateBookOverview(b);
 }
 let displayedRange;
 const chapterEnd=$('chapterEnd');
@@ -136,6 +141,7 @@ timeMode.onclick=()=>{
   if(!current()||queue.length<2)return;
   state.chapterTime=!state.chapterTime;
   showTimeline(current());
+  if(!playerInfo.hidden)showPlayingProgress(current(),displayedRange.index);
   saved();
 };
 function reportPosition() {
@@ -169,6 +175,7 @@ function updatePlayer(){
   if(!playerInfo.hidden)showPlayingBook(b);
   if(!b)return;
   $('now').innerHTML=cover(b)+'<div class="meta"><strong>'+esc(b.title)+'</strong><span></span></div>';
+  refreshPlayerArt(b);
   $('now').title=mini?'Return to library':b.title+' · View chapters';
   $('toggle').innerHTML=icon(isPlaying(b)?'pause':'play');
   $('toggle').title=isPlaying(b)?'Pause':'Play';
@@ -338,6 +345,7 @@ function setSpeed(value){
   if(current())current().speed=state.rate;
   audio.defaultPlaybackRate=audio.playbackRate=state.rate;
   showChapterEnd();
+  if(current()&&!playerInfo.hidden)updateBookOverview(current());
   const label=state.rate+'×';
   $('rateLabel').textContent=$('speedValue').value=label;
   $('rate').setAttribute('aria-label','Playback speed, '+label);
@@ -375,7 +383,7 @@ function playerAction(action) {
   const b=current();
   if(!b)return;
   if(action==='toggle')return audio.paused?start(b):audio.pause();
-  if(action==='back'||action==='forward')return seek(b.pos+(action==='back'?-15:15));
+  if(action==='back'||action==='forward')return seek(b.pos+(action==='back'?-1:1)*skipSeconds(action));
   if(action==='prev')return seek(queue.findLast(c=>c.at<b.pos-3)?.at??0);
   if(action==='next'){
     const next=queue.find(c=>c.at>b.pos+.1);
@@ -387,6 +395,7 @@ function playerAction(action) {
   }
 }
 function setupPlayer(){
+  applyPlayerOptions();
   if(state.mediaPriority)setMediaPriority(true);
   audio.volume=state.volume;
   state.defaultRate??=state.rate;
@@ -405,6 +414,11 @@ scrubber.onchange=()=>{
 document.addEventListener('keydown',e=>{
   if(e.defaultPrevented)return;
   if(dialog.open||menu.matches(':popover-open')||$('settingsPanel').open)return;
+  if(e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='j'&&current()&&!mini){
+    e.preventDefault();
+    if(!e.repeat)openChapterFinder();
+    return;
+  }
   if(reading&&!mini&&e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==='s'){e.preventDefault();if(!e.repeat)syncSelection();return;}
   if(e.key==='F11'&&current()&&!reading&&!mini){
     e.preventDefault();

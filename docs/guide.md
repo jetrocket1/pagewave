@@ -266,11 +266,21 @@ After using the timer, choose **Find my place** to return to the timer’s start
 
 Press **F11** while listening or choose the full-screen icon in the expanded player. Pagewave fills your current display with a soft backdrop from the book cover. Motion pauses with the book and follows the Windows reduced motion preference. Press **Esc** to return to the expanded player, then **Esc** again for the shelf.
 
-Click the **up arrow** beside the current book in the bottom bar, even when playback is paused. The player opens in the centre of the window. Click the cover or chapter name to see the chapter list. The percentage shows progress through the entire book, even when the timers show just the current chapter.
+Click the **up arrow** beside the current book in the bottom bar, even when playback is paused. The player opens in the centre of the window. Click the cover to open book details. The screen icon opens **Pagewave Connect** so you can send the current book to a paired device.
 
 Click the **down arrow**, click outside the player or press **Esc** to return to your shelf. Playback continues from the same point. Opening the EPUB also collapses the player. The up arrow returns when you leave the reader, even if the EPUB is still attached.
 
-![The expanded player and chapter timer](images/expanded.png)
+![The expanded player showing a whole-book timeline below the cover and the current chapter below the title](images/expanded.png)
+
+For a book with chapters, the timeline under the cover shows the other time scale. Choose **Book** or the chapter number beside the main timeline to swap them. The whole-book bar shows chapter breaks and bookmark flags. Hover over either bar to preview a position and its chapter. Clicking or dragging changes your place and preserves the paused or playing state.
+
+Choose the cog in the expanded player or open **Settings → Playback**. Set rewind and forward independently from 5 to 90 seconds. Turn off the cover tint, second timeline or individual shortcuts for Connect, soundscapes and the mini player. An active soundscape stays accessible until you switch it off. **Restore player defaults** resets just these player options.
+
+### Find a chapter or bookmark
+
+Press **Ctrl+J** or click the chapter title in the expanded player. Type the chapter number or part of its name. Switch to **Bookmarks** to search notes, passages and chapter names in this book. Choose a row to jump there. **Ctrl+Z** takes you back.
+
+![Searching the current book by chapter, start time and length](images/player-chapters.png)
 
 ### Chapter or whole-book time
 
@@ -293,7 +303,7 @@ Click the book cover or the title in the bottom bar to see each chapter’s **St
   Each book remembers its own speed across switches and restarts. For faster narration, tick **Allow up to 3×**. Queue estimates use each book’s saved speed.
 
 - **Undo seek** returns to the position before the last chapter jump, skip or progress bar change. Click the button that appears briefly, or press **Ctrl+Z** while the same book is loaded. In bookcase editing mode, Ctrl+Z still undoes a layout change.
-- **Headset buttons** use the Windows media session. On compatible devices, play and pause work in the background. Previous and next move between chapters, while seek controls skip 15 seconds. Other media apps may take over the active session.
+- **Headset buttons** use the Windows media session. On compatible devices, play and pause work in the background. Previous and next move between chapters, while seek controls use your rewind and forward intervals. Other media apps may take over the active session.
 
 - **Play queue** lets you add, reorder, remove and start books. In **Series**, choose **Queue series** to add unfinished volumes in reading order, skipping the current book, finished titles, duplicates and DNF books. Turn off **Play next automatically** to stop between books. The queue and preference survive a restart.
 - **Mini player** stays above other apps. Click the small window beside Next chapter or press **Ctrl+Shift+M**. Drag the title bar to move it. Click the cover, click Restore or press **Esc** to return.
@@ -371,7 +381,8 @@ Pagewave keeps listening progress, shelves, bookmarks, ratings and statistics on
 | **Ctrl+Shift+B** | Open the Reading desk |
 | **Ctrl+Shift+M** | Toggle the mini player |
 | **F11** | Enter or exit immersive playback outside the EPUB reader |
-| **Ctrl+← / Ctrl+→** | Skip back or forward 15 seconds |
+| **Ctrl+← / Ctrl+→** | Skip back or forward (15 seconds by default) |
+| **Ctrl+J** | Search the current book’s chapters and bookmarks |
 | **Shift+← / Shift+→** | Previous or next chapter |
 | **← / →** or **Page Up / Page Down** | Turn pages in Pages mode |
 | **Ctrl+Z** | Undo a seek, or undo a bookcase change while styling or arranging |

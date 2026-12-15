@@ -37,6 +37,7 @@
 <script defer src="desk.js"></script>
 <link rel="stylesheet" href="desk.css">
 <link rel="stylesheet" href="sidebar.css">
+<script defer src="player-tools.js"></script>
 <script defer src="player.js"></script>
 <script defer src="connect.js"></script>
 <link rel="stylesheet" href="connect.css">
@@ -154,17 +155,27 @@
 <button id="undoSeek" hidden></button>
 <div id="playerShade" hidden></div>
 <footer id="player" aria-label="Audiobook player" hidden>
+  <div id="coverLight" aria-hidden="true"></div>
   <div class="nowDock">
+    <button class="icon" id="playerConnect" data-do="sharePanel" data-icon="tv" title="Pagewave Connect · Send book" aria-label="Pagewave Connect"></button>
+    <button class="icon" id="tunePlayer" title="Customise player" aria-label="Customise player" data-icon="settings"></button>
     <button class="icon" id="immersive" title="Full screen (F11)" aria-pressed="false" data-icon="expand"></button>
     <button id="now" data-do="current"></button>
     <button class="icon" id="expandPlayer" data-icon="caret" aria-expanded="false" aria-controls="playerInfo" title="Expand player"></button>
   </div>
+  <div id="bookOverview">
+    <div class="bookFigures"><strong id="bookPercent"></strong><span id="bookLeft"></span></div>
+    <div id="bookTrack">
+      <input type="range" id="bookSeek" min="0" step=".1" aria-label="Position in whole book">
+      <div id="bookTicks" aria-hidden="true"></div>
+    </div>
+  </div>
   <div class="transport">
     <div id="playerInfo" hidden>
-      <div class="playState"><i aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><span id="playState"></span></div>
       <h2 id="playingTitle"></h2>
       <p id="playingByline"></p>
-      <div class="chapterLine"><button id="playingChapter" data-do="current" title="View chapters"></button><small id="playingProgress"></small></div>
+      <div class="playState"><i aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><span id="playState"></span><span id="playingSeries"></span></div>
+      <div class="chapterLine"><button id="playingChapter" title="Search chapters and bookmarks"></button><small id="playingProgress"></small></div>
     </div>
     <div class="controls">
       <button class="icon" id="soundscapes" data-do="ambience" data-icon="waves" title="Soundscapes"></button>
@@ -183,7 +194,7 @@
     </div>
   </div>
   <div class="sound">
-    <button class="icon" id="chapterBtn" data-do="current" data-icon="chapters" title="Chapters"></button>
+    <button class="icon" id="chapterBtn" data-icon="chapters" title="Search chapters and bookmarks (Ctrl+J)" aria-label="Search chapters and bookmarks"></button>
     <button class="icon" id="bookmark" data-do="bookmark" data-icon="bookmark" title="Save bookmark (Ctrl+B)"></button>
     <button id="rate" popovertarget="speedPanel" title="Playback speed ([ / ])"><i data-icon="speed"></i><span id="rateLabel">1×</span></button>
     <button class="icon" id="sleep" data-do="sleep" data-icon="moon" title="Sleep timer"></button>
@@ -191,6 +202,7 @@
     <input type="range" id="volume" min="0" max="1" step=".01" aria-label="Volume">
   </div>
 </footer>
+<div id="seekHint" hidden aria-hidden="true"></div>
 <section id="speedPanel" popover aria-labelledby="speedHeading">
   <div class="speedHead">
     <h3 id="speedHeading">Playback speed</h3>

@@ -51,6 +51,7 @@ function playbackPreferences(){
     <small>Books you’ve played keep their own speeds.</small>
     ${prefToggle('extendedPref','Allow speeds up to 3×','',state.extendedSpeed)}
     ${prefToggle('chapterPref','Use chapter time','Show progress within the current chapter when available.',state.chapterTime)}
+    ${playerOptionsForm()}
     ${prefToggle('smartResume','Smart resume','Replay 10 seconds after a break of 5 minutes or more.',state.smartResume!==false)}
     ${prefToggle('mediaPriority','Prioritise headset controls','Reserve Windows media keys for Pagewave while it’s open.',state.mediaPriority)}
     <p id="toolsNotice" role="status"></p>
@@ -60,6 +61,7 @@ function playbackPreferences(){
     ${prefToggle('bedPref','Bookmark where I started the timer','',state.bedBookmark)}
     </div><div class="actions"><button type="button" class="primary" data-do="close">Done</button></div>`);
   prepareSliders();
+  wirePlayerOptions();
   $('defaultSpeed').onchange=e=>{
     state.defaultRate=e.target.valueAsNumber;
     if(!current())setSpeed(state.defaultRate);

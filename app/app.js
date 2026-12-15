@@ -61,7 +61,7 @@ const icons={
 function icon(name) {
   return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="'+(['play','pause','prev','next'].includes(name)?'currentColor':'none')+
     '" stroke="currentColor" stroke-width="'+(name==='more'?3.8:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[name]+'"/>'+
-    (['back','forward'].includes(name)?'<path stroke-width="1.55" d="M7.6 11l2-1.4v6.8M16.3 9.6h-3.6l-.3 3.1c5-1.7 5.1 5.6-.3 3.2"/>':'')+'</svg>';
+    (['back','forward'].includes(name)?'<text x="12" y="16.6" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor" stroke="none">15</text>':'')+'</svg>';
 }
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
 const filters=[
@@ -527,7 +527,7 @@ document.addEventListener('click',e=>{
       if(b.done){completeBook(b);dequeue(b.id);}else undoCompletion(b);
       break;
     case 'close':return dialog.close();
-    case 'help':return modal('Keyboard shortcuts','<dl>'+[['Settings','Ctrl + ,'],['Undo seek','Ctrl + Z'],['Play or pause','Space'],['Slower / faster (0.05×)','[ / ]'],['Full screen','F11'],['Mini player','Ctrl + Shift + M'],['Save bookmark','Ctrl + B'],['Reading desk','Ctrl + Shift + B'],['Turn EPUB pages','PgUp / PgDn'],['Turn pages in Pages mode','← / →'],['Skip 15 seconds','Ctrl + ← / →'],['Previous or next chapter','Shift + ← / →'],['Sync selected word','Ctrl + Shift + S'],['Search shelf or EPUB','Ctrl + F'],['Find earlier mentions of selected text','Ctrl + Shift + F'],['Add files','Ctrl + O'],['Close panel','Esc']].map(([label,key])=>'<dt>'+label+'</dt><dd>'+key+'</dd>').join('')+'</dl>');
+    case 'help':return modal('Keyboard shortcuts','<dl>'+[['Settings','Ctrl + ,'],['Undo seek','Ctrl + Z'],['Play or pause','Space'],['Slower / faster (0.05×)','[ / ]'],['Full screen','F11'],['Mini player','Ctrl + Shift + M'],['Save bookmark','Ctrl + B'],['Reading desk','Ctrl + Shift + B'],['Turn EPUB pages','PgUp / PgDn'],['Turn pages in Pages mode','← / →'],['Chapters and bookmarks','Ctrl + J'],['Skip back / forward','Ctrl + ← / →'],['Previous or next chapter','Shift + ← / →'],['Sync selected word','Ctrl + Shift + S'],['Search shelf or EPUB','Ctrl + F'],['Find earlier mentions of selected text','Ctrl + Shift + F'],['Add files','Ctrl + O'],['Close panel','Esc']].map(([label,key])=>'<dt>'+label+'</dt><dd>'+key+'</dd>').join('')+'</dl>');
     case 'play':
       dialog.close();
       if(reading&&reading.b!==b)leaveReader();

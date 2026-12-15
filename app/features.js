@@ -325,6 +325,7 @@ async function addBookmark(note=''){
   if(!book(b.id))return;
   (b.bookmarks??=[]).push(mark);
   b.bookmarks.sort((a,b)=>a.at-b.at);
+  if(current()===b&&!playerInfo.hidden)updateBookOverview(b);
   saved();
   toast((mark.excerpt?'Passage and audio saved':'Audio bookmark saved')+' · '+clock(at));
 }

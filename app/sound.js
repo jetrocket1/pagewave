@@ -42,6 +42,7 @@ function makeScene(ctx,name){
 }
 function mixScene(){
   const enabled=!!scenes[state.scene];
+  $('soundscapes').hidden=state.playerOptions?.sounds===false&&!enabled;
   $('soundscapes').setAttribute('aria-pressed',enabled);
   $('soundscapes').title=enabled?'Soundscapes · '+scenes[state.scene]:'Soundscapes';
   if(!enabled&&!soundContext)return;

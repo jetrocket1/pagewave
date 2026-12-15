@@ -215,9 +215,8 @@ sealed partial class Bookrest {
         ClientSize=new Size(1260,820);
         await WaitJs("innerWidth===1260");
         await Js("window.worldAudio=audio;window.soundBefore=state.scene;window.errors??=[];setExpanded(true);$('worldButton').click()");
-        await Check("dialog.querySelectorAll('[data-world]').length===4");
+        await Check("dialog.querySelectorAll('[data-world]').length===11");
         await Js("dialog.querySelector('[data-world=aurora]').click()");
-        await Shot("worlds");
         // Desktop pointer movement during this idle interval would restart the timer.
         await Js("document.removeEventListener('pointermove',revealControls);$('enterFocus').click()");
         await WaitJs("world?.kind==='aurora' && !$('leaveFocus').hidden && !audio.paused");
@@ -241,7 +240,38 @@ sealed partial class Bookrest {
         await Js("setImmersive(false)");
         await WaitJs("!world && $('worldCanvas').hidden && $('leaveFocus').hidden && innerWidth===1260");
         await Check("state.scene===soundBefore && audio===worldAudio && !audio.paused");
-        await Js("delete state.environment;delete state.worldDim;delete state.stillWorld;setExpanded(false);saved()");
+        await Js("audio.pause();$('worldButton').click();dialog.querySelector('[data-world=orbit]').click();$('worldSpeed').value='0.5';$('worldTone').value='vivid';$('worldTone').dispatchEvent(new Event('change'));$('bookWorld').checked=true");
+        await Check("dialog.scrollWidth<=dialog.clientWidth+1 && $('worldName').textContent===storyScenes.orbit && dialog.querySelector('.worldSample').style.filter.includes('saturate(1.5)')");
+        await Shot("worlds");
+        await Js("document.removeEventListener('pointermove',revealControls);$('enterFocus').click()");
+        await WaitJs("world?.kind==='orbit' && world.speed===.5 && !world.frame && current().environmentPrefs.environment==='orbit' && state.environment==='fire'");
+        await Js("$('worldButton').click()");
+        await Check("$('bookWorld').checked && $('worldTone').value==='vivid' && $('worldSpeed').value==='0.5'");
+        await Js("$('worldReset').click()");
+        await Check("!$('bookWorld').checked && dialog.querySelector('[aria-pressed=true]').dataset.world==='fire' && world.kind==='orbit'");
+        await Js("dialog.close();audio.play()");
+        await WaitJs("!audio.paused && (motionPreference.matches || world.time>0)");
+        await Js("audio.pause();current().environmentPrefs.worldTone='original';document.body.classList.add('quietListening')");
+        await WaitJs("!world.frame && audio.paused");
+        foreach(var kind in new[]{"spires","vale","pack","neon","station","orbit","sands"}){
+            await Js("current().environmentPrefs.environment='"+kind+"';showWorld();world.render(3.5)");
+            await Check("world?.kind==='"+kind+"' && !$('worldCanvas').hidden && audio===worldAudio && !world.frame");
+            await Check("(()=>{const c=document.createElement('canvas');const snapshot=()=>{c.getContext('2d').drawImage($('worldCanvas'),0,0,c.width,c.height);return c.toDataURL()};const before=snapshot();world.render(5);const changed=before!==snapshot();world.render(3.5);return changed})()");
+            await Shot("scene-"+kind);
+        }
+        await Js("document.body.classList.remove('quietListening');$('worldButton').click();dialog.querySelector('[data-world=cover]').click();$('moveWorld').checked=false;$('enterWorld').click();audio.play()");
+        await WaitJs("!audio.paused && !world && document.querySelector('.cinema.stillWorld .playing')");
+        await Check("getComputedStyle($('playerShade').querySelector('.cover')).animationName==='none'");
+        await Js("audio.pause();$('worldButton').click();$('worldReset').click();$('enterWorld').click()");
+        await WaitJs("!current().environmentPrefs && world?.kind==='fire' && !world.frame");
+        await Js("setImmersive(false);document.addEventListener('pointermove',revealControls)");
+        await WaitJs("!world && innerWidth===1260");
+        ClientSize=new Size(810,510);
+        await WaitJs("innerWidth===810");
+        await Js("$('worldButton').click()");
+        await Check("dialog.scrollWidth<=dialog.clientWidth+1 && $('enterFocus').getBoundingClientRect().bottom<=innerHeight && worldPrefs().kind==='fire'");
+        await Shot("worlds-small");
+        await Js("dialog.close();delete state.environment;delete state.worldDim;delete state.stillWorld;delete state.worldTone;delete state.worldSpeed;setExpanded(false);saved()");
         ClientSize=size;
     }
     async Task CaptionTest(){

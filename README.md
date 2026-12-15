@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.4.3/Pagewave-5.4.3-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.5.0/Pagewave-5.5.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.4.3/Pagewave-5.4.2-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.5.0/Pagewave-5.4.2-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v5.4.3">v5.4.3 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v5.5.0">v5.5.0 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -40,6 +40,8 @@ Already installed? On Windows, open **Settings → Pagewave → Updates → Chec
 
 ## What’s new in Pagewave
 
+**[Seven new listening environments](docs/guide.md#listening-environments-and-focus-mode)** take you from a moonlit wolf pack to the rings of a distant planet. Preview the artwork, change its colour and motion, and give each audiobook its own setting.
+
 **[Illustrated profiles in your browser](docs/connect.md#choose-listeners)** bring the same eight avatars and personal photos to Pagewave Connect. Select the portrait above your books to switch listeners. The mint check marks the active listener while the gold outline follows the remote.
 
 **[Illustrated profiles on Android and Fire TV](docs/firetv.md#connect-profiles)** bring your Windows avatar or photo to the big screen and your phone. Tap your portrait above the books or select it with the remote to change listeners.
@@ -62,9 +64,9 @@ Already installed? On Windows, open **Settings → Pagewave → Updates → Chec
 
 Choose what appears on [Home](docs/guide.md#home), combine [library filters](docs/guide.md#find-your-way-around) or pin two shortcuts to the [bottom player](docs/guide.md#player-tools).
 
-**[Listening environments and focus mode](docs/guide.md#listening-environments-and-focus-mode)** bring a moonlit lake, rainy skyline or woodland fire to full screen. Open the mountains icon in the expanded player. Focus mode keeps your place and captions visible as the controls fade.
+**[Listening environments and focus mode](docs/guide.md#listening-environments-and-focus-mode)** bring 11 backgrounds to the Windows player. Open the mountains icon in the expanded player. Focus mode keeps your place and captions visible as the controls fade.
 
-[![Pagewave focus mode under the northern lights](docs/images/aurora.png)](docs/guide.md#listening-environments-and-focus-mode)
+[![A ringed planet above the horizon in Pagewave focus mode](docs/images/scene-orbit.png)](docs/guide.md#listening-environments-and-focus-mode)
 
 **[Live captions](docs/guide.md#live-captions)** follow your attached EPUB in the expanded player. Select **CC** to highlight the current word, look up a character or revisit recent passages with **What did I miss?**
 
@@ -74,7 +76,7 @@ Click the **up arrow** beside the current book to [expand the player](docs/guide
 
 [![Expanded player with a cover-inspired background, whole-book progress and an audio waveform](docs/images/expanded.png)](docs/guide.md#expanded-player)
 
-Use Windows v5.4.3 with the browser player or the existing v5.4.2 Android and Fire TV app for matching avatars.
+Use Windows v5.5.0 with the browser player or the existing v5.4.2 Android and Fire TV app for matching avatars.
 
 ## Pick up where you left off
 

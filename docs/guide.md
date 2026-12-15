@@ -378,9 +378,27 @@ Choose the cog in the expanded player or open **Settings → Playback**. Set rew
 
 ### Listening environments and focus mode
 
-In the expanded Windows player, select the **mountains** icon. Pick **Northern lights**, **Rainy skyline**, **Ember woods** or **Cover colours**. Adjust the dimmer and select **Full screen** to keep the playback controls visible, or **Focus mode** for a quieter view.
+In the expanded Windows player, select the **mountains** icon. Click a background to preview it. Choose **Full screen** to keep the playback controls visible, or **Focus mode** for a quieter view.
 
 ![Listening environments preview and dimmer in the Windows player](images/worlds.png)
+
+The original **Cover colours**, **Northern lights**, **Rainy skyline** and **Ember woods** sit alongside seven new landscapes.
+
+| Scene | View |
+| --- | --- |
+| Tempest spires | Lightning over a sea of violet crystals |
+| The elder valley | A sunlit castle, arched bridge and distant peaks |
+| Winter pack | Wolves beneath a copper moon in a snowstorm |
+| Neon harbour | Rain, holographic signs and city lights reflected in water |
+| Skyport Nine | Ships passing an orbital station beyond an observation window |
+| The outer rings | A ringed planet and shooting stars |
+| Amber crossing | Travellers crossing dunes under twin suns |
+
+![Wolves on a snowy ridge in focus mode](images/scene-pack.png)
+
+Try **Golden hour**, **Dusk**, **Vivid** or **Silver screen** under **Colour**, or keep the original palette. Adjust **Dim background** for contrast. **Motion speed** changes how quickly the scenery moves, independently of narration speed.
+
+Check **Only for this book** before entering full screen or focus mode to save a book-specific setting. Otherwise your selection becomes your profile default. To remove a book’s override, click **Use defaults**, then choose **Full screen** or **Focus mode**. Close the preview without entering either mode to discard changes.
 
 In focus mode, controls fade after a few seconds of playback. The title, chapter, progress and any [live captions](#live-captions) stay visible. Move the pointer, press Tab or pause to bring the controls back. Press **Esc** to leave focus while staying in full screen.
 

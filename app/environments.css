@@ -6,25 +6,58 @@ body:not(.expanded) #worldButton{display:none}
 @media(max-width:950px),(max-height:660px){
   #worldButton{top:13px;right:260px}
 }
-dialog:has(.worldOptions){width:min(550px,94vw)}
-.worldChoices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-block:20px}
-.worldChoices button{flex-direction:column;gap:7px;padding:4px 4px 9px;border:2px solid transparent;background:var(--hover)}
+dialog:has(.worldOptions){width:min(930px,95vw)}
+form:has(.worldOptions){display:flex;flex-direction:column;max-height:91vh;padding:22px 26px}
+.worldOptions{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(265px,1fr);gap:22px;overflow-y:auto;min-height:0;padding:4px}
+.worldChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;align-content:start}
+.worldChoices button{flex-direction:column;gap:6px;padding:3px 3px 7px;border:2px solid transparent;background:var(--hover);font-size:.92em}
 .worldChoices button:hover{background:var(--active)}
 .worldChoices [aria-pressed=true]{border-color:var(--green);color:var(--green)}
-.worldChoices :is(canvas,.coverPreview){width:100%;height:clamp(65px,15vh,116px);border-radius:4px;object-fit:cover;filter:brightness(var(--brightness))}
+.worldChoices :is(canvas,.coverPreview){width:100%;height:clamp(50px,10.5vh,91px);border-radius:5px;object-fit:cover}
 .coverPreview{position:relative;overflow:hidden;background:#121026}
 .coverPreview .cover{position:absolute;inset:-10%;width:120%;height:120%;filter:blur(18px) saturate(1.6)}
 .coverPreview .ribbon{display:none}
-.worldOptions label{display:flex;align-items:center;gap:8px;font-weight:600}
-.worldOptions p{margin:12px 0 18px;line-height:1.45;color:var(--muted)}
-.focusListening #player:focus{outline:none}
+.worldSettings{display:flex;flex-direction:column;gap:13px}
+.worldSample{overflow:hidden;border-radius:9px;height:clamp(100px,22vh,185px)}
+.worldSample :is(canvas,.coverPreview){display:block;width:100%;height:100%;object-fit:cover}
+.worldCaption,.worldOptions label,.worldFoot{display:flex;align-items:center;gap:8px}
+.worldCaption,.worldOptions label:has(select){justify-content:space-between}
+.worldCaption strong{font-size:1.12em}
+#worldReset{font-size:.9em;color:var(--green);padding:5px}
+.worldOptions label{font-weight:600}
+.worldSettings select{width:135px;background:var(--hover);padding:8px;border-radius:7px;font-weight:400}
+.worldSettings select:disabled{opacity:.55}
 #dimValue{margin-left:auto;color:var(--muted)}
-#dimWorld{width:100%;margin:8px 0 15px}
+#dimWorld{width:100%;margin:0 0 5px;flex:0 0 18px}
+.worldSettings label:last-of-type{border-top:1px solid var(--track);padding-top:13px;margin-top:auto}
+.worldFoot{margin-top:18px}
+.worldFoot small{color:var(--muted);margin-right:auto}
+.worldFoot button{white-space:nowrap}
+.focusListening #player:focus{outline:none}
+@media(max-height:690px),(max-width:850px){
+  form:has(.worldOptions){padding:12px 16px}
+  form:has(.worldOptions) .dialoghead{margin-bottom:8px}
+  .worldOptions{gap:14px}
+  .worldSettings,.worldChoices{gap:6px}
+  .worldChoices button{gap:3px;padding:2px 2px 4px}
+  .worldChoices :is(canvas,.coverPreview){height:clamp(46px,9.8vh,73px)}
+  .worldSample{height:clamp(92px,19vh,143px)}
+  .worldSettings select{padding:5px}
+  .worldSettings label:last-of-type{padding-top:5px}
+  .worldFoot{margin-top:9px}
+}
+@media(max-height:555px){
+  form:has(.worldOptions) .dialoghead{margin-bottom:3px}
+  .worldSettings,.worldChoices{gap:4px}
+  .worldSample{height:80px}
+  .worldChoices :is(canvas,.coverPreview){height:42px}
+  #dimWorld{margin:0}
+}
 #worldCanvas,#worldShade,#quietView{position:fixed;inset:0;z-index:2;pointer-events:none;width:100%;height:100%;object-fit:cover}
 #worldShade{background:rgba(0,0,0,var(--dimming))}
 #worldCanvas:not([hidden]) + #worldShade{background:linear-gradient(100deg,#06071717,#07071eb3 71%),rgba(0,0,0,var(--dimming))}
 .quietListening #worldCanvas:not([hidden]) + #worldShade{background:linear-gradient(transparent 61%,#080615b8),rgba(0,0,0,var(--dimming))}
-.stillWorld #playerShade .cover,.cinema:has(#worldCanvas:not([hidden])) #playerShade .cover{animation:none}
+.cinema.stillWorld #playerShade .cover,.cinema:has(#worldCanvas:not([hidden])) #playerShade .cover{animation:none}
 #leaveFocus{position:fixed;z-index:4;left:24px;top:24px;background:#0809197a;color:white;padding:10px 17px;border-radius:24px}
 #leaveFocus small{color:#ffffffc9}
 .quietListening #leaveFocus{opacity:.5}

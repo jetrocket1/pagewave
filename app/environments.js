@@ -2,7 +2,9 @@
 // Paint a stable landscape once, then animate only light, water and weather.
 // The same renderer provides small previews without starting any timers.
 function landscape(canvas,kind){
+  if(Object.hasOwn(storyScenes,kind))return storyLandscape(canvas,kind);
   const w=1280,h=720,ctx=canvas.getContext('2d',{alpha:false});
+  ctx.resetTransform();
   const still=document.createElement('canvas');
   still.width=canvas.width;still.height=canvas.height;
   let g=still.getContext('2d');
@@ -167,7 +169,22 @@ function landscape(canvas,kind){
   };
 }
 
-const environments={cover:'Cover colours',aurora:'Northern lights',rain:'Rainy skyline',fire:'Ember woods'};
+const environments={cover:'Cover colours',aurora:'Northern lights',rain:'Rainy skyline',fire:'Ember woods',...storyScenes};
+const worldTones={
+  original:['Original','saturate(1)'],gold:['Golden hour','sepia(.46) saturate(1.45)'],
+  dusk:['Dusk','hue-rotate(-26deg) saturate(.86)'],vivid:['Vivid','saturate(1.5) contrast(1.05)'],
+  ink:['Silver screen','grayscale(1) contrast(1.12)']
+};
+function worldPrefs(book=current()){
+  const p=book?.environmentPrefs||state;
+  return {
+    kind:Object.hasOwn(environments,p.environment)?p.environment:'cover',
+    tone:Object.hasOwn(worldTones,p.worldTone)?p.worldTone:'original',
+    dim:Number.isFinite(p.worldDim)?Math.max(0,Math.min(75,p.worldDim)):15,
+    speed:[.5,1,1.5,2].includes(p.worldSpeed)?p.worldSpeed:1,
+    still:!!p.stillWorld
+  };
+}
 const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
 let world,focusTimer;
 function stopWorld(){
@@ -179,11 +196,11 @@ function animateWorld(){
   if(!world)return;
   cancelAnimationFrame(world.frame);
   world.frame=0;
-  if(document.hidden||motionPreference.matches||state.stillWorld||audio.paused)return;
+  if(document.hidden||motionPreference.matches||world.still||audio.paused)return;
   let previous=performance.now();
   const tick=now=>{
     if(now-previous>=50){
-      world.time+=Math.min(100,now-previous)/1000;
+      world.time+=world.speed*Math.min(100,now-previous)/1000;
       previous=now;
       world.render(world.time);
     }
@@ -193,17 +210,21 @@ function animateWorld(){
 }
 function showWorld(){
   const cinema=document.body.classList.contains('cinema');
-  const canvas=$('worldCanvas'),kind=state.environment;
-  document.body.classList.toggle('stillWorld',!!state.stillWorld);
-  $('worldButton').title='Listening environments · '+(environments[kind]||environments.cover);
+  const canvas=$('worldCanvas'),{kind,dim,tone,speed,still}=worldPrefs();
+  document.body.classList.toggle('stillWorld',still);
+  $('worldButton').title='Listening environments · '+environments[kind];
   $('worldShade').hidden=!cinema;
-  if(!cinema||!['rain','fire','aurora'].includes(kind))stopWorld();
+  if(!cinema||kind==='cover')stopWorld();
   else if(kind!==world?.kind){
     stopWorld();
     world={kind,render:landscape(canvas,kind),time:0};
     world.render(0);canvas.hidden=false;
   }
-  $('worldShade').style.setProperty('--dimming',(state.worldDim??15)/100);
+  if(world)Object.assign(world,{speed,still});
+  canvas.style.filter=worldTones[tone][1];
+  $('playerShade').style.filter=cinema&&kind==='cover'?worldTones[tone][1]:'';
+  $('playerShade').style.setProperty('--coverDuration',32/speed+'s');
+  $('worldShade').style.setProperty('--dimming',dim/100);
   animateWorld();
 }
 function updateFocus(b){
@@ -248,38 +269,72 @@ document.addEventListener('pointermove',revealControls);
 document.addEventListener('keydown',revealControls,true);
 document.addEventListener('focusin',revealControls);
 $('worldButton').onclick=()=>{
-  let choice=state.environment||'cover';
-  const reduced=motionPreference.matches;
+  const b=current();
+  if(!b)return;
+  const opts=worldPrefs(b);
+  let choice=opts.kind;
   modal('Listening environments','<div class="worldOptions">'+
-    '<div class="worldChoices">'+Object.entries(environments).map(([kind,name])=>
-      '<button type="button" data-world="'+kind+'">'+(kind==='cover'?'<span class="coverPreview">'+cover(current())+'</span>':'<canvas width="240" height="135" aria-hidden="true"></canvas>')+name+'</button>').join('')+'</div>'+
+    '<div class="worldChoices" role="group" aria-label="Choose a background">'+Object.entries(environments).map(([kind,name])=>
+      '<button type="button" data-world="'+kind+'">'+(kind==='cover'?'<span class="coverPreview">'+cover(b)+'</span>':'<canvas width="256" height="144" aria-hidden="true"></canvas>')+'<span>'+name+'</span></button>').join('')+'</div>'+
+    '<div class="worldSettings"><div class="worldSample" aria-hidden="true"><canvas width="600" height="338"></canvas><span class="coverPreview">'+cover(b)+'</span></div>'+
+    '<div class="worldCaption"><strong id="worldName"></strong><button type="button" id="worldReset">Use defaults</button></div>'+
+    '<label>Colour<select id="worldTone">'+Object.entries(worldTones).map(([key,[name]])=>'<option value="'+key+'">'+name+'</option>').join('')+'</select></label>'+
     '<label for="dimWorld">Dim background <output id="dimValue"></output></label>'+
-    '<input id="dimWorld" type="range" min="0" max="75" value="'+(state.worldDim??15)+'">'+
-    '<label><input type="checkbox" id="moveWorld" '+(reduced?'disabled':!state.stillWorld?'checked':'')+'> '+
-    (reduced?'Motion disabled by Windows':'Animate during playback')+'</label>'+
-    '<p>Focus mode hides controls as you listen. Move the pointer to reveal them or press Esc to leave focus.</p>'+
-    '<div class="actions"><button type="button" class="secondary" id="enterWorld">Full screen</button>'+
-    '<button type="button" class="primary" id="enterFocus">Focus mode</button></div></div>');
-  const choices=dialog.querySelectorAll('[data-world]');
-  const select=kind=>{
-    choice=kind;
+    '<input id="dimWorld" type="range" min="0" max="75">'+
+    '<label><input type="checkbox" id="moveWorld"><span id="moveLabel">Animate during playback</span></label>'+
+    '<label>Motion speed<select id="worldSpeed"><option value="0.5">Half speed</option><option value="1">Normal</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>'+
+    '<label title="Leave unchecked to set your profile default."><input type="checkbox" id="bookWorld">Only for this book</label>'+
+    '</div></div><div class="worldFoot"><small>Focus mode hides the controls. Move the pointer to bring them back.</small>'+
+    '<button type="button" class="secondary" id="enterWorld">Full screen</button>'+
+    '<button type="button" class="primary" id="enterFocus">Focus mode</button></div>');
+  const choices=dialog.querySelectorAll('[data-world]'),sample=dialog.querySelector('.worldSample');
+  const canvas=sample.querySelector('canvas'),art=sample.querySelector('.coverPreview');
+  const dim=$('dimWorld'),move=$('moveWorld'),tone=$('worldTone'),speed=$('worldSpeed');
+  let renderSample,time=0,then=0,frame=0;
+  function preview(now){
+    frame=0;
+    if(!dialog.open||!sample.isConnected||!renderSample||!move.checked||motionPreference.matches||document.hidden)return;
+    if(now-then>=65){
+      time+=Math.min(110,now-then)*Number(speed.value)/1000;
+      then=now;renderSample(time);
+    }
+    frame=requestAnimationFrame(preview);
+  }
+  function style(){
+    $('dimValue').textContent=dim.value+'%';fill(dim);
+    sample.style.filter=worldTones[tone.value][1]+' brightness('+(1-dim.value/100)+')';
+    move.disabled=motionPreference.matches;
+    $('moveLabel').textContent=move.disabled?'Motion disabled by Windows':'Animate during playback';
+    speed.disabled=move.disabled||!move.checked;
+    if(!frame&&!speed.disabled&&renderSample)frame=requestAnimationFrame(preview);
+  }
+  function select(kind){
+    choice=kind;time=0;
     choices.forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.world===kind)));
-  };
-  choices.forEach(btn=>{
+    $('worldName').textContent=environments[kind];
+    art.hidden=kind!=='cover';canvas.hidden=!art.hidden;
+    renderSample=canvas.hidden?null:landscape(canvas,kind);
+    if(renderSample)renderSample(0);
+    style();
+  }
+  function apply(prefs){
+    dim.value=prefs.dim;tone.value=prefs.tone;speed.value=prefs.speed;move.checked=!prefs.still;
+    select(prefs.kind);
+  }
+  for(const btn of choices){
     const kind=btn.dataset.world;
     if(kind!=='cover')landscape(btn.querySelector('canvas'),kind)(0);
     btn.onclick=()=>select(kind);
-  });
-  select(choice);
-  const dim=$('dimWorld');
-  dim.oninput=()=>{
-    $('dimValue').textContent=dim.value+'%';fill(dim);
-    dialog.querySelector('.worldChoices').style.setProperty('--brightness',1-dim.value/100);
-  };
-  dim.oninput();
+  }
+  dim.oninput=tone.onchange=move.onchange=speed.onchange=style;
+  $('bookWorld').checked=!!b.environmentPrefs;
+  $('worldReset').onclick=()=>{apply(worldPrefs(null));$('bookWorld').checked=false;};
+  apply(opts);
   const enter=async focus=>{
-    state.worldDim=dim.valueAsNumber;state.environment=choice;
-    if(!reduced)state.stillWorld=!$('moveWorld').checked;
+    if(current()!==b){dialog.close();return toast('The playing book changed. Choose its environment again.');}
+    const prefs={environment:choice,worldDim:dim.valueAsNumber,worldTone:tone.value,worldSpeed:Number(speed.value),stillWorld:!move.checked};
+    if($('bookWorld').checked)b.environmentPrefs=prefs;
+    else{delete b.environmentPrefs;Object.assign(state,prefs);}
     dialog.close();saved();
     if(!document.body.classList.contains('cinema'))await setImmersive(true);
     if(document.body.classList.contains('cinema')){

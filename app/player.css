@@ -95,7 +95,7 @@ body:not(.expanded) #immersive{display:none}
 .cinema #immersive,.cinema #expandPlayer{position:fixed;top:24px}
 .cinema #player:has(.playing) #toggle{box-shadow:0 0 32px #ffffff36}
 @media(prefers-reduced-motion:no-preference){
-  .cinema:has(.playing) #playerShade .cover{animation:drift 32s infinite alternate ease-in-out}
+  .cinema:has(.playing) #playerShade .cover{animation:drift var(--coverDuration,32s) infinite alternate ease-in-out}
 }
 @keyframes drift{from{transform:scale(1.02) translate(-4%,3%)}to{transform:scale(1.22) translate(5%,-4%)}}
 

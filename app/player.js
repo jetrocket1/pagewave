@@ -559,6 +559,7 @@ host.postMessage('ready');
 function paintBackdrop(b){
   const shade=$('playerShade'),key=JSON.stringify([b.id,b.customCover,b.cover,b.title]);
   if(shade.dataset.key===key)return;
+  showWorld();
   shade.dataset.key=key;
   shade.innerHTML=cover(b);
   shade.setAttribute('aria-hidden','true');

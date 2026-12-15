@@ -28,7 +28,10 @@ sealed class Sources {
     readonly Action<object> send;
     readonly JavaScriptSerializer json=new JavaScriptSerializer{ MaxJsonLength=int.MaxValue };
     readonly Dictionary<string,Account> accounts=new Dictionary<string,Account>();
-    readonly HttpClient http=new HttpClient(new HttpClientHandler { AllowAutoRedirect=false,UseCookies=false,MaxConnectionsPerServer=12 }) { Timeout=TimeSpan.FromSeconds(75) };
+    // Only metadata calls buffer full responses. Audio and artwork use ResponseHeadersRead.
+    readonly HttpClient http=new HttpClient(new HttpClientHandler { AllowAutoRedirect=false,UseCookies=false,MaxConnectionsPerServer=12 }) {
+        Timeout=TimeSpan.FromSeconds(75),MaxResponseContentBufferSize=24*1024*1024
+    };
     readonly SemaphoreSlim refreshing=new SemaphoreSlim(1);
     public const string Origin="https://stream.pagewave.invalid/";
     const string Drive="https://www.googleapis.com/drive/v3/";
@@ -80,6 +83,7 @@ sealed class Sources {
             Success(response);
             var text=await response.Content.ReadAsStringAsync();
             if(!text.TrimStart().StartsWith("{"))throw new InvalidDataException("Expected a library response. Check the server address.");
+            if(text.Length>65536)return await Task.Run(()=>new JavaScriptSerializer{MaxJsonLength=24*1024*1024}.Deserialize<Map>(text));
             return json.Deserialize<Map>(text);
         }
     }
@@ -112,8 +116,11 @@ sealed class Sources {
         var token=S(user,"accessToken");
         if(token=="")token=S(user,"token");
         if(token=="")throw new InvalidDataException("No login token returned. Check the server and your sign-in method.");
-        a.user=S(user,"id");
-        a.refresh=S(user,"refreshToken");
+        string identity=Segment(S(user,"id"));
+        if(credentials==null&&a.user!=identity)throw new InvalidDataException("Audiobookshelf account changed. Sign in again.");
+        a.user=identity;
+        string nextRefresh=S(user,"refreshToken");
+        if(nextRefresh!=""||credentials!=null)a.refresh=nextRefresh;
         a.token=token;
         a.expires=DateTime.UtcNow.AddMinutes(10);
         // Only use the server-issued expiry to schedule refreshes.

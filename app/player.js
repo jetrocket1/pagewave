@@ -213,12 +213,20 @@ function updatePlayer(){
   $('mute').innerHTML=icon(state.volume?'sound':'mute');
   $('mute').title=state.volume?'Mute':'Unmute';
   fill($('volume'));
-  document.querySelectorAll('article .quick,.seriesList article [data-do=play]').forEach(btn=>{
-    const item=book(btn.closest('article').dataset.id);
+  const buttons=document.querySelectorAll('article .quick,.seriesList article [data-do=play]');
+  const index=buttons.length>1?new Map(state.books.map(item=>[item.id,item])):null;
+  buttons.forEach(btn=>{
+    const id=btn.closest('article').dataset.id;
+    const item=index?index.get(id):book(id);
+    if(!item)return;
     const playing=isPlaying(item);
+    const label=(playing?'Pause ':'Play ')+item.title;
+    const action=btn.classList.contains('primary')?(playing?'Pause':item.pos?'Resume':'Up next'):'';
+    if(btn.dataset.action===action&&btn.title===label)return;
+    btn.dataset.action=action;
     btn.innerHTML=icon(playing?'pause':'play');
-    if(btn.classList.contains('primary'))btn.append(playing?'Pause':item.pos?'Resume':'Up next');
-    btn.title=(playing?'Pause ':'Play ')+item.title;
+    if(action)btn.append(action);
+    btn.title=label;
     if(btn.classList.contains('quick'))btn.classList.toggle('playing',playing);
   });
   reportPosition();

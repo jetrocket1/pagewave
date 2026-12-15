@@ -129,7 +129,13 @@ const Library = (() => {
     return result;
   }
   function timeline(chapters,pos,duration,chapterTime){
-    const index=chapters.findLastIndex(c=>c.at<=pos);
+    // Chapter starts are sorted by chapters(). Find the last start at or before the playhead.
+    let lo=0,hi=chapters.length;
+    while(lo<hi){
+      const mid=(lo+hi)>>>1;
+      if(chapters[mid].at<=pos)lo=mid+1;else hi=mid;
+    }
+    const index=lo-1;
     const chapter=chapters[index];
     const local=!!(chapterTime&&chapters.length>1&&chapter?.seconds>0);
     const start=local?chapter.at:0;

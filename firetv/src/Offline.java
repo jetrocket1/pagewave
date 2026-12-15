@@ -66,12 +66,12 @@ final class Offline extends Connect {
         if(!tmp.mkdir())throw new IOException("No storage");
         try{
             long total=0;
-            int block=c instanceof Provider?262144:65536;
-            byte[] buf=new byte[block];
+            int maximum=c instanceof Provider?1048576:65536;
+            byte[] buf=new byte[maximum];
             for(int i=0;i<b.tracks.length;i++){
                 String url=c.asset("audio/"+b.id+"/"+i);
                 long pos=0,length=-1;
-                int retries=0;
+                int retries=0,block=maximum;
                 try(OutputStream out=new BufferedOutputStream(new FileOutputStream(new File(tmp,i+".audio")))){
                     while(pos!=length){
                         if(!progress.more(total))throw new InterruptedException();
@@ -96,8 +96,9 @@ final class Offline extends Connect {
                                 if(!encoder.encode(digest.digest()).equals(conn.getHeaderField("X-Pagewave-Hash")))throw new ProtocolException();
                             }
                             out.write(buf,0,count);pos+=count;total+=count;retries=0;
+                            block=Math.min(maximum,block*2);
                         }catch(EOFException|ProtocolException|SocketException|SocketTimeoutException e){
-                            block=8192;
+                            block=Math.max(8192,block/2);
                             if(++retries>=5)throw e;
                         }finally{conn.disconnect();}
                     }

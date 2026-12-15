@@ -120,6 +120,13 @@ sealed partial class Bookrest {
             await TvWait(tv,"testResult[0]===206 && testResult[1]===37 && sample.pos===13000");
             await tv.ExecuteScriptAsync("window.testArt=new Image();testArt.src='/cover/'+sample.id");
             await TvWait(tv,"sample.cover===true && testArt.naturalWidth===123 && testArt.naturalHeight===165");
+            await Js("sharedSample.shelves=[]");
+            await Check("connectBooks(true,river.id,[river.id]).length===0");
+            await Check("connectFile(sharedSample.id,-1)===null && connectFile(sharedSample.id,0)===null && !connectBooks().some(b=>b.id===sharedSample.id)");
+            await tv.ExecuteScriptAsync("fetch('/cover/'+sample.id).then(r=>window.removedCover=r.status)");
+            await TvWait(tv,"window.removedCover===404");
+            await Js("sharedSample.shelves=[state.shelves[0].id]");
+            await Check("connectBooks(true,river.id,[river.id]).length===1");
             await tv.ExecuteScriptAsync("fetch('/audio/'+sample.id+'/0',{headers:{Range:'bytes=9999999999-'}}).then(r=>window.testResult=r.status)");
             await TvWait(tv,"testResult===416");
             string other=await web.ExecuteScriptAsync("privateSample.id");
@@ -218,7 +225,10 @@ sealed partial class Bookrest {
             await tv.ExecuteScriptAsync("$('switchProfile').click();document.querySelector('.profileChoice').click()");
             await TvWait(tv,"books.length===8 && profile.id==='owner'");
             await TvWait(tv,"!filter && $('switchProfile').textContent==='Owner' && !history.state");
-            await tv.ExecuteScriptAsync("lock('')");
+            await tv.ExecuteScriptAsync("$('leave').click()");
+            await TvWait(tv,"screen==='pairing' && !books.length && !$('sync').textContent");
+            await tv.ExecuteScriptAsync("request('/session').then(r=>window.loggedOut=r.status)");
+            await TvWait(tv,"window.loggedOut===401");
             await TvWait(tv,"!profile && !$('profileChoices').children.length && !$('switchProfile').textContent");
             await Js("river.allowed=[]");
             await Check("!connectFile(river.remoteIds[sharedSample.id],0,[river.id]) && connectBooks(true,river.id,[river.id]).length===0");

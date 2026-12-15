@@ -19,6 +19,9 @@ sealed class Updates {
     readonly HttpClient http=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false}){
         Timeout=TimeSpan.FromSeconds(90),MaxResponseContentBufferSize=Limit
     };
+    readonly HttpClient metadata=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false}){
+        Timeout=TimeSpan.FromSeconds(30),MaxResponseContentBufferSize=2*1024*1024
+    };
     readonly string api="https://api.github.com/repos/jetrocket1/pagewave/releases/";
     readonly JavaScriptSerializer json=new JavaScriptSerializer();
     class Asset { public long id,size; public string name,digest,state; }
@@ -62,7 +65,7 @@ sealed class Updates {
                 req.Headers.Add("X-Test-Scenario",Scenario);
 #endif
                 req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(binary?"application/octet-stream":"application/vnd.github+json"));
-                using(var res=await http.SendAsync(req)){
+                using(var res=await (binary?http:metadata).SendAsync(req)){
                     int code=(int)res.StatusCode;
                     if(binary&&code>=300&&code<400&&TrustedRedirect(res.Headers.Location)){
                         uri=res.Headers.Location;
@@ -89,7 +92,9 @@ sealed class Updates {
         Asset next=null;
         if(version>new Version(current.ToString(3))){
             string expected="Pagewave-"+version+"-Setup-x64.exe";
-            next=(release.assets??new Asset[0]).FirstOrDefault(a=>a!=null&&a.name==expected&&a.state=="uploaded");
+            var matches=(release.assets??new Asset[0]).Where(a=>a!=null&&a.name==expected&&a.state=="uploaded").Take(2).ToArray();
+            if(matches.Length!=1)throw new InvalidDataException("Expected one Windows installer for this release.");
+            next=matches[0];
             if(next==null||next.id<=0||next.size<=0||next.size>Limit||!Regex.IsMatch(next.digest??"",@"\Asha256:[a-fA-F0-9]{64}\z"))
                 throw new InvalidDataException("The latest release has no verifiable Windows installer. Check again later.");
         }

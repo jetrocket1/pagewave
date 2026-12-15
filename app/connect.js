@@ -1,7 +1,12 @@
 'use strict';
 // The list is frozen when sharing starts. Changing a file or removing a book
 // invalidates the old URL. No remote addresses or library paths go in /books.
-let shareSet=null,shareLabel='';
+let shareSet=null,shareLabel='',sharedShelf='',sharedRule='';
+function snapshotShare(items,shelf){
+  sharedShelf=shelf?.id||'';
+  sharedRule=JSON.stringify(shelf?.rule||null);
+  shareSet=new Map(items.map(b=>[b.id,b.tracks.map(t=>t.src)]));
+}
 async function backgroundSharing(config){
   await call('shareBackground',{enabled:!!config});
   state.homeShare=config;saved();
@@ -15,7 +20,7 @@ async function resumeSharing(){
     if(!info.addresses.some(a=>a.address===config.address&&a.name===config.name)||config.scope&&!shelf)throw Error();
     const items=state.books.filter(b=>localAudio(b)&&(!shelf||onShelf(b,shelf)));
     if(!items.length)throw Error();
-    shareSet=new Map(items.map(b=>[b.id,b.tracks.map(t=>t.src)]));
+    snapshotShare(items,shelf);
     shareLabel=shelf?.name||'All local books';
     await call('shareStart',config);
     document.body.classList.add('sharing');
@@ -39,6 +44,11 @@ function localAudio(b){
 }
 function sharedBook(b){
   const tracks=shareSet?.get(b?.id);
+  if(tracks&&sharedShelf){
+    const shelf=state.shelves.find(s=>s.id===sharedShelf);
+    // Freeze smart results so starting a book from an Unread shelf doesn't interrupt playback.
+    if(!shelf||sharedRule!==JSON.stringify(shelf.rule||null)||!shelf.rule&&!onShelf(b,shelf))return false;
+  }
   return tracks&&localAudio(b)&&tracks.length===b.tracks.length&&tracks.every((src,i)=>src===b.tracks[i].src);
 }
 // A pairing code grants only these listeners. Stable aliases keep queued saves
@@ -73,8 +83,12 @@ function sharedEntry(id,granted,media=false){
 function connectBooks(native=false,id='owner',granted=['owner']){
   if(!connectProfiles(granted).some(p=>p.id===id))return [];
   const person=people().find(p=>p.id===id);
-  const catalog=person===listener?librarySnapshot():Profiles.project(household,person);
-  const books=catalog.books.filter(sharedBook).sort(Library.seriesOrder);
+  // Check the owner's shelf before projecting private listener data. This also
+  // avoids copying tracks and bookmarks for books outside the selected shelf.
+  const catalog=person===listener?librarySnapshot():person.prefs||{};
+  const sources=person===listener?catalog.books:state.books;
+  const books=sources.filter(b=>sharedBook(b)&&Profiles.allowed(person,b))
+    .map(b=>person===listener?b:Profiles.projectBook(person,b)).sort(Library.seriesOrder);
   if(person!==listener){
     person.remoteIds??={};
     let changed=false;
@@ -93,7 +107,7 @@ function connectBooks(native=false,id='owner',granted=['owner']){
 }
 function connectChange(id,encoded,granted=['owner']){
   const {b,library,save}=sharedEntry(id,granted);
-  if(!sharedBook(b))return false;
+  if(!b)return false;
   let change;
   try{change=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(encoded),x=>x.charCodeAt(0))));}catch{return false;}
   const {action,at,note,rating,seconds}=change||{};
@@ -113,12 +127,12 @@ function connectChange(id,encoded,granted=['owner']){
 }
 function connectFile(id,index,granted=['owner']){
   const {b}=sharedEntry(id,granted,true);
-  if(!sharedBook(b))return null;
+  if(!b)return null;
   return index<0?(b.customCover||b.cover||null):b.tracks[index]?.src||null;
 }
 function connectPosition(id,expected,position,finished,granted=['owner']){
   const {b,library,save}=sharedEntry(id,granted);
-  if(!sharedBook(b)||Math.round(b.pos*1000)!==expected||position>b.duration*1000+1000||
+  if(!b||Math.round(b.pos*1000)!==expected||position>b.duration*1000+1000||
       (finished&&position<b.duration*1000-1000))return null;
   if(b===current()){
     if(!audio.paused||audio.seeking)return null;
@@ -187,7 +201,7 @@ async function showConnect(){
     $('shareStart').onclick=()=>{
       const items=chosen();
       if(!items.length||busy)return;
-      shareSet=new Map(items.map(b=>[b.id,b.tracks.map(t=>t.src)]));
+      snapshotShare(items,state.shelves.find(s=>s.id===$('shareScope').value));
       shareLabel=$('shareScope').selectedOptions[0].textContent;
       const address=$('shareAddress').value,scope=$('shareScope').value;
       const config={address,scope,name:status.addresses.find(a=>a.address===address).name};

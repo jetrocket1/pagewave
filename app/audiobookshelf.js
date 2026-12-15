@@ -119,7 +119,7 @@ const AbsShelf=(()=>{
   }
   async function sync(config){
     const {map}=await read(config);
-    let changed=false;
+    let changed=false,visible=false;
     const before=conflicts().length;
     try{
       for(const b of state.books){
@@ -129,21 +129,25 @@ const AbsShelf=(()=>{
         const mode=decide(local,remote,b.absBase);
         if(mode==='equal'){
           if(!b.absBase||b.absBase.revision!==remote.revision||b.absConflict){
+            if(b.absConflict)visible=true;
             b.absBase=remote;delete b.absConflict;changed=true;
           }
         }else if(mode==='pull'&&!b.absConflict&&(current()!==b||audio.paused&&!audio.seeking)){
-          applyRemote(b,remote);changed=true;
+          applyRemote(b,remote);changed=visible=true;
         }else if(mode==='push'&&!b.absConflict){
           const written=await call('absWrite',{kind:'abs',account:config.account,user:config.user,
             item:b.absId,duration:b.duration,...local,revision:remote.revision||''});
           if(!written)throw Error('The server position changed during sync. Retrying on the next check.');
           b.absBase={...local,revision:'sent'};changed=true;
         }else{
-          if(!same(b.absConflict,remote)){b.absConflict=remote;changed=true;}
+          if(!same(b.absConflict,remote)){b.absConflict=remote;changed=visible=true;}
         }
       }
     }finally{
-      if(changed&&active()){saved();if(!reading)render();updatePlayer();}
+      if(changed&&active()){
+        saved();
+        if(visible){if(!reading)render();updatePlayer();}
+      }
       if(conflicts().length>before)toast('Two listening positions saved. Choose one in Settings → Connections.',9000);
     }
   }

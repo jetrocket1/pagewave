@@ -1,6 +1,17 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const lib=require('../app/library');
+test('long timelines find exact chapter boundaries without scanning the book',()=>{
+  let reads=0;
+  const chapters=Array.from({length:4096},(_,i)=>({get at(){reads++;return i*10;},seconds:10}));
+  for(const pos of [0,9.999,10,16384,40959,40960]){
+    reads=0;
+    const range=lib.timeline(chapters,pos,40960,true);
+    assert.equal(range.index,Math.min(4095,Math.floor(pos/10)));
+    assert.ok(reads<=14);
+  }
+  assert.equal(lib.timeline([],0,30,false).index,-1);
+});
 test('smart resume only replays after a real break and keeps the saved position intact',()=>{
   const b={pos:42,pausedAt:1000};
   assert.equal(lib.resumePosition(b,300999,true),42);

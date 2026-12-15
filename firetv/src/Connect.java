@@ -13,6 +13,7 @@ class Connect {
     Book prepare(Book b)throws Exception{return b;}
     HttpURLConnection connection(String url)throws IOException{
         HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection(Proxy.NO_PROXY);
+        c.setUseCaches(false);
         c.setInstanceFollowRedirects(false);return c;
     }
     byte[] cover(Book b)throws IOException{return fetch(asset("cover/"+b.id),null,6291456);}
@@ -52,11 +53,42 @@ class Connect {
         this.media = media;
     }
 
+    String pairingState() {
+        return "pc|"+base+"|"+token+"|"+media;
+    }
+    static Connect paired(String saved,String host) {
+        String[] fields=saved.split("\\|",-1);
+        if(fields.length!=4||!"pc".equals(fields[0])||!server(host).equals(fields[1]))
+            throw new IllegalArgumentException("Pairing address changed");
+        return new Connect(fields[1],fields[2],fields[3]);
+    }
+
     static final class Failure extends IOException {
         final int status;
         Failure(int status) { super("Connect " + status); this.status = status; }
     }
 
+    static byte[] readResponse(HttpURLConnection c,int limit)throws IOException {
+        int status=c.getResponseCode();
+        if(status!=200)throw new Failure(status);
+        long size=c.getContentLengthLong();
+        if(size>limit)throw new IOException("Response too large");
+        try(InputStream in=c.getInputStream()){
+            if(size>=0&&c.getContentEncoding()==null){
+                byte[] data=new byte[(int)size];
+                new DataInputStream(in).readFully(data);
+                return data;
+            }
+            ByteArrayOutputStream out=new ByteArrayOutputStream();
+            byte[] buf=new byte[16384];
+            int n;
+            while((n=in.read(buf))!=-1){
+                if(out.size()+n>limit)throw new IOException("Response too large");
+                out.write(buf,0,n);
+            }
+            return out.toByteArray();
+        }
+    }
     static byte[] fetch(String url, String body, int limit) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection(Proxy.NO_PROXY);
         c.setConnectTimeout(4500);
@@ -71,18 +103,7 @@ class Connect {
                 c.setFixedLengthStreamingMode(data.length);
                 try (OutputStream out = c.getOutputStream()) { out.write(data); }
             }
-            int status = c.getResponseCode();
-            if (status != 200) throw new Failure(status);
-            try (InputStream input = c.getInputStream()) {
-                ByteArrayOutputStream result = new ByteArrayOutputStream();
-                byte[] buf = new byte[16384];
-                int n;
-                while ((n = input.read(buf)) != -1) {
-                    if (result.size() + n > limit) throw new IOException("Response too large");
-                    result.write(buf, 0, n);
-                }
-                return result.toByteArray();
-            }
+            return readResponse(c,limit);
         } finally { c.disconnect(); }
     }
 

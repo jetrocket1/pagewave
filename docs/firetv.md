@@ -11,12 +11,14 @@ The same APK runs on phones and Android-based Fire TV devices. Phones use a touc
 
 ## Connect profiles
 
+Version 5.7.1 moves existing PC pairings into encrypted device storage on launch. If the device cannot open a saved pairing, use a fresh code from Windows. When you return from the player, recently checked artwork is reused for up to five minutes. Choose **Refresh** to check for changes immediately.
+
 <p align="center">
   <img src="images/fire-profile-picker.png" alt="TV picker showing the current listener and remote focus on another profile" width="74%">
   <img src="images/android-profile-picker.png" alt="Phone picker with four illustrated profiles and a check beside River" width="21%">
 </p>
 
-Install v5.7.0 on Windows and on your Android phone or Android-based Fire TV. [Choose listeners on Windows](connect.md#choose-listeners) before pairing. Existing authorised profiles keep their access. To add or remove listeners for a device, forget the device on Windows and issue a new code.
+Install v5.7.1 on Windows and on your Android phone or Android-based Fire TV. [Choose listeners on Windows](connect.md#choose-listeners) before pairing. Existing authorised profiles keep their access. To add or remove listeners for a device, forget the device on Windows and issue a new code.
 
 With multiple listeners, **Who’s listening?** shows the profiles shared with this device. Tap a portrait on a phone or use the remote’s arrows and centre button on a TV. To switch later, select your portrait above the books. The check mark identifies the active listener. Back returns to that listener’s shelf. A single listener opens directly.
 

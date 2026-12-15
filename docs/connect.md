@@ -25,6 +25,14 @@ For the browser picker, update Windows to v5.4.3 or later, start sharing and rel
 
 ![Choose a listener in the TV browser](images/tv-profiles.png)
 
+## Sharing changes
+
+Removing a book from a shared manual shelf blocks new requests for it. Deleting a shared shelf or editing a smart shelf’s rule also blocks new requests. Smart shelves keep their original selection during playback so a book can move from unread to in progress without cutting off the audio. Restart sharing to include newly added books or recalculate the selection.
+
+For immediate disconnection, use **Forget** or **Disconnect** on Windows. A device may still have buffered audio or offline downloads. Removing access does not erase those copies.
+
+Android and Fire TV encrypt saved PC pairings on the device, including existing pairings when you reopen Pagewave. The browser clears its session cookie when you disconnect successfully. Connect still sends traffic over unencrypted HTTP on your local network. Use it only on a trusted network and never forward its port.
+
 ## Pick up where you left off
 
 Use the on-screen controls for chapters, 15-second skips and speed. With the time bar selected, Left and Right skip 15 seconds. Use Library to return to your books.

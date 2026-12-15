@@ -49,9 +49,11 @@ final class AudioSource extends MediaDataSource {
                     throw new IOException("Track changed");
                 bytes=new byte[size];
                 try(DataInputStream input=new DataInputStream(c.getInputStream())){input.readFully(bytes);}
-                byte[] digest=MessageDigest.getInstance("SHA-256").digest(bytes);
-                if(!(client instanceof Provider)&&!android.util.Base64.encodeToString(digest,android.util.Base64.NO_WRAP).equals(c.getHeaderField("X-Pagewave-Hash")))
-                    throw new ProtocolException("Audio block checksum mismatch");
+                if(!(client instanceof Provider)){
+                    byte[] digest=MessageDigest.getInstance("SHA-256").digest(bytes);
+                    if(!android.util.Base64.encodeToString(digest,android.util.Base64.NO_WRAP).equals(c.getHeaderField("X-Pagewave-Hash")))
+                        throw new ProtocolException("Audio block checksum mismatch");
+                }
                 length=total;
                 chunks.put(start,bytes);return bytes;
             }catch(NoSuchAlgorithmException e){

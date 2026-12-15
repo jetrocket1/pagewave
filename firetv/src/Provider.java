@@ -7,7 +7,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import org.json.*;
 
-// Passwords are only used for login. TVs can retain the resulting session.
+// Passwords are only used for login. Devices can retain the resulting session.
 class Provider extends Connect {
     interface Places {String get(String id);void put(String id,String value);}
     interface SessionWriter {void save(String session);}
@@ -122,16 +122,7 @@ class Provider extends Connect {
                 c.setDoOutput(true);
                 try(OutputStream out=c.getOutputStream()){out.write(body.toString().getBytes(StandardCharsets.UTF_8));}
             }
-            if(c.getResponseCode()!=200)throw new Failure(c.getResponseCode());
-            try(InputStream in=c.getInputStream()){
-                ByteArrayOutputStream out=new ByteArrayOutputStream();
-                byte[] buf=new byte[16384];int n;
-                while((n=in.read(buf))!=-1){
-                    if(out.size()+n>12582912)throw new IOException("Response too large");
-                    out.write(buf,0,n);
-                }
-                return out.toByteArray();
-            }
+            return readResponse(c,path.contains("/cover?")||path.contains("/Images/Primary?")?6291456:12582912);
         }finally{c.disconnect();}
     }
     private JSONObject json(String path,JSONObject body)throws Exception{
@@ -198,7 +189,8 @@ class Provider extends Connect {
     }
     private void cache(Book b,Spot local,Spot base,long played){
         b.pos=local.pos;b.done=local.done;
-        places.put(b.id,local.encode()+","+played+(base==null?"":","+base.encode()));
+        String value=local.encode()+","+played+(base==null?"":","+base.encode());
+        if(!value.equals(places.get(b.id)))places.put(b.id,value);
     }
     private Spot baseline(String key){
         String value=places.get(key);
@@ -227,6 +219,7 @@ class Provider extends Connect {
     @Override List<Book> books()throws Exception{
         if(!jelly)progressList();
         List<Book> result=new ArrayList<>();
+        Set<String> listed=new HashSet<>();
         JSONArray libs=json(jelly?"UserViews?UserId="+user:"api/libraries",null).getJSONArray(jelly?"Items":"libraries");
         for(int i=0;i<libs.length();i++){
             JSONObject lib=libs.getJSONObject(i);
@@ -242,11 +235,18 @@ class Provider extends Connect {
                 JSONArray items=response.getJSONArray(jelly?"Items":"results");
                 for(int j=0;j<items.length();j++){
                     Book b=summary(items.getJSONObject(j));
-                    if(b!=null)result.add(b);
+                    if(b!=null&&listed.add(b.id))result.add(b);
                 }
                 start+=items.length();
                 if(items.length()==0||start>=response.optInt(jelly?"TotalRecordCount":"total",start))break;
             }
+        }
+        // Prepared tracks are still needed for downloads after a shelf refresh.
+        ids.keySet().retainAll(listed);
+        rows.keySet().retainAll(listed);
+        for(String path:urls.keySet()){
+            String id=path.substring("audio/".length(),path.lastIndexOf('/'));
+            if(!listed.contains(id))urls.remove(path);
         }
         Collections.sort(result,(a,b)->Long.compare(b.done?0:b.played,a.done?0:a.played));return result;
     }

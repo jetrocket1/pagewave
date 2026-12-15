@@ -29,6 +29,15 @@ public final class FireTest {
             check(Connect.homeAddress(ip));
         for(String ip:new String[]{"","127.0.0.1","1.1.1.1","172.32.1.1","192.168.1.256","10.0.0.1:80","10.0.0.01","10.0.0.1/","192.168.1.1@example.org"})
             check(!Connect.homeAddress(ip));
+        String pc="192.168.1.3";
+        Connect original=new Connect(Connect.server(pc),"F".repeat(64),"A".repeat(48));
+        String saved=original.pairingState();
+        Connect restored=Connect.paired(saved,pc);
+        check(restored.base.equals(original.base)&&restored.token.equals(original.token)&&restored.media.equals(original.media));
+        try{Connect.paired(saved,"192.168.1.4");throw new AssertionError("Different PC");}
+        catch(IllegalArgumentException expected){}
+        try{Connect.paired(saved.substring(0,saved.length()-1),pc);throw new AssertionError("Incomplete pairing");}
+        catch(IllegalArgumentException expected){}
         long[] tracks={0,5000,10000};
         check(Book.at(tracks,0)==0&&Book.at(tracks,4999)==0&&Book.at(tracks,5000)==1&&Book.at(tracks,11000)==2);
         System.out.println("Fire TV address and track checks passed");

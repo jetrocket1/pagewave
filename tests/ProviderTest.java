@@ -38,11 +38,19 @@ public class ProviderTest {
         HttpServer server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
         JSONObject[] progress={null};
         var picture=new java.util.concurrent.atomic.AtomicReference<>("first-cover");
+        byte[] sample=new byte[3*1024*1024+17];
+        new Random(17).nextBytes(sample);
+        var requests=new java.util.concurrent.atomic.AtomicInteger();
         server.createContext("/",e->{
             String p=e.getRequestURI().getPath();
             String auth=e.getRequestHeaders().getFirst("Authorization");
             String body=new String(e.getRequestBody().readAllBytes(),StandardCharsets.UTF_8);
             String data=null;
+            if(p.equals("/response")){
+                byte[] payload="abcdef".getBytes(StandardCharsets.UTF_8);
+                e.sendResponseHeaders(200,"chunked".equals(e.getRequestURI().getQuery())?0:payload.length);
+                e.getResponseBody().write(payload);e.close();return;
+            }
             if(p.equals("/login")&&body.contains("\"password\":\"sample\""))data="{user:{id:'1',accessToken:'abs-test'}}";
             if(p.equals("/Users/AuthenticateByName")&&body.contains("\"Pw\":\"sample\""))data="{User:{Id:'2'},AccessToken:'jelly-test'}";
             if("Bearer abs-test".equals(auth)){
@@ -59,7 +67,14 @@ public class ProviderTest {
                 if(p.equals("/api/libraries/lib/items"))data="{results:[{id:'abc',media:{duration:30,metadata:{title:'Test'}}}]}";
                 if(p.equals("/api/items/abc"))data="{media:{audioFiles:[{index:2,ino:123,duration:20},{index:1,ino:122,duration:10}]}}";
                 if(p.equals("/api/items/abc/file/122"))data="audio";
-                if(p.equals("/api/items/abc/file/123"))data="audio";
+                if(p.equals("/api/items/abc/file/123")){
+                    String[] range=e.getRequestHeaders().getFirst("Range").substring(6).split("-");
+                    int from=Integer.parseInt(range[0]),to=Math.min(sample.length-1,Integer.parseInt(range[1]));
+                    requests.incrementAndGet();
+                    e.getResponseHeaders().set("Content-Range","bytes "+from+"-"+to+"/"+sample.length);
+                    e.sendResponseHeaders(206,to-from+1);
+                    e.getResponseBody().write(sample,from,to-from+1);e.close();return;
+                }
             }
             if(auth!=null&&auth.contains("Token=\"jelly-test\"")){
                 if(p.equals("/UserViews"))data="{Items:[{Id:'lib',CollectionType:'books'}]}";
@@ -77,11 +92,18 @@ public class ProviderTest {
         server.start();
         Map<String,String> places=new HashMap<>();
         try{
+            for(String query:new String[]{"fixed","chunked"}){
+                String url="http://127.0.0.1:"+server.getAddress().getPort()+"/response?"+query;
+                FireTest.check(Connect.fetch(url,null,6).length==6);
+                try{Connect.fetch(url,null,5);throw new AssertionError("Exceeded limit");}
+                catch(java.io.IOException expected){}
+            }
             for(boolean jelly:new boolean[]{true,false}){
                 Provider c=client(jelly,"http://127.0.0.1:"+server.getAddress().getPort(),places,"abs-test");
                 Connect.Book b=c.prepare(c.books().get(0));
                 FireTest.check(b.pos==0&&b.duration==30000&&(jelly||b.tracks[1]==10000));
                 HttpURLConnection conn=c.connection(c.asset("audio/"+b.id+"/0"));
+                FireTest.check(!conn.getUseCaches()&&!conn.getInstanceFollowRedirects());
                 FireTest.check(conn.getResponseCode()==206);conn.disconnect();
                 c.save(b,7300,false);
                 FireTest.check(c.books().get(0).pos==7300);
@@ -89,8 +111,10 @@ public class ProviderTest {
                 Offline shelf=new Offline(folder,Base64.getEncoder()::encodeToString);
                 shelf.download(c,b,n->true);
                 Connect.Book copy=shelf.books().get(0);
-                FireTest.check(copy.pos==7300&&shelf.audio(copy,jelly?0:1).length()==5);
+                FireTest.check(copy.pos==7300&&shelf.audio(copy,0).length()==5);
                 if(!jelly){
+                    FireTest.check(requests.get()==4);
+                    FireTest.check(Arrays.equals(sample,java.nio.file.Files.readAllBytes(shelf.audio(copy,1).toPath())));
                     FireTest.check(copy.cover&&Arrays.equals(shelf.cover(copy),"first-cover".getBytes(StandardCharsets.UTF_8)));
                     picture.set("replacement");
                     shelf.refreshCover(b,c.cover(b));

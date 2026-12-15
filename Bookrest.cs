@@ -150,6 +150,11 @@ sealed partial class Bookrest : Form {
             web.Settings.AreBrowserAcceleratorKeysEnabled = false;
             web.Settings.IsZoomControlEnabled = false;
             web.Settings.IsStatusBarEnabled = false;
+            web.Settings.AreHostObjectsAllowed = false;
+            web.Settings.IsPasswordAutosaveEnabled = false;
+            web.Settings.IsGeneralAutofillEnabled = false;
+            web.PermissionRequested += (s,e) => e.State = CoreWebView2PermissionState.Deny;
+            web.DownloadStarting += (s,e) => e.Cancel = true;
             web.NavigationStarting += (s,e) => e.Cancel = e.Uri != page;
             web.NewWindowRequested += (s,e) => e.Handled = true;
             web.WebMessageReceived += Message;

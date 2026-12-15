@@ -17,7 +17,9 @@ function show(id){
   notice('');
 }
 function request(path,body){
-  return fetch(path,body==null?{cache:'no-store'}:{method:'POST',body,keepalive:true});
+  const options={cache:'no-store',mode:'same-origin',redirect:'error'};
+  if(body!=null)Object.assign(options,{method:'POST',body,keepalive:true});
+  return fetch(path,options);
 }
 function lock(message){
   profiles=[];profile=null;filter=false;loadNumber++;
@@ -27,6 +29,8 @@ function lock(message){
   $('switchProfile').title=$('singleProfile').title='';
   selected=null;books=[];code='';busy=false;
   audio.pause();audio.removeAttribute('src');audio.load();
+  $('sync').textContent=$('elapsed').textContent=$('total').textContent='';
+  timeline.value=0;
   $('art').textContent=$('shelf').textContent=$('title').textContent=$('author').textContent=$('chapter').textContent='';
   show('pairing');digits();notice(message);
   $('keypad').firstChild.focus();
@@ -60,13 +64,13 @@ function art(b){
   const div=document.createElement('div'),title=document.createElement('span');
   div.className='art t'+(b.title.length%5);title.textContent=b.title;div.appendChild(title);
   if(b.cover){
-    const img=document.createElement('img');img.alt='';img.loading='lazy';
+    const img=document.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';
     img.onerror=()=>img.remove();img.src='/cover/'+b.id;div.appendChild(img);
   }
   return div;
 }
 function list(focus){
-  const shelf=$('shelf');shelf.textContent='';
+  const shelf=$('shelf'),fragment=document.createDocumentFragment();
   $('filter').setAttribute('aria-pressed',String(filter));
   let target;
   for(const b of books){
@@ -75,8 +79,9 @@ function list(focus){
     title.textContent=b.title;
     detail.textContent=(b.done?'Finished':b.pos?Math.floor(b.pos/10/b.duration)+'% · '+clock(b.pos/1000):clock(b.duration))+' · '+(b.author||'Unknown author');
     btn.append(art(b),title,detail);btn.onclick=()=>openBook(b);
-    shelf.appendChild(btn);if(focus===b.id)target=btn;
+    fragment.appendChild(btn);if(focus===b.id)target=btn;
   }
+  shelf.textContent='';shelf.appendChild(fragment);
   if(!shelf.children.length)shelf.textContent=filter?'No books in progress.':'No books available. Check sharing on the PC.';
   (target||shelf.firstElementChild||$('filter')).focus();
 }
@@ -182,19 +187,27 @@ $('filter').onclick=()=>{filter=!filter;list();};
 $('reload').onclick=()=>library(null,null);
 function position(){return Math.min(selected.duration,offset+(audio.currentTime||0));}
 function chapterIndex(t){
-  let n=0;
-  selected.chapters.forEach((c,i)=>{if(c.at<=t)n=i;});return n;
+  let lo=0,hi=selected.chapters.length;
+  while(lo<hi){
+    const mid=(lo+hi)>>>1;
+    if(selected.chapters[mid].at<=t)lo=mid+1;else hi=mid;
+  }
+  return Math.max(0,lo-1);
+}
+function label(id,value){
+  const el=$(id);
+  if(el.textContent!==value)el.textContent=value;
 }
 function update(){
   if(!selected)return;
-  const t=position();
-  $('chapter').textContent=selected.chapters[chapterIndex(t)].title;
-  $('elapsed').textContent=clock(t);
-  $('total').textContent=clock(selected.duration);
+  const t=position(),index=chapterIndex(t);
+  label('chapter',selected.chapters[index].title);
+  label('elapsed',clock(t));
+  label('total',clock(selected.duration));
   timeline.value=t;
-  $('play').textContent=audio.paused?'Play':'Pause';
-  $('next').disabled=chapterIndex(t)+1>=selected.chapters.length;
-  $('rate').textContent=speed+'×';
+  label('play',audio.paused?'Play':'Pause');
+  $('next').disabled=index+1>=selected.chapters.length;
+  label('rate',speed+'×');
 }
 // Serialise writes. A pause, rewind or late TV update must never overwrite
 // playback that has already moved to a different position on another screen.
@@ -215,9 +228,11 @@ function save(finished=false){
         notice('This book changed or is playing on the PC. Return to Library to reload your place.');return;
       }
       if(!r.ok)throw Error();
-      b.pos=await r.json();b.done=finished;
+      const saved=await r.json();
+      if(b!==selected)return;
+      b.pos=saved;b.done=finished;
       $('sync').textContent=finished?'Book completed':'Saved on PC · '+clock(ms/1000);
-    }catch(e){$('sync').textContent='Position not saved. Check the connection.';}
+    }catch(e){if(b===selected)$('sync').textContent='Position not saved. Check the connection.';}
   });
   return pending;
 }
@@ -288,11 +303,12 @@ window.addEventListener('pagehide',()=>{if(selected)save();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&selected){audio.pause();save();}});
 setInterval(async()=>{
   if(screen==='pairing'||checking)return;
+  const load=loadNumber;
   checking=true;
   try{
     const r=await request('/session');
-    if(r.status===401)lock('Session ended. Pair again on the PC.');
-  }catch(e){lock('Pagewave is unavailable. Check the PC and reopen this address.');}
+    if(load===loadNumber&&r.status===401)lock('Session ended. Pair again on the PC.');
+  }catch(e){if(load===loadNumber)lock('Pagewave is unavailable. Check the PC and reopen this address.');}
   finally{checking=false;}
 },10000);
 

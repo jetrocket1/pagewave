@@ -11,7 +11,7 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
-// One direct server per device. Keep the address, account and session together
+// One direct server or paired PC per device. Keep the address and session together
 // so editing a sign-in field cannot redirect a remembered token.
 final class SavedSession implements Provider.SessionWriter {
     // Preserve the v5.6.3 TV key and entry across upgrades.
@@ -28,7 +28,7 @@ final class SavedSession implements Provider.SessionWriter {
     static synchronized void forget(SharedPreferences prefs){
         // Invalidate any delayed token writes from an older login or cover request.
         current++;
-        prefs.edit().remove(ENTRY).apply();
+        prefs.edit().remove(ENTRY).remove("token").remove("media").apply();
     }
     private SecretKey key(boolean create)throws Exception{
         KeyStore store=KeyStore.getInstance("AndroidKeyStore");
@@ -50,21 +50,22 @@ final class SavedSession implements Provider.SessionWriter {
                 Base64.encodeToString(cipher.doFinal(session.getBytes(StandardCharsets.UTF_8)),Base64.NO_WRAP);
             synchronized(SavedSession.class){
                 if(id!=current)return;
-                if(prefs.edit().putString(ENTRY,encrypted).commit())return;
+                if(prefs.edit().putString(ENTRY,encrypted).remove("token").remove("media").commit())return;
             }
         }catch(Exception ignored){/* Continue the current session without saving credentials. */}
         synchronized(SavedSession.class){
             if(id!=current)return;
-            prefs.edit().remove(ENTRY).apply();
+            prefs.edit().remove(ENTRY).remove("token").remove("media").apply();
         }
         failed.run();
     }
-    Provider restore(Provider.Places places)throws Exception{
+    Connect restore(Provider.Places places,String host)throws Exception{
         String[] parts=prefs.getString(ENTRY,"").split("\\.",-1);
         if(parts.length!=2)throw new java.io.IOException("Invalid saved session");
         Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.DECRYPT_MODE,key(false),new GCMParameterSpec(128,Base64.decode(parts[0],Base64.NO_WRAP)));
         byte[] data=cipher.doFinal(Base64.decode(parts[1],Base64.NO_WRAP));
-        return new Provider(new String(data,StandardCharsets.UTF_8),places,this);
+        String state=new String(data,StandardCharsets.UTF_8);
+        return state.startsWith("pc|")?Connect.paired(state,host):new Provider(state,places,this);
     }
 }

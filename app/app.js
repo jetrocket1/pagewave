@@ -102,7 +102,7 @@ function cover(b) {
   const palette=['pine','brick','ocean','plum','ochre','slate'];
   const theme=palette[Array.from(b.title).reduce((a,c)=>a+c.codePointAt(0),0)%palette.length];
   return '<div class="cover '+theme+'"><div class="cloth"><span>'+esc(b.title)+'</span><small>'+esc(b.author)+'</small></div>'+
-    (b.customCover||b.cover?'<img alt="" loading="lazy" class="'+(b.customCover?'chosenArt':'originalArt')+'" src="'+esc(b.customCover||b.cover)+'">':'')+
+    (b.customCover||b.cover?'<img alt="" loading="lazy" decoding="async" class="'+(b.customCover?'chosenArt':'originalArt')+'" src="'+esc(b.customCover||b.cover)+'">':'')+
     (Library.inProgress(b)?'<i class="ribbon"></i>':'')+'</div>';
 }
 document.addEventListener('error',e=>{if(e.target.matches?.('.cover img'))e.target.remove()},true);

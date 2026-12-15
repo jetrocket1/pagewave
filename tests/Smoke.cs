@@ -75,7 +75,7 @@ sealed partial class Bookrest {
     async Task UpdateTest() {
         await WaitJs("!updateTask");
         await Js("$('settings').click();$('updates').click()");
-        foreach(string mode in new[]{"draft","preview","missing","limited"}){
+        foreach(string mode in new[]{"draft","preview","missing","duplicate","limited"}){
             updates.Scenario=mode;
             await Js("$('updateAction').click()");
             await WaitJs("!updateTask && updateError && !updateInfo.available");

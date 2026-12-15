@@ -129,7 +129,7 @@ sealed class ConnectServer : IDisposable {
     internal void Trust(string id){
         lock(gate){
             var item=devices.FirstOrDefault(x=>x.Value.id==id&&x.Value.media!=null);
-            if(item.Key==null)return;
+            if(item.Key==null||item.Value.until<=DateTime.UtcNow)return;
             var old=item.Value.until;
             item.Value.until=DateTime.MaxValue;
             try{Persist();}catch{item.Value.until=old;throw;}
@@ -270,6 +270,7 @@ sealed class ConnectServer : IDisposable {
     }
     const string Policy="Cache-Control: no-store\r\nConnection: close\r\nX-Content-Type-Options: nosniff\r\n"+
         "Referrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\nCross-Origin-Resource-Policy: same-origin\r\n"+
+        "Permissions-Policy: camera=(), microphone=(), geolocation=()\r\n"+
         "Content-Security-Policy: default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'\r\n";
     sealed class Response {
         internal NetworkStream stream;
@@ -300,8 +301,11 @@ sealed class ConnectServer : IDisposable {
         while(end<0&&n<data.Length){
             int read=await stream.ReadAsync(data,n,data.Length-n);
             if(read==0)return null;
+            int from=Math.Max(0,n-3);
             n+=read;
-            end=Encoding.ASCII.GetString(data,0,n).IndexOf("\r\n\r\n",StringComparison.Ordinal);
+            for(int i=from;i+3<n;i++){
+                if(data[i]==13&&data[i+1]==10&&data[i+2]==13&&data[i+3]==10){end=i;break;}
+            }
         }
         if(end<0)return null;
         string[] lines=Encoding.ASCII.GetString(data,0,end).Split(new[]{"\r\n"},StringSplitOptions.None);
@@ -311,13 +315,15 @@ sealed class ConnectServer : IDisposable {
         foreach(var line in lines.Skip(1)){
             int split=line.IndexOf(':');
             if(split<1)return null;
-            string name=line.Substring(0,split).Trim();
-            if(req.headers.ContainsKey(name))return null;
+            string name=line.Substring(0,split);
+            if(!Regex.IsMatch(name,@"\A[0-9a-zA-Z!#$%&'*+.^_`|~-]+\z")||req.headers.ContainsKey(name))return null;
             req.headers.Add(name,line.Substring(split+1).Trim());
         }
         if(req.headers.ContainsKey("Transfer-Encoding"))return null;
         int length=0;
-        if(req.headers.ContainsKey("Content-Length")&&(!int.TryParse(req.Get("Content-Length"),out length)||length<0||length>4096))return null;
+        if(req.headers.ContainsKey("Content-Length")&&(!int.TryParse(req.Get("Content-Length"),System.Globalization.NumberStyles.None,
+            System.Globalization.CultureInfo.InvariantCulture,out length)||length>4096))return null;
+        if(req.method!="POST"&&length!=0)return null;
         if(end+4+length>data.Length)return null;
         while(n<end+4+length){
             int read=await stream.ReadAsync(data,n,end+4+length-n);
@@ -361,7 +367,7 @@ sealed class ConnectServer : IDisposable {
                         if(!asset.Success){await res.Reply("404 Not Found");return;}
                         media=asset.Groups[1].Value;path=asset.Groups[2].Value;
                     }
-                }else if((post||origin!="")&&origin!="http://"+authority){
+                }else if(req.Get("Sec-Fetch-Site")=="cross-site"||((post||origin!="")&&origin!="http://"+authority)){
                     await res.Reply("403 Forbidden");return;
                 }
                 if(!post&&(path=="/"||path=="/tv.js"||path=="/portraits.js"||path=="/tv.css"||path=="/pagewave.svg")){
@@ -440,7 +446,7 @@ sealed class ConnectServer : IDisposable {
                 if(post&&path=="/leave"){
                     lock(gate)clients[client]=null;
                     Remove(device.id);
-                    await res.Reply("200 OK","{}");return;
+                    await res.Reply("200 OK","{}",tv?"":"Set-Cookie: "+cookie+"; Max-Age=0; HttpOnly; SameSite=Strict; Path=/\r\n");return;
                 }
                 var m=Regex.Match(path,@"\A/(audio|cover|position)/([a-f0-9-]{36})(?:/([0-9]{1,6}))?\z");
                 if(!m.Success){await res.Reply("404 Not Found");return;}

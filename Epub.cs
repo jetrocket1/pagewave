@@ -17,10 +17,21 @@ static class Epub {
         var uri=new Uri(new Uri("https://epub.invalid/"+from),name);
         return uri.Host=="epub.invalid" ? Uri.UnescapeDataString(uri.AbsolutePath.TrimStart('/')) : "";
     }
-    static XDocument Read(ZipArchive zip,string name) {
+    static XDocument Read(ZipArchive zip,string name,ref long budget) {
         var entry=zip.GetEntry(name)??zip.GetEntry(name.Replace('/','\\'));
-        if(entry==null || entry.Length>12*1024*1024) throw new InvalidDataException("Missing or oversized EPUB section.");
-        using(var input=new StreamReader(entry.Open(),Encoding.UTF8,true)) {
+        if(entry==null || entry.Length>12*1024*1024 || (budget-=entry.Length)<0)
+            throw new InvalidDataException("Missing or oversized EPUB section.");
+        // Bound actual output too, including repeated spine references.
+        var bytes=new byte[(int)entry.Length];
+        using(var source=entry.Open()){
+            for(int offset=0;offset<bytes.Length;){
+                int n=source.Read(bytes,offset,bytes.Length-offset);
+                if(n==0)throw new InvalidDataException("Incomplete EPUB section.");
+                offset+=n;
+            }
+            if(source.ReadByte()!=-1)throw new InvalidDataException("Oversized EPUB section.");
+        }
+        using(var input=new StreamReader(new MemoryStream(bytes),Encoding.UTF8,true)) {
             var raw=Regex.Replace(input.ReadToEnd(),@"&[a-zA-Z][a-zA-Z0-9]+;",m=>{
                 string v=HttpUtility.HtmlDecode(m.Value);
                 return v.Length==1 ? "&#"+(int)v[0]+";" : m.Value;
@@ -35,20 +46,22 @@ static class Epub {
     static readonly string[] ignore={"script","style","noscript","iframe","object","svg","audio","video","nav","template"};
     public static string Parse(string path,string data) {
         var sections=new List<object>();
-        int characters=0;
+        int characters=0,spine=0;
+        long budget=128L*1024*1024;
         using(var zip=ZipFile.OpenRead(path)) {
             if(zip.Entries.Count>20000 || zip.Entries.Sum(x=>x.Length)>512L*1024*1024)
                 throw new InvalidDataException("This EPUB is too large.");
-            var container=Read(zip,"META-INF/container.xml");
+            var container=Read(zip,"META-INF/container.xml",ref budget);
             var opf=Attr(container.Descendants().First(x=>x.Name.LocalName=="rootfile"),"full-path");
-            var package=Read(zip,opf);
+            var package=Read(zip,opf,ref budget);
             var manifest=package.Descendants().Where(x=>x.Name.LocalName=="item"&&Attr(x,"id")!=null)
                 .ToDictionary(x=>Attr(x,"id"),x=>Resolve(opf,Attr(x,"href")));
             foreach(var item in package.Descendants().Where(x=>x.Name.LocalName=="itemref")) {
+                if(++spine>20000)throw new InvalidDataException("Too many EPUB sections.");
                 string file;
                 if(!manifest.TryGetValue(Attr(item,"idref")??"",out file))continue;
                 if(file.EndsWith(".svg",StringComparison.OrdinalIgnoreCase)) continue;
-                var doc=Read(zip,file);
+                var doc=Read(zip,file,ref budget);
                 var body=doc.Descendants().FirstOrDefault(x=>x.Name.LocalName=="body");
                 if(body==null)continue;
                 body.Descendants().Where(x=>ignore.Contains(x.Name.LocalName.ToLowerInvariant())).ToList().ForEach(x=>x.Remove());

@@ -82,9 +82,11 @@ function setExpanded(open){
   }
 }
 expandPlayer.onclick=()=>setExpanded(playerInfo.hidden);
-$('playerShade').onclick=()=>setExpanded(false);
+$('playerShade').onclick=()=>document.body.classList.contains('focusListening')?revealControls():setExpanded(false);
 function showPlayingBook(b){
   if(document.body.classList.contains('cinema'))paintBackdrop(b);
+  animateWorld();
+  revealControls();
   const playing=isPlaying(b);
   playerInfo.classList.toggle('playing',playing);
   $('playState').textContent=playing?'Now playing':b.done?'Finished':'Paused';
@@ -99,6 +101,7 @@ function showPlayingProgress(b,index){
   $('playingChapter').textContent=chapter||'Whole book';
   $('playingProgress').textContent=displayedRange?.zoom?'Fine seek':chapter&&displayedRange?.local?'Chapter '+(index+1)+' of '+queue.length:percent(b)+'% complete';
   updateBookOverview(b);
+  updateFocus(b);
 }
 let displayedRange;
 const chapterEnd=$('chapterEnd');
@@ -445,6 +448,9 @@ scrubber.onchange=()=>{
 document.addEventListener('keydown',e=>{
   if(e.defaultPrevented)return;
   if(dialog.open||menu.matches(':popover-open')||$('settingsPanel').open)return;
+  if(e.key==='Escape'&&document.body.classList.contains('focusListening')&&!$('speedPanel').matches(':popover-open')){
+    e.preventDefault();$('leaveFocus').click();return;
+  }
   if(e.key==='Escape'&&zoomBook&&!$('speedPanel').matches(':popover-open')){
     e.preventDefault();toggleWaveZoom();return;
   }
@@ -559,6 +565,8 @@ async function setImmersive(enabled){
   }
   try{
     document.body.classList.toggle('cinema',enabled);
+    if(!enabled)focusListening(false);
+    showWorld();
     if(enabled)paintBackdrop(current());
     else{
       $('playerShade').replaceChildren();
@@ -570,6 +578,7 @@ async function setImmersive(enabled){
     await call('immersive',{enabled});
   }catch(err){
     document.body.classList.remove('cinema');
+    focusListening(false);showWorld();
     toast(err.message);
   }
 }

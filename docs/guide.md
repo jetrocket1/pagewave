@@ -283,7 +283,7 @@ After using the timer, choose **Find my place** to return to the timer’s start
 
 ### Expanded player
 
-Press **F11** while listening or choose the full-screen icon in the expanded player. Pagewave fills your current display with a soft backdrop from the book cover. Motion pauses with the book and follows the Windows reduced motion preference. Press **Esc** to return to the expanded player, then **Esc** again for the shelf.
+Press **F11** while listening or choose the full-screen icon in the expanded player. Pagewave fills your current display with the last environment you chose, starting with colours from the book cover. Press **Esc** to return to the expanded player, then **Esc** again for the shelf.
 
 Click the **up arrow** beside the current book in the bottom bar, even when playback is paused. The player opens in the centre of the window. Click the cover to open book details. The screen icon opens **Pagewave Connect** so you can send the current book to a paired device.
 
@@ -294,6 +294,18 @@ Click the **down arrow**, click outside the player or press **Esc** to return to
 For a book with chapters, the timeline under the cover shows the other time scale. Choose **Book** or the chapter number beside the main timeline to swap them. The whole-book bar shows chapter breaks and bookmark flags. Hover over either bar to preview a position and its chapter. Clicking or dragging changes your place and preserves the paused or playing state.
 
 Choose the cog in the expanded player or open **Settings → Playback**. Set rewind and forward independently from 5 to 90 seconds. Turn off the cover tint, second timeline or individual shortcuts for Connect, soundscapes and the mini player. An active soundscape stays accessible until you switch it off. **Restore player defaults** resets just these player options.
+
+### Listening environments and focus mode
+
+In the expanded Windows player, select the **mountains** icon. Pick **Northern lights**, **Rainy skyline**, **Ember woods** or **Cover colours**. Adjust the dimmer and select **Full screen** to keep the playback controls visible, or **Focus mode** for a quieter view.
+
+![Listening environments preview and dimmer in the Windows player](images/worlds.png)
+
+In focus mode, controls fade after a few seconds of playback. The title, chapter, progress and any [live captions](#live-captions) stay visible. Move the pointer, press Tab or pause to bring the controls back. Press **Esc** to leave focus while staying in full screen.
+
+![Northern lights over a lake with chapter and elapsed time in focus mode](images/aurora.png)
+
+Pagewave remembers your background, dimmer and motion preferences. Animation pauses with playback and respects the reduced motion setting in Windows. For a still background, clear **Animate during playback**. The scenes are drawn on your PC and leave audio alone. Use **Soundscapes** separately to add rain, waves or a crackling fire.
 
 ### Waveform and fine seeking
 

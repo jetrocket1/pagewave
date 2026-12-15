@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="covers.css">
 <link rel="stylesheet" href="settings.css">
 <link rel="stylesheet" href="player.css">
+<link rel="stylesheet" href="environments.css">
 <script defer src="library.js"></script>
 <script defer src="app.js"></script>
 <script defer src="covers.js"></script>
@@ -27,6 +28,7 @@
 <script defer src="sound.js"></script>
 <script defer src="studio.js"></script>
 <script defer src="captions.js"></script>
+<script defer src="environments.js"></script>
 <script defer src="ornaments.js"></script>
 <script defer src="bookcase.js"></script>
 <script defer src="tools.js"></script>
@@ -158,9 +160,19 @@
 </section>
 <button id="undoSeek" hidden></button>
 <div id="playerShade" hidden></div>
-<footer id="player" aria-label="Audiobook player" hidden>
+<canvas id="worldCanvas" width="1280" height="720" aria-hidden="true" hidden></canvas>
+<div id="worldShade" hidden></div>
+<div id="quietView" aria-hidden="true">
+  <p id="focusWords"></p>
+  <strong id="focusTitle"></strong>
+  <div><span id="focusChapter"></span><span id="focusTime"></span></div>
+  <progress id="focusMeter" max="1"></progress>
+</div>
+<button id="leaveFocus" hidden>Exit focus <small>Esc</small></button>
+<footer id="player" tabindex="-1" aria-label="Audiobook player" hidden>
   <div id="coverLight" aria-hidden="true"></div>
   <div class="nowDock">
+    <button class="icon" id="worldButton" data-icon="mountains" title="Listening environments" aria-label="Listening environments"></button>
     <button id="captionToggle" title="Live EPUB captions" aria-label="Live EPUB captions" aria-controls="captionPanel" aria-pressed="false" hidden>CC</button>
     <button class="icon" id="playerConnect" data-do="sharePanel" data-icon="tv" title="Pagewave Connect · Send book" aria-label="Pagewave Connect"></button>
     <button class="icon" id="tunePlayer" title="Customise player" aria-label="Customise player" data-icon="settings"></button>

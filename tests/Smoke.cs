@@ -208,11 +208,47 @@ sealed partial class Bookrest {
         await Js("dialog.close();readerAction('resetAlign');toggleFollow(false);showSection(1,reading.sections[1].start);getSelection().removeAllRanges();$('status').hidden=true");
         File.AppendAllText(Path.Combine(home,"results.txt"),"TIMING & RECAP PASS\n");
     }
+    async Task WorldTest(){
+        var size=ClientSize;
+        ClientSize=new Size(1260,820);
+        await Js("window.worldAudio=audio;window.soundBefore=state.scene;window.errors??=[];setExpanded(true);$('worldButton').click()");
+        await Check("dialog.querySelectorAll('[data-world]').length===4");
+        await Js("dialog.querySelector('[data-world=aurora]').click()");
+        await Shot("worlds");
+        await Js("$('enterFocus').click()");
+        await WaitJs("world?.kind==='aurora' && !$('leaveFocus').hidden && !audio.paused");
+        await WaitJs("document.body.classList.contains('quietListening')");
+        await Check("audio===worldAudio && (motionPreference.matches || world.time>0) && $('focusTitle').textContent===current().title && $('focusMeter').value>0");
+        await Task.Delay(400);
+        await Shot("aurora");
+        await Js("document.dispatchEvent(new PointerEvent('pointermove'))");
+        await Check("!document.body.classList.contains('quietListening')");
+        await Js("audio.pause()");
+        await WaitJs("!world.frame && audio.paused");
+        await Js("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))");
+        await Check("document.body.classList.contains('cinema') && $('leaveFocus').hidden");
+        await Js("$('worldButton').click();dialog.querySelector('[data-world=rain]').click();$('moveWorld').checked=false;$('enterWorld').click();audio.play()");
+        await WaitJs("world.kind==='rain' && !audio.paused && !world.frame");
+        await Shot("rain");
+        await Js("$('worldButton').click();dialog.querySelector('[data-world=fire]').click();$('moveWorld').checked=true;$('enterFocus').click();hideControls()");
+        await WaitJs("world.kind==='fire' && (motionPreference.matches || world.time>0)");
+        await Task.Delay(350);
+        await Shot("fire");
+        await Js("setImmersive(false)");
+        await WaitJs("!world && $('worldCanvas').hidden && $('leaveFocus').hidden && innerWidth===1260");
+        await Check("state.scene===soundBefore && audio===worldAudio && !audio.paused");
+        await Js("delete state.environment;delete state.worldDim;delete state.stillWorld;setExpanded(false);saved()");
+        ClientSize=size;
+    }
     async Task CaptionTest(){
         await Js("window.beforeCaption=testBook.reader;testBook.reader={epub:beforeCaption.epub,points:[{at:0,word:0},{at:12,word:45}],word:8};start(testBook,12,false);setExpanded(true);if(!state.captions)$('captionToggle').click()");
         await WaitJs("captionSource?.word===45 && $('captionLine').querySelector('mark')");
         await Check("$('captionLine').textContent.includes('glasshouse') && testBook.reader.word===8");
         await Shot("captions");
+        await Js("window.beforeFocusWords=$('captionLine').textContent;setImmersive(true).then(()=>focusListening(true))");
+        await WaitJs("!$('leaveFocus').hidden && $('focusWords').textContent===beforeFocusWords && $('focusWords').querySelector('mark')");
+        await Js("setImmersive(false)");
+        await WaitJs("$('leaveFocus').hidden && !document.body.classList.contains('cinema') && !playerInfo.hidden");
         var initial=ClientSize;
         ClientSize=new Size(810,510);
         await Shot("captions-small");
@@ -795,6 +831,12 @@ sealed partial class Bookrest {
     }
     async Task RunTests() {
         web.IsMuted=true;
+        if(Environment.GetCommandLineArgs().Length>1&&Environment.GetCommandLineArgs()[1]=="world"){
+            await Task.Delay(500);
+            await Js("window.testBook=state.books.find(b=>b.title.includes('Glasshouse'));start(testBook,14)");
+            await WaitJs("!audio.paused && audio.currentTime>=14");
+            await WorldTest();Close();return;
+        }
         if(Environment.GetCommandLineArgs().Length>1&&Environment.GetCommandLineArgs()[1]=="captions"){
             await Task.Delay(500);
             string capId=Epub.Parse(Path.GetFullPath(Path.Combine(home,"../fixtures/read.epub")),data);
@@ -1002,6 +1044,9 @@ sealed partial class Bookrest {
         await Js("start(testBook,14)");
         await WaitJs("!audio.paused && audio.currentTime>=14");
         await StudioTest();
+        await Js("start(testBook,14)");
+        await WaitJs("!audio.paused && audio.currentTime>=14");
+        await WorldTest();
         await Js("start(testBook,14)");
         await WaitJs("!audio.paused && audio.currentTime>=14");
         await ExpandedTest();

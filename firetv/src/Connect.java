@@ -96,8 +96,29 @@ class Connect {
         return new String(fetch(base + path, token + ":" + data, 8388608), StandardCharsets.UTF_8);
     }
 
+    volatile String listener="";
+    final Map<String,String> listeners=new LinkedHashMap<>();
+    boolean chooseListener() throws Exception {
+        if(!listener.isEmpty())return false;
+        listeners.clear();
+        JSONArray rows;
+        try{rows=new JSONArray(post("profiles",""));}
+        catch(Failure e){if(e.status==404){listener="legacy";return false;}throw e;}
+        for(int i=0;i<rows.length();i++){
+            JSONObject item=rows.getJSONObject(i);
+            String id=item.getString("id");
+            if(!id.matches("owner|[a-f0-9-]{36}"))throw new IOException("Invalid listener");
+            listeners.put(id,item.getString("name"));
+        }
+        if(listeners.isEmpty())throw new IOException("Pair again for access to profiles.");
+        if(listeners.size()>1)return true;
+        listener=listeners.keySet().iterator().next();
+        return false;
+    }
+    boolean owner(){return listener.isEmpty()||listener.equals("owner")||listener.equals("legacy");}
     List<Book> books() throws Exception {
-        JSONArray json = new JSONArray(post("books", ""));
+        String path=listener.isEmpty()||listener.equals("legacy")?"books":"books/"+listener;
+        JSONArray json = new JSONArray(post(path, ""));
         List<Book> result = new ArrayList<>();
         for (int i=0; i<json.length(); i++) result.add(new Book(json.getJSONObject(i)));
         Collections.sort(result, (a,b) -> Long.compare(b.done ? 0 : b.played, a.done ? 0 : a.played));

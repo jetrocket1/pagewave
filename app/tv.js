@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 const audio=$('audio'),timeline=$('timeline');
 let books=[],selected=null,part=-1,offset=0,speed=1,code='',busy=false,screen='',filter=false;
 let pending=Promise.resolve(),conflict=false,lastSent=0,checking=false;
+let profiles=[],profile=null,loadNumber=0;
 function clock(seconds){
   const t=Math.floor(seconds);
   return [Math.floor(t/3600),Math.floor(t/60)%60,t%60].slice(t>=3600?0:1).map(x=>String(x).padStart(2,'0')).join(':');
@@ -19,6 +20,7 @@ function request(path,body){
   return fetch(path,body==null?{cache:'no-store'}:{method:'POST',body,keepalive:true});
 }
 function lock(message){
+  profiles=[];profile=null;filter=false;loadNumber++;
   selected=null;books=[];code='';busy=false;
   audio.pause();audio.removeAttribute('src');audio.load();
   $('art').textContent=$('shelf').textContent=$('title').textContent=$('author').textContent=$('chapter').textContent='';
@@ -74,15 +76,47 @@ function list(focus){
   if(!shelf.children.length)shelf.textContent=filter?'No books in progress.':'No books available. Check sharing on the PC.';
   (target||shelf.firstElementChild||$('filter')).focus();
 }
+function pickProfile(){
+  loadNumber++;profile=null;books=[];filter=false;
+  show('library');
+  $('shelfTitle').textContent='Who’s listening?';
+  $('switchProfile').hidden=$('filter').hidden=$('reload').hidden=true;
+  const shelf=$('shelf');shelf.textContent='';
+  for(const p of profiles){
+    const btn=document.createElement('button');
+    btn.className='profileChoice';btn.textContent=p.name;
+    btn.onclick=()=>{profile=p;library();};
+    shelf.appendChild(btn);
+  }
+  shelf.firstElementChild.focus();
+}
+$('switchProfile').onclick=pickProfile;
 async function library(focus){
+  const load=++loadNumber;
   try{
-    const r=await request('/books');
+    if(!profile){
+      const access=await request('/profiles');
+      if(access.status===401)return lock('');
+      if(!access.ok)throw Error();
+      profiles=await access.json();
+      if(load!==loadNumber)return;
+      if(!profiles.length)return lock('Ask the owner to pair this device again.');
+      if(profiles.length>1)return pickProfile();
+      profile=profiles[0];
+    }
+    const r=await request('/books/'+profile.id);
+    if(load!==loadNumber)return;
     if(r.status===401)return lock('');
     if(!r.ok)throw Error();
-    books=await r.json();
+    const next=await r.json();
+    if(load!==loadNumber)return;
+    books=next;
+    $('shelfTitle').textContent=profile.name+' · Books';
+    $('filter').hidden=$('reload').hidden=false;
+    $('switchProfile').hidden=profiles.length<2;
     books.sort((a,b)=>(!b.done&&b.played||0)-(!a.done&&a.played||0));
     show('library');list(focus);
-  }catch(e){lock('Could not load the shelf. Check the PC and reload this page.');}
+  }catch(e){if(load===loadNumber)lock('Could not load the shelf. Check the PC and reload this page.');}
 }
 $('filter').onclick=()=>{filter=!filter;list();};
 $('reload').onclick=()=>library();

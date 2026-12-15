@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.3.0/Pagewave-5.3.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.4.0/Pagewave-5.4.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v4.0.0/Pagewave-4.0.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.4.0/Pagewave-5.4.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v5.3.0">v5.3.0 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v5.4.0">v5.4.0 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -40,6 +40,8 @@ Already installed? On Windows, open **Settings → Pagewave → Updates → Chec
 
 ## New in the Windows player
 
+**[Connect profiles](docs/connect.md#choose-listeners)** let each listener pick up where they left off across Windows, a browser, Android and Fire TV. Choose who can use each device when you pair it.
+
 **[Family listening](docs/guide.md#family-listening)** adds child profiles, optional daily listening limits and temporary guest sessions.
 
 **[Profile PINs and access](docs/guide.md#profile-pins-and-access)** let the owner choose which books to share. Add a photo and lock a profile with a PIN.
@@ -66,7 +68,7 @@ Click the **up arrow** beside the current book to [expand the player](docs/guide
 
 [![Expanded player with a cover-inspired background, whole-book progress and an audio waveform](docs/images/expanded.png)](docs/guide.md#expanded-player)
 
-The Windows update includes a shortcut to **Pagewave Connect**. The Android and Fire TV app remains on v4.0.0.
+Install the matching Android and Fire TV app for the Connect profile picker.
 
 ## Pick up where you left off
 
@@ -76,7 +78,7 @@ The Windows update includes a shortcut to **Pagewave Connect**. The Android and 
 | **Jellyfin or Audiobookshelf** | [Sign in directly](docs/firetv.md#listen) on a phone or Fire TV with the server address and your account. Your PC can stay off. | On that device for that account. Direct playback does not update progress on the server. |
 | **Google Drive** | Add a synced folder or [connect Drive on Windows](docs/guide.md#google-drive). Download the book to your PC before sharing it. | In your Windows library. |
 
-**Try a handoff.** Open **Settings → Pagewave Connect** on Windows, choose a shelf and start sharing. Pair the Android app and leave it on the library screen. Pause the book on Windows and choose **Send book** beside the device. To switch back, open **Book tools → Continue on PC**.
+**Try a handoff with an owner-only pairing.** Open **Settings → Pagewave Connect** on Windows, choose a shelf and start sharing. Pair the Android app and leave it on the library screen. Pause the book on Windows and choose **Send book** beside the device. To switch back, open **Book tools → Continue on PC**.
 
 [![Fire TV player showing the current chapter, time remaining and rain ambience](docs/images/tv-player.png)](docs/firetv.md#cinema-and-bedtime)
 

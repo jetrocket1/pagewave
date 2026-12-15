@@ -22,3 +22,8 @@ dialog:has(#connectPanel){width:min(505px,94vw)}
 .sharing #settings{position:relative}
 .sharing #settings:after{position:absolute;content:'';width:9px;height:9px;left:calc(var(--inset) + 13px);top:5px;border-radius:50%;background:#75e4a3;box-shadow:0 0 0 2px var(--pine)}
 @media(max-height:630px){form:has(#connectPanel){padding:14px 22px}form:has(#connectPanel) .dialoghead{margin-bottom:9px}.connectTitle{padding:9px}#connectPanel p{margin-top:9px}#connectPanel label{margin-top:8px}}
+
+#shareListeners{border:1px solid var(--line);border-radius:10px;margin:16px 0 8px;display:flex;flex-wrap:wrap;gap:6px 15px;padding:10px 12px}
+#shareListeners legend{font-weight:700;font-size:14px}
+#shareListeners label{margin:0;overflow-wrap:anywhere}
+#pairFor{font-weight:600;overflow-wrap:anywhere}

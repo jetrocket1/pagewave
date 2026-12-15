@@ -56,6 +56,7 @@ sealed partial class Bookrest {
         await Js("window.sharedSample=state.books.find(b=>b.title.includes('Glasshouse'));sharedSample.pos=13;window.privateSample=state.books.find(b=>b.title==='Kingfisher');state.shelves=[{id:uid(),name:'Living room'}];for(const b of state.books)if(b!==privateSample)b.shelves=[state.shelves[0].id];$('settings').click();settingsPanel.querySelector('[data-do=sharePanel]').click()");
         await WaitJs("$('shareStart') && !$('shareStart').disabled");
         if(connect!=null)throw new Exception("Sharing enabled without opt-in");
+        await Js("household.members=[];window.river={name:'River',id:uid(),avatar:'moon',allowed:[sharedSample.id]};household.members.push(river)");
         await Js("$('shareScope').selectedIndex=1;$('shareScope').dispatchEvent(new Event('change'));$('shareStart').click()");
         await WaitJs("$('shareCode') && $('shareCode').textContent.length===6");
         string address=json.Deserialize<string>(await web.ExecuteScriptAsync("$('shareUrl').textContent"));
@@ -92,6 +93,9 @@ sealed partial class Bookrest {
             string pin=await web.ExecuteScriptAsync("$('shareCode').textContent");
             await tv.ExecuteScriptAsync("for(const k of "+pin+")key(k);key('Pair')");
             await TvWait(tv,"screen==='library' && books.length===8 && !JSON.stringify(books).match(/Kingfisher|file:|epub|remoteSrc|bookmarks/)");
+            string river=await web.ExecuteScriptAsync("river.id");
+            await tv.ExecuteScriptAsync("request('/books/'+"+river+").then(r=>window.scopeDenied=r.status)");
+            await TvWait(tv,"scopeDenied===403 && profiles.length===1 && profile.id==='owner'");
             await tv.ExecuteScriptAsync("request('/pair',"+pin+").then(r=>window.testResult=r.status)");
             await TvWait(tv,"window.testResult===403");
             await TvShot(tv,"tv-library");
@@ -137,7 +141,7 @@ sealed partial class Bookrest {
             await TvWait(tv,"testResult===401");
             string java=Environment.GetEnvironmentVariable("PAGEWAVE_TEST_JAVA");
             if(!String.IsNullOrEmpty(java)){
-                await Js("$('newPair').click()");
+                await Js("$('shareListeners').querySelectorAll('input')[1].checked=true;$('newPair').click()");
                 await WaitJs("$('shareCode').textContent.length===6");
                 string code=json.Deserialize<string>(await web.ExecuteScriptAsync("$('shareCode').textContent"));
                 string dir=Path.GetFullPath(Path.Combine(home,"..","android"));
@@ -153,6 +157,23 @@ sealed partial class Bookrest {
                 }
                 await Check("sharedSample.done && sharedSample.pos===sharedSample.duration");
             }
+            await WaitJs("$('shareCode').textContent.length!==6");
+            await Js("$('shareListeners').querySelectorAll('input')[1].checked=true;$('newPair').click()");
+            await WaitJs("$('shareCode').textContent.length===6 && $('pairFor').textContent.includes('River')");
+            string multi=await web.ExecuteScriptAsync("$('shareCode').textContent");
+            await tv.ExecuteScriptAsync("lock('');for(const k of "+multi+")key(k);key('Pair')");
+            await TvWait(tv,"document.querySelectorAll('.profileChoice').length===2");
+            await TvShot(tv,"tv-profiles");
+            await tv.ExecuteScriptAsync("document.querySelectorAll('.profileChoice')[1].click()");
+            await TvWait(tv,"books.length===1 && profile.name==='River' && books[0].id!==sample.id");
+            if(!String.IsNullOrEmpty(java))await TvWait(tv,"books[0].pos===5500");
+            await tv.ExecuteScriptAsync("request('/position/'+books[0].id,books[0].pos+',7500,0').then(r=>window.wrote=r.status)");
+            await TvWait(tv,"wrote===200");
+            await Check("river.items[sharedSample.id].pos===7.5 && sharedSample.pos!==7.5 && !connectFile(river.remoteIds[sharedSample.id],0,['owner']) && !connectFile(sharedSample.id,0,[river.id])");
+            await tv.ExecuteScriptAsync("$('switchProfile').click();document.querySelector('.profileChoice').click()");
+            await TvWait(tv,"books.length===8 && profile.id==='owner'");
+            await Js("river.allowed=[]");
+            await Check("!connectFile(river.remoteIds[sharedSample.id],0,[river.id]) && connectBooks(true,river.id,[river.id]).length===0");
             await Js("$('shareStop').click()");
             await WaitJs("$('shareStart') && !shareSet");
             if(connect!=null)throw new Exception("Sharing still enabled");
@@ -168,13 +189,19 @@ sealed partial class Bookrest {
         await Check("state.bookcase.room==='midnight' && state.bookcase.cold && $('roomSound')");
         await Shot("midnight-room");
         await Js("caseMode='';navigate('all')");
-        await Js("window.people={b:{reader:{}},sections:[{blocks:[{text:'Ada met Mila. Ada thanked Mila.'}]}]};relationshipMap(people,{section:0,index:0,offset:32});dialog.querySelector('[name=relation]').value='Friends';dialog.querySelector('form').requestSubmit()");
-        await Check("people.b.reader.links.length===1 && dialog.querySelector('[data-kin]').textContent.includes('Friends')");
+        await Js("window.friendsTest={b:{reader:{}},sections:[{blocks:[{text:'Ada met Mila. Ada thanked Mila.'}]}]};relationshipMap(friendsTest,{section:0,index:0,offset:32});dialog.querySelector('[name=relation]').value='Friends';dialog.querySelector('form').requestSubmit()");
+        await Check("friendsTest.b.reader.links.length===1 && dialog.querySelector('[data-kin]').textContent.includes('Friends')");
         await Js("dialog.close();start(sharedSample,2,false);sleepDialog();$('sessionPlan').click()");
         await Check("$('sessionSuggestion').textContent.includes('Chapter boundary')");
         await Js("dialog.querySelector('form').requestSubmit();clearSleep();sleepDialog();$('sleepRecover').click()");
         await Check("!!dialog.querySelector('[data-recover]')");
         await Js("dialog.close()");
+        await Js("river.allowed=[sharedSample.id];saved()");
+        await SwitchTest("River");
+        await Check("state.books.length===1 && state.books[0].pos===7.5 && state.current===state.books[0].id");
+        if(!String.IsNullOrEmpty(Environment.GetEnvironmentVariable("PAGEWAVE_TEST_JAVA")))await Check("state.books[0].rating===3");
+        await SwitchTest("owner");
+        await Js("household.members=[];saved()");
         File.AppendAllText(Path.Combine(home,"results.txt"),"CONNECT PASS\n");
     }
 }

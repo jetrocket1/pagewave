@@ -9,6 +9,12 @@ The same APK runs on phones and Android-based Fire TV devices. Phones use a touc
   <img src="images/android-player.png" alt="Phone player with Download and Book tools" width="23.4%">
 </p>
 
+## Connect profiles
+
+Install v5.4.0 on the PC and your phone or Android-based Fire TV. [Choose listeners on Windows](connect.md#choose-listeners) before pairing. With multiple listeners, pick one at connection time or use **Switch** above the books. To change an existing pairing, forget the device on Windows and issue a new code. This applies to Pagewave Connect. Direct Jellyfin and Audiobookshelf sign-ins continue to use the server account.
+
+When you open Downloads from a connected listener’s shelf, the phone filters them to that shelf. Downloads opened from the connection screen remain available device-wide, including after access is revoked. Use a trusted phone. Return to the same profile to sync offline progress.
+
 ## Install on a phone
 
 On Android 7.1 or later, open the [latest release](https://github.com/jetrocket1/pagewave/releases/latest) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again. Install new releases over the existing app to keep your downloads.

@@ -85,6 +85,10 @@ Set a PIN on the owner profile first. Add or edit a listener, tick **Child profi
 
 Choose **Set up guest** to lend someone a selection of books. Select **End guest session** or close Pagewave to discard their activity. With family options enabled, adults without their own PIN use the owner PIN. With children present, the owner unlocks Guest. With multiple children, set individual PINs or use the owner PIN to unlock them. Lock the owner profile before handing over the PC.
 
+### Profiles on other devices
+
+[Choose listeners for Pagewave Connect](connect.md#choose-listeners) to share a profile’s progress between Windows, a browser, an Android phone and an Android-based Fire TV. Start sharing as the owner. Check which listeners are included in each code. Switching listeners on Windows stops live sharing.
+
 ### Home
 
 Use **Home** for a direct route back to the current book. Select the sliders next to the greeting to change the display name, startup page and section order. You can show or hide Continue listening, In progress, Next in your series, Reading journey, Recently added, Favourites and Play queue. Empty sections wait until there are matching books.

@@ -64,7 +64,7 @@ sealed partial class Bookrest {
             StopSharing();
         }else if(op=="shareTray"&&connect!=null){
             Hide();
-        }else if(op=="sharePair"&&connect!=null)connect.NewCode();
+        }else if(op=="sharePair"&&connect!=null)connect.NewCode(Sources.S(args,"profiles"));
         else if(op=="shareRevoke"&&connect!=null)connect.Remove(Sources.S(args,"device"));
         if(connect!=null)return connect.Status();
         return new {running=false,addresses=ConnectServer.Addresses().Select(a=>new {address=a.ip.ToString(),name=a.name}).ToArray()};
@@ -116,6 +116,7 @@ sealed class ConnectServer : IDisposable {
 #endif
     }
     sealed class Device {
+        internal string[] profiles;
         internal string id,ip,media;
         internal string offer;
         internal DateTime offered,lastSeen;
@@ -136,7 +137,7 @@ sealed class ConnectServer : IDisposable {
     }
     void Persist(){
         var list=devices.Where(x=>x.Value.until==DateTime.MaxValue)
-            .Select(x=>new[]{x.Key,x.Value.id,x.Value.ip,x.Value.media}).ToArray();
+            .Select(x=>new[]{x.Key,x.Value.id,x.Value.ip,x.Value.media,String.Join(",",x.Value.profiles)}).ToArray();
         var bytes=Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(list));
         File.WriteAllBytes(trustFile,ProtectedData.Protect(bytes,Encoding.UTF8.GetBytes(scope),DataProtectionScope.CurrentUser));
     }
@@ -144,7 +145,7 @@ sealed class ConnectServer : IDisposable {
         if(!File.Exists(trustFile))return;
         var bytes=ProtectedData.Unprotect(File.ReadAllBytes(trustFile),Encoding.UTF8.GetBytes(scope),DataProtectionScope.CurrentUser);
         foreach(var row in new JavaScriptSerializer().Deserialize<string[][]>(Encoding.UTF8.GetString(bytes)))
-            devices[row[0]]=new Device{id=row[1],ip=row[2],media=row[3],until=DateTime.MaxValue};
+            devices[row[0]]=new Device{id=row[1],ip=row[2],media=row[3],profiles=Grants(row.Length>4?row[4]:"owner"),until=DateTime.MaxValue};
     }
 #if !TEST
     async Task Announce(){
@@ -204,8 +205,15 @@ sealed class ConnectServer : IDisposable {
         using(var rng=RandomNumberGenerator.Create())rng.GetBytes(b);
         return b;
     }
-    public void NewCode(){
+    string[] pending;
+    static string[] Grants(string ids){
+        var profiles=(ids??"").Split(',').Distinct().ToArray();
+        if(profiles.Any(s=>!Regex.IsMatch(s,@"\A(owner|[a-f0-9-]{36})\z")))throw new InvalidOperationException("Select a listener first.");
+        return profiles;
+    }
+    public void NewCode(string ids="owner"){
         lock(gate){
+            pending=Grants(ids);
             code=(BitConverter.ToUInt32(RandomBytes(4),0)%1000000).ToString("D6");
             expires=DateTime.UtcNow.AddMinutes(5);attempts=0;
         }
@@ -213,7 +221,7 @@ sealed class ConnectServer : IDisposable {
     internal void SendTo(string id,string book){
         lock(gate){
             var target=devices.Values.FirstOrDefault(d=>d.id==id&&d.media!=null&&d.lastSeen>DateTime.UtcNow.AddSeconds(-15));
-            if(target==null||!Regex.IsMatch(book,@"\A[a-f0-9-]{36}\z"))throw new InvalidOperationException("Open the device library and try again.");
+            if(target==null||!target.profiles.SequenceEqual(new[]{"owner"})||!Regex.IsMatch(book,@"\A[a-f0-9-]{36}\z"))throw new InvalidOperationException("Open the device library and try again.");
             target.offer=book;target.offered=DateTime.UtcNow;
         }
     }
@@ -221,8 +229,8 @@ sealed class ConnectServer : IDisposable {
         lock(gate){
             foreach(var item in devices.Where(x=>x.Value.until<=DateTime.UtcNow).ToArray())Remove(item.Value.id);
             int seconds=(int)Math.Ceiling((expires-DateTime.UtcNow).TotalSeconds);
-            return new {running=!stopped,url="http://"+authority,code=seconds>0?code:null,seconds,
-                devices=devices.Values.Select(d=>new {id=d.id,ip=d.ip,tv=d.media!=null,online=d.lastSeen>DateTime.UtcNow.AddSeconds(-15),trusted=d.until==DateTime.MaxValue}).ToArray()};
+            return new {running=!stopped,url="http://"+authority,code=seconds>0?code:null,seconds,profiles=pending,
+                devices=devices.Values.Select(d=>new {id=d.id,ip=d.ip,profiles=d.profiles,tv=d.media!=null,online=d.lastSeen>DateTime.UtcNow.AddSeconds(-15),trusted=d.until==DateTime.MaxValue}).ToArray()};
         }
     }
     public void Remove(string id){
@@ -342,7 +350,7 @@ sealed class ConnectServer : IDisposable {
                             var parts=req.body.Split(new[]{':'},2);
                             if(parts.Length!=2){await res.Reply("401 Unauthorized");return;}
                             tvToken=parts[0];req.body=parts[1];
-                            if(path=="/books"||path=="/session")post=false;
+                            if(path=="/books"||path.StartsWith("/books/",StringComparison.Ordinal)||path=="/profiles"||path=="/session")post=false;
                             else if(path!="/leave"&&!path.StartsWith("/position/",StringComparison.Ordinal)&&!path.StartsWith("/change/",StringComparison.Ordinal)){
                                 await res.Reply("404 Not Found");return;
                             }
@@ -373,7 +381,7 @@ sealed class ConnectServer : IDisposable {
                             code=null;
                             session=BitConverter.ToString(RandomBytes(32)).Replace("-","");
                             if(tv)media=BitConverter.ToString(RandomBytes(24)).Replace("-","");
-                            devices[session]=new Device{id=Guid.NewGuid().ToString("N"),ip=ip,media=media,until=DateTime.UtcNow.AddHours(12)};
+                            devices[session]=new Device{id=Guid.NewGuid().ToString("N"),ip=ip,media=media,profiles=pending,until=DateTime.UtcNow.AddHours(12)};
                         }
                         if(attempts>=5)code=null;
                     }
@@ -392,8 +400,16 @@ sealed class ConnectServer : IDisposable {
                     else {clients[client]=device;device.lastSeen=DateTime.UtcNow;}
                 }
                 if(device==null){await res.Reply("401 Unauthorized");return;}
-                if(!post&&path=="/books"){
-                    var books=await desktop(this,tv?"window.connectBooks(true)":"window.connectBooks()");
+                var grants=new JavaScriptSerializer().Serialize(device.profiles);
+                if(!post&&path=="/profiles"){
+                    var names=await desktop(this,"window.connectProfiles("+grants+")");
+                    if(!names.StartsWith("["))throw new InvalidOperationException();
+                    await res.Reply("200 OK",names);return;
+                }
+                if(!post&&(path=="/books"||path.StartsWith("/books/",StringComparison.Ordinal))){
+                    var profile=path=="/books"?device.profiles[0]:path.Substring(7);
+                    if(!device.profiles.Contains(profile)){await res.Reply("403 Forbidden");return;}
+                    var books=await desktop(this,"window.connectBooks("+(tv?"true":"false")+",'"+profile+"',"+grants+")");
                     if(!books.StartsWith("["))throw new InvalidOperationException();
                     await res.Reply("200 OK",books);return;
                 }
@@ -406,7 +422,7 @@ sealed class ConnectServer : IDisposable {
                     await res.Reply("200 OK",play==null?"{}":new JavaScriptSerializer().Serialize(new {play}));return;
                 }
                 if(tv&&post&&Regex.IsMatch(path,@"\A/change/[a-f0-9-]{36}\z")&&Regex.IsMatch(req.body,@"\A[A-Za-z0-9+/=]{1,4000}\z")){
-                    var result=await desktop(this,"window.connectChange('"+path.Substring(8)+"','"+req.body+"')");
+                    var result=await desktop(this,"window.connectChange('"+path.Substring(8)+"','"+req.body+"',"+grants+")");
                     if(result!="true"){await res.Reply("409 Conflict");return;}
                     await res.Reply("200 OK","{}");return;
                 }
@@ -422,13 +438,13 @@ sealed class ConnectServer : IDisposable {
                     var fields=Regex.Match(req.body,@"\A([0-9]{1,13}),([0-9]{1,13}),([01])\z");
                     if(!fields.Success){await res.Reply("400 Bad Request");return;}
                     string arguments=String.Join(",",fields.Groups.Cast<Group>().Skip(1).Select(g=>Int64.Parse(g.Value).ToString()));
-                    string result=await desktop(this,"window.connectPosition('"+id+"',"+arguments+")");
+                    string result=await desktop(this,"window.connectPosition('"+id+"',"+arguments+","+grants+")");
                     if(result=="null"||result=="false"){await res.Reply("409 Conflict");return;}
                     await res.Reply("200 OK",result);return;
                 }
                 if(post||action=="position"||(action=="audio")!=(index!="")){await res.Reply("404 Not Found");return;}
                 int track=index==""?-1:Int32.Parse(index);
-                var raw=await desktop(this,"window.connectFile('"+id+"',"+track+")");
+                var raw=await desktop(this,"window.connectFile('"+id+"',"+track+","+grants+")");
                 var src=new JavaScriptSerializer().Deserialize<string>(raw);
                 Uri uri;
                 if(!Uri.TryCreate(src,UriKind.Absolute,out uri)||!uri.IsFile||uri.IsUnc||uri.Host!=""||

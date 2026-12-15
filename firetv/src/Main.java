@@ -194,13 +194,28 @@ public final class Main extends Activity {
         if(phone){
             place(new ImageView(this),18,15,36,36).setImageResource(R.drawable.icon);
             title("Pagewave",24,61,11,135,42);
-            text(label,11,GOLD,195,14,176,38).setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+            if(!listenerButton(s))text(label,11,GOLD,195,14,176,38).setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
             return;
         }
         ImageView mark=place(new ImageView(this),44,24,42,42);
         mark.setImageResource(R.drawable.icon);
         title("Pagewave",26,94,23,135,42);
-        text(label,12,GOLD,236,27,240,38).setLetterSpacing(.13f);
+        if(!listenerButton(s))text(label,12,GOLD,236,27,240,38).setLetterSpacing(.13f);
+    }
+    private boolean listenerButton(Screen s){
+        if(s!=Screen.SHELF||pc==null||pc.listeners.size()<2)return false;
+        button("Switch · "+pc.listeners.get(pc.listener),phone?189:236,phone?10:26,phone?180:250,phone?47:38,
+            ()->pickListener(pc)).setSingleLine(true);
+        return true;
+    }
+    private void pickListener(Connect client){
+        String[] ids=client.listeners.keySet().toArray(new String[0]);
+        new android.app.AlertDialog.Builder(this).setTitle("Who’s listening?")
+            .setItems(client.listeners.values().toArray(new String[0]),(dialog,index)->{
+                if(pc!=client)return;
+                client.listener=ids[index];page=0;filtered=false;returnBook=null;
+                cache.evictAll();books.clear();load();
+            }).setOnCancelListener(dialog->{if(screen==Screen.WAIT)finish();}).show();
     }
     private void address(){
         entry=host;keypad(false,"");
@@ -345,9 +360,14 @@ public final class Main extends Activity {
     }
     private void load(){
         waitForPC();int g=generation;Connect client=pc;
+        Set<String> visible=downloadScope;
         jobs.execute(()->{
             try{
+                if(client!=offline&&!(client instanceof Provider)&&client.chooseListener()){
+                    ui.post(()->{if(g==generation)pickListener(client);});return;
+                }
                 List<Book> next=client.books();
+                if(client==offline&&visible!=null)next.removeIf(b->!visible.contains(b.id));
                 int conflicts=phone&&client!=offline?offline.reconcile(client,next):0;
                 ui.post(()->{
                     if(g!=generation)return;
@@ -464,10 +484,17 @@ public final class Main extends Activity {
             }catch(Exception ignored){} // Keep the typeset cover.
         });
     }
+    private Set<String> downloadScope;
     private void downloads(){
+        downloadScope=null;
+        if(pc!=null&&!pc.listeners.isEmpty()){
+            downloadScope=new HashSet<>();
+            for(Book book:books)downloadScope.add(book.id);
+        }
         online=pc;pc=offline;filtered=false;page=0;load();
     }
     private void leaveDownloads(){
+        downloadScope=null;
         pc=online;online=null;page=0;filtered=false;returnBook=null;
         if(pc==null)address();else load();
     }
@@ -516,7 +543,7 @@ public final class Main extends Activity {
             }).show();
     }
     private void shelf(int focus){
-        begin(Screen.SHELF,pc==offline?"DOWNLOADS":"YOUR LIBRARY");
+        begin(Screen.SHELF,pc==offline?"DOWNLOADS":pc.listeners.containsKey(pc.listener)?pc.listeners.get(pc.listener):"YOUR LIBRARY");
         List<Book> view=new ArrayList<>();
         for(Book b:books)if(!filtered||(!b.done&&b.pos>0))view.add(b);
         for(int i=0;i<view.size();i++)if(view.get(i).id.equals(returnBook)){page=i/PAGE;focus=i%PAGE;}
@@ -678,7 +705,10 @@ public final class Main extends Activity {
             JSONObject m=b.marks.optJSONObject(i);
             items.add(clock(m.optLong("at"))+"   "+m.optString("chapter")+"   "+m.optString("note"));
         }
+        boolean owner=pc.owner();
+        if(!owner)items.remove(0);
         new android.app.AlertDialog.Builder(this).setTitle(b.title).setItems(items.toArray(new String[0]),(dialog,index)->{
+            if(!owner)index++;
             if(selected!=b)return;
             if(index==0)change(b,"resume",at,"",0);
             else if(index==1){

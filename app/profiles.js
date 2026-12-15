@@ -7,17 +7,18 @@ const Profiles=(()=>{
     if(raw?.householdVersion===1)return raw;
     return {householdVersion:1,owner:{id:'owner',name:'Owner',avatar:'library'},library:raw||{},members:[],ask:false};
   }
+  function projectBook(person,b){
+    const info=Object.fromEntries(Object.entries(b).filter(([key])=>shared.has(key)));
+    const entry=person.items?.[b.id];
+    const copy={pos:0,played:0,shelves:[],fav:false,done:false,...structuredClone(info),...structuredClone(entry)};
+    const epub=!person.audioOnly&&b.reader?.epub;
+    if(!epub)delete copy.reader;
+    else if(copy.reader?.epub!==epub)copy.reader={epub,section:0,offset:0,follow:false};
+    return copy;
+  }
   function project(root,person){
     if(person===root.owner)return root.library;
-    const books=(root.library.books||[]).filter(b=>allowed(person,b)).map(b=>{
-      const info=Object.fromEntries(Object.entries(b).filter(([key])=>shared.has(key)));
-      const entry=person.items?.[b.id];
-      const copy={pos:0,played:0,shelves:[],fav:false,done:false,...structuredClone(info),...structuredClone(entry)};
-      const epub=!person.audioOnly&&b.reader?.epub;
-      if(!epub)delete copy.reader;
-      else if(copy.reader?.epub!==epub)copy.reader={epub,section:0,offset:0,follow:false};
-      return copy;
-    });
+    const books=(root.library.books||[]).filter(b=>allowed(person,b)).map(b=>projectBook(person,b));
     const prefs=structuredClone(person.prefs||{}),ids=new Set(books.map(b=>b.id));
     for(const row of prefs.bookcase?.rows||[])row.items=row.items.filter(item=>!item.book||ids.has(item.book));
     return {...prefs,books,current:ids.has(prefs.current)?prefs.current:null,
@@ -36,7 +37,7 @@ const Profiles=(()=>{
     if((person.child||person.guest)&&(!person.allowed||b.remote&&!b.offline))return false;
     return !person.allowed||person.allowed.includes(b.id);
   }
-  return {open,project,commit,allowed};
+  return {open,project,projectBook,commit,allowed};
 })();
 if(typeof module!=='undefined')module.exports=Profiles;
 

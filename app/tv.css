@@ -54,3 +54,7 @@ p{line-height:1.55;max-width:32em}
   .controls{flex-wrap:wrap}#library .row{flex-wrap:wrap}#shelf{gap:1.6rem 1rem}
   header .overline{display:none}
 }
+
+#shelf .profileChoice{padding:1.5rem 1rem;background:#224744;text-align:center;border-radius:1rem;color:#fff;overflow-wrap:anywhere}
+#shelf .profileChoice:focus{background:#f1ca80;color:#112c2b}
+#library #shelfTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

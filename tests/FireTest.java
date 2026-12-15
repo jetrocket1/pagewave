@@ -28,6 +28,15 @@ public final class FireTest {
         fails(401,()->Connect.fetch(url+"books","unknown:",4096));
         Connect c=Connect.pair(url,code);
         fails(403,()->Connect.pair(url,code));
+        check(c.chooseListener()&&c.listeners.size()==2&&c.listeners.containsValue("River"));
+        c.listener=c.listeners.keySet().stream().filter(x->!x.equals("owner")).findFirst().get();
+        check(c.books().size()==1);
+        Book personal=c.books().get(0);
+        check(personal.pos==0);
+        c.save(personal,5500,false);
+        c.post("change/"+personal.id,Base64.getEncoder().encodeToString("{\"action\":\"rate\",\"rating\":3}".getBytes()));
+        check(c.books().get(0).rating==3);
+        c.listener="owner";
         List<Book> books=c.books();
         check(books.size()==8);
         Book b=books.stream().filter(x->x.title.contains("Glasshouse")).findFirst().get();

@@ -41,17 +41,54 @@ function sharedBook(b){
   const tracks=shareSet?.get(b?.id);
   return tracks&&localAudio(b)&&tracks.length===b.tracks.length&&tracks.every((src,i)=>src===b.tracks[i].src);
 }
-function connectBooks(native=false){
-  return librarySnapshot().books.filter(sharedBook).sort(Library.seriesOrder).map(b=>({
-    id:b.id,title:b.title,author:b.author||'',series:b.series||'',volume:b.volume,
+// A pairing code grants only these listeners. Stable aliases keep queued saves
+// and offline positions bound to the listener who opened the book.
+function connectProfiles(granted){
+  if(!ownerActive()||!shareSet)return [];
+  return people().filter(p=>granted.includes(p.id)&&!p.guest&&!p.minutes&&(!p.child||granted.length===1))
+    .map(({id,name})=>({id,name}));
+}
+function sharedEntry(id,granted,media=false){
+  for(const profile of connectProfiles(granted)){
+    const person=people().find(p=>p.id===profile.id);
+    const key=person===listener?id:Object.keys(person.remoteIds||{}).find(k=>person.remoteIds[k]===id);
+    const source=key&&book(key);
+    if(!source||!sharedBook(source)||!Profiles.allowed(person,source))continue;
+    if(media)return {b:source};
+    if(person===listener)return {b:source,library:state,save:()=>{saved();render();updatePlayer();}};
+    // Only touch this book. A position update must not rewrite other private entries.
+    const b=Profiles.projectBook(person,source);
+    const library={upNext:[],...person.prefs,books:[b]};
+    library.activity??={days:{},goals:{},completed:{}};
+    return {library,b,save:()=>{
+      Profiles.commit(household,person,library);saved();
+    }};
+  }
+  return {};
+}
+function connectBooks(native=false,id='owner',granted=['owner']){
+  if(!connectProfiles(granted).some(p=>p.id===id))return [];
+  const person=people().find(p=>p.id===id);
+  const catalog=person===listener?librarySnapshot():Profiles.project(household,person);
+  const books=catalog.books.filter(sharedBook).sort(Library.seriesOrder);
+  if(person!==listener){
+    person.remoteIds??={};
+    let changed=false;
+    for(const b of books)if(!person.remoteIds[b.id]){
+      person.remoteIds[b.id]=uid();changed=true;
+    }
+    if(changed)saved();
+  }
+  return books.map(b=>({
+    id:person===listener?b.id:person.remoteIds[b.id],title:b.title,author:b.author||'',series:b.series||'',volume:b.volume,
     duration:b.duration,pos:Math.round(b.pos*1000),done:b.done,played:b.played||0,
-    speed:b.speed||state.defaultRate||1,cover:!!(b.customCover||b.cover),
+    speed:b.speed||catalog.defaultRate||1,cover:!!(b.customCover||b.cover),
     ...(native?{rating:b.rating||0,marks:(b.bookmarks||[]).map(m=>({at:Math.round(m.at*1000),note:m.note||'',chapter:m.chapter||''}))}:{}),
     tracks:b.tracks.map(t=>t.seconds),chapters:Library.chapters(b).map(c=>({title:c.title,at:c.at}))
   }));
 }
-function connectChange(id,encoded){
-  const b=book(id);
+function connectChange(id,encoded,granted=['owner']){
+  const {b,library,save}=sharedEntry(id,granted);
   if(!sharedBook(b))return false;
   let change;
   try{change=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(encoded),x=>x.charCodeAt(0))));}catch{return false;}
@@ -62,20 +99,21 @@ function connectChange(id,encoded){
     (b.bookmarks??=[]).push({id:uid(),created:Date.now(),at:at/1000,note,chapter});
     b.bookmarks.sort((a,c)=>a.at-c.at);
   }else if(action==='listen'&&Number.isFinite(seconds)&&seconds>0&&seconds<=15){
-    if(!state.trackingPaused)Library.addListening(state.activity.days,seconds,Date.now());
-    saved();return true;
-  }else if(action==='resume'&&Math.round(b.pos*1000)===at&&audio.paused&&!reading){
+    if(!library.trackingPaused)Library.addListening(library.activity.days,seconds,Date.now());
+    if(library===state)saved();else save();
+    return true;
+  }else if(action==='resume'&&library===state&&Math.round(b.pos*1000)===at&&audio.paused&&!reading){
     start(b,b.pos,true);return true;
   }else return false;
-  saved();render();return true;
+  save();return true;
 }
-function connectFile(id,index){
-  const b=book(id);
+function connectFile(id,index,granted=['owner']){
+  const {b}=sharedEntry(id,granted,true);
   if(!sharedBook(b))return null;
   return index<0?(b.customCover||b.cover||null):b.tracks[index]?.src||null;
 }
-function connectPosition(id,expected,position,finished){
-  const b=book(id);
+function connectPosition(id,expected,position,finished,granted=['owner']){
+  const {b,library,save}=sharedEntry(id,granted);
   if(!sharedBook(b)||Math.round(b.pos*1000)!==expected||position>b.duration*1000+1000||
       (finished&&position<b.duration*1000-1000))return null;
   if(b===current()){
@@ -85,9 +123,21 @@ function connectPosition(id,expected,position,finished){
   b.pos=finished?b.duration:Math.min(position/1000,b.duration);
   b.played=Date.now();b.pausedAt=b.played;
   b.done=!!finished;b.dnf=false;b.progressHidden=false;
-  if(finished){completeBook(b);dequeue(b.id);}
-  if(b.plan)refreshPlan(b);
-  saved();render();updatePlayer();
+  if(library===state){
+    if(finished){completeBook(b);dequeue(b.id);}
+    if(b.plan)refreshPlan(b);
+  }else{
+    library.current=b.id;
+    if(finished){
+      delete b.plan;
+      library.upNext=library.upNext.filter(id=>id!==b.id);
+      if(!library.trackingPaused){
+        const day=Library.dayKey(new Date());
+        (library.activity.completed[b.id]??={})[day.slice(0,4)]??=day;
+      }
+    }
+  }
+  save();
   return Math.round(b.pos*1000);
 }
 async function showConnect(){
@@ -141,18 +191,28 @@ async function showConnect(){
       refresh('shareStart',config).then(()=>{if(auto&&document.body.classList.contains('sharing'))backgroundSharing(config).catch(e=>notice(e.message));});
     };
   }
+  const names=ids=>ids.map(id=>people().find(p=>p.id===id)?.name||'Unavailable').join(', ');
   function running(status){
     $('shareBadge').textContent='Sharing on your home network';
     if(!$('shareStop'))panel.innerHTML=`<div class="connectTitle">${icon('tv')}<div><strong>Sharing · ${esc(shareLabel)}</strong><p>Keep this PC awake and Pagewave open.</p></div></div>
       <p>1. In Pagewave on Fire TV, enter <strong>${esc(new URL(status.url).hostname)}</strong>. In a browser, use the full address below.</p><strong id="shareUrl">${esc(status.url)}</strong>
-      <p>2. Enter the one-use code on your TV.</p><div class="pairRow"><strong id="shareCode"></strong><button type="button" class="secondary" id="newPair">New code</button></div>
+      <fieldset id="shareListeners"><legend>Listeners for the next code</legend>
+      ${people().filter(p=>!p.guest&&!p.minutes).map(p=>`<label><input type="checkbox" value="${esc(p.id)}" ${status.profiles.includes(p.id)?'checked':''}> ${esc(p.name)}</label>`).join('')}
+      </fieldset><small>Choose listeners, then select New code. Anyone paired with that code can use those profiles without a PIN. Pair a child alone. Guest and timed profiles stay on this PC.</small>
+      <p id="pairFor"></p><div class="pairRow"><strong id="shareCode"></strong><button type="button" class="secondary" id="newPair">New code</button></div>
       <small id="codeTime"></small><h4>Paired devices</h4><div id="shareDevices"></div>
       <small role="status" id="connectNotice"></small>
       <div class="actions"><button type="button" id="shareStop" class="secondary">Stop sharing</button><button type="button" id="shareTray" title="Reopen from the Pagewave icon by the Windows clock">Hide in tray</button><button class="primary" type="button" data-do="close">Done</button></div>`;
     $('shareCode').textContent=status.code||'—';
     $('codeTime').textContent=status.code?'Expires in '+clock(status.seconds):'Choose New code to pair another device.';
     $('newPair').disabled=status.devices.length>=8;
-    $('newPair').onclick=()=>refresh('sharePair');
+    $('pairFor').textContent=status.code?'Current code grants access to '+names(status.profiles):'';
+    $('newPair').onclick=()=>{
+      const ids=Array.from($('shareListeners').querySelectorAll('input:checked'),el=>el.value);
+      if(!ids.length||connectProfiles(ids).length!==ids.length)return notice('Select one child or one or more adult profiles.');
+      notice('');
+      refresh('sharePair',{profiles:ids.join(',')});
+    };
     $('shareStop').onclick=async()=>{
       try{if(state.homeShare)await backgroundSharing(null);}catch(e){notice(e.message);}
       await refresh('shareStop');
@@ -163,11 +223,11 @@ async function showConnect(){
     const key=JSON.stringify([status.devices,current()?.id]);
     if($('shareDevices').dataset.key!==key){
       $('shareDevices').dataset.key=key;
-      $('shareDevices').innerHTML=status.devices.map(d=>`<div>${icon('tv')}${d.tv?'App':'Browser'} · ${esc(d.ip)}${d.tv&&!d.trusted?'<button type="button" data-trust="'+esc(d.id)+'">Remember</button>':''}<button type="button" data-device="${esc(d.id)}">${d.trusted?'Forget':'Disconnect'}</button></div>`).join('')||'<small>Waiting for a device on this network</small>';
+      $('shareDevices').innerHTML=status.devices.map(d=>`<div>${icon('tv')}${d.tv?'App':'Browser'} · ${esc(d.ip)} · ${esc(names(d.profiles))}${d.tv&&!d.trusted?'<button type="button" data-trust="'+esc(d.id)+'">Remember</button>':''}<button type="button" data-device="${esc(d.id)}">${d.trusted?'Forget':'Disconnect'}</button></div>`).join('')||'<small>Waiting for a device on this network</small>';
       for(const btn of panel.querySelectorAll('[data-trust]'))btn.onclick=()=>refresh('shareTrust',{device:btn.dataset.trust});
       for(const btn of panel.querySelectorAll('[data-device]')){
         const device=status.devices.find(d=>d.id===btn.dataset.device);
-        if(!device?.tv||!device.online||!sharedBook(current()))continue;
+        if(!device?.tv||device.profiles.join()!=='owner'||!device.online||!sharedBook(current()))continue;
         const send=document.createElement('button');
         send.type='button';send.textContent='Send book';send.title=current().title;
         send.onclick=async()=>{

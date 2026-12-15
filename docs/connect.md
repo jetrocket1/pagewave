@@ -9,8 +9,19 @@ Listen in the [Android app](firetv.md) on a phone or Fire TV, or in your TV brow
 1. Open the matching Windows version of Pagewave.
 2. Pick a book saved on the PC. For Audiobookshelf, Jellyfin or Google Drive, download the book for offline listening in Pagewave first. Try a short MP3 for the first test.
 3. Open Settings > Pagewave Connect. Choose your home Wi-Fi or Ethernet address and a shelf, or choose All local books. Select Start sharing.
-4. On the same home network, open Pagewave on Android and enter just the PC address with dots. For the browser version, open Internet on the Samsung TV and enter the full http:// address shown on the PC, including the port number.
-5. Enter the six digits shown on the PC. Tap the keypad on a phone or use the remote’s arrows and centre button on a TV. Select **Pair**, then choose a book. If playback doesn’t start, select **Play**.
+4. The initial code is for the owner. To share with other listeners, [choose listeners](#choose-listeners) and select **New code** first.
+5. On the same home network, open Pagewave on Android and enter just the PC address with dots. For the browser version, open Internet on the Samsung TV and enter the full http:// address shown on the PC, including the port number.
+6. Enter the six digits shown on the PC. Tap the keypad on a phone or use the remote’s arrows and centre button on a TV. Select **Pair**, then choose a listener if prompted and pick a book. If playback doesn’t start, select **Play**.
+
+## Choose listeners
+
+The Windows owner hosts Connect. The first code grants access to the owner alone. For another listener, tick the profiles you want, untick **Owner** if appropriate and select **New code**. Check the names above the code before sharing it. Each code grants access to every listed listener without their Windows PIN. PINs stay on the PC.
+
+On a device paired with several listeners, choose a name at **Who’s listening?** Use **Switch profile** on the bookshelf to change listeners. With one listener, the shelf opens directly. Only books on the shared shelf that the listener can access are available. A child must be paired alone. Guests and children with daily time limits stay on Windows.
+
+Pause and let your place save before changing screens. To continue in Windows, switch to the same listener. Switching profiles on Windows stops sharing. Return to the owner and restart sharing before using Connect again. To change a device’s access, disconnect it or select **Forget**, then pair again. Existing devices retain owner access until revoked. Automatic sharing at sign-in requires an unlocked owner at startup.
+
+![Choose a listener in the TV browser](images/tv-profiles.png)
 
 ## Pick up where you left off
 
@@ -18,7 +29,7 @@ Use the on-screen controls for chapters, 15-second skips and speed. With the tim
 
 Pagewave saves your position to the PC about every five seconds and when you pause. Pause and wait for “Saved on PC” before switching screens. After listening on the PC, pause there and select Refresh in the TV library before resuming. If playback conflicts, return to Library to reload the PC's position.
 
-In the Android app, open Book tools to bookmark, add a note, jump to a saved bookmark, rate the current book or continue on the PC. Open Connect on the PC and use Send book beside a connected app to hand off the current shared book. Keep the receiving app on its shelf or paused. Listening time is counted when statistics tracking is enabled. Select Refresh to reload changes from another device. The browser shares position and completion only. Direct provider sessions are separate. Stop and restart sharing after changing shelf membership or moving files.
+In the Android app, open Book tools to bookmark, add a note, jump to a saved bookmark, rate the current book or continue on the PC. For devices paired with the owner alone, open Connect on the PC and use Send book beside a connected app to hand off the current shared book. Keep the receiving app on its shelf or paused. Listening time is counted when statistics tracking is enabled. Select Refresh to reload changes from another device. The browser shares position and completion only. Direct provider sessions are separate. Stop and restart sharing after changing shelf membership or moving files.
 
 For a phone download, reopen the same shared library and refresh to [sync offline progress](firetv.md#offline-listening-on-a-phone). If you sign in to a server directly, your position stays on that device for that account.
 

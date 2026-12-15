@@ -12,6 +12,8 @@ const Sidebar=(()=>{
       defaults.menu=['all','case','desk','stats','queue','fav','shelfGroup','progress','label','series','history'];
       defaults.history=['finished','dnf'];
     }
+    if(simple)defaults.menu.unshift('home');
+    else defaults.menu.push('home');
     const result={simple,collapsed:!!raw?.collapsed};
     for(const [key,ids] of Object.entries(defaults)){
       const allowed=new Set(ids);
@@ -34,6 +36,7 @@ if(typeof module!=='undefined')module.exports=Sidebar;
 
 function sidebarItems(){
   return new Map([
+    ['home',['Home','home']],
     ...filters.map(([id,name,symbol])=>[id,[name,symbol]]),
     ['queue',['Play queue','queue']],['label',['Library heading','list']],
     ['series',['Series','series']],['case',['My bookcase','bookcase']],['stats',['Statistics','stats']],

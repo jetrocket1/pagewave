@@ -181,6 +181,7 @@ function reportPosition() {
   }
   if($('speedPanel').matches(':popover-open'))showListeningTime();
   followPosition(b);
+  if(page==='home')refreshHome(b);
   const chapter=showTimeline(b);
   if(!playerInfo.hidden)showPlayingProgress(b,displayedRange.index);
   $('now').querySelector('.meta span').textContent=queue.length>1?chapter?.title||b.title:b.author||'Unknown author';

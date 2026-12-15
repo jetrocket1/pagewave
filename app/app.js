@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+  home:'M3 10l9-7 9 7v11h-6v-7H9v7H3z',
   columns:'M3 4h18v16H3zM10 4v16',
   mountains:'M2 20 10 6l5 9 3-5 4 10H2zM7 11l3 2 3-2M20 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
   mixer:'M5 3v10m0 5v3m7-18v3m0 5v10m7-18v9m0 5v4M3 13h4v5H3zM10 6h4v5h-4zM17 12h4v5h-4z',
@@ -124,11 +125,12 @@ function render() {
   $('manage').hidden=$('assign').hidden=!custom;
   $('assign').lastChild.textContent=custom?.rule?'Edit rules':'Edit shelf';
   $('caseActions').hidden=page!=='case';
+  $('homeEdit').hidden=page!=='home';
   $('caseTools').hidden=true;
   $('add').hidden=page==='case';
-  $('tools').hidden=!books.length||page==='series'||page==='stats'||page==='case';
+  $('tools').hidden=!books.length||page==='series'||page==='stats'||page==='case'||page==='home';
   $('search').closest('label').hidden=page==='stats'||page==='case';
-  $('search').placeholder=page==='series'?'Search series or books':'Search this shelf';
+  $('search').placeholder=page==='series'?'Search series or books':page==='home'?'Search library':'Search this shelf';
   $('search').disabled=!books.length;
   const order=page==='all'?state.allSort:state.sort;
   $('sort').value=order;
@@ -137,6 +139,7 @@ function render() {
   document.querySelectorAll('.switch button').forEach(el=>el.setAttribute('aria-pressed',el.dataset.do===(stacked?'stacks':state.view)));
   const q=$('search').value.trim().toLowerCase();
   if(page==='case')return renderCase();
+  if(page==='home')return renderHome();
   if(page==='stats')return showStatistics();
   if(page==='series')return showSeries(q);
   const matches=bookFilters(books);
@@ -402,7 +405,10 @@ window.ondrop=e=>{
   $('drop').hidden=true;
   if(!dialog.open){importMode='auto';collect(e.dataTransfer.files);}
 };
-$('search').oninput=render;
+$('search').oninput=()=>{
+  if(page==='home')page='all';
+  render();
+};
 $('sort').onchange=e=>{state[page==='all'?'allSort':'sort']=e.target.value;saved();render();};
 dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
 document.addEventListener('click',e=>{
@@ -548,7 +554,9 @@ host.addEventListener('message',({data})=>{
     state.activity.earlier??=state.books.filter(b=>(b.done||b.finishedBeforeTracking)&&!Object.keys(state.activity.completed[b.id]||{}).length).map(b=>b.id);
     applyLook();
     state.books.forEach(Library.detectSeries);
+    state.startView??=state.books.length?'all':'home';
     if(state.bookcase?.home)page='case';
+    else if(state.startView==='home'&&!state.sidebar?.hidden?.includes('home'))page='home';
     render();setupPlayer();startUpdates(data.updates);
     if(data.background)resumeSharing();
     if(state.scanOnLaunch)scanFolders('startup');

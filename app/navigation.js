@@ -56,3 +56,91 @@ $('libraryFilters').addEventListener('toggle',async e=>{
     if($('libraryFilters').matches(':popover-open'))render();
   }catch{ /* Disconnected libraries can still filter by download status. */ }
 });
+
+const homeWidgets={current:'Continue listening',progress:'In progress',series:'Next in your series',journey:'Reading journey',added:'Recently added',fav:'Favourites',queue:'Play queue'};
+function homeLayout(){
+  const pref=state.dashboard||{};
+  const order=[...new Set([...(pref.order||[]),...Object.keys(homeWidgets)])].filter(id=>Object.hasOwn(homeWidgets,id));
+  return {order,hidden:[...(pref.hidden||['fav','queue'])],name:pref.name||''};
+}
+function homePreferences(){
+  const draft=homeLayout();
+  modal('Customise Home',field('Display name','name',draft.name,false)+
+    '<label class="field">Open at startup<select id="homeStart"><option value="home">Home</option><option value="all">My Library</option><option value="case">My bookcase</option></select></label>'+
+    '<div id="homeRows"></div><small>Empty sections stay hidden until you have books for them.</small>','Save',form=>{
+      if(draft.order.every(k=>draft.hidden.includes(k))){toast('Choose at least one Home section.');return false;}
+      draft.name=form.get('name').trim().slice(0,48);
+      state.dashboard=draft;
+      state.startView=$('homeStart').value;
+      if(state.bookcase)state.bookcase.home=state.startView==='case';
+      if(state.startView==='case'&&!state.bookcase)state.bookcase={...newBookcase(),home:true};
+    });
+  $('homeStart').value=state.bookcase?.home?'case':state.startView==='home'?'home':'all';
+  function draw(){
+    $('homeRows').innerHTML=draft.order.map((key,i)=>{
+      const move=(step,label,symbol,disabled)=>'<button type="button" class="icon" aria-label="'+label+' '+homeWidgets[key]+'" data-step="'+step+'" '+(disabled?'disabled':'')+'>'+icon(symbol)+'</button>';
+      return '<div data-widget="'+key+'"><label><input type="checkbox" '+(draft.hidden.includes(key)?'':'checked')+'> '+homeWidgets[key]+'</label>'+
+        move(-1,'Move up','earlier',i===0)+move(1,'Move down','later',i===draft.order.length-1)+'</div>';
+    }).join('');
+  }
+  draw();
+  $('homeRows').onchange=e=>{
+    const id=e.target.closest('[data-widget]').dataset.widget;
+    draft.hidden=draft.hidden.filter(k=>k!==id);
+    if(!e.target.checked)draft.hidden.push(id);
+  };
+  $('homeRows').onclick=e=>{
+    const btn=e.target.closest('[data-step]');
+    if(!btn)return;
+    const key=btn.parentElement.dataset.widget,index=draft.order.indexOf(key);
+    draft.order.splice(index,1);draft.order.splice(index+Number(btn.dataset.step),0,key);draw();
+    const row=$('homeRows').querySelector('[data-widget="'+key+'"]');
+    (row.querySelector('[data-step="'+btn.dataset.step+'"]:enabled')||row.querySelector('button:enabled')).focus();
+  };
+}
+function renderHome(){
+  const books=state.books,pref=homeLayout(),area=$('collection');
+  const hour=new Date().getHours();
+  $('heading').textContent='Good '+(hour<12?'morning':hour<18?'afternoon':'evening')+(pref.name?', '+pref.name:'');
+  $('heading').title=$('heading').textContent;
+  const listening=books.filter(Library.inProgress).sort((a,b)=>b.played-a.played);
+  const recent=books.slice().sort((a,b)=>b.added-a.added);
+  const lead=(current()&&(isPlaying(current())||Library.inProgress(current()))?current():listening[0])||recent.find(b=>!b.done&&!b.dnf);
+  const enabled=k=>!pref.hidden.includes(k);
+  const upcoming=Library.seriesGroups(books).filter(g=>g.next&&g.books.some(b=>b.done)&&!Library.inProgress(g.next)).map(g=>g.next);
+  const groups={progress:listening.filter(b=>!enabled('current')||lead!==b),series:upcoming,added:recent,fav:books.filter(b=>b.fav),queue:state.upNext.map(book).filter(Boolean)};
+  const {seconds,finished}=Library.readingYear(state.activity,new Date().getFullYear());
+  const link=(key,label)=>'<button '+(key==='queue'?'data-do="upNext"':'data-do="nav" data-id="'+key+'"')+'>'+label+icon('right')+'</button>';
+  const jacket=b=>'<button class="homeCover" data-do="details" aria-label="Open '+esc(b.title)+'">'+cover(b)+'</button>';
+  const row=(key,list)=>!list.length?'':'<section class="homeGroup"><div class="homeHead"><h2>'+homeWidgets[key]+'</h2>'+
+    link(key==='added'?'all':key,'See all')+'</div><div class="homeStrip">'+list.slice(0,12).map(b=>
+    '<div data-id="'+esc(b.id)+'">'+jacket(b)+'<button data-do="details" title="'+esc(b.title)+'">'+esc(b.title)+'</button><small>'+
+    esc(key==='series'?b.series+(b.volume!=null?' · Book '+b.volume:''):b.author||left(b))+'</small></div>').join('')+'</div></section>';
+  area.className='dashboard';
+  area.innerHTML=pref.order.filter(enabled).map(key=>{
+    if(key==='current')return !lead?'':'<section class="homeLead" data-id="'+esc(lead.id)+'">'+jacket(lead)+
+      '<div><small>'+(lead.pos?'Continue listening':'Ready to start')+'</small><h2>'+esc(lead.title)+'</h2><span>'+esc([lead.author,lead.narrator&&'Narrated by '+lead.narrator].filter(Boolean).join(' · '))+
+      '</span><div class="homeTrack"><progress max="100" aria-label="Book progress" value="'+percent(lead)+'"></progress><small>'+left(lead)+'</small></div>'+
+      '<button class="primary" data-do="play">'+homePlayLabel(lead)+'</button></div></section>';
+    if(key==='journey')return '<section class="homeJourney"><div class="homeHead"><h2>Reading journey</h2>'+link('stats','Statistics')+'</div><div><b>'+finished.length+'</b> books this year <b>'+Math.floor(seconds/3600)+'h '+Math.floor(seconds/60)%60+'m</b> listened <b>'+Library.streaks(state.activity.days).current+'</b> day streak</div></section>';
+    return row(key,groups[key]);
+  }).join('');
+  if(!books.length||!area.childElementCount)area.innerHTML='<div class="welcome"><img src="shelf.svg" alt=""><h2>'+(books.length?'Choose your next listen':'Build your bookshelf')+'</h2><p>'+(books.length?'Browse your library or customise Home.':'Add your first audiobook to get started.')+'</p>'+link('all','Open library')+'</div>';
+}
+function homePlayLabel(b){
+  return icon(isPlaying(b)?'pause':'play')+(isPlaying(b)?'Pause':b.pos?'Resume':'Play');
+}
+function refreshHome(b){
+  const lead=document.querySelector('.homeLead');
+  if(!lead||lead.dataset.id!==b.id){
+    if(isPlaying(b)&&!state.dashboard?.hidden?.includes('current'))renderHome();
+    return;
+  }
+  lead.querySelector('progress').value=percent(b);
+  lead.querySelector('.homeTrack small').textContent=left(b);
+  const btn=lead.querySelector('[data-do=play]');
+  if(btn.dataset.playing!==String(isPlaying(b))){
+    btn.dataset.playing=String(isPlaying(b));btn.innerHTML=homePlayLabel(b);
+  }
+}
+$('homeEdit').onclick=homePreferences;

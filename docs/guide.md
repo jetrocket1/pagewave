@@ -61,6 +61,14 @@ Drag files or a folder onto the library, or choose **Add books**. The folder pic
 - **Organise** with **Create a shelf** and **Edit shelf**. A book can belong to multiple shelves. Use **⋯ → Edit book** to edit its title, author, narrator, series and volume.
 - **Add cover art** before importing. Pagewave reads embedded art, a matching image such as `Book.jpg` alongside `Book.m4b`, or `cover.jpg` in a book’s folder.
 
+### Home
+
+Use **Home** for a direct route back to the current book. Select the sliders next to the greeting to change the display name, startup page and section order. You can show or hide Continue listening, In progress, Next in your series, Reading journey, Recently added, Favourites and Play queue. Empty sections wait until there are matching books.
+
+![Personal Home dashboard with playback progress and books in progress](images/dashboard.png)
+
+Searching from Home opens matching books in My Library. New libraries start on Home. Existing libraries keep opening in the library or bookcase until you choose another page.
+
 ### Find your way around
 
 Select the spines icon in the view switcher to browse your current results as bound volumes. Choose the shelf or list icon to switch back.

@@ -47,6 +47,61 @@ const AbsShelf=(()=>{
   const active=()=>ownerActive()&&!switchingListener&&state.absSync;
   const all=()=>state.books.concat(state.absHidden||[]);
   const bound=b=>b.absId&&b.absKey===state.absSync?.account;
+  // Artwork must never delay playback, position sync or closing the app.
+  // Coalesce repeated requests and limit concurrent image downloads on small servers.
+  const artwork=new Map();
+  let workers=0,paint,artChanged=false;
+  function queueCover(b,account,item,stamp,force=false){
+    if(!account||!item||!ownerActive())return;
+    artwork.set(b,{account,item,stamp,force:force||!!artwork.get(b)?.force});
+    if(workers<2)loadCovers();
+  }
+  async function loadCovers(){
+    workers++;
+    try{
+      while(artwork.size){
+        const [b,job]=artwork.entries().next().value;
+        artwork.delete(b);
+        const {account,item,stamp,force}=job,remote=b.remote;
+        const valid=()=>ownerActive()&&!switchingListener&&b.remote===remote&&
+          (!b.absId||b.absId===item&&b.absKey===account)&&
+          (book(b.id)===b||state.absHidden?.includes(b))&&!b.absUnavailable;
+        if(!valid())continue;
+        const old=b.absArt;
+        const sameItem=old?.account===account&&old.item===item;
+        const check=sameItem&&!force&&old.stamp===stamp;
+        try{
+          const result=await call('absCover',{kind:'abs',account,item,
+            hash:sameItem?old.hash:'',etag:check?old.etag:'',
+            fresh:!!(check&&stamp&&!old.etag&&Date.now()-old.checked<86400000)});
+          if(!valid()||artwork.has(b)||b.absArt!==old||!result?.src)continue;
+          if(result.unchanged&&b.cover===result.src)continue;
+          if(!b.customCover&&(b.cover!==result.src||!result.unchanged&&old?.hash===result.hash&&!force))artChanged=true;
+          if(!result.unchanged)b.absArt={account,item,stamp,hash:result.hash,etag:result.etag,checked:Date.now()};
+          b.cover=result.src;
+          if(!paint)paint=setTimeout(()=>{
+            paint=null;
+            if(!ownerActive()||switchingListener)return;
+            saved();
+            if(artChanged){
+              artChanged=false;
+              if(!reading)render();
+              updatePlayer();
+            }
+          },300);
+        }catch{
+          // Keep the last good image on a timeout, bad image or expired login.
+          // The next catalogue check will retry without changing the book.
+        }
+      }
+    }finally{workers--;}
+  }
+  // Standalone imports made via Browse predate the library sync fields.
+  function importedCover(b){
+    if(b.absId||b.provider!=='abs'||!b.remote?.startsWith(mediaRoot))return;
+    const [account,item]=b.remote.slice(mediaRoot.length).split('/');
+    queueCover(b,account,item);
+  }
   const place=p=>p.done?'Finished':clock(p.pos);
   const conflicts=()=>state.books.filter(b=>bound(b)&&b.absConflict);
   function applyRemote(b,remote){
@@ -152,7 +207,7 @@ const AbsShelf=(()=>{
     state.books=books.filter(visible);state.absHidden=books.filter(b=>!visible(b));
     if(state.current&&!current())stopPlayer();
   }
-  function updateCatalog(data,config){
+  function updateCatalog(data,config,manual){
     const books=all(),byId=new Map(books.filter(bound).map(b=>[b.absId,b]));
     let added=0;
     for(const item of data.items){
@@ -171,10 +226,15 @@ const AbsShelf=(()=>{
         const entry=attach(item,null,config);
         Library.detectSeries(entry);entry.absTitle=item.title;entry.absAuthor=item.author;
         books.push(entry);added++;
+        byId.set(item.id,entry);
       }
     }
     for(const b of byId.values())if(!data.ids.has(b.absId)&&b!==current())b.absUnavailable=true;
     partition(books);
+    for(const item of data.items){
+      const b=byId.get(item.id);
+      if(!b.absUnavailable)queueCover(b,config.account,item.id,item.stamp,manual);
+    }
     config.skipped=data.skipped;
     saved();render();updatePlayer();
     return added;
@@ -194,7 +254,7 @@ const AbsShelf=(()=>{
         await read(config);
         const data=await catalogue(a,(n,total)=>{if(manual&&$('absStatus'))$('absStatus').textContent='Checking '+n+' of '+total;});
         if(active()!==config)return;
-        added=updateCatalog(data,config);
+        added=updateCatalog(data,config,manual);
       }
       await sync(config);
       config.last=Date.now();
@@ -371,6 +431,7 @@ const AbsShelf=(()=>{
         });
         state.absSync=config;
         partition(linked.concat(books.filter(b=>!matches.includes(b))));
+        for(const b of linked)queueCover(b,b.absKey,b.absId,b.absStamp);
         if(book(currentId)){state.current=currentId;queue=Library.chapters(current());}
         dialog.close();saved();navigate('all');updatePlayer();
         nextCatalog=Date.now()+600000;
@@ -393,6 +454,6 @@ const AbsShelf=(()=>{
     clearTimeout(pending);
     await refresh(false,false);
   }
-  return {controls,bind,preview,refresh,schedule,boot,flush,suggest,decide,server};
+  return {controls,bind,preview,refresh,schedule,boot,flush,suggest,decide,server,importedCover};
 })();
 if(typeof module!=='undefined')module.exports=AbsShelf;

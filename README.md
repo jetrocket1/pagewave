@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.6.3/Pagewave-5.6.3-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.7.0/Pagewave-5.7.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.6.3/Pagewave-5.6.3-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.7.0/Pagewave-5.7.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v5.6.3">v5.6.3 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v5.7.0">v5.7.0 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -40,7 +40,7 @@ Already installed? On Windows, open **Settings → Pagewave → Updates → Chec
 
 ## What’s new in Pagewave
 
-**Fire TV remembers your server in v5.6.3** · [Install the updated APK](docs/firetv.md#fire-tv) and sign in once with **Keep me signed in on this TV** checked. Pagewave reopens your Audiobookshelf or Jellyfin library automatically. Select **Disconnect** to forget the session.
+**New in v5.7.0** · [Stay signed in on Android and Fire TV](docs/firetv.md#stay-signed-in-on-android-and-fire-tv). Open Pagewave straight into your Audiobookshelf or Jellyfin library. Audiobookshelf covers now follow your books across Windows, Android, Fire TV and the paired browser player.
 
 **M4B playback fix** · Pagewave can now stream audiobooks with a malformed AAC header that caused some Fire TVs to report “Cannot play this file”. Your original recording stays untouched.
 

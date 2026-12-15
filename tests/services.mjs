@@ -72,10 +72,22 @@ const server=http.createServer((req,res)=>{
   }
   if(path==='/abs/api/libraries')return send({libraries:[{id:'lib',name:'Local test',mediaType:'book'}]});
   if(path==='/abs/api/libraries/lib/items'){
-    const results=[{id:'book',media:{duration:42,metadata:{title:'ABS demo',authorName:'A. Writer'}}}];
+    const results=[{id:'book',updatedAt:123,media:{duration:42,metadata:{title:'ABS demo',authorName:'A. Writer'}}}];
     if(migration&&position?.currentTime===22)results.push({id:'new',media:{duration:42,metadata:{title:'New book'}}});
     return send({total:results.length,results});
   }
+  if(path==='/abs/api/items/book/cover'||path==='/abs/api/items/new/cover'){
+    if(u.searchParams.get('format')!=='jpeg'||u.searchParams.get('width')!=='800')return error(400);
+    const revised=position?.currentTime===22;
+    const tag=revised?'"revised"':'"original"';
+    if(req.headers['if-none-match']===tag)return error(304);
+    res.setHeader('ETag',tag);
+    res.setHeader('Content-Type','image/jpeg');
+    const data=fs.readFileSync('build/fixtures/Sunset.jpg');
+    // Different JPEG comment, same fixture dimensions.
+    return res.end(revised?Buffer.concat([data.subarray(0,2),Buffer.from([255,254,0,3,65]),data.subarray(2)]):data);
+  }
+  if(path==='/abs/api/items/corrupt/cover')return res.end('invalid JPEG');
   if(path==='/abs/api/items/new')return send({media:{audioFiles:[{index:1,ino:'550',duration:42,metadata:{filename:'new.m4b'}}]}});
   if(path==='/abs/api/items/book')return send({media:{metadata:{narrators:['Wren Scott','C. Banks']},audioFiles:[{index:1,ino:'123',duration:42,metadata:{filename:'book.m4b'}}],chapters:[{title:'Beginning',start:0},{title:'After',start:12}]}});
   if(path==='/jelly/UserViews')return send({TotalRecordCount:1,Items:[{Type:'CollectionFolder',IsFolder:true,Id:'books',Name:'Books'}]});

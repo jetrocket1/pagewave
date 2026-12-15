@@ -37,6 +37,7 @@ public class ProviderTest {
         }
         HttpServer server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
         JSONObject[] progress={null};
+        var picture=new java.util.concurrent.atomic.AtomicReference<>("first-cover");
         server.createContext("/",e->{
             String p=e.getRequestURI().getPath();
             String auth=e.getRequestHeaders().getFirst("Authorization");
@@ -45,6 +46,7 @@ public class ProviderTest {
             if(p.equals("/login")&&body.contains("\"password\":\"sample\""))data="{user:{id:'1',accessToken:'abs-test'}}";
             if(p.equals("/Users/AuthenticateByName")&&body.contains("\"Pw\":\"sample\""))data="{User:{Id:'2'},AccessToken:'jelly-test'}";
             if("Bearer abs-test".equals(auth)){
+                if(p.equals("/api/items/abc/cover")&&"width=800&format=jpeg".equals(e.getRequestURI().getQuery()))data=picture.get();
                 if(p.equals("/api/me"))data="{id:'1',mediaProgress:["+(progress[0]==null?"":progress[0])+"]}";
                 if(p.equals("/api/me/progress/abc")){
                     if("PATCH".equals(e.getRequestMethod())){
@@ -88,6 +90,17 @@ public class ProviderTest {
                 shelf.download(c,b,n->true);
                 Connect.Book copy=shelf.books().get(0);
                 FireTest.check(copy.pos==7300&&shelf.audio(copy,jelly?0:1).length()==5);
+                if(!jelly){
+                    FireTest.check(copy.cover&&Arrays.equals(shelf.cover(copy),"first-cover".getBytes(StandardCharsets.UTF_8)));
+                    picture.set("replacement");
+                    shelf.refreshCover(b,c.cover(b));
+                    picture.set(null);
+                    FireTest.fails(403,()->c.cover(b));
+                    try{shelf.refreshCover(b,new byte[0]);throw new AssertionError("Empty artwork");}
+                    catch(java.io.IOException expected){}
+                    FireTest.check(Arrays.equals(shelf.cover(copy),"replacement".getBytes(StandardCharsets.UTF_8)));
+                    FireTest.check(shelf.books().get(0).pos==7300);
+                }
                 FireTest.check(!copy.source.toString().contains("-test")&&!copy.source.toString().contains("127.0.0.1"));
                 shelf.save(copy,14200,false);
                 List<Connect.Book> online=c.books();

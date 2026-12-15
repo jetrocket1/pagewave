@@ -575,6 +575,7 @@ host.addEventListener('message',({data})=>{
     render();setupPlayer();startUpdates(data.updates);
     if(data.background&&ownerActive())resumeSharing();
     if(ownerActive()&&state.absSync)AbsShelf.boot();
+    if(ownerActive())state.books.forEach(AbsShelf.importedCover);
     if(state.scanOnLaunch)scanFolders('startup');
   } else if(data.type==='scanning'){
     setScanning(true);

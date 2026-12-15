@@ -49,6 +49,7 @@ sealed partial class Bookrest {
         await Js("document.querySelector('[data-do=stream]').click()");
         await WaitJs("current()?.remote&&!current().offline&&!audio.paused&&audio.currentTime>0.1");
         if(kind=="abs"){
+            await WaitJs("current().cover?.includes('/abs-') && current().absArt?.hash");
             await Js("state.studio={enabled:true,voice:true};studioApply(current())");
             await WaitJs("!!studioChain && !audio.paused && audio.readyState>=3 && studioChain.presence.gain.value>2");
             await WaitJs("(()=>{const pcm=new Float32Array(4096);studioChain.meter.getFloatTimeDomainData(pcm);return Math.max(...pcm)>.001})()");
@@ -59,6 +60,7 @@ sealed partial class Bookrest {
         await WaitJs("!audio.seeking&&!audio.paused&&audio.currentTime>"+(kind=="drive"?"290":"6"));
         await Js("audio.pause();offline(current()).then(()=>call('disconnect',{kind:'"+kind+"'})).then(()=>start(current())).catch(e=>errors.push(e.message))");
         await WaitJs("current().offline&&!audio.paused&&audio.src.startsWith('file:')&&audio.currentTime>6");
+        if(kind=="abs")await Check("current().cover.includes('/abs-')");
         await Js("audio.pause()");
         if(kind=="jelly"){
             await Js("window.remoteBook=current();remoteBook.rating=4;downloadsManager()");
@@ -1067,6 +1069,11 @@ sealed partial class Bookrest {
             await Shot("abs-migration");
             await Js("dialog.querySelector('form').requestSubmit()");
             await WaitJs("state.absSync?.last && sample.absBase?.revision");
+            await WaitJs("sample.cover?.startsWith('file:') && sample.absArt?.hash && sample.absArt.etag");
+            await Js("window.initialCover=sample.cover;window.testImage=new Image();testImage.src=initialCover;sample.customCover='file:///personal.jpg'");
+            await WaitJs("testImage.naturalWidth>=32");
+            await Js("window.checkArt=async()=>{const request=(item,extra={})=>call('absCover',{kind:'abs',account:sample.absKey,item,...extra});window.unchanged=await request('book',sample.absArt);window.missing=await request('missing');try{await request('corrupt')}catch{window.invalid=true}};checkArt()");
+            await WaitJs("window.unchanged?.unchanged && unchanged.src===initialCover && window.missing===null && window.invalid");
             await Check("state.books.length===1 && sample.pos===13 && sample.remote && current()===sample && sample.rating===6 && sample.bookmarks[0].note==='Keep'");
             await Check("sample.reader.word===23 && sample.shelves[0]==='saved-shelf' && sample.speed===1.5 && sample.absOriginals[0]==='file:///book.m4b'");
             await Js("window.readPos=async()=>{const c=state.absSync;window.row=(await call('absRead',{kind:'abs',account:c.account})).progress[0]};readPos()");
@@ -1092,11 +1099,13 @@ sealed partial class Bookrest {
             await WaitJs("row.currentTime===22 && $('absOnly')");
             await Js("$('absNow').click()");
             await WaitJs("state.books.length===2 && state.books.some(b=>b.absId==='new') && sample.pos===22 && $('absStatus').textContent.includes('linked')");
+            await WaitJs("sample.cover!==initialCover && sample.cover.includes('/abs-') && state.books.find(b=>b.absId==='new').cover===sample.cover");
+            await Check("sample.customCover==='file:///personal.jpg' && sample.pos===22 && sample.rating===6 && sample.bookmarks[0].note==='Keep'");
             await Js("$('absOnly').click()");
             await Check("state.books.length===3 && !errors.length");
             await Js("$('absUndo').click();dialog.querySelector('form').requestSubmit()");
             await Task.Delay(950);
-            await WaitJs("!state.absSync && state.books.length===2 && current().pos===13 && !current().remote && current().rating===6");
+            await WaitJs("!state.absSync && state.books.length===2 && current().pos===13 && !current().remote && !current().absArt && current().rating===6");
             File.AppendAllText(Path.Combine(home,"results.txt"),"ABS PASS\n");
             Close();return;
         }

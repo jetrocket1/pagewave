@@ -188,7 +188,7 @@ async function offline(b) {
       art=art||local.cover;
       tracks.push({...local,name:t.name,title:local.title||t.title,remoteSrc:t.src,chapters:local.chapters.length?local.chapters:t.chapters});
     }
-    b.tracks=tracks;b.cover=art||b.cover;b.offline=true;
+    b.tracks=tracks;if(!b.absArt)b.cover=art||b.cover;b.offline=true;
       if(!b.narratorEdited&&!b.narrator)b.narrator=tracks.find(t=>t.narrator)?.narrator||'';
     Library.detectSeries(b);
     b.duration=tracks.reduce((n,t)=>n+t.seconds,0);
@@ -228,6 +228,7 @@ async function addRemote(rows,download){
       b.duration=b.tracks.reduce((n,t)=>n+t.seconds,0);
     }
     if(!book(b.id))state.books.unshift(b);
+    if(account.kind==='abs')AbsShelf.importedCover(b);
     if(s&&!s.rule&&!b.shelves.includes(s.id))b.shelves.push(s.id);
     dialog.close();saved();navigate(s?.id||'all');
     if(!download)start(b);

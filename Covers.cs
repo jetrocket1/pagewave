@@ -204,13 +204,26 @@ sealed class Covers {
         }
         return Store(file,bytes);
     }
+    public string CachedAbs(string hash){
+        if(!Regex.IsMatch(hash,@"\A[0-9a-f]{64}\z"))return null;
+        string file=Path.Combine(directory,"abs-"+hash+".jpg");
+        return File.Exists(file)?new Uri(file).AbsoluteUri:null;
+    }
+    // Content-addressed files keep old snapshots valid and invalidate WebView's
+    // image cache when the server replaces the artwork for the same book ID.
+    public string StoreAbs(byte[] bytes,out string hash){
+        using(var sha=System.Security.Cryptography.SHA256.Create())
+            hash=BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
+        return CachedAbs(hash)??Store(Path.Combine(directory,"abs-"+hash+".jpg"),Jpeg(bytes));
+    }
     string Store(string file,byte[] bytes){
         if(!File.Exists(file)){
             Directory.CreateDirectory(directory);
             string temp=file+"."+Guid.NewGuid().ToString("N")+".tmp";
             try{
                 File.WriteAllBytes(temp,bytes);
-                File.Move(temp,file);
+                try{File.Move(temp,file);}
+                catch(IOException){if(!File.Exists(file))throw;}
             }finally{if(File.Exists(temp))File.Delete(temp);}
         }
         return new Uri(file).AbsoluteUri;

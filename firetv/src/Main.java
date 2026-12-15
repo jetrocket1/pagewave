@@ -18,6 +18,7 @@ public final class Main extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService jobs = Executors.newSingleThreadExecutor();
     private final ThreadPoolExecutor covers = (ThreadPoolExecutor) Executors.newFixedThreadPool(3);
+    private final Set<String> checkedCovers=new HashSet<>();
     private final LruCache<String,Bitmap> cache = new LruCache<String,Bitmap>(16*1024*1024) {
         protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }
     };
@@ -113,7 +114,7 @@ public final class Main extends Activity {
         stage.post(() -> {
             if(isFinishing()||isDestroyed())return;
             scale=Math.min(stage.getWidth()/(float)width,stage.getHeight()/(float)height);
-            if(!phone&&TvSession.exists(prefs)){restoreServer();return;}
+            if(SavedSession.exists(prefs)){restoreServer();return;}
             if(prefs.getBoolean("preferAbs",false)){address();login(false);return;}
             if(!Connect.homeAddress(host)){address();return;}
             try {
@@ -388,16 +389,16 @@ public final class Main extends Activity {
         public String get(String id){return prefs.getString("position"+id,null);}
         public void put(String id,String data){prefs.edit().putString("position"+id,data).apply();}
     };
-    private TvSession tvSession(){
-        return new TvSession(prefs,()->ui.post(()->{
+    private SavedSession savedSession(){
+        return new SavedSession(prefs,()->ui.post(()->{
             if(!isDestroyed())Toast.makeText(this,"Could not keep you signed in securely. Sign in again next time.",Toast.LENGTH_LONG).show();
         }));
     }
     private void restoreServer(){
         begin(Screen.WAIT,"SIGN IN");
-        title("Opening your library…",34,62,192,815,66);
+        title("Opening your library…",phone?26:34,phone?20:62,phone?241:192,phone?350:815,66);
         int g=generation;
-        TvSession saved=tvSession();
+        SavedSession saved=savedSession();
         jobs.execute(()->{
             try{
                 Provider direct=saved.restore(places);
@@ -405,7 +406,7 @@ public final class Main extends Activity {
             }catch(Exception e){
                 ui.post(()->{
                     if(g!=generation)return;
-                    TvSession.forget(prefs);
+                    SavedSession.forget(prefs);
                     address();login(!prefs.getBoolean("preferAbs",true));
                     Toast.makeText(this,"Could not open your saved session. Please sign in again.",Toast.LENGTH_LONG).show();
                 });
@@ -424,11 +425,9 @@ public final class Main extends Activity {
         CheckBox insecure=new CheckBox(this);insecure.setText("Allow unencrypted HTTP on a trusted home IP");
         form.addView(insecure);
         CheckBox remember=new CheckBox(this);
-        if(!phone){
-            remember.setText("Keep me signed in on this TV");
-            remember.setChecked(true);
-            form.addView(remember);
-        }
+        remember.setText(phone?"Keep me signed in on this phone":"Keep me signed in on this TV");
+        remember.setChecked(true);
+        form.addView(remember);
         if(!jelly){
             TextView syncInfo=new TextView(this);
             syncInfo.setText("Listening positions and finished books sync with this account. If both positions changed, you can choose which to keep.");
@@ -438,7 +437,7 @@ public final class Main extends Activity {
         new android.app.AlertDialog.Builder(this).setTitle(jelly?"Jellyfin":"Audiobookshelf")
             .setView(scroll).setNegativeButton("Cancel",null).setPositiveButton("Sign in",(dialog,button)->{
                 String raw=url.getText().toString().trim(),user=name.getText().toString(),secret=password.getText().toString();
-                boolean allow=insecure.isChecked(),keep=!phone&&remember.isChecked();
+                boolean allow=insecure.isChecked(),keep=remember.isChecked();
                 password.setText("");
                 String device=prefs.getString("device",UUID.randomUUID().toString());
                 prefs.edit().putString("device",device).apply();
@@ -452,15 +451,13 @@ public final class Main extends Activity {
                             SharedPreferences.Editor edit=prefs.edit().putString("server"+jelly,raw).putBoolean("preferAbs",!jelly);
                             if(!jelly)edit.putString("absUser",user);
                             edit.apply();
-                            if(!phone){
-                                TvSession.forget(prefs);
-                                if(keep){
-                                    TvSession saved=tvSession();
-                                    jobs.execute(()->{
-                                        try{direct.remember(saved);}
-                                        catch(java.io.IOException ex){ui.post(()->Toast.makeText(this,"Sign in again next time.",Toast.LENGTH_LONG).show());}
-                                    });
-                                }
+                            SavedSession.forget(prefs);
+                            if(keep){
+                                SavedSession saved=savedSession();
+                                jobs.execute(()->{
+                                    try{direct.remember(saved);}
+                                    catch(java.io.IOException ex){ui.post(()->Toast.makeText(this,"Sign in again next time.",Toast.LENGTH_LONG).show());}
+                                });
                             }
                             pc=direct;load();
                         });
@@ -496,7 +493,7 @@ public final class Main extends Activity {
                 ui.post(()->{
                     if(g!=generation)return;
                     pc=c;
-                    if(!phone)TvSession.forget(prefs);
+                    SavedSession.forget(prefs);
                     prefs.edit().remove("preferAbs").putString("token",c.token).putString("media",c.media).apply();
                     load();
                 });
@@ -519,6 +516,7 @@ public final class Main extends Activity {
                 int conflicts=client!=offline&&(phone||client instanceof Provider)?offline.reconcile(client,next):0;
                 ui.post(()->{
                     if(g!=generation)return;
+                    checkedCovers.clear();
                     books=next;lastCheck=SystemClock.elapsedRealtime();shelf(0);
                     if(client instanceof Provider&&!((Provider)client).choices.isEmpty()){
                         review((Provider)client,((Provider)client).choices.values().iterator().next());return;
@@ -534,7 +532,7 @@ public final class Main extends Activity {
     }
     private void disconnect(){
         if(pc instanceof Provider){
-            if(!phone)TvSession.forget(prefs);
+            SavedSession.forget(prefs);
             prefs.edit().remove("preferAbs").apply();
         }
         if(pc==offline){leaveDownloads();return;}
@@ -546,21 +544,26 @@ public final class Main extends Activity {
     private void unavailable(Exception error){
         closeBook(false);
         if(pc instanceof Provider){
-            if(!phone){
-                Provider provider=(Provider)pc;
-                if(error instanceof Connect.Failure&&((Connect.Failure)error).status==401){
-                    TvSession.forget(prefs);forget();address();login(provider.jelly);
-                    Toast.makeText(this,"Your session ended. Please sign in again.",Toast.LENGTH_LONG).show();
-                    return;
-                }
-                begin(Screen.WAIT,"CONNECT");
+            Provider provider=(Provider)pc;
+            if(error instanceof Connect.Failure&&((Connect.Failure)error).status==401){
+                SavedSession.forget(prefs);forget();address();login(provider.jelly);
+                Toast.makeText(this,"Your session ended. Please sign in again.",Toast.LENGTH_LONG).show();
+                return;
+            }
+            begin(Screen.WAIT,"CONNECT");
+            if(phone){
+                title("Couldn’t open your library",25,20,191,350,62);
+                text("Check your network and server, then try again. You can still listen to downloads.",16,SAGE,20,254,350,88).setMaxLines(4);
+                button("Try again",20,354,169,49,this::load);
+                button("Disconnect",200,354,169,49,this::disconnect);
+                button("Downloads",20,416,349,49,this::downloads);
+            }else{
                 title("Couldn’t open your library",32,62,160,815,66);
                 text("Check your network and server, then try again.",18,SAGE,64,233,830,42);
                 button("Try again",64,310,158,48,this::load).requestFocus();
                 button("Disconnect",240,310,170,48,this::disconnect);
-                return;
             }
-            forget();address();hint.setText("Server unavailable or session expired. Sign in again.");return;
+            return;
         }
         if(error instanceof Connect.Failure&&((Connect.Failure)error).status==401){
             forget();pairing("Session ended. Get a new code on your PC.");return;
@@ -635,28 +638,43 @@ public final class Main extends Activity {
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
         art.setBackground(tile(INK,7,0));art.setClipToOutline(true);art.setVisibility(View.INVISIBLE);
         Bitmap cached=cache.get(b.id);
-        if(cached!=null){art.setImageBitmap(cached);art.setVisibility(View.VISIBLE);return;}
+        if(cached!=null){
+            art.setImageBitmap(cached);art.setVisibility(View.VISIBLE);
+            if(pc==offline||checkedCovers.contains(b.id))return;
+        }
         int g=generation;Connect c=pc;
         covers.execute(()->{
             try{
-                byte[] bytes=c.cover(b);
-                BitmapFactory.Options opts=new BitmapFactory.Options();
-                opts.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);
-                opts.inJustDecodeBounds=false;opts.inSampleSize=1;
-                while(Math.max(opts.outWidth,opts.outHeight)/opts.inSampleSize>800)opts.inSampleSize*=2;
-                Bitmap bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);
+                byte[] bytes=null;
+                Bitmap decoded=null;
+                try{bytes=c.cover(b);decoded=decodeCover(bytes);}catch(java.io.IOException ignored){}
+                if(decoded!=null&&c!=offline){
+                    try{offline.refreshCover(b,bytes);}catch(java.io.IOException ignored){}
+                }else if(decoded==null&&cached==null&&c!=offline&&offline.has(b.id)){
+                    decoded=decodeCover(offline.cover(b));
+                }
+                final Bitmap bitmap=decoded;
                 if(bitmap!=null)ui.post(()->{
                     if(g!=generation)return;
+                    checkedCovers.add(b.id);
                     cache.put(b.id,bitmap);art.setImageBitmap(bitmap);art.setVisibility(View.VISIBLE);
                     if(b==selected)cinema(b,bitmap);
                 });
             }catch(Exception ignored){} // Keep the typeset cover.
         });
     }
+    private static Bitmap decodeCover(byte[] bytes){
+        BitmapFactory.Options opts=new BitmapFactory.Options();
+        opts.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);
+        if(opts.outWidth<=0||opts.outHeight<=0)return null;
+        opts.inJustDecodeBounds=false;opts.inSampleSize=1;
+        while(Math.max(opts.outWidth,opts.outHeight)/opts.inSampleSize>800)opts.inSampleSize*=2;
+        return BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);
+    }
     private Set<String> downloadScope;
     private void downloads(){
         downloadScope=null;
-        if(pc!=null&&(pc instanceof Provider||!pc.listeners.isEmpty())){
+        if(pc!=null&&(pc instanceof Provider?!books.isEmpty():!pc.listeners.isEmpty())){
             downloadScope=new HashSet<>();
             for(Book book:books)downloadScope.add(book.id);
         }

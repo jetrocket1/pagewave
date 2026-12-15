@@ -16,7 +16,7 @@ The same APK runs on phones and Android-based Fire TV devices. Phones use a touc
   <img src="images/android-profile-picker.png" alt="Phone picker with four illustrated profiles and a check beside River" width="21%">
 </p>
 
-Install v5.6.3 on Windows and on your Android phone or Android-based Fire TV. [Choose listeners on Windows](connect.md#choose-listeners) before pairing. Existing authorised profiles keep their access. To add or remove listeners for a device, forget the device on Windows and issue a new code.
+Install v5.7.0 on Windows and on your Android phone or Android-based Fire TV. [Choose listeners on Windows](connect.md#choose-listeners) before pairing. Existing authorised profiles keep their access. To add or remove listeners for a device, forget the device on Windows and issue a new code.
 
 With multiple listeners, **Who’s listening?** shows the profiles shared with this device. Tap a portrait on a phone or use the remote’s arrows and centre button on a TV. To switch later, select your portrait above the books. The check mark identifies the active listener. Back returns to that listener’s shelf. A single listener opens directly.
 
@@ -31,6 +31,8 @@ On Android 7.1 or later, open the [latest release](https://github.com/jetrocket1
 Choose your PC, Jellyfin or Audiobookshelf. The **Listen** section below covers pairing and direct sign-in. Tap a cover to play. Tap the timeline to seek, use **Library** to stop, or leave the player open to listen with the screen locked.
 
 ## Audiobookshelf handoff
+
+Direct connections load covers from Audiobookshelf. After changing one on your server, choose **Refresh** and bring the book into view. The updated cover is also saved with any downloaded copy. If the server cannot supply a usable image, Pagewave keeps the last good cover. When paired with Windows, the phone, TV and browser show the Windows cover, including any artwork you chose yourself.
 
 1. [Migrate the Windows library](guide.md#audiobookshelf) first if it contains your existing positions. Install the APK over the previous version so your device retains its local progress and downloads.
 2. Select **Audiobookshelf** on the phone or TV connection screen. Sign in to the same server and account. The app remembers the server and username for the next sign-in. Select **Disconnect** to return to choosing a source.
@@ -71,9 +73,9 @@ Open a book to see a slowly shifting background based on its cover. Cycle Ambien
 
 For standalone streaming, choose Jellyfin or Audiobookshelf from the PC address or pairing screen. Enter your server URL, username and password. Use HTTPS where available. HTTP sends credentials in clear text and is restricted to private IPv4 addresses with explicit confirmation. Use an account that supports password sign-in. Jellyfin positions stay on this device. Audiobookshelf positions and finished status sync with the signed-in account. Servers must support byte ranges and a compatible audio codec.
 
-### Stay signed in on Fire TV
+### Stay signed in on Android and Fire TV
 
-After upgrading from v5.6.2 or earlier, sign in once with **Keep me signed in on this TV** checked. Pagewave stores the server session encrypted on the TV and never saves your password. The next launch opens your library automatically. Anyone using this TV can access that account, so clear the checkbox when signing in on a shared TV if you want access to end when the app closes. Android phone sessions stay in memory.
+Sign in once to Audiobookshelf or Jellyfin with **Keep me signed in on this phone** or **Keep me signed in on this TV** checked. Pagewave encrypts the session on this device and never saves your password. The next launch opens your library automatically. Existing saved Fire TV sessions carry over from v5.6.3. Anyone using the device can access the saved account. On shared devices, clear the checkbox when signing in or select **Disconnect** before handing over the device.
 
 If your network or server is down, choose **Try again** when it comes back. Pagewave renews Audiobookshelf sessions when the server permits it. If the server ends your session, sign in again. Select **Disconnect** to forget the saved session and switch servers. This keeps your listening positions and any downloads on the device.
 

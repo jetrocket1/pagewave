@@ -490,6 +490,8 @@ Open **Settings → Connections** and choose **Connect** next to a provider. For
 
 Enter your server, username and password. Alternatively, leave the username blank and enter an existing API token. Pagewave supports [Audiobookshelf’s JWT login and refresh flow](https://github.com/advplyr/audiobookshelf/discussions/4460).
 
+Pagewave fetches covers for existing linked books and new additions in the background during catalogue checks. **Settings → Connections → Sync now** also checks for replacement artwork. Books imported individually through Browse fetch artwork on import and when the owner opens Pagewave. Your chosen covers take priority. Use **Change cover → Restore original cover** to reveal the latest server artwork. Cached images remain available offline, and a missing or unreadable image leaves the last good cover in place.
+
 #### Switch an existing Windows library
 
 1. In the owner profile, pause playback and finish imports. [Back up your library](#storage-and-backups) and keep the original audio. Confirm the server has finished scanning.

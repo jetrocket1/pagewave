@@ -24,6 +24,7 @@ sealed class Sources {
         public DateTime expires;
     }
     readonly string root;
+    readonly Covers covers;
     readonly Action<object> send;
     readonly JavaScriptSerializer json=new JavaScriptSerializer{ MaxJsonLength=int.MaxValue };
     readonly Dictionary<string,Account> accounts=new Dictionary<string,Account>();
@@ -41,7 +42,8 @@ sealed class Sources {
         if(!Regex.IsMatch(s??"",@"^[a-zA-Z0-9_-]{1,255}$"))throw new InvalidDataException("Invalid library identifier.");
         return s;
     }
-    public Sources(string data,Action<object> post) {
+    public Sources(string data,Action<object> post,Covers covers) {
+        this.covers=covers;
         root=Path.Combine(data,"Connections");
         send=post;
         Directory.CreateDirectory(root);
@@ -400,6 +402,39 @@ sealed class Sources {
         foreach(string temp in moved.Values)File.Delete(temp);
         return true;
     }
+    async Task<object> AbsCover(Account a,Map p){
+        if(a.key!=S(p,"account"))throw new InvalidOperationException("Audiobookshelf account changed.");
+        string path="api/items/"+Segment(S(p,"item"))+"/cover?width=800&format=jpeg";
+        string cached=covers.CachedAbs(S(p,"hash"));
+        if(cached!=null&&S(p,"fresh")=="True")return new {src=cached,unchanged=true};
+        using(var req=await Request(a,path))
+        using(var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(15))){
+            EntityTagHeaderValue tag;
+            if(cached!=null&&EntityTagHeaderValue.TryParse(S(p,"etag"),out tag))req.Headers.IfNoneMatch.Add(tag);
+            using(var res=await http.SendAsync(req,HttpCompletionOption.ResponseHeadersRead,timeout.Token)){
+                if(res.StatusCode==HttpStatusCode.NotFound)return null;
+                if(res.StatusCode==HttpStatusCode.NotModified&&cached!=null)return new {src=cached,unchanged=true};
+                Success(res);
+                const int limit=5*1024*1024;
+                if(res.Content.Headers.ContentLength>limit)throw new InvalidDataException("Cover too large.");
+                string etag=Convert.ToString(res.Headers.ETag);
+                using(var stream=await res.Content.ReadAsStreamAsync())
+                using(var buffer=new MemoryStream()){
+                    var chunk=new byte[32768];
+                    int n;
+                    while((n=await stream.ReadAsync(chunk,0,chunk.Length,timeout.Token))>0){
+                        if(buffer.Length+n>limit)throw new InvalidDataException("Cover too large.");
+                        buffer.Write(chunk,0,n);
+                    }
+                    return await Task.Run(()=>{
+                        string hash;
+                        var src=covers.StoreAbs(buffer.ToArray(),out hash);
+                        return new {src,hash,etag};
+                    });
+                }
+            }
+        }
+    }
     // Never pass the full /me object (which can contain tokens) into the WebView.
     async Task<object> AbsProgress(Account a,Map p){
         if(a.key!=S(p,"account"))throw new InvalidOperationException("Reconnect the original Audiobookshelf account.");
@@ -454,6 +489,7 @@ sealed class Sources {
         }
         if(!accounts.ContainsKey(kind))throw new InvalidOperationException("Reconnect this service first.");
         var a=accounts[kind];
+        if(kind=="abs"&&op=="absCover")return await AbsCover(a,p);
         if(kind=="abs"&&(op=="absRead"||op=="absWrite"))return await AbsProgress(a,p);
         if(op=="browse")return await Browse(a,p);
         if(op=="item"&&kind=="abs")return await Json(await Request(a,"api/items/"+Segment(S(p,"item"))+"?expanded=1"));

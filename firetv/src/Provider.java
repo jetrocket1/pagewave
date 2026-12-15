@@ -313,7 +313,8 @@ class Provider extends Connect {
     @Override String asset(String path){return base+urls.get(path);}
     @Override byte[] cover(Book b)throws IOException{
         String id=ids.get(b.id);
-        return request(jelly?"Items/"+id+"/Images/Primary?maxWidth=600":"api/items/"+id+"/cover?width=600",null);
+        if(id==null)throw new IOException("Unknown book");
+        return request(jelly?"Items/"+id+"/Images/Primary?maxWidth=600":"api/items/"+id+"/cover?width=800&format=jpeg",null);
     }
     @Override String post(String path,String data){return "{}";}
     @Override void save(Book b,long pos,boolean done)throws IOException{

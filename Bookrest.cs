@@ -140,9 +140,9 @@ sealed partial class Bookrest : Form {
             var env = await CoreWebView2Environment.CreateAsync(null,Path.Combine(data,"WebView"));
             await view.EnsureCoreWebView2Async(env);
             web = view.CoreWebView2;
-            sources = new Sources(data,Send);
             updates = new Updates(data);
             covers = new Covers(data);
+            sources = new Sources(data,Send,covers);
             web.AddWebResourceRequestedFilter(Sources.Origin+"*",CoreWebView2WebResourceContext.All);
             web.WebResourceRequested += sources.Stream;
             web.Settings.AreDevToolsEnabled = false;

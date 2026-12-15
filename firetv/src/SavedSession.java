@@ -11,17 +11,18 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
-// One direct server per TV. Keep the address, account and session together
+// One direct server per device. Keep the address, account and session together
 // so editing a sign-in field cannot redirect a remembered token.
-final class TvSession implements Provider.SessionWriter {
+final class SavedSession implements Provider.SessionWriter {
+    // Preserve the v5.6.3 TV key and entry across upgrades.
     private static final String ENTRY="tvSessionV1", ALIAS="pagewave.tv.session.v1";
     private static long current;
     private final long id;
     private final SharedPreferences prefs;
     private final Runnable failed;
-    TvSession(SharedPreferences prefs,Runnable failed){
+    SavedSession(SharedPreferences prefs,Runnable failed){
         this.prefs=prefs;this.failed=failed;
-        synchronized(TvSession.class){id=++current;}
+        synchronized(SavedSession.class){id=++current;}
     }
     static boolean exists(SharedPreferences prefs){return prefs.contains(ENTRY);}
     static synchronized void forget(SharedPreferences prefs){
@@ -47,12 +48,12 @@ final class TvSession implements Provider.SessionWriter {
             cipher.init(Cipher.ENCRYPT_MODE,key(true));
             String encrypted=Base64.encodeToString(cipher.getIV(),Base64.NO_WRAP)+"."+
                 Base64.encodeToString(cipher.doFinal(session.getBytes(StandardCharsets.UTF_8)),Base64.NO_WRAP);
-            synchronized(TvSession.class){
+            synchronized(SavedSession.class){
                 if(id!=current)return;
                 if(prefs.edit().putString(ENTRY,encrypted).commit())return;
             }
         }catch(Exception ignored){/* Continue the current session without saving credentials. */}
-        synchronized(TvSession.class){
+        synchronized(SavedSession.class){
             if(id!=current)return;
             prefs.edit().remove(ENTRY).apply();
         }

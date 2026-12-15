@@ -56,6 +56,12 @@ sealed partial class Bookrest {
         await Js("window.sharedSample=state.books.find(b=>b.title.includes('Glasshouse'));sharedSample.pos=13;window.privateSample=state.books.find(b=>b.title==='Kingfisher');state.shelves=[{id:uid(),name:'Living room'}];for(const b of state.books)if(b!==privateSample)b.shelves=[state.shelves[0].id];$('settings').click();settingsPanel.querySelector('[data-do=sharePanel]').click()");
         await WaitJs("$('shareStart') && !$('shareStart').disabled");
         if(connect!=null)throw new Exception("Sharing enabled without opt-in");
+        using(var bitmap=new Bitmap(123,165))
+        using(var bytes=new MemoryStream()){
+            bitmap.Save(bytes,System.Drawing.Imaging.ImageFormat.Jpeg);
+            string hash;
+            await Js("sharedSample.cover="+json.Serialize(covers.StoreAbs(bytes.ToArray(),out hash)));
+        }
         await Js("household.members=[];window.river={name:'River',id:uid(),avatar:'moon',allowed:[sharedSample.id]};household.members.push(river)");
         bool picker=Environment.GetEnvironmentVariable("PAGEWAVE_TEST_AVD_PROFILES")=="1";
         if(picker)await Js("household.members.push({id:uid(),name:'Jules',avatar:'phones'},{id:uid(),name:'Skye',avatar:'waves'})");
@@ -112,6 +118,8 @@ sealed partial class Bookrest {
             await TvShot(tv,"tv-library");
             await tv.ExecuteScriptAsync("window.sample=books.find(b=>b.title.includes('Glasshouse'));fetch('/audio/'+sample.id+'/0',{headers:{Range:'bytes=1-37'}}).then(async r=>{window.testResult=[r.status,(await r.arrayBuffer()).byteLength]})");
             await TvWait(tv,"testResult[0]===206 && testResult[1]===37 && sample.pos===13000");
+            await tv.ExecuteScriptAsync("window.testArt=new Image();testArt.src='/cover/'+sample.id");
+            await TvWait(tv,"sample.cover===true && testArt.naturalWidth===123 && testArt.naturalHeight===165");
             await tv.ExecuteScriptAsync("fetch('/audio/'+sample.id+'/0',{headers:{Range:'bytes=9999999999-'}}).then(r=>window.testResult=r.status)");
             await TvWait(tv,"testResult===416");
             string other=await web.ExecuteScriptAsync("privateSample.id");

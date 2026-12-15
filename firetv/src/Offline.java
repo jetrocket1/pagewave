@@ -106,7 +106,7 @@ final class Offline extends Connect {
             JSONObject meta=new JSONObject(b.source.toString()).put("pos",b.pos).put("done",b.done)
                     .put("lastSynced",b.pos).put("lastDone",b.done).put("direct",c instanceof Provider);
             meta.remove("marks");meta.remove("rating");
-            if(b.cover)try(FileOutputStream out=new FileOutputStream(new File(tmp,"cover"))){out.write(c.cover(b));}
+            if(b.cover)try{writeCover(tmp,c.cover(b));}
             catch(IOException ex){meta.put("cover",false);}
             if(!progress.more(total))throw new InterruptedException();
             write(tmp,meta);
@@ -118,13 +118,30 @@ final class Offline extends Connect {
         File[] entries=root.listFiles();
         if(entries!=null)for(File d:entries)if(d.isDirectory()&&d.getName().matches("[a-f0-9-]{36}")){
             try{
-                Book b=new Book(new JSONObject(new String(read(new File(d,"meta.json")),StandardCharsets.UTF_8)));
+                JSONObject row=new JSONObject(new String(read(new File(d,"meta.json")),StandardCharsets.UTF_8));
+                row.put("cover",new File(d,"cover").length()>0);
+                Book b=new Book(row);
                 if(b.id.equals(d.getName()))list.add(b);
             }catch(Exception ignored){}
         }
         Collections.sort(list,(a,b)->Long.compare(b.played,a.played));return list;
     }
     @Override byte[] cover(Book b)throws IOException{return read(new File(dir(b.id),"cover"));}
+    // Replace only the artwork, without rewriting progress or re-downloading tracks.
+    void refreshCover(Book b,byte[] bytes)throws IOException{
+        if(has(b.id))writeCover(dir(b.id),bytes);
+    }
+    private static void writeCover(File folder,byte[] bytes)throws IOException{
+        if(bytes.length==0||bytes.length>12000000)throw new IOException("Invalid cover size");
+        File target=new File(folder,"cover");
+        if(target.length()==bytes.length&&Arrays.equals(read(target),bytes))return;
+        File temp=File.createTempFile("cover-",".tmp",folder);
+        try{
+            try(FileOutputStream out=new FileOutputStream(temp)){out.write(bytes);}
+            if(File.separatorChar=='\\')Windows.replace(temp,target);
+            else if(!temp.renameTo(target))throw new IOException("Cannot save cover");
+        }finally{temp.delete();}
+    }
     @Override String post(String path,String body){return "{}";}
     @Override void save(Book b,long position,boolean done)throws IOException{
         try{

@@ -15,6 +15,8 @@ dialog:has(#connectPanel){width:min(505px,94vw)}
 #connectPanel h4{margin:14px 0 6px}
 #shareDevices{max-height:15vh;overflow:auto}
 #shareDevices button{margin-left:auto;color:var(--terra);padding:6px}
+#shareDevices>div{flex-wrap:wrap;gap:6px;font-size:13px}
+#shareDevices button{font-size:13px}
 #connectPanel .actions{margin-top:16px}
 #shareTray{color:var(--green);padding:8px}
 .sharing #settings{position:relative}

@@ -12,6 +12,7 @@ import android.widget.*;
 import java.util.*;
 import java.util.concurrent.*;
 import app.pagewave.tv.Connect.Book;
+import org.json.JSONObject;
 
 public final class Main extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -322,7 +323,22 @@ public final class Main extends Activity {
         lastCheck=SystemClock.elapsedRealtime();checking=true;
         Connect client=pc;
         jobs.execute(()->{
-            try{client.post("session","");}
+            try{
+                String id=new JSONObject(client.post("session","")).optString("play","");
+                if(!id.isEmpty()){
+                    List<Book> next=client.books();
+                    ui.post(()->{
+                        if(client!=pc||!foreground)return;
+                        if(screen==Screen.PLAYER&&player.wantsPlay){
+                            message("Pause this book and send again from your PC.");return;
+                        }
+                        if(screen!=Screen.SHELF&&screen!=Screen.PLAYER)return;
+                        for(Book b:next)if(b.id.equals(id)){
+                            closeBook(false);books=next;openBook(b);break;
+                        }
+                    });
+                }
+            }
             catch(Exception e){ui.post(()->{if(foreground&&client==pc&&(screen==Screen.SHELF||screen==Screen.PLAYER))unavailable(e);});}
             finally{ui.post(()->checking=false);}
         });
@@ -438,6 +454,7 @@ public final class Main extends Activity {
         selected=b;returnBook=b.id;
         cinema(b,cache.get(b.id));
         button("Library",793,26,122,38,this::backToBooks);
+        if(!(pc instanceof Provider))button("Book tools",514,26,130,38,this::tools);
         cover(b,54,124,284);
         text(b.author,17,GOLD,385,100,521,33);
         title(b.title,32,384,137,520,82).setMaxLines(2);
@@ -476,6 +493,48 @@ public final class Main extends Activity {
         if(prefs.getInt(setting,0)!=0)change.run();
         player.start();
     }
+    private void tools(){
+        Book b=selected;
+        if(b==null)return;
+        player.pause();
+        long at=player.position();
+        List<String> items=new ArrayList<>(Arrays.asList("Continue on PC","Bookmark with note","Rating  ·  "+b.rating+"/6"));
+        for(int i=0;i<b.marks.length();i++){
+            JSONObject m=b.marks.optJSONObject(i);
+            items.add(clock(m.optLong("at"))+"   "+m.optString("chapter")+"   "+m.optString("note"));
+        }
+        new android.app.AlertDialog.Builder(this).setTitle(b.title).setItems(items.toArray(new String[0]),(dialog,index)->{
+            if(selected!=b)return;
+            if(index==0)change(b,"resume",at,"",0);
+            else if(index==1){
+                EditText note=new EditText(this);note.setHint("Optional note");
+                note.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(500)});
+                new android.app.AlertDialog.Builder(this).setTitle("Bookmark at "+clock(at)).setView(note)
+                    .setNegativeButton("Cancel",null).setPositiveButton("Save",(d,i)->change(b,"mark",at,note.getText().toString(),0)).show();
+            }else if(index==2)new android.app.AlertDialog.Builder(this).setTitle("Rate this book")
+                .setItems(new String[]{"Clear","1 star","2 stars","3 stars","4 stars","5 stars","6 stars"},(d,r)->change(b,"rate",at,"",r)).show();
+            else player.seek(b.marks.optJSONObject(index-3).optLong("at"));
+        }).show();
+    }
+    void change(Book b,String action,long at,String note,int rating){
+        if(pc instanceof Provider||pc==null||selected!=b)return;
+        Connect client=pc;
+        jobs.execute(()->{
+            try{
+                JSONObject obj=new JSONObject().put("action",action).put("at",at).put("note",note).put("rating",rating);
+                if(action.equals("listen"))obj.put("seconds",at/1000.);
+                if(action.equals("resume"))obj.put("at",b.pos);
+                client.post("change/"+b.id,android.util.Base64.encodeToString(obj.toString().getBytes("UTF-8"),android.util.Base64.NO_WRAP));
+                if(action.equals("listen"))return;
+                ui.post(()->{
+                    if(selected!=b)return;
+                    if(action.equals("rate"))b.rating=rating;
+                    if(action.equals("mark"))b.marks.put(obj);
+                    message(action.equals("resume")?"Continuing on PC":"Saved to your Pagewave library");
+                });
+            }catch(Exception e){if(!action.equals("listen"))ui.post(()->{if(selected==b)message("Could not sync. Pause the PC player and refresh the shelf.");});}
+        });
+    }
     private void timer(){
         long left=(sleepAt-SystemClock.elapsedRealtime()+59999)/60000;
         int minutes=sleepAt==0?15:left<=15?30:left<=30?45:left<=45?60:0;
@@ -505,7 +564,7 @@ public final class Main extends Activity {
                 if(sleepAt!=0&&sleepAt<=SystemClock.elapsedRealtime()){night=false;sleepAt=0;player.pause();dark(false);}
                 player.tick();update();
             }
-            if((screen==Screen.PLAYER||screen==Screen.SHELF)&&SystemClock.elapsedRealtime()-lastCheck>10000)check();
+            if((screen==Screen.PLAYER||screen==Screen.SHELF)&&SystemClock.elapsedRealtime()-lastCheck>3000)check();
             ui.postDelayed(this,500);
         }
     };

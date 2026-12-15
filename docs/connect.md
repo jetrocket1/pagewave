@@ -16,7 +16,7 @@ Use the on-screen controls for chapters, 15-second skips and speed. With the tim
 
 Pagewave saves your position to the PC about every five seconds and when you pause. Pause and wait for “Saved on PC” before switching screens. After listening on the PC, pause there and select Refresh in the TV library before resuming. If playback conflicts, return to Library to reload the PC's position.
 
-The TV updates your place and completion in Pagewave. It doesn't add listening minutes to Statistics or send progress to Jellyfin or Audiobookshelf. Streaming-only titles are excluded. Stop and restart sharing after adding books, changing shelf membership or moving files.
+In the Android app, open Book tools to bookmark, add a note, jump to a saved bookmark, rate the current book or continue on the PC. Open Connect on the PC and use Send book beside a connected app to hand off the current shared book. Keep the receiving app on its shelf or paused. Listening time is counted when statistics tracking is enabled. Select Refresh to reload changes from another device. The browser shares position and completion only. Direct provider sessions are separate. Stop and restart sharing after changing shelf membership or moving files.
 
 ## Manage access
 

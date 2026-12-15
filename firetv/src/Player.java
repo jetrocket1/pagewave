@@ -44,6 +44,7 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
     private boolean ready, seeking, focus, ended, closed;
     private int part;
     private long target, lastSave;
+    private long measuredAt,measuredPos,heard;
     boolean wantsPlay;
     float speed;
 
@@ -96,8 +97,20 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
         if(!ready||seeking||ended)return;
         lastSave=SystemClock.elapsedRealtime();
         ui.sync(position(),false);
+        flushHeard();
+    }
+    private void flushHeard(){
+        if(heard>0){ui.change(book,"listen",heard,"",0);heard=0;}
     }
     void tick(){
+        long now=SystemClock.elapsedRealtime(),pos=position();
+        if(audible&&ready&&!seeking){
+            long elapsed=now-measuredAt;
+            if(measuredAt>0&&elapsed<1500&&pos>measuredPos&&pos-measuredPos<elapsed*speed+300)
+                heard+=Math.min(elapsed,Math.round((pos-measuredPos)/speed));
+            measuredAt=now;measuredPos=pos;
+        }else measuredAt=0;
+        if(heard>=5000)flushHeard();
         if(wantsPlay&&SystemClock.elapsedRealtime()-lastSave>=5000)report();
     }
     void pause(){
@@ -152,7 +165,7 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
         playbackState(false);
         ui.message("Cannot play this file. Check sharing or try an MP3. Select Play to retry.");
     }
-    private void seek(long millis){
+    void seek(long millis){
         if(book.stale||closed)return;
         ended=false;
         target=Math.min(Math.max(0,millis),book.duration-1);
@@ -179,7 +192,7 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
             if(part+1<book.tracks.length)seek(book.tracks[part+1]);
             else {
                 releaseTrack();ended=true;wantsPlay=false;
-                playbackState(false);ui.sync(book.duration,true);
+                playbackState(false);ui.sync(book.duration,true);flushHeard();
             }
         });
         try{

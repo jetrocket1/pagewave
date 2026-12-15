@@ -58,7 +58,8 @@ sealed partial class Bookrest {
                 else run.DeleteValue("PagewaveConnect",false);
             }
 #endif
-        }else if(op=="shareTrust"&&connect!=null)connect.Trust(Sources.S(args,"device"));
+        }else if(op=="shareSend"&&connect!=null)connect.SendTo(Sources.S(args,"device"),Sources.S(args,"book"));
+        else if(op=="shareTrust"&&connect!=null)connect.Trust(Sources.S(args,"device"));
         else if(op=="shareStop"&&connect!=null){
             StopSharing();
         }else if(op=="shareTray"&&connect!=null){
@@ -116,6 +117,8 @@ sealed class ConnectServer : IDisposable {
     }
     sealed class Device {
         internal string id,ip,media;
+        internal string offer;
+        internal DateTime offered,lastSeen;
         internal DateTime until;
     }
     readonly Dictionary<string,Device> devices=new Dictionary<string,Device>();
@@ -207,12 +210,19 @@ sealed class ConnectServer : IDisposable {
             expires=DateTime.UtcNow.AddMinutes(5);attempts=0;
         }
     }
+    internal void SendTo(string id,string book){
+        lock(gate){
+            var target=devices.Values.FirstOrDefault(d=>d.id==id&&d.media!=null&&d.lastSeen>DateTime.UtcNow.AddSeconds(-15));
+            if(target==null||!Regex.IsMatch(book,@"\A[a-f0-9-]{36}\z"))throw new InvalidOperationException("Open the device library and try again.");
+            target.offer=book;target.offered=DateTime.UtcNow;
+        }
+    }
     public object Status(){
         lock(gate){
             foreach(var item in devices.Where(x=>x.Value.until<=DateTime.UtcNow).ToArray())Remove(item.Value.id);
             int seconds=(int)Math.Ceiling((expires-DateTime.UtcNow).TotalSeconds);
             return new {running=!stopped,url="http://"+authority,code=seconds>0?code:null,seconds,
-                devices=devices.Values.Select(d=>new {id=d.id,ip=d.ip,tv=d.media!=null,trusted=d.until==DateTime.MaxValue}).ToArray()};
+                devices=devices.Values.Select(d=>new {id=d.id,ip=d.ip,tv=d.media!=null,online=d.lastSeen>DateTime.UtcNow.AddSeconds(-15),trusted=d.until==DateTime.MaxValue}).ToArray()};
         }
     }
     public void Remove(string id){
@@ -298,7 +308,7 @@ sealed class ConnectServer : IDisposable {
         }
         if(req.headers.ContainsKey("Transfer-Encoding"))return null;
         int length=0;
-        if(req.headers.ContainsKey("Content-Length")&&(!int.TryParse(req.Get("Content-Length"),out length)||length<0||length>128))return null;
+        if(req.headers.ContainsKey("Content-Length")&&(!int.TryParse(req.Get("Content-Length"),out length)||length<0||length>4096))return null;
         if(end+4+length>data.Length)return null;
         while(n<end+4+length){
             int read=await stream.ReadAsync(data,n,end+4+length-n);
@@ -333,7 +343,7 @@ sealed class ConnectServer : IDisposable {
                             if(parts.Length!=2){await res.Reply("401 Unauthorized");return;}
                             tvToken=parts[0];req.body=parts[1];
                             if(path=="/books"||path=="/session")post=false;
-                            else if(path!="/leave"&&!path.StartsWith("/position/",StringComparison.Ordinal)){
+                            else if(path!="/leave"&&!path.StartsWith("/position/",StringComparison.Ordinal)&&!path.StartsWith("/change/",StringComparison.Ordinal)){
                                 await res.Reply("404 Not Found");return;
                             }
                         }
@@ -379,15 +389,27 @@ sealed class ConnectServer : IDisposable {
                     if(media!=null)device=devices.Values.FirstOrDefault(d=>d.media==media);
                     else devices.TryGetValue(tvToken??token,out device);
                     if(device==null||(device.media!=null)!=tv||device.ip!=ip||DateTime.UtcNow>=device.until)device=null;
-                    else clients[client]=device;
+                    else {clients[client]=device;device.lastSeen=DateTime.UtcNow;}
                 }
                 if(device==null){await res.Reply("401 Unauthorized");return;}
                 if(!post&&path=="/books"){
-                    var books=await desktop(this,"window.connectBooks()");
+                    var books=await desktop(this,tv?"window.connectBooks(true)":"window.connectBooks()");
                     if(!books.StartsWith("["))throw new InvalidOperationException();
                     await res.Reply("200 OK",books);return;
                 }
-                if(!post&&path=="/session"){await res.Reply("200 OK","{}");return;}
+                if(!post&&path=="/session"){
+                    string play=null;
+                    lock(gate){
+                        if(device.offered>DateTime.UtcNow.AddSeconds(-15))play=device.offer;
+                        device.offer=null;
+                    }
+                    await res.Reply("200 OK",play==null?"{}":new JavaScriptSerializer().Serialize(new {play}));return;
+                }
+                if(tv&&post&&Regex.IsMatch(path,@"\A/change/[a-f0-9-]{36}\z")&&Regex.IsMatch(req.body,@"\A[A-Za-z0-9+/=]{1,4000}\z")){
+                    var result=await desktop(this,"window.connectChange('"+path.Substring(8)+"','"+req.body+"')");
+                    if(result!="true"){await res.Reply("409 Conflict");return;}
+                    await res.Reply("200 OK","{}");return;
+                }
                 if(post&&path=="/leave"){
                     lock(gate)clients[client]=null;
                     Remove(device.id);

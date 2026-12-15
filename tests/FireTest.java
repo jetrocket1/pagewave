@@ -47,6 +47,11 @@ public final class FireTest {
         Book art=books.stream().filter(x->x.cover).findFirst().get();
         check(Connect.fetch(c.asset("cover/"+art.id),null,6291456).length>10);
         c.save(b,18500,false);
+        for(String payload:List.of("{\"action\":\"rate\",\"rating\":6}","{\"action\":\"mark\",\"at\":18500,\"note\":\"Voice & wave\"}","{\"action\":\"listen\",\"seconds\":5}"))
+            c.post("change/"+b.id,Base64.getEncoder().encodeToString(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        Book changed=c.books().stream().filter(x->x.id.equals(b.id)).findFirst().get();
+        check(changed.rating==6&&changed.marks.getJSONObject(0).getString("note").equals("Voice & wave"));
+        fails(409,()->c.post("change/"+hidden,Base64.getEncoder().encodeToString("{\"action\":\"rate\",\"rating\":1}".getBytes())));
         fails(409,()->c.save(stale,20000,false));
         check(stale.stale);
         check(c.books().stream().anyMatch(x->x.id.equals(b.id)&&x.pos==18500));

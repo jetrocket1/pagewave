@@ -38,7 +38,15 @@ sealed partial class Bookrest {
                     var item=json.Deserialize<System.Collections.Generic.Dictionary<string,object>>(json.Serialize(host.Status()));
                     var devices=(System.Collections.ArrayList)item["devices"];
                     var id=Sources.S((System.Collections.Generic.Dictionary<string,object>)devices[0],"id");
-                    if(phase==0)host.Trust(id);else host.Remove(id);
+                    if(phase==0){
+                        host.Trust(id);
+                        string book=Guid.NewGuid().ToString();
+                        host.SendTo(id,book);
+                        var offer=await http.PostAsync(url+"session",new System.Net.Http.StringContent(token+":"));
+                        if(!(await offer.Content.ReadAsStringAsync()).Contains(book))throw new Exception("Missing handoff");
+                        var next=await http.PostAsync(url+"session",new System.Net.Http.StringContent(token+":"));
+                        if((await next.Content.ReadAsStringAsync()).Contains(book))throw new Exception("Duplicate handoff");
+                    }else host.Remove(id);
                 }
             }
         }

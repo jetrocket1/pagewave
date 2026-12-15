@@ -41,13 +41,33 @@ function sharedBook(b){
   const tracks=shareSet?.get(b?.id);
   return tracks&&localAudio(b)&&tracks.length===b.tracks.length&&tracks.every((src,i)=>src===b.tracks[i].src);
 }
-function connectBooks(){
+function connectBooks(native=false){
   return librarySnapshot().books.filter(sharedBook).sort(Library.seriesOrder).map(b=>({
     id:b.id,title:b.title,author:b.author||'',series:b.series||'',volume:b.volume,
     duration:b.duration,pos:Math.round(b.pos*1000),done:b.done,played:b.played||0,
     speed:b.speed||state.defaultRate||1,cover:!!(b.customCover||b.cover),
+    ...(native?{rating:b.rating||0,marks:(b.bookmarks||[]).map(m=>({at:Math.round(m.at*1000),note:m.note||'',chapter:m.chapter||''}))}:{}),
     tracks:b.tracks.map(t=>t.seconds),chapters:Library.chapters(b).map(c=>({title:c.title,at:c.at}))
   }));
+}
+function connectChange(id,encoded){
+  const b=book(id);
+  if(!sharedBook(b))return false;
+  let change;
+  try{change=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(encoded),x=>x.charCodeAt(0))));}catch{return false;}
+  const {action,at,note,rating,seconds}=change||{};
+  if(action==='rate'&&Number.isInteger(rating)&&rating>=0&&rating<=6)b.rating=rating;
+  else if(action==='mark'&&Number.isFinite(at)&&at>=0&&at<=b.duration*1000&&typeof note==='string'&&note.length<=500){
+    const chapter=Library.chapters(b).findLast(c=>c.at<=at/1000)?.title||b.title;
+    (b.bookmarks??=[]).push({id:uid(),created:Date.now(),at:at/1000,note,chapter});
+    b.bookmarks.sort((a,c)=>a.at-c.at);
+  }else if(action==='listen'&&Number.isFinite(seconds)&&seconds>0&&seconds<=15){
+    if(!state.trackingPaused)Library.addListening(state.activity.days,seconds,Date.now());
+    saved();return true;
+  }else if(action==='resume'&&Math.round(b.pos*1000)===at&&audio.paused&&!reading){
+    start(b,b.pos,true);return true;
+  }else return false;
+  saved();render();return true;
 }
 function connectFile(id,index){
   const b=book(id);
@@ -87,7 +107,7 @@ async function showConnect(){
       <label>Home network<select id="shareAddress">${status.addresses.map(a=>`<option value="${esc(a.address)}">${esc(a.name)} · ${esc(a.address)}</option>`).join('')||'<option value="">No local Wi-Fi or Ethernet address</option>'}</select></label>
       <label>Share<select id="shareScope">${scopes.map(([id,title])=>`<option value="${esc(id)}">${esc(title)}</option>`).join('')}</select></label>
       <small id="shareCount"></small>
-      <p>Paired devices can see titles and covers, play audio and update your place. Keep the PC awake. Discovery announces Pagewave on this network.</p>
+      <p>Paired apps can play shared books here or on the device, see bookmarks and notes, add notes, and update ratings, listening time and progress. Keep the PC awake.</p>
       <label><input type="checkbox" id="shareLogin" ${state.homeShare?'checked':''}> Share in the background at Windows sign-in on this adapter and address</label>
       <small>Use only on a home PC. Stop sharing to disable automatic startup.</small>
       <p class="shareWarning">For trusted home networks only. HTTP traffic, including audio and pairing, is unencrypted. Never forward this port to the internet.</p>
@@ -139,11 +159,23 @@ async function showConnect(){
     $('shareTray').onclick=async()=>{
       try{await call('shareTray');dialog.close();}catch(err){notice(err.message);}
     };
-    const key=JSON.stringify(status.devices);
+    const key=JSON.stringify([status.devices,current()?.id]);
     if($('shareDevices').dataset.key!==key){
       $('shareDevices').dataset.key=key;
       $('shareDevices').innerHTML=status.devices.map(d=>`<div>${icon('tv')}${d.tv?'App':'Browser'} · ${esc(d.ip)}${d.tv&&!d.trusted?'<button type="button" data-trust="'+esc(d.id)+'">Remember</button>':''}<button type="button" data-device="${esc(d.id)}">${d.trusted?'Forget':'Disconnect'}</button></div>`).join('')||'<small>Waiting for a device on this network</small>';
       for(const btn of panel.querySelectorAll('[data-trust]'))btn.onclick=()=>refresh('shareTrust',{device:btn.dataset.trust});
+      for(const btn of panel.querySelectorAll('[data-device]')){
+        const device=status.devices.find(d=>d.id===btn.dataset.device);
+        if(!device?.tv||!device.online||!sharedBook(current()))continue;
+        const send=document.createElement('button');
+        send.type='button';send.textContent='Send book';send.title=current().title;
+        send.onclick=async()=>{
+          const b=current();if(!sharedBook(b))return;
+          audio.pause();remember();saved();
+          await refresh('shareSend',{device:device.id,book:b.id});
+        };
+        btn.before(send);
+      }
       for(const btn of panel.querySelectorAll('[data-device]'))btn.onclick=()=>refresh('shareRevoke',{device:btn.dataset.device});
     }
   }

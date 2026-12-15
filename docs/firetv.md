@@ -23,6 +23,8 @@ Open a book to see a slowly shifting background based on its cover. Cycle Ambien
 
 For standalone streaming, choose Jellyfin or Audiobookshelf from the PC address or pairing screen. Disconnect from a shelf to change source. Enter your server URL, user name and password. Use HTTPS where available. HTTP sends credentials in clear text and is restricted to private IPv4 addresses with explicit confirmation. Use a password account, not a browser-based single sign-on. Sessions live in memory and direct listening progress stays on this device per account. Servers must support byte ranges and a compatible audio codec.
 
+With a PC library, Book tools saves ratings and bookmarks with notes, lists earlier bookmarks and hands a book back to your PC. Use Send book on the PC to switch to a paired device while the receiving app is open and paused. Refresh the shelf when switching manually.
+
 For listening through the PC, follow these steps.
 
 1. Install the matching Windows release and open Pagewave.

@@ -257,6 +257,14 @@ Choose **Create a shelf** or **+** beside **My shelves**, name the shelf and tic
 
 ## Listening tools
 
+### Narrator Studio
+
+Open the equaliser in the expanded player or choose **Settings → Narrator Studio**. Select **Warm**, **Clarity**, **Soft** or **Flat**, or adjust the five frequency bands. Voice enhancement brings out consonants. Volume normalisation automatically adjusts the level during playback, with compression for louder passages. It leaves the original file and background soundscapes alone.
+
+![Five-band equaliser with voice enhancement and volume normalisation](images/studio.png)
+
+To make a separate profile, tick **Remember for this narrator** before adjusting the sound. Pagewave uses the full narrator credit, including co-narrators. Untick the option to remove that profile and return to your defaults. Add a missing credit in **Edit book → Narrated by**. Switch off **Enable** to compare with the original sound. The first switch to processed audio may briefly reload the track.
+
 ### Plan a session
 
 Open the moon button and choose **Plan a session**. Enter the minutes you have. Pagewave looks for a chapter boundary you can reach at your current speed and uses a timed stop if none fits. Changing speed later changes when you reach the chosen spot.

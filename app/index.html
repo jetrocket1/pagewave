@@ -25,6 +25,7 @@
 <script defer src="updates.js"></script>
 <script defer src="listen.js"></script>
 <script defer src="sound.js"></script>
+<script defer src="studio.js"></script>
 <script defer src="ornaments.js"></script>
 <script defer src="bookcase.js"></script>
 <script defer src="tools.js"></script>
@@ -94,6 +95,7 @@
     </section>
     <section><h3>Listening</h3>
       <button data-do="playbackPrefs" data-icon="phones"><span>Playback<small>Speed, chapters, resume &amp; headset</small></span></button>
+      <button data-do="studio" data-icon="mixer"><span>Narrator Studio<small>Equaliser, voice &amp; volume</small></span></button>
       <button data-do="ambience" data-icon="waves"><span>Soundscapes<small>Rain, waves, fire &amp; volume</small></span></button>
       <button data-do="tracking" data-icon="stats"><span>Reading statistics<small id="trackingBadge"></small></span></button>
     </section>
@@ -207,6 +209,7 @@
     </div>
   </div>
   <div class="sound">
+    <button class="icon" id="studioButton" data-icon="mixer" data-do="studio" title="Narrator Studio"></button>
     <button class="icon" id="chapterBtn" data-icon="chapters" title="Search chapters and bookmarks (Ctrl+J)" aria-label="Search chapters and bookmarks"></button>
     <button class="icon" id="bookmark" data-do="bookmark" data-icon="bookmark" title="Save bookmark (Ctrl+B)"></button>
     <button id="rate" popovertarget="speedPanel" title="Playback speed ([ / ])"><i data-icon="speed"></i><span id="rateLabel">1×</span></button>

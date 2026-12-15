@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+  mixer:'M5 3v10m0 5v3m7-18v3m0 5v10m7-18v9m0 5v4M3 13h4v5H3zM10 6h4v5h-4zM17 12h4v5h-4z',
   tv:'M3 4h18v13H3zM8 21h8M12 17v4',
   calendar:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2',
   card:'M3 4h18v16H3zM7 13l2-4h2l-1 4v2H7zM14 13l2-4h2l-1 4v2h-3z',
@@ -424,6 +425,7 @@ document.addEventListener('click',e=>{
     }
     case 'casePrefs':return casePreferences();
     case 'playbackPrefs':return playbackPreferences();
+    case 'studio':return narratorStudio();
     case 'annualGoals':return editGoals(new Date().getFullYear());
     case 'nav':
       navigate(id);

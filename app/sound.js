@@ -1,6 +1,5 @@
 'use strict';
-// Stereo textures are synthesised locally. Leave media elements on their native audio
-// path so local files and authenticated streams keep the same playback behaviour.
+// Soundscapes have their own audio graph, independent of narration processing.
 const scenes={rain:'Window rain',surf:'Night tide',fire:'Hearth'};
 let soundContext,sceneGain,sceneSource,sceneName,quietTimer;
 function makeScene(ctx,name){

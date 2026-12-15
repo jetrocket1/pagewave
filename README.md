@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v4.2.0/Pagewave-4.2.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v4.3.0/Pagewave-4.3.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v4.0.0/Pagewave-4.0.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v4.2.0">v4.2.0 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v4.3.0">v4.3.0 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -39,6 +39,8 @@
 Already installed? On Windows, open **Settings → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/latest) over the existing app to keep your downloads.
 
 ## New in the Windows player
+
+**[Narrator Studio](docs/guide.md#narrator-studio)** lets you adjust five equaliser bands, enhance speech and even out volume. Save a different sound for each narrator.
 
 Click the **up arrow** beside the current book to [expand the player](docs/guide.md#expanded-player). Local and downloaded books now show an [interactive waveform](docs/guide.md#waveform-and-fine-seeking). Click the magnifier to zoom in around your place, or **Shift+click** a timeline to jump to the start of a chapter. Press **Ctrl+J** to search chapters and bookmarks or jump to a time such as `1:23:45`.
 

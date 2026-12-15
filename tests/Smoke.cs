@@ -46,6 +46,12 @@ sealed partial class Bookrest {
         await WaitJs("document.querySelector('[data-do=stream]')");
         await Js("document.querySelector('[data-do=stream]').click()");
         await WaitJs("current()?.remote&&!current().offline&&!audio.paused&&audio.currentTime>0.1");
+        if(kind=="abs"){
+            await Js("state.studio={enabled:true,voice:true};studioApply(current())");
+            await WaitJs("!!studioChain && !audio.paused && audio.readyState>=3 && studioChain.presence.gain.value>2");
+            await WaitJs("(()=>{const pcm=new Float32Array(4096);studioChain.meter.getFloatTimeDomainData(pcm);return Math.max(...pcm)>.001})()");
+            await Js("delete state.studio;configureStudio(current())");
+        }
         if(kind=="abs")await Check("current().narrator==='Wren Scott, C. Banks'");
         await Js("seek("+(kind=="drive"?"290":"6")+")");
         await WaitJs("!audio.seeking&&!audio.paused&&audio.currentTime>"+(kind=="drive"?"290":"6"));
@@ -201,6 +207,18 @@ sealed partial class Bookrest {
         await Shot("recap");
         await Js("dialog.close();readerAction('resetAlign');toggleFollow(false);showSection(1,reading.sections[1].start);getSelection().removeAllRanges();$('status').hidden=true");
         File.AppendAllText(Path.Combine(home,"results.txt"),"TIMING & RECAP PASS\n");
+    }
+    async Task StudioTest(){
+        await Js("window.oldNarrator=current().narrator;current().narrator='Sample narrator';window.beforeStudio=current().pos;expandPlayer.click();$('studioButton').click();$('studioOwn').click();$('studioVoice').click();$('studioLevel').click();dialog.querySelectorAll('.studioPresets button')[2].click()");
+        await WaitJs("!!studioChain && !audio.paused && audio.readyState>=3 && audio.currentTime>beforeStudio && studioChain.filters[3].gain.value>2.5");
+        await Shot("studio");
+        await WaitJs("(()=>{const pcm=new Float32Array(4096);studioChain.meter.getFloatTimeDomainData(pcm);return Math.max(...pcm)>.001})()");
+        await Check("studioChain.trim.gain.value!==1 && studioSettings(current()).voice && !studioSettings({narrator:'Other'}).enabled && studioSettings({narrator:'sample narrator'}).level");
+        await Js("window.studioAudio=audio;$('studioOn').click();setVolume(.55)");
+        await WaitJs("studioChain.presence.gain.value<.01 && Math.abs(studioChain.output.gain.value-.55)<.01 && audio===studioAudio");
+        await Js("$('studioOwn').click();dialog.close();setExpanded(false);current().narrator=oldNarrator;delete state.studio;delete state.narrators;setVolume(.85);audio.pause();resetAudio()");
+        await Check("studioChain===null");
+        File.AppendAllText(Path.Combine(home,"results.txt"),"STUDIO PASS\n");
     }
     async Task ExpandedTest(){
         var oldSize=ClientSize;
@@ -535,7 +553,7 @@ sealed partial class Bookrest {
         ClientSize=new Size(840,580);
         await Task.Delay(180);
         await Js("window.errors=[];window.onerror=(m,s,l)=>errors.push(m+' '+l);window.previousLook=state.look.scheme;window.tabPrefs=action=>settingsPanel.querySelector('[data-do='+action+']').click();window.toSettings=()=>dialog.querySelector('.settingsBack').click();$('status').hidden=true;navigate('all');$('settings').click()");
-        await Check("settingsPanel.open && settingsPanel.querySelectorAll('[data-do]').length===14 && settingsPanel.scrollWidth<=settingsPanel.clientWidth");
+        await Check("settingsPanel.open && settingsPanel.querySelectorAll('[data-do]').length===15 && settingsPanel.scrollWidth<=settingsPanel.clientWidth");
         await Shot("settings-small");
         await Js("$('trueBlack').click()");
         await Check("state.look.scheme==='Black' && getComputedStyle(document.documentElement).backgroundColor==='rgb(0, 0, 0)' && getComputedStyle($('player')).backgroundColor==='rgb(0, 0, 0)' && getComputedStyle(document.querySelector('aside')).backgroundColor==='rgb(0, 0, 0)'");
@@ -757,6 +775,12 @@ sealed partial class Bookrest {
     }
     async Task RunTests() {
         web.IsMuted=true;
+        if(Environment.GetCommandLineArgs().Length>1&&Environment.GetCommandLineArgs()[1]=="studio"){
+            await Task.Delay(500);
+            await Js("window.testBook=state.books.find(b=>b.title.includes('Glasshouse'));start(testBook,14)");
+            await WaitJs("!audio.paused && audio.currentTime>=14");
+            await StudioTest();Close();return;
+        }
         if(Environment.GetCommandLineArgs().Length>1&&Environment.GetCommandLineArgs()[1]=="expanded"){
             await Task.Delay(500);
             var sample=new Uri(Path.GetFullPath(Path.Combine(home,"../fixtures/Glasshouse #1.m4b"))).AbsoluteUri;
@@ -948,6 +972,9 @@ sealed partial class Bookrest {
         await Js("start(testBook,11.1);state.bedBookmark=false;setSleep('chapter')");
         await WaitJs("audio.paused && !sleepPlan && Math.abs(testBook.pos-12)<.05 && audio.volume===state.volume");
         await ChapterTest();
+        await Js("start(testBook,14)");
+        await WaitJs("!audio.paused && audio.currentTime>=14");
+        await StudioTest();
         await Js("start(testBook,14)");
         await WaitJs("!audio.paused && audio.currentTime>=14");
         await ExpandedTest();

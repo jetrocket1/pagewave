@@ -118,7 +118,7 @@ function findText(){
 let sleepPlan=null,fadeLevel=1,sleepInterval;
 function changeFade(level){
   if(fadeLevel===level)return;
-  fadeLevel=level;audio.volume=state.volume*level;mixScene();
+  fadeLevel=level;studioVolume();mixScene();
 }
 function sleepRemaining(){
   if(!sleepPlan)return 0;

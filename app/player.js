@@ -187,6 +187,7 @@ function reportPosition() {
 }
 function updatePlayer(){
   const b=current();
+  configureStudio(b);
   mediaInfo(b);
   mixScene();
   $('player').hidden=!b;
@@ -219,6 +220,7 @@ function remember(){
 }
 function resetAudio(){
   measurePlayback(true);
+  releaseStudio();
   const old=audio;
   audio=new Audio();
   audio.volume=state.volume*fadeLevel;
@@ -262,7 +264,7 @@ function start(b,pos,play=true,continuing=false) {
     resetAudio();
     const source=audio;
     activeTrack=part;
-    source.src=part.track.src;
+    source.src=studioSource(source,b,part.track.src);
     source.onloadedmetadata=()=>{
       if(source!==audio)return;
       if(Number.isFinite(source.duration)&&source.duration>0){
@@ -320,12 +322,20 @@ function start(b,pos,play=true,continuing=false) {
     };
     source.onerror=()=>{
       if(source!==audio)return;
+      if(studioChain){
+        studioFailure=part.track.src;
+        const at=b.pos;
+        resetAudio();start(b,at,play,true);
+        toast('Narrator Studio could not open this track. Using original audio.');
+        return;
+      }
       toast(b.remote&&!b.offline?'Streaming failed. Check Connections or try downloading this book.':'Cannot play “'+part.track.name+'”. Check the file location and audio format.',8500);
       updatePlayer();
     };
   }
   audio.currentTime=part.time;
   if(play){
+    if(studioChain)studioContext.resume();
     const a=audio;
     a.play().catch(err=>{
       if(a===audio&&!a.error&&err.name!=='AbortError')toast('Playback failed. Check the audio file and try again.');
@@ -339,7 +349,7 @@ function seek(t) {
   jumpTo(current(),t,!audio.paused);
 }
 function setVolume(n) {
-  state.volume=n;audio.volume=n*fadeLevel;mixScene();
+  state.volume=n;studioVolume();mixScene();
   $('volume').value=n;
   fill($('volume'));
   $('mute').innerHTML=icon(n?'sound':'mute');

@@ -181,6 +181,9 @@ sealed partial class Bookrest : Form {
 #if TEST
                 await RunTests();
 #endif
+            } else if (msg.StartsWith("studio:") && ready) {
+                var track=json.Deserialize<Dictionary<string,object>>(msg.Substring(7));
+                sources.StudioTrack(Sources.S(track,"id"),Sources.S(track,"src"));
             } else if (msg.StartsWith("call:") && ready) {
                 var args=json.Deserialize<Dictionary<string,object>>(msg.Substring(5));
                 string id=Sources.S(args,"id"),op=Sources.S(args,"op");

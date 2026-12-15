@@ -221,6 +221,7 @@ sealed class Sources {
         public Account account;
         public string path, mime, ext;
     }
+    static readonly Dictionary<string,string> types=new Dictionary<string,string>{{"mp3","audio/mpeg"},{"mp4","audio/mp4"},{"m4b","audio/mp4"},{"m4a","audio/mp4"},{"aac","audio/aac"},{"ogg","audio/ogg"},{"opus","audio/ogg"},{"oga","audio/ogg"},{"wav","audio/wav"},{"flac","audio/flac"}};
     Media Lookup(string address,bool download){
         if(!address.StartsWith(Origin,StringComparison.Ordinal))throw new InvalidDataException();
         var parts=address.Substring(Origin.Length).Split('/');
@@ -228,18 +229,70 @@ sealed class Sources {
         var a=accounts.Values.FirstOrDefault(x=>x.key==parts[0]);
         if(a==null)throw new InvalidOperationException("Reconnect the original account in Connections.");
         string id=Segment(parts[1]), ext=parts[3];
-        var types=new Dictionary<string,string>{{"mp3","audio/mpeg"},{"mp4","audio/mp4"},{"m4b","audio/mp4"},{"m4a","audio/mp4"},{"aac","audio/aac"},{"ogg","audio/ogg"},{"opus","audio/ogg"},{"oga","audio/ogg"},{"wav","audio/wav"},{"flac","audio/flac"}};
         if(!types.ContainsKey(ext))throw new InvalidDataException("Unsupported audio format.");
         var path=a.kind=="abs"?"api/items/"+id+"/file/"+Segment(parts[2])+(download?"/download":""):
             a.kind=="drive"?"files/"+id+"?alt=media":download?"Items/"+id+"/Download":"Audio/"+id+"/stream?static=true";
         return new Media{account=a,path=path,mime=types[ext],ext=ext};
     }
 
+    // Web Audio needs a CORS-readable source. Only the trusted Pagewave page
+    // registers a playing track. The random address lives in this WebView only.
+    readonly Dictionary<string,string> studioTracks=new Dictionary<string,string>();
+    public void StudioTrack(string id,string src){
+        if(!Regex.IsMatch(id,@"\A[a-f0-9-]{36}\z"))return;
+        string key=Origin+"studio/"+id;
+        if(String.IsNullOrEmpty(src))studioTracks.Remove(key);
+        else studioTracks[key]=src;
+    }
+    const string StudioHeaders="Access-Control-Allow-Origin: null\r\nAccess-Control-Allow-Headers: Range\r\nAccess-Control-Expose-Headers: Content-Range, Accept-Ranges\r\n";
+    async Task<CoreWebView2WebResourceResponse> LocalAudio(CoreWebView2 web,CoreWebView2WebResourceRequestedEventArgs e,string address){
+        var uri=new Uri(address);
+        string path=uri.LocalPath,mime;
+        if(!uri.IsFile||!types.TryGetValue(Path.GetExtension(path).TrimStart('.').ToLowerInvariant(),out mime))throw new InvalidDataException();
+        long start=0,end=long.MaxValue;
+        if(e.Request.Headers.Contains("Range")){
+            var range=RangeHeaderValue.Parse(e.Request.Headers.GetHeader("Range")).Ranges.First();
+            start=range.From??0;end=range.To??long.MaxValue;
+        }
+        using(var input=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete,65536,true)){
+            long size=input.Length;
+            if(start>=size||end<start)throw new InvalidDataException();
+            int count=(int)Math.Min(2*1024*1024,Math.Min(end,size-1)-start+1);
+            var bytes=new byte[count];
+            input.Position=start;
+            for(int pos=0;pos<count;){
+                int got=await input.ReadAsync(bytes,pos,count-pos);
+                if(got==0)throw new EndOfStreamException();
+                pos+=got;
+            }
+            string headers=StudioHeaders+"Content-Type: "+mime+"\r\nAccept-Ranges: bytes\r\nCache-Control: no-store\r\nContent-Length: "+count+
+                "\r\nContent-Range: bytes "+start+"-"+(start+count-1)+"/"+size;
+            return web.Environment.CreateWebResourceResponse(new MemoryStream(bytes),206,"Partial Content",headers);
+        }
+    }
     public async void Stream(object sender,CoreWebView2WebResourceRequestedEventArgs e) {
         var web=(CoreWebView2)sender;
         using(var hold=e.GetDeferral()){
             try {
-                var media=Lookup(e.Request.Uri,false);
+                string address=e.Request.Uri;
+                bool studio=address.StartsWith(Origin+"studio/",StringComparison.Ordinal);
+                if(studio){
+                    string target;
+                    if(!studioTracks.TryGetValue(address,out target)){
+                        await Task.Delay(60);
+                        if(!studioTracks.TryGetValue(address,out target)){
+                            e.Response=web.Environment.CreateWebResourceResponse(null,404,"No track","");return;
+                        }
+                    }
+                    if(e.Request.Method=="OPTIONS"){
+                        e.Response=web.Environment.CreateWebResourceResponse(null,204,"No Content",StudioHeaders);return;
+                    }
+                    address=target;
+                    if(address.StartsWith("file:",StringComparison.OrdinalIgnoreCase)){
+                        e.Response=await LocalAudio(web,e,address);return;
+                    }
+                }
+                var media=Lookup(address,false);
                 using(var req=await Request(media.account,media.path)){
                     long start=0,end=long.MaxValue;
                     if(e.Request.Headers.Contains("Range")){
@@ -267,7 +320,7 @@ sealed class Sources {
                         }
                         string headers="Content-Type: "+media.mime+"\r\nAccept-Ranges: bytes\r\nCache-Control: no-store\r\nContent-Length: "+length+
                             "\r\nContent-Range: bytes "+start+"-"+(start+length-1)+"/"+total.Value;
-                        e.Response=web.Environment.CreateWebResourceResponse(new MemoryStream(buffer),206,"Partial Content",headers);
+                        e.Response=web.Environment.CreateWebResourceResponse(new MemoryStream(buffer),206,"Partial Content",(studio?StudioHeaders:"")+headers);
                     }
                 }
             }catch(Exception ex){

@@ -7,10 +7,12 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import org.json.*;
 
-// Direct providers run entirely on the device. Passwords are used once for
-// login. A session remains in memory until the user leaves or the process ends.
+// Passwords are only used for login. TVs can retain the resulting session.
 class Provider extends Connect {
     interface Places {String get(String id);void put(String id,String value);}
+    interface SessionWriter {void save(String session);}
+    private SessionWriter writer;
+    private long issued=System.currentTimeMillis();
     final boolean jelly;
     private final Places places;
     private String user, auth="", refresh="";
@@ -39,12 +41,41 @@ class Provider extends Connect {
             auth=segment(result.getString("AccessToken"));
         }else absTokens(result);
     }
+    Provider(String saved,Places places,SessionWriter writer)throws Exception{
+        this(new JSONObject(saved),places,writer);
+    }
+    private Provider(JSONObject state,Places places,SessionWriter writer)throws Exception{
+        super(serverUrl(state.getString("base"),state.getBoolean("trustedHttp")));
+        this.places=places;this.writer=writer;
+        jelly=state.getBoolean("jelly");device=segment(state.getString("device"));
+        user=segment(state.getString("user"));issued=state.getLong("issued");
+        auth=validToken(state.getString("access"));
+        refresh=state.getString("refresh");
+        if(!refresh.isEmpty())validToken(refresh);
+        if(jelly)segment(auth);
+    }
+    synchronized void remember(SessionWriter sink)throws IOException{
+        writer=sink;
+        try{
+            writer.save(new JSONObject().put("base",base).put("trustedHttp",base.startsWith("http://"))
+                .put("jelly",jelly).put("device",device).put("user",user).put("issued",issued)
+                .put("access",auth).put("refresh",refresh).toString());
+        }catch(JSONException ex){throw new IOException(ex);}
+    }
+    private static String validToken(String value)throws Failure{
+        if(value.isEmpty()||value.contains("\n")||value.contains("\r"))throw new Failure(401);
+        return value;
+    }
     private void absTokens(JSONObject json)throws Exception{
         JSONObject u=json.getJSONObject("user");
-        user=segment(u.getString("id"));
-        auth=u.optString("accessToken",u.optString("token",""));
-        refresh=u.optString("refreshToken",refresh);
-        if(auth.isEmpty()||auth.contains("\n")||auth.contains("\r"))throw new Failure(401);
+        String id=segment(u.getString("id"));
+        if(user!=null&&!user.equals(id))throw new Failure(401);
+        String token=validToken(u.optString("accessToken",u.optString("token","")));
+        String next=u.optString("refreshToken",refresh);
+        if(!next.isEmpty())validToken(next);
+        user=id;auth=token;refresh=next;
+        issued=System.currentTimeMillis();
+        if(writer!=null)remember(writer);
     }
     private synchronized HttpURLConnection open(String url)throws IOException{
         if(!url.startsWith(base))throw new IOException("Server mismatch");
@@ -52,19 +83,37 @@ class Provider extends Connect {
         c.setConnectTimeout(6500);c.setReadTimeout(15000);
         if(jelly)c.setRequestProperty("Authorization","MediaBrowser Client=\"Pagewave\", Device=\"Android\", DeviceId=\""+device+
             "\", Version=\"1.0\""+(auth.isEmpty()?"":", Token=\""+auth+"\""));
-        else if(!auth.isEmpty())c.setRequestProperty("Authorization","Bearer "+auth);
+        else if(!auth.isEmpty()&&!url.equals(base+"auth/refresh"))c.setRequestProperty("Authorization","Bearer "+auth);
         return c;
     }
-    private long refreshed=System.nanoTime();
+    private synchronized void renew()throws IOException{
+        try{absTokens(json("auth/refresh",new JSONObject()));}
+        catch(IOException e){throw e;}
+        catch(Exception e){throw new IOException("Unable to refresh session",e);}
+    }
     @Override synchronized HttpURLConnection connection(String url)throws IOException{
-        if(!jelly&&!refresh.isEmpty()&&System.nanoTime()-refreshed>540000000000L){
-            try{absTokens(json("auth/refresh",new JSONObject()));refreshed=System.nanoTime();}
-            catch(Exception ex){throw new Failure(401);}
-        }
+        long age=System.currentTimeMillis()-issued;
+        if(!jelly&&!refresh.isEmpty()&&(age<0||age>=540000))renew();
         return open(url);
     }
     private byte[] request(String path,JSONObject body)throws IOException{
-        HttpURLConnection c=path.equals("auth/refresh")?open(base+path):connection(base+path);
+        String sent;
+        HttpURLConnection c;
+        synchronized(this){
+            c=path.equals("auth/refresh")?open(base+path):connection(base+path);
+            sent=auth;
+        }
+        try{return send(c,path,body);}
+        catch(Failure e){
+            if(jelly||body!=null||e.status!=401)throw e;
+            synchronized(this){
+                if(refresh.isEmpty())throw e;
+                if(auth.equals(sent))renew();
+            }
+            return send(open(base+path),path,null);
+        }
+    }
+    private byte[] send(HttpURLConnection c,String path,JSONObject body)throws IOException{
         try{
             if(body!=null){
                 if(!jelly)c.setRequestProperty("x-return-tokens","true");

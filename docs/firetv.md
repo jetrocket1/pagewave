@@ -16,7 +16,7 @@ The same APK runs on phones and Android-based Fire TV devices. Phones use a touc
   <img src="images/android-profile-picker.png" alt="Phone picker with four illustrated profiles and a check beside River" width="21%">
 </p>
 
-Install v5.6.1 on Windows and on your Android phone or Android-based Fire TV. [Choose listeners on Windows](connect.md#choose-listeners) before pairing. Existing authorised profiles keep their access. To add or remove listeners for a device, forget the device on Windows and issue a new code.
+Install v5.6.3 on Windows and on your Android phone or Android-based Fire TV. [Choose listeners on Windows](connect.md#choose-listeners) before pairing. Existing authorised profiles keep their access. To add or remove listeners for a device, forget the device on Windows and issue a new code.
 
 With multiple listeners, **Who’s listening?** shows the profiles shared with this device. Tap a portrait on a phone or use the remote’s arrows and centre button on a TV. To switch later, select your portrait above the books. The check mark identifies the active listener. Back returns to that listener’s shelf. A single listener opens directly.
 
@@ -69,7 +69,13 @@ Open a book to see a slowly shifting background based on its cover. Cycle Ambien
 
 ## Listen
 
-For standalone streaming, choose Jellyfin or Audiobookshelf from the PC address or pairing screen. Disconnect from a shelf to change source. Enter your server URL, user name and password. Use HTTPS where available. HTTP sends credentials in clear text and is restricted to private IPv4 addresses with explicit confirmation. Use a password account, not a browser-based single sign-on. Sessions live in memory. Jellyfin positions stay on this device. Audiobookshelf positions and finished status sync with the signed-in account. Servers must support byte ranges and a compatible audio codec.
+For standalone streaming, choose Jellyfin or Audiobookshelf from the PC address or pairing screen. Enter your server URL, username and password. Use HTTPS where available. HTTP sends credentials in clear text and is restricted to private IPv4 addresses with explicit confirmation. Use an account that supports password sign-in. Jellyfin positions stay on this device. Audiobookshelf positions and finished status sync with the signed-in account. Servers must support byte ranges and a compatible audio codec.
+
+### Stay signed in on Fire TV
+
+After upgrading from v5.6.2 or earlier, sign in once with **Keep me signed in on this TV** checked. Pagewave stores the server session encrypted on the TV and never saves your password. The next launch opens your library automatically. Anyone using this TV can access that account, so clear the checkbox when signing in on a shared TV if you want access to end when the app closes. Android phone sessions stay in memory.
+
+If your network or server is down, choose **Try again** when it comes back. Pagewave renews Audiobookshelf sessions when the server permits it. If the server ends your session, sign in again. Select **Disconnect** to forget the saved session and switch servers. This keeps your listening positions and any downloads on the device.
 
 With a PC library, Book tools saves ratings and bookmarks with notes, lists earlier bookmarks and hands a book back to your PC. Use Send book on the PC to switch to a paired device while the receiving app is open and paused. Refresh the shelf when switching manually.
 

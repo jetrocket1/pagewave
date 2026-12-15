@@ -9,15 +9,22 @@ import java.util.*;
 // Android's HTTP player can reject short end-of-file reads when an M4B has
 // its index at the end. Give the extractor precise random access instead.
 final class AudioSource extends MediaDataSource {
-    private static final int BLOCK=8192;
+    private final int blockSize;
     private final String url;
     private final Connect client;
     private final LinkedHashMap<Long,byte[]> chunks=new LinkedHashMap<Long,byte[]>(8,.75f,true){
-        protected boolean removeEldestEntry(Map.Entry<Long,byte[]> e){return size()>128;}
+        protected boolean removeEldestEntry(Map.Entry<Long,byte[]> e){return size()>2097152/blockSize;}
     };
     private long length=-1;
+    private long correction=-1;
+    private boolean inspected;
     private volatile boolean closed;
-    AudioSource(Connect client,String source){this.client=client;url=source;}
+    AudioSource(Connect client,String source){
+        this.client=client;url=source;
+        // Providers can serve large M4B indexes in fewer round trips.
+        // Connect signs ranges of up to 64 KiB.
+        blockSize=client instanceof Provider?262144:65536;
+    }
 
     private byte[] block(long start) throws IOException{
         if(closed)throw new IOException("Closed");
@@ -31,13 +38,13 @@ final class AudioSource extends MediaDataSource {
                 long pos=start;
                 c.setConnectTimeout(4500);c.setReadTimeout(6500);
                 c.setUseCaches(false);c.setInstanceFollowRedirects(false);
-                c.setRequestProperty("Range","bytes="+pos+"-"+(start+BLOCK-1));
+                c.setRequestProperty("Range","bytes="+pos+"-"+(start+blockSize-1));
                 c.setRequestProperty("Accept-Encoding","identity");
                 if(c.getResponseCode()!=206)throw new IOException("Track unavailable");
                 String range=c.getHeaderField("Content-Range");
                 if(range==null||!range.matches("bytes [0-9]+-[0-9]+/[0-9]{1,16}"))throw new IOException("Missing audio range");
                 long total=Long.parseLong(range.substring(range.indexOf('/')+1));
-                int size=(int)Math.min(BLOCK,total-start);
+                int size=(int)Math.min(blockSize,total-start);
                 if(size<=0||!range.equals("bytes "+pos+"-"+(start+size-1)+"/"+total)||(length!=-1&&length!=total))
                     throw new IOException("Track changed");
                 bytes=new byte[size];
@@ -62,9 +69,19 @@ final class AudioSource extends MediaDataSource {
     @Override public synchronized int readAt(long pos,byte[] data,int offset,int count) throws IOException{
         if(count==0)return 0;
         if(pos<0||pos>=getSize())return -1;
+        if(!inspected){
+            correction=AacHeader.correction(length,this::readRaw);
+            inspected=true;
+        }
+        int used=readRaw(pos,data,offset,count);
+        // Only patch the bytes returned to the decoder, after verifying the original range.
+        if(correction>=pos&&correction-pos<used)data[offset+(int)(correction-pos)]&=~2;
+        return used;
+    }
+    private int readRaw(long pos,byte[] data,int offset,int count)throws IOException{
         int used=0;
         while(used<count&&pos<length){
-            int within=(int)(pos%BLOCK);
+            int within=(int)(pos%blockSize);
             byte[] bytes=block(pos-within);
             int n=Math.min(count-used,bytes.length-within);
             System.arraycopy(bytes,within,data,offset+used,n);

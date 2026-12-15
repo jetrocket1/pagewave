@@ -113,6 +113,7 @@ public final class Main extends Activity {
         stage.post(() -> {
             if(isFinishing()||isDestroyed())return;
             scale=Math.min(stage.getWidth()/(float)width,stage.getHeight()/(float)height);
+            if(!phone&&TvSession.exists(prefs)){restoreServer();return;}
             if(prefs.getBoolean("preferAbs",false)){address();login(false);return;}
             if(!Connect.homeAddress(host)){address();return;}
             try {
@@ -383,6 +384,34 @@ public final class Main extends Activity {
         displayEntry();
         if(pin&&entry.length()==6)stage.findViewWithTag("submit").requestFocus();
     }
+    private final Provider.Places places=new Provider.Places(){
+        public String get(String id){return prefs.getString("position"+id,null);}
+        public void put(String id,String data){prefs.edit().putString("position"+id,data).apply();}
+    };
+    private TvSession tvSession(){
+        return new TvSession(prefs,()->ui.post(()->{
+            if(!isDestroyed())Toast.makeText(this,"Could not keep you signed in securely. Sign in again next time.",Toast.LENGTH_LONG).show();
+        }));
+    }
+    private void restoreServer(){
+        begin(Screen.WAIT,"SIGN IN");
+        title("Opening your library…",34,62,192,815,66);
+        int g=generation;
+        TvSession saved=tvSession();
+        jobs.execute(()->{
+            try{
+                Provider direct=saved.restore(places);
+                ui.post(()->{if(g==generation){pc=direct;load();}});
+            }catch(Exception e){
+                ui.post(()->{
+                    if(g!=generation)return;
+                    TvSession.forget(prefs);
+                    address();login(!prefs.getBoolean("preferAbs",true));
+                    Toast.makeText(this,"Could not open your saved session. Please sign in again.",Toast.LENGTH_LONG).show();
+                });
+            }
+        });
+    }
     private void login(boolean jelly){
         LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);
         form.setPadding(px(22),0,px(22),0);
@@ -391,9 +420,15 @@ public final class Main extends Activity {
         url.setText(prefs.getString("server"+jelly,""));
         if(!jelly)name.setText(prefs.getString("absUser",""));
         for(EditText field:new EditText[]{url,name,password}){field.setSingleLine();form.addView(field);}
-        password.setInputType(129);
+        password.setInputType(129);password.setSaveEnabled(false);
         CheckBox insecure=new CheckBox(this);insecure.setText("Allow unencrypted HTTP on a trusted home IP");
         form.addView(insecure);
+        CheckBox remember=new CheckBox(this);
+        if(!phone){
+            remember.setText("Keep me signed in on this TV");
+            remember.setChecked(true);
+            form.addView(remember);
+        }
         if(!jelly){
             TextView syncInfo=new TextView(this);
             syncInfo.setText("Listening positions and finished books sync with this account. If both positions changed, you can choose which to keep.");
@@ -403,22 +438,30 @@ public final class Main extends Activity {
         new android.app.AlertDialog.Builder(this).setTitle(jelly?"Jellyfin":"Audiobookshelf")
             .setView(scroll).setNegativeButton("Cancel",null).setPositiveButton("Sign in",(dialog,button)->{
                 String raw=url.getText().toString().trim(),user=name.getText().toString(),secret=password.getText().toString();
-                boolean allow=insecure.isChecked();
+                boolean allow=insecure.isChecked(),keep=!phone&&remember.isChecked();
+                password.setText("");
                 String device=prefs.getString("device",UUID.randomUUID().toString());
                 prefs.edit().putString("device",device).apply();
                 begin(Screen.WAIT,"SIGN IN");title("Opening your library…",phone?24:31,phone?20:65,190,phone?350:770,74);
                 int g=generation;
                 jobs.execute(()->{
                     try{
-                        Provider direct=new Provider(jelly,raw,allow,user,secret,device,new Provider.Places(){
-                            public String get(String id){return prefs.getString("position"+id,null);}
-                            public void put(String id,String data){prefs.edit().putString("position"+id,data).apply();}
-                        });
+                        Provider direct=new Provider(jelly,raw,allow,user,secret,device,places);
                         ui.post(()->{
                             if(g!=generation)return;
                             SharedPreferences.Editor edit=prefs.edit().putString("server"+jelly,raw).putBoolean("preferAbs",!jelly);
                             if(!jelly)edit.putString("absUser",user);
                             edit.apply();
+                            if(!phone){
+                                TvSession.forget(prefs);
+                                if(keep){
+                                    TvSession saved=tvSession();
+                                    jobs.execute(()->{
+                                        try{direct.remember(saved);}
+                                        catch(java.io.IOException ex){ui.post(()->Toast.makeText(this,"Sign in again next time.",Toast.LENGTH_LONG).show());}
+                                    });
+                                }
+                            }
                             pc=direct;load();
                         });
                     }catch(Exception e){ui.post(()->{if(g==generation){address();hint.setText("Check the server address, connection and sign-in details.");}});}
@@ -453,7 +496,8 @@ public final class Main extends Activity {
                 ui.post(()->{
                     if(g!=generation)return;
                     pc=c;
-                    prefs.edit().putString("token",c.token).putString("media",c.media).apply();
+                    if(!phone)TvSession.forget(prefs);
+                    prefs.edit().remove("preferAbs").putString("token",c.token).putString("media",c.media).apply();
                     load();
                 });
             }catch(Exception e){
@@ -489,7 +533,10 @@ public final class Main extends Activity {
         pc=null;books.clear();cache.evictAll();page=0;returnBook=null;filtered=false;
     }
     private void disconnect(){
-        if(pc instanceof Provider)prefs.edit().remove("preferAbs").apply();
+        if(pc instanceof Provider){
+            if(!phone)TvSession.forget(prefs);
+            prefs.edit().remove("preferAbs").apply();
+        }
         if(pc==offline){leaveDownloads();return;}
         Connect c=pc;
         forget();
@@ -499,6 +546,20 @@ public final class Main extends Activity {
     private void unavailable(Exception error){
         closeBook(false);
         if(pc instanceof Provider){
+            if(!phone){
+                Provider provider=(Provider)pc;
+                if(error instanceof Connect.Failure&&((Connect.Failure)error).status==401){
+                    TvSession.forget(prefs);forget();address();login(provider.jelly);
+                    Toast.makeText(this,"Your session ended. Please sign in again.",Toast.LENGTH_LONG).show();
+                    return;
+                }
+                begin(Screen.WAIT,"CONNECT");
+                title("Couldn’t open your library",32,62,160,815,66);
+                text("Check your network and server, then try again.",18,SAGE,64,233,830,42);
+                button("Try again",64,310,158,48,this::load).requestFocus();
+                button("Disconnect",240,310,170,48,this::disconnect);
+                return;
+            }
             forget();address();hint.setText("Server unavailable or session expired. Sign in again.");return;
         }
         if(error instanceof Connect.Failure&&((Connect.Failure)error).status==401){

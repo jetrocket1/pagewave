@@ -1,0 +1,69 @@
+package app.pagewave.tv;
+
+import android.content.SharedPreferences;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.util.Base64;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+
+// One direct server per TV. Keep the address, account and session together
+// so editing a sign-in field cannot redirect a remembered token.
+final class TvSession implements Provider.SessionWriter {
+    private static final String ENTRY="tvSessionV1", ALIAS="pagewave.tv.session.v1";
+    private static long current;
+    private final long id;
+    private final SharedPreferences prefs;
+    private final Runnable failed;
+    TvSession(SharedPreferences prefs,Runnable failed){
+        this.prefs=prefs;this.failed=failed;
+        synchronized(TvSession.class){id=++current;}
+    }
+    static boolean exists(SharedPreferences prefs){return prefs.contains(ENTRY);}
+    static synchronized void forget(SharedPreferences prefs){
+        // Invalidate any delayed token writes from an older login or cover request.
+        current++;
+        prefs.edit().remove(ENTRY).apply();
+    }
+    private SecretKey key(boolean create)throws Exception{
+        KeyStore store=KeyStore.getInstance("AndroidKeyStore");
+        store.load(null);
+        SecretKey found=(SecretKey)store.getKey(ALIAS,null);
+        if(found!=null||!create)return found;
+        KeyGenerator generator=KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore");
+        generator.init(new KeyGenParameterSpec.Builder(ALIAS,
+            KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).build());
+        return generator.generateKey();
+    }
+    @Override public void save(String session){
+        try{
+            Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.ENCRYPT_MODE,key(true));
+            String encrypted=Base64.encodeToString(cipher.getIV(),Base64.NO_WRAP)+"."+
+                Base64.encodeToString(cipher.doFinal(session.getBytes(StandardCharsets.UTF_8)),Base64.NO_WRAP);
+            synchronized(TvSession.class){
+                if(id!=current)return;
+                if(prefs.edit().putString(ENTRY,encrypted).commit())return;
+            }
+        }catch(Exception ignored){/* Continue the current session without saving credentials. */}
+        synchronized(TvSession.class){
+            if(id!=current)return;
+            prefs.edit().remove(ENTRY).apply();
+        }
+        failed.run();
+    }
+    Provider restore(Provider.Places places)throws Exception{
+        String[] parts=prefs.getString(ENTRY,"").split("\\.",-1);
+        if(parts.length!=2)throw new java.io.IOException("Invalid saved session");
+        Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.DECRYPT_MODE,key(false),new GCMParameterSpec(128,Base64.decode(parts[0],Base64.NO_WRAP)));
+        byte[] data=cipher.doFinal(Base64.decode(parts[1],Base64.NO_WRAP));
+        return new Provider(new String(data,StandardCharsets.UTF_8),places,this);
+    }
+}

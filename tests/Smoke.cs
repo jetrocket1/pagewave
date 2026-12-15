@@ -204,8 +204,19 @@ sealed partial class Bookrest {
     }
     async Task ExpandedTest(){
         var oldSize=ClientSize;
+        string waveSample=new Uri(Path.GetFullPath(Path.Combine(home,"../wave-test.flac"))).AbsoluteUri;
+        string waveCache=Path.Combine(data,"Waveforms");
+        var token=System.Threading.CancellationToken.None;
+        var tile=await Task.Run(()=>Audio.Waveform(waveSample,1,waveCache,token));
+        var levels=Convert.FromBase64String(tile);
+        if(levels.Length!=40||levels[5]<10||Audio.Waveform(waveSample,1,waveCache,token)!=tile)
+            throw new Exception("Unexpected second audio tile");
+        if(Audio.Waveform("https://example.invalid/audio.mp3",0,waveCache,token)!=null)
+            throw new Exception("Waveform attempted a network stream");
         ClientSize=new Size(1280,820);
         await Js("window.playerFits=()=>{const p=$('player'),r=p.getBoundingClientRect();return p.scrollWidth<=p.clientWidth && p.scrollHeight<=p.clientHeight+1 && Math.abs((r.left+r.right)/2-innerWidth/2)<2 && Math.abs((r.top+r.bottom)/2-innerHeight/2)<2};$('status').hidden=true;window.listening=audio;window.playingAt=audio.currentTime;expandPlayer.click()");
+        await WaitJs("!waveView?.pending && $('player').classList.contains('waveReady') && $('waveBars').getAttribute('d').length>200");
+        await Check("waveView.parts[0].levels.length===840 && waveView.parts[0].levels[6]===0 && Math.max(...waveView.parts[0].levels)>15");
         await Shot("expanded");
         var normalBounds=Bounds;
         await Js("$('immersive').click()");
@@ -221,6 +232,22 @@ sealed partial class Bookrest {
         await Js("$('toggle').click()");
         await WaitJs("audio.paused && $('playState').textContent==='Paused'");
         await Check("chapterEnd.textContent.startsWith('≈ ') && !chapterEnd.title.includes('finish')");
+        await Js("window.preZoom=current().pos;waveZoom.click()");
+        await WaitJs("displayedRange.zoom && $('player').classList.contains('waveReady') && Number(scrubber.max)===14");
+        await Check("audio.paused && !audio.seeking && current().pos===preZoom && $('zoomTime').textContent===fineClock(preZoom) && bookSeek.max==current().duration");
+        await Shot("fine-seek");
+        await Js("scrubber.value=11.3-displayedRange.start;scrubber.dispatchEvent(new Event('input'));scrubber.dispatchEvent(new Event('change'))");
+        await WaitJs("audio.paused && !audio.seeking && Math.abs(current().pos-11.3)<.11 && displayedRange.index===0");
+        await Js("$('undoSeek').click();document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))");
+        await WaitJs("!audio.seeking && Math.abs(current().pos-preZoom)<.11 && !displayedRange.zoom && !playerInfo.hidden && displayedRange.local");
+        await Js("$('chapterBtn').click();$('findChapter').value='0:19.5';$('findChapter').dispatchEvent(new Event('input'));$('passageResults').querySelector('.jumpTime').click()");
+        await WaitJs("!audio.seeking && audio.paused && Math.abs(current().pos-19.5)<.11 && !dialog.open");
+        await Js("$('undoSeek').click();$('tunePlayer').click();$('option-waveform').click()");
+        await Check("waveView===null && !$('player').classList.contains('waveReady') && scrubber.offsetWidth>100");
+        await Js("$('option-waveform').click();dialog.close()");
+        await WaitJs("!audio.seeking && Math.abs(current().pos-preZoom)<.11 && $('player').classList.contains('waveReady')");
+        await Check("audio===listening && audio.paused && playerFits()");
+        File.AppendAllText(Path.Combine(home,"results.txt"),"WAVEFORM PASS\n");
         await Js("window.atPause=current().pos;$('rate').click()");
         await Check("$('speedPanel').matches(':popover-open')");
         await Js("$('speedPanel').hidePopover();$('playingChapter').click()");
@@ -229,6 +256,10 @@ sealed partial class Bookrest {
         await Check("bookSeek.max==current().duration && $('bookTicks').parentElement===$('bookTrack') && $('bookTicks').querySelectorAll('.savedPoint').length===1 && $('bookTicks').querySelector('.break')");
         await Js("timeMode.click()");
         await Check("!state.chapterTime && bookSeek.max==queue[1].seconds && $('bookTicks').parentElement===scrubber.parentElement && $('bookPercent').textContent.startsWith('Chapter 2')");
+        await Js("scrubber.dispatchEvent(new PointerEvent('pointerdown',{button:0,shiftKey:true,clientX:scrubber.getBoundingClientRect().right-25,cancelable:true}))");
+        await WaitJs("!audio.seeking && audio.paused && Math.abs(current().pos-12)<.1");
+        await Js("$('undoSeek').click()");
+        await WaitJs("!audio.seeking && audio.paused && Math.abs(current().pos-atPause)<.1");
         await Js("bookSeek.value=5;bookSeek.dispatchEvent(new Event('input'));bookSeek.dispatchEvent(new Event('change'))");
         await WaitJs("!audio.seeking && audio.paused && Math.abs(current().pos-17)<.1");
         await Js("$('undoSeek').click();timeMode.click()");
@@ -728,7 +759,8 @@ sealed partial class Bookrest {
         web.IsMuted=true;
         if(Environment.GetCommandLineArgs().Length>1&&Environment.GetCommandLineArgs()[1]=="expanded"){
             await Task.Delay(500);
-            await Js("navigate('all');start(state.books.find(b=>b.title.includes('Glasshouse')),14)");
+            var sample=new Uri(Path.GetFullPath(Path.Combine(home,"../fixtures/Glasshouse #1.m4b"))).AbsoluteUri;
+            await Js("navigate('all');window.sampleBook=state.books.find(b=>b.title.includes('Glasshouse'));sampleBook.tracks[0].src="+json.Serialize(sample)+";state.chapterTime=true;start(sampleBook,14)");
             await WaitJs("!audio.paused && audio.currentTime>=14");
             await ExpandedTest();Close();return;
         }

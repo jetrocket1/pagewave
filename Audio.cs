@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Web.Script.Serialization;
 using System.Security.Cryptography;
+using System.Threading;
 
 static class Audio {
     static readonly string[] formats = { ".mp3",".m4a",".m4b",".flac",".wav",".ogg",".opus",".oga",".mp4",".aac" };
@@ -51,6 +52,78 @@ static class Audio {
     }
 
     static string UriOf(string path) { return path == null ? null : new Uri(path).AbsoluteUri; }
+
+    // Ten-minute tiles let a listener open a book hours in without first decoding
+    // the preceding chapters. Store 20 level readings per second, never PCM.
+    const int TileSeconds=600, FramesPerSecond=20, SampleRate=4000;
+    static int cachedTiles;
+    public static string Waveform(string source,int tile,string folder,CancellationToken cancel) {
+        Uri uri;
+        if(tile<0||tile>100000||!Uri.TryCreate(source,UriKind.Absolute,out uri)||!uri.IsFile||uri.IsUnc||
+           !String.IsNullOrEmpty(uri.Host)||!formats.Contains(Path.GetExtension(uri.LocalPath),StringComparer.OrdinalIgnoreCase))
+            return null;
+        var file=new FileInfo(uri.LocalPath);
+        if(!file.Exists||file.FullName.Contains("\""))return null;
+        string stamp=file.FullName+"|"+file.Length+"|"+file.LastWriteTimeUtc.Ticks+"|"+tile;
+        string path;
+        using(var hash=SHA256.Create())
+            path=Path.Combine(folder,BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(stamp))).Replace("-","")+".levels");
+        cancel.ThrowIfCancellationRequested();
+        var cached=new FileInfo(path);
+        if(cached.Exists&&cached.Length>0&&cached.Length<=TileSeconds*FramesPerSecond)
+            return Convert.ToBase64String(File.ReadAllBytes(path));
+        var exe=Tool("ffmpeg");
+        if(exe==null)return null;
+        const int samples=SampleRate/FramesPerSecond;
+        var levels=new List<byte>(TileSeconds*FramesPerSecond);
+        string args="-nostdin -v error -threads 1 -filter_threads 1 -protocol_whitelist file -ss "+
+            (tile*TileSeconds)+" -i \""+file.FullName+"\" -t "+TileSeconds+
+            " -map 0:a:0 -vn -sn -dn -ac 1 -ar "+SampleRate+" -f s16le pipe:1";
+        using(var limit=CancellationTokenSource.CreateLinkedTokenSource(cancel))
+        using(var process=Process.Start(new ProcessStartInfo(exe,args){
+            UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true
+        })){
+            limit.CancelAfter(60000);
+            using(limit.Token.Register(()=>{try{if(!process.HasExited)process.Kill();}catch{}})){
+                try{process.PriorityClass=ProcessPriorityClass.BelowNormal;}catch{}
+                var buffer=new byte[16384];
+                int count=0,low=-1,read;
+                long energy=0;
+                var stream=process.StandardOutput.BaseStream;
+                while((read=stream.Read(buffer,0,buffer.Length))>0){
+                    limit.Token.ThrowIfCancellationRequested();
+                    for(int i=0;i<read;i++){
+                        if(low<0){low=buffer[i];continue;}
+                        int value=(short)(low|(buffer[i]<<8));low=-1;
+                        energy+=(long)value*value;
+                        if(++count==samples){
+                            levels.Add((byte)Math.Min(255,Math.Round(Math.Sqrt(energy/(double)count)/128)));
+                            energy=0;count=0;
+                        }
+                    }
+                }
+                process.WaitForExit();
+                limit.Token.ThrowIfCancellationRequested();
+                if(process.ExitCode!=0)return null;
+                if(count>0&&levels.Count<TileSeconds*FramesPerSecond)
+                    levels.Add((byte)Math.Min(255,Math.Round(Math.Sqrt(energy/(double)count)/128)));
+            }
+        }
+        if(levels.Count==0)return null;
+        var result=levels.ToArray();
+        try{
+            Directory.CreateDirectory(folder);
+            if(Interlocked.Increment(ref cachedTiles)%128==1){
+                long used=0;
+                foreach(var entry in new DirectoryInfo(folder).GetFiles("*.levels").OrderByDescending(x=>x.LastWriteTimeUtc)){
+                    used+=entry.Length;
+                    if(used>32*1024*1024)entry.Delete();
+                }
+            }
+            File.WriteAllBytes(path,result);
+        }catch(IOException){}catch(UnauthorizedAccessException){}
+        return Convert.ToBase64String(result);
+    }
 
     static string Cover(FileInfo file,AudioInfo audio,string cache,string ffmpeg) {
         foreach (string stem in new[]{ Path.GetFileNameWithoutExtension(file.Name),"cover","folder","front" })

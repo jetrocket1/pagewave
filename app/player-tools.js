@@ -7,6 +7,7 @@ function skipSeconds(action){
   return skipChoices.includes(value)?value:15;
 }
 const playerSwitches=[
+  ['waveform','Audio waveform','Show quieter and louder passages for local and downloaded books.'],
   ['colour','Cover colours','Tint the player with the current cover. True black stays black.'],
   ['overview','Second timeline','See the chapter and whole book together in the expanded player.'],
   ['connect','Pagewave Connect button',''],
@@ -54,6 +55,7 @@ function applyPlayerOptions(){
   $('soundscapes').hidden=options.sounds===false&&!scenes[state.scene];
   $('compact').hidden=options.miniButton===false;
   if(current()&&!playerInfo.hidden)showPlayingProgress(current(),displayedRange.index);
+  syncWaveform();
 }
 function refreshPlayerArt(b){
   const light=$('coverLight'),key=JSON.stringify([b.id,b.customCover,b.cover,b.title]);
@@ -72,14 +74,14 @@ function updateBookOverview(b,preview=false){
   if(state.playerOptions?.overview===false){ticks.hidden=true;return;}
   const dragging=(preview||bookSeek.matches(':active'))&&overviewRange?.book===b;
   if(!dragging){
-    overviewRange={...Library.timeline(queue,b.pos,b.duration,!displayedRange?.local),book:b};
+    overviewRange={...Library.timeline(queue,b.pos,b.duration,!displayedRange?.local&&!displayedRange?.zoom),book:b};
     bookSeek.max=overviewRange.length;
     bookSeek.value=overviewRange.elapsed;
   }
   const {local,length,index}=overviewRange;
   const pos=dragging?bookSeek.valueAsNumber:overviewRange.elapsed;
   const name=local?'Chapter '+(index+1):'Book';
-  $('bookTrack').hidden=queue.length<2;
+  $('bookTrack').hidden=queue.length<2&&!displayedRange?.zoom;
   fill(bookSeek);
   bookSeek.setAttribute('aria-label',name+' position');
   bookSeek.setAttribute('aria-valuetext',clock(pos)+' of '+clock(length));
@@ -87,7 +89,7 @@ function updateBookOverview(b,preview=false){
   const seconds=Math.ceil(Math.max(0,length-pos)/state.rate);
   $('bookLeft').textContent=(!dragging&&b.done)?'Finished':duration(seconds)+' left at '+state.rate+'×';
   $('bookLeft').title=name+' · '+clock(pos)+' of '+clock(length);
-  const target=local||queue.length<2?$('seek').parentElement:$('bookTrack');
+  const target=local||queue.length<2&&!displayedRange?.zoom?$('seek').parentElement:$('bookTrack');
   if(ticks.parentElement!==target)target.append(ticks);
   ticks.hidden=false;
   const marks=b.bookmarks||[];
@@ -112,20 +114,35 @@ bookSeek.oninput=()=>{if(current())updateBookOverview(current(),true);};
 bookSeek.onchange=()=>{
   if(current()&&overviewRange?.book===current())seek(overviewRange.start+bookSeek.valueAsNumber);
 };
-function positionHint(slider,event){
-  const b=current(),hint=$('seekHint');
-  if(!b||mini||dialog.open)return;
+function hoverPosition(slider,event){
   const rect=slider.getBoundingClientRect(),inset=slider===bookSeek?6:playerInfo.hidden?6:8;
   const ratio=Math.max(0,Math.min(1,(event.clientX-rect.left-inset)/Math.max(1,rect.width-2*inset)));
   const start=slider===bookSeek?overviewRange.start:displayedRange.start;
-  const at=start+Number(slider.max)*ratio;
-  const chapter=queue.findLast(c=>c.at<=at);
-  hint.textContent=clock(at-start)+'  ·  '+(chapter?.title||b.title);
+  const at=Math.min(current().duration,start+Number(slider.max)*ratio);
+  // The last pixel of a chapter belongs to that chapter, even at a boundary.
+  const chapter=queue.findLast(c=>c.at<=at-(ratio===1 ? .0001 : 0));
+  return {at,start,rect,chapter};
+}
+function positionHint(slider,event){
+  const b=current(),hint=$('seekHint');
+  if(!b||mini||dialog.open)return;
+  const {at,start,rect,chapter}=hoverPosition(slider,event);
+  const fine=slider===scrubber&&displayedRange.zoom;
+  const snap=event.shiftKey&&queue.length>1&&chapter;
+  hint.textContent=(snap?'Chapter start '+clock(chapter.at):fine?fineClock(at):clock(at-start))+'  ·  '+(chapter?.title||b.title);
   hint.hidden=false;
   hint.style.left=Math.max(8,Math.min(innerWidth-hint.offsetWidth-8,event.clientX-hint.offsetWidth/2))+'px';
   hint.style.top=Math.max(4,rect.top-hint.offsetHeight-4)+'px';
 }
 for(const slider of [bookSeek,$('seek')]){
+  slider.onpointerdown=e=>{
+    if(!e.shiftKey||e.button!==0||queue.length<2||!current()||mini||dialog.open)return;
+    const {chapter}=hoverPosition(slider,e);
+    if(!chapter)return;
+    e.preventDefault();
+    $('seekHint').hidden=true;
+    seek(chapter.at);
+  };
   slider.onpointermove=e=>positionHint(slider,e);
   slider.onpointerleave=slider.onpointercancel=slider.onpointerup=()=>{$('seekHint').hidden=true;};
 }
@@ -148,6 +165,14 @@ function openChapterFinder(){
     const active=chapters.findLastIndex(c=>c.at<=b.pos);
     const list=bookmarks?marks:chapters;
     const items=document.createDocumentFragment();
+    const at=Waveform.timestamp(query);
+    if(at!==null&&at<b.duration){
+      const row=document.createElement('button');
+      row.type='button';row.className='jumpTime';
+      row.textContent='Go to '+fineClock(at)+' in the book';
+      row.onclick=()=>{dialog.close();if(current()===b)seek(at);};
+      items.append(row);
+    }
     list.forEach((item,i)=>{
       if(query){
         const matches=!bookmarks&&/^\d+$/.test(query)?item.number===Number(query):
@@ -179,7 +204,7 @@ function openChapterFinder(){
     results.classList.toggle('marks',bookmarks);
     $('passageType').textContent=bookmarks?'Bookmark':'Chapter';
     $('lengthLabel').hidden=bookmarks;
-    input.value='';input.placeholder=bookmarks?'Search notes, passages or chapter names':'Search by chapter name or number';
+    input.value='';input.placeholder=bookmarks?'Search notes, passages or chapter names':'Chapter name, number or time (1:23:45)';
     renderMatches();input.focus();
   }
   $('showTracks').onclick=()=>switchList(false);
@@ -196,3 +221,109 @@ function openChapterFinder(){
   switchList(false);
 }
 $('playingChapter').onclick=$('chapterBtn').onclick=openChapterFinder;
+
+// The expanded player owns at most one background decode. Responses from an
+// old book, zoom level or collapsed player never update the current view.
+const waveGraphic=$('waveGraphic'),waveZoom=$('waveZoom');
+let waveView=null,zoomBook=null,zoomWindow=null,waveResize=0;
+function fineClock(seconds){
+  const tenths=Math.max(0,Math.round(seconds*10));
+  return clock(tenths/10)+'.'+tenths%10;
+}
+function exitZoom(){
+  zoomBook=zoomWindow=null;
+  waveZoom.setAttribute('aria-pressed','false');
+  waveZoom.title=waveZoom.ariaLabel='Zoom in for fine seeking';
+  $('zoomTime').hidden=true;
+}
+function toggleWaveZoom(){
+  const b=current();
+  if(!b||playerInfo.hidden)return;
+  if(zoomBook===b)exitZoom();
+  else{
+    zoomBook=b;zoomWindow=null;
+    waveZoom.setAttribute('aria-pressed','true');
+    waveZoom.title=waveZoom.ariaLabel='Return to normal timeline';
+  }
+  reportPosition();
+  scrubber.focus({preventScroll:true});
+}
+waveZoom.onclick=$('zoomTime').onclick=toggleWaveZoom;
+function stopWaveform(){
+  if(waveView?.pending)call('waveTile',{}).catch(()=>{});
+  waveView=null;
+  $('player').classList.remove('waveReady','waveLoading');
+  $('waveBars').removeAttribute('d');
+  delete $('playingProgress').dataset.analysis;
+}
+function drawWaveform(view){
+  if(view!==waveView)return;
+  const width=Math.round(scrubber.getBoundingClientRect().width-16);
+  if(width<1)return;
+  const n=Math.max(1,Math.min(Math.floor(width/4),Math.ceil(view.length*20)));
+  const levels=Waveform.columns(view.parts,view.start,view.length,n);
+  const sorted=Array.from(levels).filter(x=>x>=0).sort((a,b)=>a-b);
+  if(!sorted.length)return;
+  const reference=Math.max(1,sorted[Math.floor(sorted.length*.98)]);
+  const spacing=width/n;
+  let path='';
+  levels.forEach((v,i)=>{
+    const x=Math.round((i+.5)*spacing);
+    if(v<0)path+='M'+Math.floor(i*spacing)+' 24h'+Math.ceil(spacing);
+    else{
+      const height=Math.max(1,Math.round(22*Math.min(1,Math.pow(v/reference,.68))));
+      path+='M'+x+' '+(24-height)+'v'+(height*2);
+    }
+  });
+  waveGraphic.setAttribute('viewBox','0 0 '+width+' 48');
+  waveGraphic.style.strokeWidth=Math.min(3,spacing*.63);
+  $('waveBars').setAttribute('d',path);
+  $('player').classList.add('waveReady');
+}
+new ResizeObserver(()=>{
+  if(!waveView)return;
+  cancelAnimationFrame(waveResize);
+  waveResize=requestAnimationFrame(()=>{if(waveView)drawWaveform(waveView);});
+}).observe($('seek'));
+async function decodeWaveform(view){
+  let lastPaint=0;
+  for(const [index,part] of view.parts.entries()){
+    if(waveView!==view)return;
+    $('playingProgress').dataset.analysis=view.parts.length>1?
+      'Analysing '+Math.floor(index*100/view.parts.length)+'%':'Analysing…';
+    view.pending=true;
+    try{
+      const raw=await call('waveTile',{src:part.src,tile:part.tile});
+      if(waveView!==view)return;
+      if(raw)part.levels=Uint8Array.from(atob(raw),s=>s.charCodeAt(0));
+    }catch{ /* Keep the ordinary scrubber for unavailable or undecodable audio. */ }
+    finally{view.pending=false;}
+    if(waveView!==view)return;
+    if(!part.levels&&!lastPaint&&view.parts.every(p=>p.src===part.src))break;
+    if(performance.now()-lastPaint>500||!lastPaint){
+      drawWaveform(view);lastPaint=performance.now();
+    }
+  }
+  if(waveView===view){
+    $('player').classList.remove('waveLoading');
+    delete $('playingProgress').dataset.analysis;
+    drawWaveform(view);
+  }
+}
+function syncWaveform(){
+  const b=current();
+  if(!b||playerInfo.hidden||state.playerOptions?.waveform===false||displayedRange?.book!==b){
+    if(waveView)stopWaveform();
+    return;
+  }
+  const {start,length}=displayedRange;
+  if(waveView?.book===b&&waveView.queue===queue&&waveView.start===start&&waveView.length===length)return;
+  stopWaveform();
+  const view=waveView={book:b,queue,start,length,parts:Waveform.segments(b.tracks,start,length)};
+  if(!view.parts.length||!view.parts.every(p=>p.src.startsWith('file:')))return;
+  // Prioritise the audible section, then work outwards in both directions.
+  const distance=p=>Math.max(p.at-b.pos,b.pos-p.until,0);
+  view.parts.sort((a,b)=>distance(a)-distance(b));
+  $('player').classList.add('waveLoading');
+  decodeWaveform(view);
+}

@@ -69,9 +69,13 @@ function setExpanded(open){
   expandPlayer.title=open?'Collapse player (Esc)':'Expand player';
   if(open){
     showPlayingBook(current());
+    showTimeline(current());
     showPlayingProgress(current(),displayedRange?.index);
     $('toggle').focus({preventScroll:true});
   }else{
+    stopWaveform();
+    exitZoom();
+    if(current())showTimeline(current());
     $('seekHint').hidden=true;
     if(current()&&!reading&&!mini)expandPlayer.focus({preventScroll:true});
   }
@@ -88,9 +92,10 @@ function showPlayingBook(b){
   $('playingByline').textContent=$('playingByline').title=[b.author,b.narrator?'Narrated by '+b.narrator:''].filter(Boolean).join('  ·  ');
 }
 function showPlayingProgress(b,index){
+  syncWaveform();
   const chapter=queue.length>1?queue[index]?.title:'';
   $('playingChapter').textContent=chapter||'Whole book';
-  $('playingProgress').textContent=chapter&&displayedRange?.local?'Chapter '+(index+1)+' of '+queue.length:percent(b)+'% complete';
+  $('playingProgress').textContent=displayedRange?.zoom?'Fine seek':chapter&&displayedRange?.local?'Chapter '+(index+1)+' of '+queue.length:percent(b)+'% complete';
   updateBookOverview(b);
 }
 let displayedRange;
@@ -98,7 +103,7 @@ const chapterEnd=$('chapterEnd');
 const finishTime=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit'});
 function showChapterEnd(){
   const estimate=Library.chapterEstimate(displayedRange,audio.playbackRate);
-  chapterEnd.hidden=!estimate||displayedRange.book.done;
+  chapterEnd.hidden=!estimate||displayedRange.book.done||!!displayedRange.zoom;
   if(chapterEnd.hidden)return;
   const {seconds,finish}=estimate;
   const minutes=Math.round(seconds/60);
@@ -117,14 +122,28 @@ function showTimes(elapsed){
   displayedRange.elapsed=elapsed;
   showChapterEnd();
   scrubber.setAttribute('aria-valuetext',clock(elapsed)+' of '+clock(length));
+  if(displayedRange.zoom){
+    const at=fineClock(displayedRange.start+elapsed);
+    $('elapsed').textContent=clock(displayedRange.start);
+    $('remaining').textContent=clock(displayedRange.start+length);
+    $('zoomTime').textContent=at;
+    scrubber.setAttribute('aria-valuetext',at+' in book');
+  }
   fill(scrubber);
+  if(!playerInfo.hidden)waveGraphic.style.setProperty('--played',scrubber.style.getPropertyValue('--fill'));
 }
 function showTimeline(b){
   const range=Library.timeline(queue,b.pos,b.duration,state.chapterTime);
   // Keep the original chapter offset until the listener releases the slider.
   if(!scrubber.matches(':active')||displayedRange?.book!==b){
+    if(zoomBook&&zoomBook!==b)exitZoom();
+    if(zoomBook===b){
+      zoomWindow=Waveform.windowAt(b.duration,b.pos,zoomWindow);
+      Object.assign(range,zoomWindow,{zoom:true});
+    }
     displayedRange={...range,book:b};
-    timeMode.hidden=queue.length<2;
+    timeMode.hidden=queue.length<2||!!range.zoom;
+    $('zoomTime').hidden=!range.zoom;
     const label=range.local?'Ch. '+(range.index+1)+'/'+queue.length:'Book';
     const caption=timeMode.querySelector('b');
     if(caption.textContent!==label)caption.textContent=label;
@@ -132,7 +151,7 @@ function showTimeline(b){
     timeMode.title=range.local?'Switch to whole-book time':'Switch to chapter time';
     scrubber.max=range.length;
     scrubber.value=range.elapsed;
-    scrubber.setAttribute('aria-label',range.local?'Chapter '+(range.index+1)+' of '+queue.length+' position':'Book position');
+    scrubber.setAttribute('aria-label',range.zoom?'Fine seek in book':range.local?'Chapter '+(range.index+1)+' of '+queue.length+' position':'Book position');
     showTimes(range.elapsed);
   }
   return queue[range.index];
@@ -414,6 +433,9 @@ scrubber.onchange=()=>{
 document.addEventListener('keydown',e=>{
   if(e.defaultPrevented)return;
   if(dialog.open||menu.matches(':popover-open')||$('settingsPanel').open)return;
+  if(e.key==='Escape'&&zoomBook&&!$('speedPanel').matches(':popover-open')){
+    e.preventDefault();toggleWaveZoom();return;
+  }
   if(e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='j'&&current()&&!mini){
     e.preventDefault();
     if(!e.repeat)openChapterFinder();

@@ -37,6 +37,7 @@
 <script defer src="desk.js"></script>
 <link rel="stylesheet" href="desk.css">
 <link rel="stylesheet" href="sidebar.css">
+<script defer src="waveform.js"></script>
 <script defer src="player-tools.js"></script>
 <script defer src="player.js"></script>
 <script defer src="connect.js"></script>
@@ -175,7 +176,15 @@
       <h2 id="playingTitle"></h2>
       <p id="playingByline"></p>
       <div class="playState"><i aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><span id="playState"></span><span id="playingSeries"></span></div>
-      <div class="chapterLine"><button id="playingChapter" title="Search chapters and bookmarks"></button><small id="playingProgress"></small></div>
+      <div class="chapterLine">
+        <button id="playingChapter" title="Search chapters and bookmarks (Ctrl+J)"></button>
+        <small id="playingProgress"></small>
+        <button class="icon" id="waveZoom" title="Zoom in for fine seeking" aria-label="Zoom in for fine seeking" aria-pressed="false">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <circle cx="10" cy="10" r="7"/><path d="M15 15L21 21M7 10H13"/><path class="zoomPlus" d="M10 7V13"/>
+          </svg>
+        </button>
+      </div>
     </div>
     <div class="controls">
       <button class="icon" id="soundscapes" data-do="ambience" data-icon="waves" title="Soundscapes"></button>
@@ -189,6 +198,10 @@
     <div class="timeline">
       <button id="timeMode" title="Switch to chapter time" aria-label="Chapter timing" aria-pressed="false" hidden><b>Book</b><i data-icon="swap"></i></button>
       <span id="elapsed"></span>
+      <svg id="waveGraphic" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 600 48">
+        <path id="waveBars"></path><use href="#waveBars"></use>
+      </svg>
+      <button id="zoomTime" title="Leave fine seeking" hidden></button>
       <input type="range" id="seek" min="0" step=".1" aria-label="Book position">
       <div class="timeLeft"><span id="remaining"></span><small id="chapterEnd" hidden></small></div>
     </div>

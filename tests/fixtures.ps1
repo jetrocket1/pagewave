@@ -17,7 +17,12 @@ START=12000
 END=42000
 title=Two keys
 '@ | Set-Content -Encoding ASCII chapters.txt
-ffmpeg -loglevel error -y -f lavfi -i 'sine=frequency=350:duration=42' -i chapters.txt -map_metadata 1 -map_chapters 1 -c:a aac 'Glasshouse #1.m4b'
+# Audible bursts with a silent second in every six, for waveform and seeking tests.
+$envelope="volume='if(lt(mod(t,6),1),0,0.1+abs(sin(2*t)*sin(6.1*t))+0.4*abs(sin(15.3*t)))':eval=frame"
+ffmpeg -loglevel error -y -f lavfi -i 'sine=frequency=350:duration=42' -i chapters.txt -map_metadata 1 -map_chapters 1 -af $envelope -c:a aac 'Glasshouse #1.m4b'
+if($LASTEXITCODE){throw 'Could not generate chapter audio'}
+ffmpeg -loglevel error -y -f lavfi -i 'anullsrc=r=8000:cl=mono:d=600' -f lavfi -i 'sine=sample_rate=8000:duration=2' -filter_complex '[0:a][1:a]concat=n=2:v=0:a=1' -c:a flac '../wave-test.flac'
+if($LASTEXITCODE){throw 'Could not generate waveform tile test'}
 foreach($n in 1,2,10) {
   ffmpeg -loglevel error -y -f lavfi -i 'sine=frequency=260:duration=5' -metadata 'album=The Last Harbour' -metadata 'artist=J. D. Harlow' -metadata "title=Chapter $n" -metadata "track=$n" "Harbour $n.mp3"
 }

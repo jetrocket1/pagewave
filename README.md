@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v4.1.0/Pagewave-4.1.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v4.2.0/Pagewave-4.2.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v4.0.0/Pagewave-4.0.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v4.1.0">v4.1.0 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v4.2.0">v4.2.0 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -40,9 +40,9 @@ Already installed? On Windows, open **Settings → Updates → Check now**. On A
 
 ## New in the Windows player
 
-Click the **up arrow** beside the current book to [expand the player](docs/guide.md#expanded-player). See your place in the chapter and the whole book at once. Hover to preview a jump, press **Ctrl+J** to find a chapter or bookmark, or choose the **cog** to set separate rewind and forward intervals.
+Click the **up arrow** beside the current book to [expand the player](docs/guide.md#expanded-player). Local and downloaded books now show an [interactive waveform](docs/guide.md#waveform-and-fine-seeking). Click the magnifier to zoom in around your place, or **Shift+click** a timeline to jump to the start of a chapter. Press **Ctrl+J** to search chapters and bookmarks or jump to a time such as `1:23:45`.
 
-[![Expanded player with a cover-inspired background, whole-book progress and chapter timing](docs/images/expanded.png)](docs/guide.md#expanded-player)
+[![Expanded player with a cover-inspired background, whole-book progress and an audio waveform](docs/images/expanded.png)](docs/guide.md#expanded-player)
 
 The Windows update includes a shortcut to **Pagewave Connect**. The Android and Fire TV app remains on v4.0.0.
 

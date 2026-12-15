@@ -163,3 +163,34 @@ body:not(.expanded) :is(#playerConnect,#bookTicks){display:none}
 @media(min-height:700px){
   .cinema #player{grid-template-columns:min(41%,52vh) minmax(0,1fr)}
 }
+
+#waveZoom{flex:none;color:var(--muted);width:30px;height:30px}
+#waveZoom[aria-pressed=true],#zoomTime{background:var(--active);color:var(--green)}
+#waveZoom[aria-pressed=true] .zoomPlus{display:none}
+#zoomTime{grid-area:2/2;height:24px;padding:0 10px;font-weight:600}
+#playingProgress{margin-left:auto}
+.chapterLine{gap:8px;margin-top:20px}
+.waveLoading #playingProgress::before{content:attr(data-analysis) "  ·  "}
+#waveGraphic{display:none;grid-area:1/1/2/-1;align-self:center;justify-self:center;pointer-events:none;
+  width:calc(100% - 16px);height:42px;stroke-linecap:round;stroke:color-mix(in srgb,var(--ink) 34%,transparent);fill:none}
+#waveGraphic use{stroke:var(--green);clip-path:inset(0 calc(100% - var(--played,0%)) 0 0)}
+.expanded .waveReady #waveGraphic{display:block}
+.expanded .waveReady #seek{height:48px;z-index:1;background:transparent}
+.expanded .waveReady #seek::-webkit-slider-runnable-track{height:44px;background:transparent}
+.expanded .waveReady #seek::-webkit-slider-thumb{
+  height:44px;width:16px;margin:0;border-radius:0;
+  background:linear-gradient(to right,transparent 6px,var(--green) 6px 10px,transparent 10px)
+}
+.expanded .waveReady .timeline #bookTicks{height:48px;z-index:2}
+.expanded .waveReady .timeline #bookTicks .break{top:4px;height:40px}
+.expanded .waveReady .timeline #bookTicks .savedPoint{top:-4px}
+#passageResults .jumpTime{display:flex;justify-content:start;color:var(--green)}
+@media(max-height:620px){
+  .expanded .waveReady #seek{height:34px}
+  #waveGraphic{height:30px}
+  .expanded .waveReady #seek::-webkit-slider-runnable-track,.expanded .waveReady #seek::-webkit-slider-thumb{height:32px}
+  .expanded .waveReady .timeline #bookTicks .break{height:29px}
+}
+@media(max-width:950px){
+  .waveLoading #playingProgress::before{content:""}
+}

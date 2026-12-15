@@ -26,6 +26,20 @@ sealed partial class Bookrest : Form {
     Updates updates;
     Covers covers;
     ConnectServer connect;
+    CancellationTokenSource waveJob;
+    async Task<string> WaveTile(Dictionary<string,object> args){
+        if(waveJob!=null)waveJob.Cancel();
+        int index;
+        if(!int.TryParse(Sources.S(args,"tile"),out index))return null;
+        string source=Sources.S(args,"src");
+        using(var job=new CancellationTokenSource()){
+            waveJob=job;
+            try{
+                return await Task.Run(()=>Audio.Waveform(source,index,Path.Combine(data,"Waveforms"),job.Token));
+            }catch(OperationCanceledException){return null;}
+            finally{if(waveJob==job)waveJob=null;}
+        }
+    }
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     static extern bool RegisterHotKey(IntPtr window,int id,uint modifiers,uint key);
     [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -174,7 +188,8 @@ sealed partial class Bookrest : Form {
                     string path=null;
                     if(e.AdditionalObjects!=null)path=e.AdditionalObjects.OfType<CoreWebView2File>().Select(f=>f.Path).FirstOrDefault();
                     object result;
-                    if(op=="attach"){
+                    if(op=="waveTile")result=await WaveTile(args);
+                    else if(op=="attach"){
                         if(path==null||!path.EndsWith(".epub",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Choose an EPUB file.");
                         result=await Task.Run(()=>Epub.Parse(path,data));
                     }else if(op=="read")result=await Task.Run(()=>Epub.Load(Sources.S(args,"epub"),data));
@@ -414,6 +429,7 @@ sealed partial class Bookrest : Form {
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e){
+        if(waveJob!=null)waveJob.Cancel();
         StopSharing();
         base.OnFormClosed(e);
     }

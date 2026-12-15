@@ -13,6 +13,7 @@ This guide covers the Windows app. To take a book with you, [pair your phone or 
 - [Search bookmarks, plan a finish or make a quote card](#reading-desk)
 - [Discover a book on your shelves](#smart-shelves-and-discovery)
 - [Listen while you work or fall asleep](#listening-tools)
+- [Zoom in on the waveform](#waveform-and-fine-seeking)
 - [Plan a session or recover your place](#plan-a-session)
 - [Track books, series and goals](#ratings-series-and-statistics)
 - [Stream or download](#connections)
@@ -276,9 +277,21 @@ For a book with chapters, the timeline under the cover shows the other time scal
 
 Choose the cog in the expanded player or open **Settings → Playback**. Set rewind and forward independently from 5 to 90 seconds. Turn off the cover tint, second timeline or individual shortcuts for Connect, soundscapes and the mini player. An active soundscape stays accessible until you switch it off. **Restore player defaults** resets just these player options.
 
+### Waveform and fine seeking
+
+In the expanded and full-screen Windows players, the main timeline shows the sound level in a local or downloaded book. Taller bars represent louder audio. The accent colour shows what you’ve already heard. Drag or click anywhere to seek. **Shift+click** either timeline to start the chapter at that point.
+
+Select the **magnifier** beside the chapter name to zoom in around your place. You’ll see up to a minute of the book, with the start and end times on either side and your position in tenths of a second in the middle. Drag the slider or use the left and right arrow keys while it has focus. Press **Esc** or click the magnifier again to return to the usual timeline. **Ctrl+Z** undoes a mistaken jump.
+
+![Fine seek view with quiet passages and the current book time shown below the waveform](images/fine-seek.png)
+
+Pagewave measures sound levels locally in ten-minute sections, starting near your position. You can keep listening while it works. Unprocessed sections show a line. Streams, network shares and files that can’t be analysed keep the standard slider. Fine seeking still works. Choose **Settings → Playback → Audio waveform** to switch off analysis and use the standard slider for all books.
+
 ### Find a chapter or bookmark
 
 Press **Ctrl+J** or click the chapter title in the expanded player. Type the chapter number or part of its name. Switch to **Bookmarks** to search notes, passages and chapter names in this book. Choose a row to jump there. **Ctrl+Z** takes you back.
+
+To jump to a specific time, enter minutes and seconds (`32:10`) or hours, minutes and seconds (`1:23:45`). You can include tenths of a second (`32:10.5`). Select **Go to**. Times are measured from the start of the whole book at the original recording speed.
 
 ![Searching the current book by chapter, start time and length](images/player-chapters.png)
 
@@ -425,6 +438,7 @@ Pagewave still uses `%LOCALAPPDATA%\Bookrest` for compatibility with earlier lib
 | `library.json` and `library.json.bak` | Current library and previous save, including positions, shelves, bookcase layout and local file paths to skip at startup |
 | `folders.json` | Folders selected for local audio scans |
 | `Reader`, `Frames` and `Covers` | Extracted EPUB text, small local copies of framed photos and cached artwork |
+| `Waveforms` | Cached sound levels. You can delete this folder with Pagewave closed and the app will rebuild it as needed. |
 | `Downloads` | Offline copies from connected libraries |
 | `Connections` | Credentials protected by Windows DPAPI for the signed-in user |
 

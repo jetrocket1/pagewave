@@ -209,6 +209,7 @@ async function addRemote(rows,download){
         remote:key,author:rows[0].author||'',narrator:rows[0].narrator||'',tracks,shelves:s&&!s.rule?[s.id]:[],added:Date.now(),pos:0,played:0,done:false,fav:false};
       Library.detectSeries(b);
     }
+    b.provider=account.kind;
     if(download){
       dialog.close();
       await offline(b);

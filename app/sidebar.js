@@ -2,18 +2,24 @@
 
 const Sidebar=(()=>{
   function layout(raw,shelves){
+    const simple=raw?.simple??!Array.isArray(raw?.menu);
     const defaults={
       menu:['all','progress','queue','label','fav','series','case','stats','history','shelfGroup'],
       history:['finished','dnf','desk'], shelves:shelves.map(s=>'shelf-'+s.id), tools:['settings','mystery','scan']
     };
     const list=value=>Array.isArray(value)?value:[];
-    const result={};
+    if(simple){
+      defaults.menu=['all','case','desk','stats','queue','fav','shelfGroup','progress','label','series','history'];
+      defaults.history=['finished','dnf'];
+    }
+    const result={simple,collapsed:!!raw?.collapsed};
     for(const [key,ids] of Object.entries(defaults)){
       const allowed=new Set(ids);
       result[key]=[...new Set([...list(raw?.[key]).filter(id=>allowed.has(id)),...ids])];
     }
     const valid=new Set(Object.values(defaults).flat());
-    result.hidden=[...new Set(list(raw?.hidden).filter(id=>id!=='settings'&&valid.has(id)))];
+    const hidden=raw?.hidden??(simple?['progress','label','series','history']:[]);
+    result.hidden=[...new Set(list(hidden).filter(id=>id!=='settings'&&valid.has(id)))];
     return result;
   }
   // Insert relative to a visible neighbour, keeping any hidden items in the list.
@@ -46,6 +52,12 @@ function sidebarGroups(){
   $('shelvesToggle').setAttribute('aria-expanded',!$('shelves').hidden);
 }
 function setupSidebar(){
+  $('collapseNav').onclick=()=>{
+    const layout=Sidebar.layout(state.sidebar,state.shelves);
+    layout.collapsed=!layout.collapsed;
+    state.sidebar=layout;
+    renderSidebar(state.books);saved();
+  };
   for(const [id,key] of [['historyToggle','historyOpen'],['shelvesToggle','shelvesClosed']]){
     $(id).onclick=()=>{
       state[key]=!state[key];
@@ -72,6 +84,10 @@ let sidebarDraft;
 function renderSidebar(books){
   const layout=Sidebar.layout(sidebarDraft||state.sidebar,state.shelves);
   const hidden=new Set(layout.hidden),items=sidebarItems();
+  document.body.classList.toggle('thinNav',layout.collapsed);
+  $('collapseNav').setAttribute('aria-expanded',String(!layout.collapsed));
+  $('collapseNav').title=layout.collapsed?'Expand sidebar':'Collapse sidebar';
+  if(layout.simple)items.set('all',['My Library','library']);
   const counts=new Map(filters.map(([id,,,f])=>[id,books.filter(f).length]));
   counts.set('series',new Set(books.filter(b=>b.series).map(b=>b.series.trim().toLowerCase().replace(/\s+/g,' '))).size);
   for(const s of state.shelves)counts.set('shelf-'+s.id,books.filter(b=>onShelf(b,s)).length);
@@ -92,6 +108,7 @@ function renderSidebar(books){
         node.innerHTML=icon(symbol)+'<span title="'+esc(name)+'">'+esc(name)+'</span>'+(n?'<small>'+n+'</small>':'');
       }
       node.dataset.side=id;
+      node.title=items.get(id)[0];
       node.hidden=hidden.has(id)||(id==='history'&&layout.history.every(k=>hidden.has(k)));
       return node;
     });
@@ -101,6 +118,9 @@ function renderSidebar(books){
   const label=menu.indexOf('label');
   elements.label.hidden=label<0||!menu.slice(label+1).some(k=>k!=='shelfGroup');
   sidebarGroups();
+  if(layout.simple&&libraryPages.includes(page)&&!$('nav').querySelector(':scope > [aria-current]:not([hidden])')){
+    $('nav').querySelector('[data-side=all]').setAttribute('aria-current','page');
+  }
 }
 
 // Pointer gestures only. Native file drops continue to belong to audiobook import.
@@ -241,7 +261,7 @@ function editSidebar(){
     renderSidebar(state.books);
   };
   reset.onclick=()=>{
-    sidebarDraft=Sidebar.layout(null,state.shelves);
+    sidebarDraft=Sidebar.layout({simple:sidebarDraft.simple},state.shelves);
     group='menu';draw();rows.scrollTop=0;
     $('sideHint').textContent='Default order and visibility restored. Save to keep these changes.';
   };

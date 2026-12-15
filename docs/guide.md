@@ -65,7 +65,11 @@ Drag files or a folder onto the library, or choose **Add books**. The folder pic
 
 Select the spines icon in the view switcher to browse your current results as bound volumes. Choose the shelf or list icon to switch back.
 
-The top of the sidebar keeps **All books**, **In progress** and **Play queue** together. Under **Library**, open **Favourites**, **Series**, **My bookcase** or **Statistics**. Expand **History** to find **Finished** and **Did not finish**.
+Open **My Library** and choose **All books**, **In progress**, **Series**, **Finished** or **DNF**. Select the split-panel icon beside Pagewave to collapse or expand the sidebar. Your saved sidebar order and visibility carry over when updating.
+
+![Library tabs and compact toolbar](images/library-tabs.png)
+
+Select **Filters** to combine author, narrator, series, rating, length, source, EPUB and favourite filters. Remove a filter with its ×, or select **Clear all**. Changing shelves clears the filters. Books from a disconnected service may only have a download or streaming status until you reconnect.
 
 Choose **Create a shelf** to make your first shelf. After that, use **+** beside **My shelves**. Click **My shelves** or **History** to fold or unfold the list. Pagewave remembers your choices. If a shelf name is shortened, hover over it to read the full name.
 

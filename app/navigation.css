@@ -1,0 +1,37 @@
+.brand{font-size:clamp(19px,1.9vw,26px);padding-inline:var(--sidePad);gap:6px}
+.brand img{width:33px;height:33px}
+#collapseNav{margin-left:auto;flex:none;width:30px;height:34px;color:#ffffffbf}
+#collapseNav svg{width:18px}
+body.thinNav:not(.mini){grid-template-columns:68px minmax(0,1fr)}
+.thinNav aside{--sidePad:9px}
+.thinNav .brand{justify-content:center}
+.thinNav :is(.brand span,.brand img,aside nav button span,aside small,#historyToggle i,#shelfGroup,#libraryLabel,#settings span){display:none}
+.thinNav #collapseNav{margin:0}
+.thinNav aside button{font-size:0;gap:0;justify-content:center;padding:0}
+.thinNav .sideActions{flex-direction:column}
+.thinNav #historyNav{padding:0;margin:0;border:none}
+#libraryPages{display:flex;gap:clamp(16px,2.4vw,42px);padding:0 var(--gutter);border-bottom:1px solid var(--line)}
+#libraryPages button{padding:11px 0 10px;color:var(--muted);border-radius:0;border-bottom:3px solid transparent}
+#libraryPages button:is([aria-current],:hover){color:var(--green);border-color:currentColor}
+#openFilters{background:var(--hover);color:var(--green)}
+#libraryFilters{inset:0;margin:auto;width:min(460px,94vw);max-height:90vh;padding:22px;box-shadow:0 18px 64px #0004;border:1px solid var(--line);border-radius:15px;color:var(--ink);background:var(--paper)}
+#libraryFilters:popover-open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#libraryFilters::backdrop{background:#07161f44}
+#libraryFilters :is(.filterHead,.primary){grid-column:1/-1}
+.filterHead{display:flex;align-items:center;justify-content:space-between;font-size:20px}
+#resetFilters{font-size:14px;color:var(--green)}
+#libraryFilters label{font-weight:600;min-width:0}
+#libraryFilters select{display:block;width:100%;max-width:none;margin-top:5px;background:var(--hover);color:var(--ink);padding:9px;font-weight:400;text-overflow:ellipsis}
+#libraryFilters option{background:var(--paper);color:var(--ink)}
+#filterTags{display:flex;gap:6px;padding:3px var(--gutter);overflow:auto;flex:none}
+#filterTags button{flex:none;background:var(--active);color:var(--green);padding:5px 9px;font-size:13px}
+#filterTags span{overflow:hidden;max-width:185px;white-space:nowrap;text-overflow:ellipsis}
+#filterTags svg{height:15px;width:15px}
+@media(max-width:990px),(max-height:620px){
+  .brand{font-size:19px}
+  .brand img{width:27px}
+  #libraryPages button{padding-block:7px;font-size:14px}
+  #tools{padding-block:8px 4px}
+  #stackView span{display:none}
+  #stackView{width:32px;padding:0}
+}

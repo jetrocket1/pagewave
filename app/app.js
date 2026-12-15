@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+  columns:'M3 4h18v16H3zM10 4v16',
   mountains:'M2 20 10 6l5 9 3-5 4 10H2zM7 11l3 2 3-2M20 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
   mixer:'M5 3v10m0 5v3m7-18v3m0 5v10m7-18v9m0 5v4M3 13h4v5H3zM10 6h4v5h-4zM17 12h4v5h-4z',
   tv:'M3 4h18v13H3zM8 21h8M12 17v4',
@@ -116,7 +117,9 @@ function render() {
   const books=state.books;
   renderSidebar(books);
   const custom=shelf(), filter=filters.find(f=>f[0]===page);
+  updateLibraryTabs();
   $('heading').textContent=custom?custom.name:filter?.[1]||(page==='case'?'My bookcase':page==='series'?'Series':'Reading journey');
+  if(!$('libraryPages').hidden)$('heading').textContent='My Library';
   $('heading').title=$('heading').textContent;
   $('manage').hidden=$('assign').hidden=!custom;
   $('assign').lastChild.textContent=custom?.rule?'Edit rules':'Edit shelf';
@@ -136,11 +139,9 @@ function render() {
   if(page==='case')return renderCase();
   if(page==='stats')return showStatistics();
   if(page==='series')return showSeries(q);
-  const rating=$('ratingFilter').value;
-  const narrator=updateNarrators(books);
+  const matches=bookFilters(books);
   const results=books.filter(b=>(custom?onShelf(b,custom):filter[3](b))&&
-    (!rating||(b.rating||0)===Number(rating))&&
-    (!narrator||(narrator===':missing:'?!Library.narrators(b).length:Library.narrators(b).some(n=>n.toLowerCase()===narrator)))&&
+    matches(b)&&
     [b.title,b.author,b.narrator,b.series].join(' ').toLowerCase().includes(q));
   const orders={
     series:Library.seriesOrder,
@@ -155,7 +156,7 @@ function render() {
   const section=$('collection');
   section.className=results.length?(stacked?'grid stacked':state.view):'empty';
   if(!results.length) {
-    const [title,desc,action,text]= rating||narrator ? ['No matching books','Try another narrator or rating, or clear your filters.','clear','Clear filters']:
+    const [title,desc,action,text]= !$('filterTags').hidden ? ['No matching books','Try adjusting the filters or search.','clear','Clear filters']:
       q ? ['No matches','Try a different title or author.','clear','Clear search']:
       custom?.rule?['No matches yet','New books appear when they match your rules.','assign','Edit rules']:
       custom?['This shelf is empty','Choose books from your library or add new ones here.',books.length?'assign':'add',books.length?'Choose books':'Add books']:
@@ -219,8 +220,7 @@ function navigate(id) {
   page=id;
   if(shelf())state.shelvesClosed=false;
   if(id==='finished'||id==='dnf')state.historyOpen=true;
-  $('ratingFilter').value='';
-  $('narratorFilter').value='';
+  clearBookFilters();
   $('search').value='';
   render();
   document.querySelector('aside [aria-current]')?.scrollIntoView({block:'nearest'});
@@ -403,8 +403,6 @@ window.ondrop=e=>{
   if(!dialog.open){importMode='auto';collect(e.dataTransfer.files);}
 };
 $('search').oninput=render;
-$('ratingFilter').onchange=render;
-$('narratorFilter').onchange=render;
 $('sort').onchange=e=>{state[page==='all'?'allSort':'sort']=e.target.value;saved();render();};
 dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
 document.addEventListener('click',e=>{
@@ -430,7 +428,7 @@ document.addEventListener('click',e=>{
     case 'annualGoals':return editGoals(new Date().getFullYear());
     case 'nav':
       navigate(id);
-      document.querySelector('aside [aria-current]')?.focus({preventScroll:true});
+      document.querySelector(el.closest('#libraryPages')?'#libraryPages [aria-current]':'aside [aria-current]')?.focus({preventScroll:true});
       return;
     case 'updates':return showUpdates();
     case 'customise':return customise();

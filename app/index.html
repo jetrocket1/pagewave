@@ -41,6 +41,8 @@
 <script defer src="desk.js"></script>
 <link rel="stylesheet" href="desk.css">
 <link rel="stylesheet" href="sidebar.css">
+<link rel="stylesheet" href="navigation.css">
+<script defer src="navigation.js"></script>
 <script defer src="waveform.js"></script>
 <script defer src="player-tools.js"></script>
 <script defer src="player.js"></script>
@@ -49,7 +51,7 @@
 </head>
 <body>
 <aside>
-  <div class="brand"><img src="pagewave.svg" alt="">Pagewave</div>
+  <div class="brand"><img src="pagewave.svg" alt=""><span>Pagewave</span><button id="collapseNav" class="icon" data-icon="columns" aria-controls="nav" title="Collapse sidebar"></button></div>
   <div id="sideScroll">
     <nav id="nav" aria-label="Library">
       <button id="queueButton" data-do="upNext" data-icon="queue" aria-haspopup="dialog">Play queue<small id="queueCount"></small></button>
@@ -122,13 +124,25 @@
     </div>
   </header>
   <div id="caseTools" hidden></div>
+  <nav id="libraryPages" aria-label="My Library" hidden></nav>
   <div id="tools" hidden>
     <span id="count"></span>
     <button data-do="assign" id="assign" data-icon="shelf" hidden>Edit shelf</button>
-    <label class="sort narrators"><i data-icon="mic"></i><select id="narratorFilter" aria-label="Filter by narrator"><option value="">All narrators</option></select></label>
-    <label class="sort ratingFilter"><i data-icon="star"></i><select id="ratingFilter" aria-label="Filter by your rating">
+    <button id="openFilters" data-icon="mixer" popovertarget="libraryFilters">Filters</button>
+    <div id="libraryFilters" popover>
+    <div class="filterHead"><strong>Filter books</strong><button id="resetFilters">Clear all</button></div>
+    <label>Author<select id="authorFilter"></select></label>
+    <label>Narrator<select id="narratorFilter" aria-label="Filter by narrator"></select></label>
+    <label>Series<select id="seriesFilter"></select></label>
+    <label>Your rating<select id="ratingFilter" aria-label="Filter by your rating">
       <option value="">All ratings</option><option value="6">6 stars</option><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option><option value="0">Unrated</option>
     </select></label>
+    <label>Duration<select id="lengthFilter"><option value="">Any length</option><option value="short">Under 5 hours</option><option value="medium">5 to 15 hours</option><option value="long">Over 15 hours</option></select></label>
+    <label>Source<select id="sourceFilter"><option value="">All sources</option><option value="local">Local files</option><option value="download">Downloads</option><option value="stream">Streaming</option><option value="abs">Audiobookshelf</option><option value="drive">Google Drive</option><option value="jelly">Jellyfin</option></select></label>
+    <label><input type="checkbox" id="epubFilter"> Has EPUB</label>
+    <label><input type="checkbox" id="favFilter"> Favourites</label>
+    <button class="primary" popovertarget="libraryFilters" popovertargetaction="hide">Done</button>
+    </div>
     <label class="sort"><i data-icon="sort"></i><select id="sort" aria-label="Sort by">
       <option value="series">Series order</option><option value="narrator">Narrator</option>
       <option value="recent">Recently played</option><option value="rating">Highest rated</option><option value="added">Date added</option><option value="title">Title</option><option value="author">Author</option><option value="duration">Duration</option>
@@ -140,6 +154,7 @@
       <button id="stackView" title="Group by series" aria-label="Group by series" data-do="stacks" data-icon="stacks"><span>Group by series</span></button>
     </div>
   </div>
+  <div id="filterTags" hidden></div>
   <section id="collection" aria-label="Books"></section>
 </main>
 <section id="reader" hidden aria-label="EPUB reader">

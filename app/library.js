@@ -280,6 +280,11 @@ const Library = (() => {
     if(source===target&&index>from)index--;
     target.items.splice(Math.max(0,index),0,item);
   }
-  return {compare,group,locate,chapters,timeline,chapterEstimate,detectSeries,seriesGroups,seriesStacks,stackCovers,seriesOrder,inProgress,narrators,dayKey,addListening,streaks,readingYear,listeningDelta,timeForWord,estimatedTime,resumePosition,findPassages,earlierPassages,packShelf,moveDisplayItem};
+  function sessionEnd(book,chapters,rate,minutes){
+    const limit=book.pos+rate*minutes*60;
+    const candidates=[...chapters.map(c=>c.at),book.duration].filter(t=>t>book.pos&&t<=limit);
+    return candidates.length?{end:Math.max(...candidates),boundary:true}:{end:Math.min(limit,book.duration),boundary:false};
+  }
+  return {sessionEnd,compare,group,locate,chapters,timeline,chapterEstimate,detectSeries,seriesGroups,seriesStacks,stackCovers,seriesOrder,inProgress,narrators,dayKey,addListening,streaks,readingYear,listeningDelta,timeForWord,estimatedTime,resumePosition,findPassages,earlierPassages,packShelf,moveDisplayItem};
 })();
 if(typeof module!=='undefined') module.exports=Library;

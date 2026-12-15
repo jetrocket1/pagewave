@@ -1,5 +1,11 @@
 # Pagewave user guide
 
+## Remember people and plan a session
+
+In the EPUB Character Codex open Relationship map. Pick a person, connect another name and give the connection a label. Select a related name to explore their connections. Each link stays hidden before the passage where you recorded it.
+
+Open the sleep timer and select Plan a session. Enter the minutes available. Pagewave chooses a stopping position at the current speed. Changing playback speed later changes the time to reach it. Choose Find my place to revisit the start of the last timer, a chapter or a shorter rewind.
+
 Select the spines icon in the view switcher to browse the current results as bound volumes. In My bookcase, open Style and choose a Room to add a window, hearth and sound controls. Click the fireplace to light or extinguish it. The room moves out of the way during arrangement.
 
 [Overview](../README.md) · [Windows download](https://github.com/jetrocket1/pagewave/releases/latest) · [Build and test](development.md)

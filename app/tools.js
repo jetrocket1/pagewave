@@ -194,6 +194,8 @@ function restorePlan(data){
         points:Timing.valid(r.points,next.duration)?r.points.map(p=>({at:p.at,word:p.word,estimated:!!p.estimated})):undefined,
         characters:(r.characters||[]).map(c=>({name:text(c.name).slice(0,100),note:text(c.note).slice(0,2000),
           section:number(c.section),index:number(c.index),offset:number(c.offset)})).filter(c=>c.name),
+          links:(r.links||[]).map(c=>({a:text(c.a).slice(0,100),b:text(c.b).slice(0,100),label:text(c.label).slice(0,180),
+            section:number(c.section),index:number(c.index),offset:number(c.offset)})).filter(c=>c.a&&c.b&&c.label),
         follow:!!r.follow,shift:Number.isInteger(r.shift)?r.shift:undefined,correction:number(r.correction)};
     }
     books.push(next);

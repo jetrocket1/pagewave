@@ -147,17 +147,19 @@ function tickSleep(){
   $('sleep').title='Sleep timer · '+$('sleep').dataset.left+' left';
   if($('sleepLeft'))$('sleepLeft').textContent=clock(Math.ceil(left))+' remaining';
 }
-function setSleep(minutes){
+function setSleep(minutes,stop){
   clearSleep();
   dialog.close();
   if(!minutes){toast('Sleep timer off');return;}
   remember();
   const first=queue.findLast(c=>c.at<=current().pos)?.at||0;
-  sleepPlan=minutes==='chapter'?{first,end:queue.find(c=>c.at>current().pos)?.at??current().duration}:
+  current().sleepStart=current().pos;saved();
+  sleepPlan=stop?{first,end:stop}:minutes==='chapter'?{first,end:queue.find(c=>c.at>current().pos)?.at??current().duration}:
     {until:Date.now()+minutes*60000};
   $('sleep').classList.add('active');
   sleepInterval=setInterval(tickSleep,200);tickSleep();
-  if(state.bedBookmark)addBookmark('Sleep timer started');
+  if(stop)toast('Playback will stop at '+clock(stop));
+  else if(state.bedBookmark)addBookmark('Sleep timer started');
   else toast(minutes==='chapter'?'Playback will stop at the chapter end.':'Playback will pause in '+minutes+' minutes.');
 }
 function sleepDialog(){
@@ -167,6 +169,29 @@ function sleepDialog(){
     '<label><input type="checkbox" id="fadeSleep" '+(state.fadeSleep?'checked':'')+'>Fade out over the last 10 seconds</label>'+
     '<label><input type="checkbox" id="bedBookmark" '+(state.bedBookmark?'checked':'')+'>Bookmark where I started the timer</label>'+
     '<small>Find your place tomorrow under Bookmarks. The queue will wait until you’re back.</small></div>');
+  const b=current();
+  $('bedtime').insertAdjacentHTML('beforeend','<div class="actions"><button type="button" class="secondary" id="sessionPlan">Plan a session</button>'+
+    (b.sleepStart!=null?'<button type="button" class="secondary" id="sleepRecover">Find my place</button>':'')+'</div>');
+  $('sessionPlan').onclick=()=>{
+    modal('Plan a listening session','<p>Stop at the last chapter boundary that fits. If no chapter fits, pause at your time limit.</p>'+
+      '<label class="field">Minutes available<input type="number" id="sessionMinutes" value="35" min="1" max="720" required></label><p id="sessionSuggestion"></p>','Set stop',()=>{
+        remember();const minutes=+$('sessionMinutes').value;
+        setSleep(minutes,Library.sessionEnd(b,queue,state.rate,minutes).end);return false;
+      });
+    const suggest=()=>{
+      const minutes=+$('sessionMinutes').value;
+      const pick=Library.sessionEnd(b,queue,state.rate,minutes);
+      $('sessionSuggestion').textContent=minutes>0?(pick.boundary?'Chapter boundary':'Timed stop')+' at '+clock(pick.end)+' · '+clock((pick.end-b.pos)/state.rate)+' of listening at '+state.rate+'×':'Enter a listening time.';
+    };
+    $('sessionMinutes').oninput=suggest;suggest();
+  };
+  if($('sleepRecover'))$('sleepRecover').onclick=()=>{
+    const end=b.pos,start=Math.min(b.sleepStart,end);
+    const choices=[...new Set([start,...queue.map(c=>c.at).filter(at=>at>start&&at<end),...[5,10,15,30,45,60].map(m=>end-m*60*state.rate).filter(t=>t>start)])].sort((a,c)=>a-c);
+    modal('Find my place','<p>Pick a spot from your last timer. You can undo the jump in the player.</p><div class="codex">'+choices.map((t,i)=>
+      '<button type="button" class="secondary" data-recover="'+i+'">'+clock(t)+' · '+(i?esc(queue.findLast(c=>c.at<=t)?.title||b.title):'Timer started')+'</button>').join('')+'</div>');
+    for(const btn of dialog.querySelectorAll('[data-recover]'))btn.onclick=()=>{dialog.close();clearSleep();jumpTo(b,choices[+btn.dataset.recover]);};
+  };
   for(const key of ['fadeSleep','bedBookmark'])$(key).onchange=e=>{state[key]=e.target.checked;saved();};
   $('bedtime').onclick=e=>{
     const n=e.target.closest('[data-min]')?.dataset.min;

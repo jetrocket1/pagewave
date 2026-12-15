@@ -168,6 +168,13 @@ sealed partial class Bookrest {
         await Check("state.bookcase.room==='midnight' && state.bookcase.cold && $('roomSound')");
         await Shot("midnight-room");
         await Js("caseMode='';navigate('all')");
+        await Js("window.people={b:{reader:{}},sections:[{blocks:[{text:'Ada met Mila. Ada thanked Mila.'}]}]};relationshipMap(people,{section:0,index:0,offset:32});dialog.querySelector('[name=relation]').value='Friends';dialog.querySelector('form').requestSubmit()");
+        await Check("people.b.reader.links.length===1 && dialog.querySelector('[data-kin]').textContent.includes('Friends')");
+        await Js("dialog.close();start(sharedSample,2,false);sleepDialog();$('sessionPlan').click()");
+        await Check("$('sessionSuggestion').textContent.includes('Chapter boundary')");
+        await Js("dialog.querySelector('form').requestSubmit();clearSleep();sleepDialog();$('sleepRecover').click()");
+        await Check("!!dialog.querySelector('[data-recover]')");
+        await Js("dialog.close()");
         File.AppendAllText(Path.Combine(home,"results.txt"),"CONNECT PASS\n");
     }
 }

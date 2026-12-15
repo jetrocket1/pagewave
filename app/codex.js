@@ -50,6 +50,10 @@ function codexDirectory(doc,limit){
     };
   };
   $('castFilter').oninput=draw;draw();
+  const map=document.createElement('button');
+  map.type='button';map.className='secondary';map.textContent='Relationship map';
+  map.onclick=()=>relationshipMap(doc,limit);
+  $('castFilter').before(map);
 }
 function characterProfile(doc,limit){
   const {name}=limit,r=doc.b.reader;
@@ -88,4 +92,43 @@ function characterProfile(doc,limit){
     }catch{button.disabled=false;button.textContent='Cannot open this EPUB. Retry';}
   };
 }
-if(typeof module!=='undefined')module.exports={codexNames,previousVolumes,knownAt};
+function visibleLinks(reader,limit){
+  return (reader.links||[]).filter(x=>knownAt(x,limit));
+}
+function relationshipMap(doc,limit,focus){
+  const reader=doc.b.reader;
+  const links=visibleLinks(reader,limit);
+  const names=[...new Set([...(reader.characters||[]).filter(x=>knownAt(x,limit)).map(x=>x.name),
+    ...links.flatMap(x=>[x.a,x.b]),...codexNames(doc,limit).map(([name])=>name)])];
+  focus=names.includes(focus)?focus:names[0];
+  const options=names.map((n,i)=>'<option value="'+i+'">'+esc(n)+'</option>').join('');
+  const edges=links.filter(x=>[x.a,x.b].includes(focus));
+  const other=x=>x.a===focus?x.b:x.a;
+  modal('Relationship map','<div class="codex"><button type="button" id="returnCast">'+icon('left')+'Character Codex</button>'+
+    '<p>Record a connection at your current place. Rewind past it and it stays hidden.</p>'+
+    (names.length?'<label class="field">Explore<select id="centrePerson">'+options+'</select></label>'+
+    '<div class="kin"><strong>'+esc(focus)+'</strong><div>'+edges.map((x,i)=>'<div><button type="button" data-kin="'+i+'"><small>'+esc(x.label)+'</small>'+esc(other(x))+'</button>'+
+      '<button type="button" data-cut="'+i+'" title="Remove connection">'+icon('trash')+'</button></div>').join('')+
+      (!edges.length?'<small>No connections recorded yet.</small>':'')+'</div></div>':'')+
+    (names.length>1?'<label class="field">Connect to<select name="other" id="otherPerson">'+options+'</select></label>'+
+      field('Relationship','relation',''):'<p>Save two characters or keep reading to discover more names.</p>')+'</div>',
+    names.length>1?'Add connection':null,data=>{
+      const b=names[+data.get('other')],label=data.get('relation').trim();
+      if(!b||b===focus||!label)return false;
+      (reader.links??=[]).push({a:focus,b,label,section:limit.section,index:limit.index,offset:limit.offset});
+      saved();relationshipMap(doc,limit,focus);return false;
+    });
+  $('returnCast').onclick=()=>codexDirectory(doc,limit);
+  if(!focus)return;
+  $('centrePerson').value=names.indexOf(focus);
+  $('centrePerson').onchange=e=>relationshipMap(doc,limit,names[+e.target.value]);
+  if($('otherPerson')){
+    $('otherPerson').options[names.indexOf(focus)].disabled=true;
+    $('otherPerson').value=focus===names[0]?1:0;
+  }
+  for(const btn of dialog.querySelectorAll('[data-kin]'))btn.onclick=()=>relationshipMap(doc,limit,other(edges[+btn.dataset.kin]));
+  for(const btn of dialog.querySelectorAll('[data-cut]'))btn.onclick=()=>{
+    reader.links=reader.links.filter(x=>x!==edges[+btn.dataset.cut]);saved();relationshipMap(doc,limit,focus);
+  };
+}
+if(typeof module!=='undefined')module.exports={codexNames,previousVolumes,knownAt,visibleLinks};

@@ -64,5 +64,13 @@ dialog:has(.services){width:610px}
 .remoteRow button:first-of-type{min-width:0;flex:1;display:block;text-align:left;overflow-wrap:anywhere}
 .remoteActions{margin-top:14px}
 .remoteActions small{margin-right:auto}
+.kin{display:grid;grid-template-columns:36% 1fr;align-items:center;margin:18px 0;gap:17px;overflow-wrap:anywhere}
+.kin>strong{padding:14px;background:var(--active);text-align:center;border-radius:12px}
+.kin>div{border-left:2px solid var(--line)}
+.kin>div>div{display:flex;align-items:center;margin-block:9px}
+.kin>div>div:before{content:'';height:2px;width:18px;background:var(--line);flex:none}
+.kin button[data-kin]{display:grid;text-align:left;background:var(--hover);padding:10px;border-radius:8px;flex:1;overflow-wrap:anywhere}
+.kin [data-cut]{padding:8px;color:var(--terra)}
+[data-recover]{margin:5px;width:95%;justify-content:flex-start}
 @media(max-width:930px){.readingTools{gap:4px}.readingTools button{padding:8px}.readingTools{padding-inline:12px}}
 @media(max-height:640px){.services{padding:19px}}

@@ -208,6 +208,26 @@ sealed partial class Bookrest {
         await Js("dialog.close();readerAction('resetAlign');toggleFollow(false);showSection(1,reading.sections[1].start);getSelection().removeAllRanges();$('status').hidden=true");
         File.AppendAllText(Path.Combine(home,"results.txt"),"TIMING & RECAP PASS\n");
     }
+    async Task CaptionTest(){
+        await Js("window.beforeCaption=testBook.reader;testBook.reader={epub:beforeCaption.epub,points:[{at:0,word:0},{at:12,word:45}],word:8};start(testBook,12,false);setExpanded(true);if(!state.captions)$('captionToggle').click()");
+        await WaitJs("captionSource?.word===45 && $('captionLine').querySelector('mark')");
+        await Check("$('captionLine').textContent.includes('glasshouse') && testBook.reader.word===8");
+        await Shot("captions");
+        var initial=ClientSize;
+        ClientSize=new Size(810,510);
+        await Shot("captions-small");
+        ClientSize=initial;
+        await Js("$('captionCharacters').click();$('quickName').value='Elin';$('quickName').dispatchEvent(new Event('input'))");
+        await Check("$('quickMentions').querySelector('mark') && !dialog.textContent.includes('expecting') && !dialog.textContent.includes('either hand')");
+        await Js("dialog.close();$('captionRecap').click()");
+        await Check("dialog.textContent.includes('Elin') && !dialog.textContent.includes('either hand') && !dialog.textContent.includes('brass')");
+        await Js("dialog.querySelector('[data-replay]').click()");
+        await WaitJs("captionSource.word<45 && audio.paused && !$('undoSeek').hidden");
+        await Js("$('undoSeek').click()");
+        await WaitJs("captionSource.word===45");
+        await Js("$('captionToggle').click();testBook.reader=beforeCaption;reportPosition()");
+        await Check("!captionSource && $('captionPanel').hidden");
+    }
     async Task StudioTest(){
         await Js("window.oldNarrator=current().narrator;current().narrator='Sample narrator';window.beforeStudio=current().pos;expandPlayer.click();$('studioButton').click();$('studioOwn').click();$('studioVoice').click();$('studioLevel').click();dialog.querySelectorAll('.studioPresets button')[2].click()");
         await WaitJs("!!studioChain && !audio.paused && audio.readyState>=3 && audio.currentTime>beforeStudio && studioChain.filters[3].gain.value>2.5");
@@ -775,6 +795,13 @@ sealed partial class Bookrest {
     }
     async Task RunTests() {
         web.IsMuted=true;
+        if(Environment.GetCommandLineArgs().Length>1&&Environment.GetCommandLineArgs()[1]=="captions"){
+            await Task.Delay(500);
+            string capId=Epub.Parse(Path.GetFullPath(Path.Combine(home,"../fixtures/read.epub")),data);
+            await Js("window.errors=[];window.testBook=state.books.find(b=>b.title.includes('Glasshouse'));testBook.reader={epub:"+json.Serialize(capId)+"};start(testBook,12,false)");
+            await WaitJs("audio.readyState>0");
+            await CaptionTest();Close();return;
+        }
         if(Environment.GetCommandLineArgs().Length>1&&Environment.GetCommandLineArgs()[1]=="studio"){
             await Task.Delay(500);
             await Js("window.testBook=state.books.find(b=>b.title.includes('Glasshouse'));start(testBook,14)");
@@ -1033,6 +1060,7 @@ sealed partial class Bookrest {
         await Check("testBook.reader.follow && Number.isFinite(testBook.reader.correction) && reading.active===paragraph");
         await Js("window.syncedText=paragraph.textContent;leaveReader();expandPlayer.click()");
         await Check("!playerInfo.hidden && expandPlayer.offsetWidth>0 && testBook.reader.epub");
+        await CaptionTest();
         await Js("openReader(testBook)");
         await WaitJs("reading && playerInfo.hidden && expandPlayer.offsetWidth===0 && !document.querySelector('main').inert");
         await WaitJs("reading?.active?.textContent===syncedText && testBook.reader.follow");

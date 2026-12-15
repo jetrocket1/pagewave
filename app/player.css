@@ -209,3 +209,34 @@ dialog:has(.studioPanel){width:min(510px,96vw)}
 @media(max-width:950px){
   .waveLoading #playingProgress::before{content:""}
 }
+
+body:not(.expanded) #captionToggle{display:none}
+#captionToggle{position:absolute;top:18px;right:212px;height:40px;width:42px;font-weight:700;letter-spacing:.03em}
+#captionToggle[aria-pressed=true]{background:var(--green);color:var(--onAccent)}
+.cinema #captionToggle{position:fixed;top:24px}
+#captionPanel{grid-area:3/1/4/-1;border-top:1px solid var(--line);padding-top:10px;text-align:center}
+#captionLine{font:clamp(21px,2vw,32px)/1.46 Georgia,serif;height:2.92em;overflow:hidden;overflow-wrap:anywhere;align-content:safe center}
+#captionLine mark,#quickMentions mark{background:var(--active);color:var(--green);border-radius:4px;padding:0 .12em}
+#captionTools,.quickNames{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+#captionTools small{color:var(--muted)}
+#captionTools button,.quickNames button{padding:7px 12px;font-size:14px;background:var(--hover);color:var(--green)}
+#captionTools button:hover,.quickNames button:hover,.recentLines button:hover{background:var(--active)}
+#quickName{width:100%}
+#quickMentions p,.recentLines button{line-height:1.55;text-align:left;overflow-wrap:anywhere}
+#quickMentions small{display:block;color:var(--muted);margin-bottom:4px}
+.recentLines button{display:flex;align-items:start;gap:16px;padding:12px;width:100%;border-top:1px solid var(--line)}
+.recentLines b{color:var(--green);font-variant-numeric:tabular-nums}
+@media(max-width:950px),(max-height:660px){
+  #captionToggle{top:13px;right:208px}
+}
+@media(max-height:745px){
+  .expanded #player:has(#captionPanel:not([hidden])){padding-block:20px;row-gap:8px}
+  #captionPanel{padding-top:5px}
+  #captionTools{margin-top:3px}
+  #captionLine{font-size:19px}
+}
+@media(max-height:570px){
+  .expanded #player:has(#captionPanel:not([hidden])){padding-block:12px;row-gap:6px}
+  #player:has(#captionPanel:not([hidden])) .sound{padding-top:6px}
+  #player:has(#captionPanel:not([hidden])) #playingTitle{font-size:23px;margin-top:39px}
+}

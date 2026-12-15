@@ -26,6 +26,7 @@
 <script defer src="listen.js"></script>
 <script defer src="sound.js"></script>
 <script defer src="studio.js"></script>
+<script defer src="captions.js"></script>
 <script defer src="ornaments.js"></script>
 <script defer src="bookcase.js"></script>
 <script defer src="tools.js"></script>
@@ -160,6 +161,7 @@
 <footer id="player" aria-label="Audiobook player" hidden>
   <div id="coverLight" aria-hidden="true"></div>
   <div class="nowDock">
+    <button id="captionToggle" title="Live EPUB captions" aria-label="Live EPUB captions" aria-controls="captionPanel" aria-pressed="false" hidden>CC</button>
     <button class="icon" id="playerConnect" data-do="sharePanel" data-icon="tv" title="Pagewave Connect · Send book" aria-label="Pagewave Connect"></button>
     <button class="icon" id="tunePlayer" title="Customise player" aria-label="Customise player" data-icon="settings"></button>
     <button class="icon" id="immersive" title="Full screen (F11)" aria-pressed="false" data-icon="expand"></button>
@@ -217,6 +219,14 @@
     <button class="icon" id="mute" data-do="mute" title="Mute"></button>
     <input type="range" id="volume" min="0" max="1" step=".01" aria-label="Volume">
   </div>
+  <section id="captionPanel" aria-label="Live EPUB captions" hidden>
+    <div id="captionLine"></div>
+    <div id="captionTools" hidden>
+      <small id="captionTiming"></small>
+      <button id="captionCharacters">Characters</button>
+      <button id="captionRecap">What did I miss?</button>
+    </div>
+  </section>
 </footer>
 <div id="seekHint" hidden aria-hidden="true"></div>
 <section id="speedPanel" popover aria-labelledby="speedHeading">

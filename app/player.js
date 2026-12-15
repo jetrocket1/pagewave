@@ -73,6 +73,7 @@ function setExpanded(open){
     showPlayingProgress(current(),displayedRange?.index);
     $('toggle').focus({preventScroll:true});
   }else{
+    syncCaptions(null);
     stopWaveform();
     exitZoom();
     if(current())showTimeline(current());
@@ -92,6 +93,7 @@ function showPlayingBook(b){
   $('playingByline').textContent=$('playingByline').title=[b.author,b.narrator?'Narrated by '+b.narrator:''].filter(Boolean).join('  ·  ');
 }
 function showPlayingProgress(b,index){
+  syncCaptions(b);
   syncWaveform();
   const chapter=queue.length>1?queue[index]?.title:'';
   $('playingChapter').textContent=chapter||'Whole book';

@@ -175,6 +175,16 @@ Pagewave uses the exact times of saved points and matched cue starts. It estimat
 
 When chapter and EPUB section counts match, Pagewave pairs them in order. Otherwise it estimates timing across the whole book using word counts and elapsed audio. An introduction or a different edition can throw off the estimate. Play a known chapter, open the corresponding EPUB section, then choose **⋯ → Match this section to current chapter**. Abridged editions can still drift.
 
+### Live captions
+
+Attach the matching EPUB, expand the Windows player and select **CC**. Pagewave remembers this choice for books with an EPUB. Select **CC** again to turn captions off. Captions also work in full screen with **F11**.
+
+![Expanded player with the narrated word highlighted and shortcuts to Characters and What did I miss](images/captions.png)
+
+**Characters** shows recent mentions of a suggested name or one you type. **What did I miss?** shows up to six excerpts from the previous two minutes. Select one to seek back and press **Ctrl+Z** to undo. Both views stop at the word shown when you opened them, even if playback continues.
+
+Pagewave uses the EPUB text and your reading sync points. Timing is approximate, especially if the editions differ. If captions run ahead, use **Sync here** in the reader to correct the alignment. Looking up a character leaves your saved reading page alone.
+
 ### Previously in this book
 
 In the reader, choose **⋯ → Previously in this book**. **Quick recap** shows up to three short extracts. **My highlights** shows up to six and prioritises bookmarked paragraphs and characters saved in the Codex. **Recent only** follows the latest passages in order.

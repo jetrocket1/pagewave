@@ -117,6 +117,7 @@ function updateNarrators(books){
   return select.value;
 }
 function render() {
+  Rooms.light();
   const books=state.books;
   renderSidebar(books);
   const custom=shelf(), filter=filters.find(f=>f[0]===page);

@@ -195,10 +195,11 @@ public final class Main extends Activity {
     }
     private void begin(Screen s,String label){
         screen=s;generation++;
+        if(getWindow()!=null)lightRoom();
         if(s==Screen.PLAYER&&foreground){ui.removeCallbacks(tick);ui.postDelayed(tick,500);}
         stage.removeAllViews();covers.getQueue().clear();
         stage.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            new int[]{0xff1b4743,0xff102d2c,0xff081a1c}));
+            new int[]{roomColour(),0xff102d2c,0xff081a1c}));
         if(phone){
             place(new ImageView(this),18,15,36,36).setImageResource(R.drawable.icon);
             if(s==Screen.SHELF&&pc!=offline)welcomeButton(60,10,125,46);
@@ -241,6 +242,20 @@ public final class Main extends Activity {
     private String personal(String key,String fallback){
         return prefs.getString(key+pc.personalKey(),fallback);
     }
+    private String room(){return personal("room",pc.rooms.getOrDefault(pc.listener,"day"));}
+    private int roomColour(){
+        if(pc==null||pc==offline)return 0xff1b4743;
+        String r=room();
+        Calendar now=Calendar.getInstance();int h=now.get(Calendar.HOUR_OF_DAY);
+        if(r.equals("season"))r=new String[]{"aurora","rain","day","fire"}[((now.get(Calendar.MONTH)+1)%12)/3];
+        if(r.equals("day"))r=h<12?"fire":h>=18?"rain":"plain";
+        return r.equals("fire")?0xff643c2d:r.equals("rain")?0xff273d63:r.equals("aurora")?0xff493c6b:0xff1b4743;
+    }
+    private boolean nightLight(){return prefs.getBoolean("dim"+pc.personalKey(),pc.dimmed.contains(pc.listener));}
+    private void lightRoom(){
+        int h=Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        stage.setAlpha(pc!=null&&pc!=offline&&nightLight()&&(h>=21||h<6)?.83f:1f);
+    }
     private String nickname(){
         return personal("nick",pc.nicknames.getOrDefault(pc.listener,pc instanceof Provider?((Provider)pc).defaultName(prefs.getString("absUser","")):""));
     }
@@ -258,15 +273,22 @@ public final class Main extends Activity {
         List<String> tones=Arrays.asList("Cosy","Adventurous","Playful","Minimal");
         style.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,tones));
         style.setSelection(Math.max(0,tones.indexOf(tone())));form.addView(style);
+        List<String> rooms=Arrays.asList("day","season","aurora","rain","fire","plain");
+        Spinner roomChoice=new Spinner(this);
+        roomChoice.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,
+            new String[]{"Daylight","Seasons","Northern lights","Rainy skyline","Ember woods","Evergreen"}));
+        roomChoice.setSelection(Math.max(0,rooms.indexOf(room())));form.addView(roomChoice);
+        CheckBox dim=new CheckBox(this);dim.setText("Dim from 9 pm to 6 am");dim.setChecked(nightLight());form.addView(dim);
         String key=pc.personalKey();
         ScrollView scroll=new ScrollView(this);scroll.addView(form);
         new android.app.AlertDialog.Builder(this).setTitle("Personalise Pagewave").setView(scroll)
             .setNegativeButton("Cancel",null).setNeutralButton("Reset",(d,v)->{
-                prefs.edit().remove("nick"+key).remove("tone"+key).apply();shelf(0);
+                prefs.edit().remove("nick"+key).remove("tone"+key).remove("room"+key).remove("dim"+key).apply();shelf(0);
             }).setPositiveButton("Save",(d,v)->{
                 String nick=name.getText().toString().trim();
                 prefs.edit().putString("nick"+key,nick.substring(0,Math.min(48,nick.length())))
-                    .putString("tone"+key,tones.get(style.getSelectedItemPosition())).apply();shelf(0);
+                    .putString("tone"+key,tones.get(style.getSelectedItemPosition()))
+                    .putBoolean("dim"+key,dim.isChecked()).putString("room"+key,rooms.get(roomChoice.getSelectedItemPosition())).apply();shelf(0);
             }).show();
     }
     private boolean listenerButton(Screen s){
@@ -831,7 +853,7 @@ public final class Main extends Activity {
             return;
         }
         text(view.size()+(view.size()==1?" book":" books")+"   ·   Page "+(page+1)+" of "+(last+1),13,SAGE,54,482,210,32);
-        if(pc!=offline)text(hello(),14,GOLD,270,482,365,32);
+        if(pc!=offline&&!pc.listeners.containsKey(pc.listener))text(hello(),14,GOLD,270,482,365,32);
         if(page>0)button("Previous",657,482,120,32,()->{page--;shelf(0);});
         if(page<last)button("Next page",789,482,120,32,()->{page++;shelf(0);});
     }
@@ -949,14 +971,19 @@ public final class Main extends Activity {
         curtain=place(new View(this),0,0,width,height);curtain.setBackgroundColor(Color.BLACK);
         curtain.setOnClickListener(v->dark(false));dark(false);
         String setting="ambience-"+b.id;
+        String series=b.source.optString("series","");
+        String seriesKey="seriesSound"+pc.personalKey()+":"+series;
         Runnable change=()->{
-            player.ambience.choose(prefs.getInt(setting,0));
+            player.ambience.choose(prefs.getInt(setting,series.isEmpty()?0:prefs.getInt(seriesKey,0)));
             mix.setText(player.ambience.scene==0?"Ambience":Ambience.NAMES[player.ambience.scene]);
             update();
         };
         mix.setOnClickListener(v->{prefs.edit().putInt(setting,(player.ambience.scene+1)%Ambience.NAMES.length).apply();change.run();});
+        if(!series.isEmpty())mix.setOnLongClickListener(v->{
+            prefs.edit().putInt(seriesKey,player.ambience.scene).apply();message("Ambience saved for "+series);return true;
+        });
         eqButton.setOnClickListener(v->{boolean enabled=player.voice(!eqButton.isSelected());eqButton.setSelected(enabled);eqButton.setText(enabled?"Voice ✓":"Voice");});
-        if(prefs.getInt(setting,0)!=0)change.run();
+        if(prefs.getInt(setting,series.isEmpty()?0:prefs.getInt(seriesKey,0))!=0)change.run();
         player.start();
     }
     private void tools(){

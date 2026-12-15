@@ -176,7 +176,7 @@ const worldTones={
   ink:['Silver screen','grayscale(1) contrast(1.12)']
 };
 function worldPrefs(book=current()){
-  const p=book?.environmentPrefs||state;
+  const p=book?.environmentPrefs||(book?.series&&state.seriesWorlds?.find(s=>s.name===book.series)?.prefs)||state;
   return {
     kind:Object.hasOwn(environments,p.environment)?p.environment:'cover',
     tone:Object.hasOwn(worldTones,p.worldTone)?p.worldTone:'original',
@@ -284,6 +284,7 @@ $('worldButton').onclick=()=>{
     '<label><input type="checkbox" id="moveWorld"><span id="moveLabel">Animate during playback</span></label>'+
     '<label>Motion speed<select id="worldSpeed"><option value="0.5">Half speed</option><option value="1">Normal</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>'+
     '<label title="Leave unchecked to set your profile default."><input type="checkbox" id="bookWorld">Only for this book</label>'+
+    (b.series?'<label><input type="checkbox" id="seriesWorld">Use for this series</label>':'')+
     '</div></div><div class="worldFoot"><small>Focus mode hides the controls. Move the pointer to bring them back.</small>'+
     '<button type="button" class="secondary" id="enterWorld">Full screen</button>'+
     '<button type="button" class="primary" id="enterFocus">Focus mode</button></div>');
@@ -328,13 +329,23 @@ $('worldButton').onclick=()=>{
   }
   dim.oninput=tone.onchange=move.onchange=speed.onchange=style;
   $('bookWorld').checked=!!b.environmentPrefs;
-  $('worldReset').onclick=()=>{apply(worldPrefs(null));$('bookWorld').checked=false;};
+  if(b.series){
+    $('seriesWorld').checked=!b.environmentPrefs&&!!state.seriesWorlds?.some(s=>s.name===b.series);
+    $('bookWorld').onchange=()=>{if($('bookWorld').checked)$('seriesWorld').checked=false;};
+    $('seriesWorld').onchange=()=>{if($('seriesWorld').checked)$('bookWorld').checked=false;};
+  }
+  $('worldReset').onclick=()=>{apply(worldPrefs(null));$('bookWorld').checked=false;if($('seriesWorld'))$('seriesWorld').checked=false;};
   apply(opts);
   const enter=async focus=>{
     if(current()!==b){dialog.close();return toast('The playing book changed. Choose its environment again.');}
     const prefs={environment:choice,worldDim:dim.valueAsNumber,worldTone:tone.value,worldSpeed:Number(speed.value),stillWorld:!move.checked};
     if($('bookWorld').checked)b.environmentPrefs=prefs;
-    else{delete b.environmentPrefs;Object.assign(state,prefs);}
+    else{
+      delete b.environmentPrefs;
+      if(b.series)state.seriesWorlds=(state.seriesWorlds||[]).filter(s=>s.name!==b.series);
+      if($('seriesWorld')?.checked)state.seriesWorlds.push({name:b.series,prefs});
+      else Object.assign(state,prefs);
+    }
     dialog.close();saved();
     if(!document.body.classList.contains('cinema'))await setImmersive(true);
     if(document.body.classList.contains('cinema')){

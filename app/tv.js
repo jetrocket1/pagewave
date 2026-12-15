@@ -23,6 +23,7 @@ function request(path,body){
 }
 function lock(message){
   profiles=[];profile=null;filter=false;loadNumber++;
+  document.body.removeAttribute('data-room');document.body.classList.remove('dimRoom');
   $('shelfTitle').textContent='Your books';$('welcome').textContent='';
   if(screen==='picker')closePicker();
   $('singleProfile').textContent=$('switchProfile').textContent='';
@@ -186,6 +187,9 @@ async function library(focus,chosen=profile){
 }
 function greet(){
   if(!profile)return;
+  const hour=new Date().getHours();
+  document.body.dataset.room=profile.room==='day'?Welcome.period(hour):profile.room;
+  document.body.classList.toggle('dimRoom',profile.night&&(hour>=21||hour<6));
   $('shelfTitle').textContent=Welcome.greeting(profile.nickname||profile.name);
   const lead=books.find(b=>b.pos&&!b.done);
   $('welcome').textContent=profile.tone==='Minimal'?'':Welcome.line(profile.tone,lead&&{...lead,pos:lead.pos/1000});

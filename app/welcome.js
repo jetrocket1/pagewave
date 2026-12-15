@@ -15,7 +15,7 @@ const Welcome=(()=>{
     return tail?'Almost there. Enjoy the last few pages.':b?.pos?'Settle in. Your place is saved.':'Make yourself comfortable.';
   }
   function profile(p,name){
-    return {nickname:String(p?.name||name||'').slice(0,48),tone:tones.includes(p?.tone)?p.tone:tones[0]};
+    return {nickname:String(p?.name||name||'').slice(0,48),tone:tones.includes(p?.tone)?p.tone:tones[0],night:!!p?.night,room:['season','aurora','rain','fire','cover','plain'].includes(p?.room)?p.room:'day'};
   }
   return {tones,greeting,line,profile,period};
 })();

@@ -55,6 +55,8 @@ sealed partial class Bookrest {
         ClientSize=new Size(1280,720);
         await Js("state.dashboard={name:'Reed',tone:'Cosy'};navigate('home')");
         await Check("$('heading').textContent.includes('Reed') && document.querySelector('.homeLead')");
+        await Js("homePreferences();$('roomScene').value='aurora';dialog.querySelector('form').requestSubmit()");
+        await Check("state.dashboard.room==='aurora' && document.querySelector('canvas.roomBackdrop') && !errors.length");
         await Shot("personal-home");
         await Js("navigate('all')");
         await Js("window.sharedSample=state.books.find(b=>b.title.includes('Glasshouse'));sharedSample.pos=13;window.privateSample=state.books.find(b=>b.title==='Kingfisher');state.shelves=[{id:uid(),name:'Living room'}];for(const b of state.books)if(b!==privateSample)b.shelves=[state.shelves[0].id];$('settings').click();settingsPanel.querySelector('[data-do=sharePanel]').click()");

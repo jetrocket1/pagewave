@@ -2,6 +2,10 @@
 [hidden]{display:none!important}
 :root{font:clamp(16px,1.45vw,34px)/1.4 "Segoe UI",Arial,sans-serif;background:#0c2424;color:#fff8e9}
 body{min-height:100vh;margin:0;padding:3vh 5vw 6vh;background:radial-gradient(ellipse at 16% 0,#204f49,transparent 68%),linear-gradient(145deg,#102e2e,#08191d);background-attachment:fixed}
+body[data-room=fire],body[data-room=morning]{background:linear-gradient(145deg,#51342b,#291d23)}
+body[data-room=rain],body[data-room=evening]{background:linear-gradient(145deg,#253755,#0d1829)}
+body[data-room=aurora]{background:linear-gradient(145deg,#314466,#16483e)}
+body.dimRoom:after{content:"";position:fixed;inset:0;background:#120e1b30;pointer-events:none}
 button,input{font:inherit;color:inherit;cursor:pointer}
 button{padding:.62em 1em;background:#ffffff0e;border:1px solid #ffffff30;border-radius:.55em;font-weight:600}
 button:hover,button[aria-pressed=true]{background:#ffffff23}

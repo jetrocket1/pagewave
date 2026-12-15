@@ -1,0 +1,12 @@
+.homeLead{position:relative;isolation:isolate;overflow:hidden}
+.homeLead[data-room=day]{background:linear-gradient(122deg,color-mix(in srgb,var(--sun,#e8bd74) 22%,var(--paper)),var(--active) 65%,var(--controls))}
+[data-period=afternoon]{--sun:#69bbba}
+[data-period=evening]{--sun:#8883ce}
+.homeLead[data-room=plain]{background:var(--hover)}
+.roomBackdrop,.homeLead:has(.roomBackdrop):after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;pointer-events:none}
+.homeLead:has(.roomBackdrop):after{content:"";z-index:-1;background:linear-gradient(95deg,transparent,color-mix(in srgb,var(--paper) 94%,transparent) 34%,color-mix(in srgb,var(--paper) 90%,transparent) 65%,transparent 150%)}
+[data-room=cover] .roomBackdrop{filter:blur(32px) saturate(1.5);transform:scale(1.25)}
+.roomLights{position:absolute;right:0;top:0;width:28%;height:18px;background:radial-gradient(circle,#ffdfa5 2px,transparent 3px) 0 0/24px 14px repeat-x}
+.nightLight body:after{content:"";position:fixed;inset:0;background:#150b121f;pointer-events:none;z-index:99999}
+#roomPhoto input{max-width:100%}
+.homeLead>div>small{display:block;margin:6px 0}

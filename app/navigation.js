@@ -67,16 +67,20 @@ function homePreferences(){
   const draft=homeLayout();
   modal('Customise Home',field('Display name','name',draft.name,false)+
     '<label class="field">Pagewave personality<select id="homeTone">'+Welcome.tones.map(t=>'<option>'+t+'</option>').join('')+'</select></label><small id="tonePreview"></small>'+
+    Rooms.options(draft)+
     '<label class="field">Open at startup<select id="homeStart"><option value="home">Home</option><option value="all">My Library</option><option value="case">My bookcase</option></select></label>'+
     '<div id="homeRows"></div><small>Empty sections stay hidden until you have books for them.</small>','Save',form=>{
       if(draft.order.every(k=>draft.hidden.includes(k))){toast('Choose at least one Home section.');return false;}
       draft.name=form.get('name').trim().slice(0,48);
+      draft.room=$('roomScene').value;draft.night=$('nightLight').checked;
+      if(draft.room==='photo'&&!draft.wallpaper){toast('Choose a wallpaper first.');return false;}
       draft.tone=$('homeTone').value;
       state.dashboard=draft;
       state.startView=$('homeStart').value;
       if(state.bookcase)state.bookcase.home=state.startView==='case';
       if(state.startView==='case'&&!state.bookcase)state.bookcase={...newBookcase(),home:true};
     });
+  Rooms.setup(draft);
   $('homeTone').value=draft.tone;
   $('homeTone').onchange=()=>$('tonePreview').textContent=Welcome.line($('homeTone').value,{pos:1,duration:10});
   $('homeTone').onchange();
@@ -131,6 +135,7 @@ function renderHome(){
     if(key==='journey')return '<section class="homeJourney"><div class="homeHead"><h2>Reading journey</h2>'+link('stats','Statistics')+'</div><div><b>'+finished.length+'</b> books this year <b>'+Math.floor(seconds/3600)+'h '+Math.floor(seconds/60)%60+'m</b> listened <b>'+Library.streaks(state.activity.days).current+'</b> day streak</div></section>';
     return row(key,groups[key]);
   }).join('');
+  Rooms.paint(pref,lead);
   if(!books.length||!area.childElementCount)area.innerHTML='<div class="welcome"><img src="shelf.svg" alt=""><h2>'+(books.length?'Choose your next listen':'Build your bookshelf')+'</h2><p>'+(books.length?'Browse your library or customise Home.':'Add your first audiobook to get started.')+'</p>'+link('all','Open library')+'</div>';
 }
 function homePlayLabel(b){
@@ -151,6 +156,7 @@ function refreshHome(b){
 }
 $('homeEdit').onclick=homePreferences;
 function greetOnReturn(){
+  Rooms.light();
   if(page==='home'&&!reading&&!dialog.open&&$('collection').dataset.period!==Welcome.period(new Date().getHours()))renderHome();
 }
 window.addEventListener('focus',greetOnReturn);

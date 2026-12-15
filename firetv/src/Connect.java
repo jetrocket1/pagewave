@@ -119,6 +119,8 @@ class Connect {
 
     volatile String listener="";
     final Map<String,String> listeners=new LinkedHashMap<>(),nicknames=new HashMap<>(),tones=new HashMap<>();
+    final Map<String,String> rooms=new HashMap<>();
+    final Set<String> dimmed=new HashSet<>();
     String personalKey(){return base+"|"+listener;}
     static String greeting(String name,String tone,int hour){
         String time=hour<12?"morning":hour<18?"afternoon":"evening";
@@ -133,7 +135,7 @@ class Connect {
     }
     boolean chooseListener() throws Exception {
         if(!listener.isEmpty())return false;
-        listeners.clear();avatars.clear();children.clear();photos.clear();
+        rooms.clear();dimmed.clear();listeners.clear();avatars.clear();children.clear();photos.clear();
         JSONArray rows;
         try{rows=new JSONArray(post("profiles",""));}
         catch(Failure e){if(e.status==404){listener="legacy";return false;}throw e;}
@@ -142,6 +144,8 @@ class Connect {
             String id=item.getString("id");
             if(!id.matches("owner|[a-f0-9-]{36}"))throw new IOException("Invalid listener");
             listeners.put(id,item.getString("name"));
+            rooms.put(id,item.optString("room","day"));
+            if(item.optBoolean("night"))dimmed.add(id);
             nicknames.put(id,item.optString("nickname",listeners.get(id)));
             tones.put(id,item.optString("tone","Cosy"));
             avatars.put(id,item.optString("avatar",id.equals("owner")?"library":"phones"));

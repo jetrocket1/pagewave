@@ -1,5 +1,7 @@
 # Pagewave user guide
 
+Select the spines icon in the view switcher to browse the current results as bound volumes. In My bookcase, open Style and choose a Room to add a window, hearth and sound controls. Click the fireplace to light or extinguish it. The room moves out of the way during arrangement.
+
 [Overview](../README.md) · [Windows download](https://github.com/jetrocket1/pagewave/releases/latest) · [Build and test](development.md)
 
 - [Install or update](#install-on-windows)

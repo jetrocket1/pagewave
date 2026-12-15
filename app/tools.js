@@ -203,7 +203,7 @@ function restorePlan(data){
   let bookcase=state.bookcase;
   if(c){
     check(c.rows.length>0&&['walnut','oak','ebony','birch'].includes(c.wood));
-    bookcase={wood:c.wood,home:!!c.home,lit:!!c.lit,scale:Math.max(65,Math.min(140,number(c.scale,100))),
+    bookcase={wood:c.wood,home:!!c.home,lit:!!c.lit,room:Object.hasOwn(roomLooks,c.room)?c.room:'plain',cold:!!c.cold,scale:Math.max(65,Math.min(140,number(c.scale,100))),
       rows:c.rows.map(row=>({align:['flex-start','center','flex-end','space-evenly'].includes(row.align)?row.align:'center',
         items:row.items.map(item=>{
           const kind=text(item.kind),ref=ids.get(item.book);

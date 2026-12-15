@@ -162,6 +162,12 @@ sealed partial class Bookrest {
         }
         await Js("dialog.close();state.shelves=[];for(const b of state.books){b.pos=b.played=0;b.shelves=[];delete b.pausedAt;}navigate('all');saved()");
         await TrustTest();
+        await Js("state.view='spines';state.stackSeries=false;navigate('all')");
+        await Check("document.querySelectorAll('.allSpines .spine').length===state.books.length");
+        await Js("state.view='grid';navigate('case');caseMode='style';renderCase();$('roomLook').value='midnight';$('roomLook').dispatchEvent(new Event('change'));$('roomFire').click()");
+        await Check("state.bookcase.room==='midnight' && state.bookcase.cold && $('roomSound')");
+        await Shot("midnight-room");
+        await Js("caseMode='';navigate('all')");
         File.AppendAllText(Path.Combine(home,"results.txt"),"CONNECT PASS\n");
     }
 }

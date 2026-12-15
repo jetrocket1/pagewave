@@ -182,6 +182,7 @@ function render() {
     '<button class="icon fav '+(b.fav?'liked':'')+'" data-do="fav" title="'+(b.fav?'Remove from favourites':'Add to favourites')+'">'+icon('heart')+'</button>'+
     '<button class="icon more" data-do="options" title="Book options">'+icon('more')+'</button></article>';
   }
+  if(!stacked&&state.view==='spines'){renderSpines(results);return;}
   if(!stacked){section.innerHTML=results.map(tile).join('');return;}
   const groups=Library.seriesStacks(results);
   section.innerHTML=groups.map((items,index)=>{
@@ -445,7 +446,7 @@ document.addEventListener('click',e=>{
       importMode=action;
       return $('files').click();
     case 'stacks':state.stackSeries=!state.stackSeries;break;
-    case 'grid':case 'list':if(page==='all')state.stackSeries=false;state.view=action;break;
+    case 'grid':case 'list':case 'spines':if(page==='all')state.stackSeries=false;state.view=action;break;
     case 'new':return shelfForm(null,b);
     case 'mystery':return mysteryBook();
     case 'manage':return popup(el,[['rename','Rename shelf','edit'],['delete','Delete shelf','trash']]);

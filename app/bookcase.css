@@ -121,3 +121,26 @@ dialog:has(#addCase){width:534px}
   main:has(.bookcase) h1{font-size:25px}
   #caseTools{gap:8px}
 }
+#collection.spines{padding:24px var(--gutter);overflow:auto}
+.allSpines{display:flex;align-items:flex-end;gap:24px 4px;flex-wrap:wrap;padding:14px 20px 16px;background:repeating-linear-gradient(#170e0c95 0,#25140945 125px,#11090291 245px,var(--trim) 246px,var(--board) 250px,var(--shade) 256px),var(--grain),var(--back)}
+.allSpines .spine{align-self:end;min-height:190px;transition:transform .18s}
+.allSpines .spine:hover,.allSpines .spine:focus-visible{transform:translateY(-11px);z-index:1}
+.allSpines .spine .cloth span{font-size:min(31cqw,16px)}
+.readingRoom{--sky:#87bdbe;--sun:#fff1b8;--wall:#274b43;position:relative;isolation:isolate;height:202px;overflow:hidden;border-radius:8px 8px 0 0;margin:0 1px -5px;background:radial-gradient(ellipse 40% 120% at 11% 26%,#ffffc432,transparent),repeating-linear-gradient(90deg,#ffffff05 0 1px,transparent 2px 14px),linear-gradient(180deg,#0a111750,transparent 50%,#110a0766),var(--wall);box-shadow:inset 0 6px 24px #0b07197a}
+.readingRoom.dusk{--sky:#ad6676;--sun:#ffc980;--wall:#693e37}
+.readingRoom.midnight{--sky:#122340;--sun:#4f719a;--wall:#22203b}
+.roomView{position:absolute;left:4%;top:14%;width:29%;height:66%;background:linear-gradient(var(--sky),var(--sun));border:8px solid #432a1b;outline:2px solid #a77048;box-shadow:0 10px 20px #12060866}
+.roomView:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 48%,#4d3221 48% 51%,transparent 51%),linear-gradient(transparent 39%,#4d3221 39% 44%,transparent 44%);box-shadow:inset 0 5px 12px #0004}
+.roomView svg{width:100%;height:100%}
+.roomPlant,.roomCat{position:absolute;bottom:3px;width:16%;height:65%;z-index:2}
+.roomPlant{left:1%}.roomCat{right:22%;height:30%}
+.roomWords{position:absolute;inset:0 26% 9% 34%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;text-align:center;color:#fff3da}
+.roomWords strong{font:clamp(19px,2.3vw,28px)/1.18 Georgia,serif}
+#roomSound{color:#ffe8bd;font-size:13px;padding:7px 11px;border-radius:24px;border:1px solid #fff5;gap:6px}
+#roomFire{position:absolute;bottom:4px;right:4%;width:20%;height:56%;border:15px solid #79533b;border-bottom:7px solid #54301f;box-shadow:0 -7px #b08158,0 8px 20px #14090088,inset 0 -8px #190f0a;background:radial-gradient(ellipse at bottom,#f39031,#381907 58%,#170e10);display:flex;align-items:flex-end;justify-content:center;gap:0;overflow:visible}
+#roomFire:before{content:"";position:absolute;inset:-90% -80% -70%;background:radial-gradient(#ffa63e66,transparent 66%);z-index:-1;pointer-events:none}
+#roomFire i{width:22%;height:50%;background:linear-gradient(40deg,#fff2ac,#ff9937 56%,#ee5628);border-radius:97% 5% 62% 45%;box-shadow:0 0 14px #ff8326;margin:0 -2% 10px;animation:hearth 1.6s ease-in-out infinite alternate;transform-origin:bottom}
+#roomFire i:nth-child(2){height:76%;animation-delay:-1s}#roomFire i:last-child{animation-delay:-.45s}
+.cold #roomFire{background:#211617}.cold #roomFire i,.cold #roomFire:before{opacity:0;animation:none}
+@keyframes hearth{from{transform:scaleY(.8) skewX(-9deg)}to{transform:skewX(12deg)}}
+@media(prefers-reduced-motion:reduce){#roomFire i{animation:none}}

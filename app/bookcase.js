@@ -54,6 +54,9 @@ function renderCase(){
     }).join('')+'</select></label>'+scaleInput('Display size',c.scale,65,140)+
       '<label><input id="caseLight" type="checkbox" '+(c.lit?'checked':'')+'>Warm lights</label>'+
       '<label><input id="caseHome" type="checkbox" '+(c.home?'checked':'')+'>Open at startup</label>'+undo;
+    bar.insertAdjacentHTML('beforeend','<label>Room<select id="roomLook">'+Object.entries(roomLooks).map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')+'</select></label>');
+    $('roomLook').value=c.room||'plain';
+    $('roomLook').onchange=e=>changeCase(()=>c.room=e.target.value);
     $('wood').onchange=e=>changeCase(()=>c.wood=e.target.value);
     $('caseLight').onchange=e=>changeCase(()=>c.lit=e.target.checked);
     $('caseHome').onchange=e=>changeCase(()=>c.home=e.target.checked);
@@ -136,7 +139,33 @@ function paintCase(){
       html+='</section>';at+=plank.length;
     }
   });
-  caseArea.innerHTML=html+'</div>';
+  caseArea.innerHTML=readingRoom(c)+html+'</div>';
+  if($('roomSound'))$('roomSound').onclick=sceneDialog;
+  if($('roomFire'))$('roomFire').onclick=()=>changeCase(()=>c.cold=!c.cold);
+}
+const roomLooks={plain:'Cabinet only',grove:'Pine retreat',dusk:'Autumn sunset',midnight:'Moonlit study'};
+function readingRoom(c){
+  if(!Object.hasOwn(roomLooks,c.room)||c.room==='plain'||caseMode==='arrange')return '';
+  const ridge=Array.from({length:20},(_,i)=>'<path transform="translate('+i*14+' '+(105+(i*29)%23)+') scale('+(0.45+(i%5)/7)+')" d="M0 0h-16l10-17h-6l9-15h-4l9-19 9 19H7l9 15h-5L21 0Z"/>').join('');
+  return `<section class="readingRoom ${c.room} ${c.cold?'cold':''}" aria-label="Reading room">
+    <div class="roomView" aria-hidden="true"><svg viewBox="0 0 265 115" preserveAspectRatio="xMidYMid slice">
+      <circle cx="178" cy="35" r="18" fill="#ffedbf"/><path d="M0 67L65 28 130 80 199 55 265 85V115H0" fill="#374e59" opacity=".5"/>
+      <path d="M0 61Q80 103 150 78T265 50V115H0" fill="#254447" opacity=".75"/><g fill="#162e30">${ridge}</g></svg></div>
+    <span class="roomPlant">${ornamentArt('plant')}</span>
+    <div class="roomWords"><strong>${roomLooks[c.room]}</strong><button type="button" id="roomSound">${icon('waves')} Soundscapes</button></div>
+    <button type="button" id="roomFire" title="${c.cold?'Light the fire':'Put the fire out'}" aria-pressed="${!c.cold}"><i></i><i></i><i></i></button>
+    <span class="roomCat">${ornamentArt('cat')}</span></section>`;
+}
+function renderSpines(books){
+  const wood=state.bookcase?.wood||'walnut';
+  const items=books.map(b=>{
+    const id=esc(b.id),title=esc([b.title,b.author].filter(Boolean).join(' · '));
+    const width=Math.min(70,Math.max(39,Math.round(37+Math.log2(1+b.duration/3600)*5)));
+    const height=199+Array.from(b.title).reduce((sum,ch)=>(sum+ch.codePointAt(0))%34,0);
+    return '<button class="caseItem spine" data-id="'+id+'" data-do="details" title="'+title+'" aria-label="'+title+'" style="width:'+width+'px;height:'+height+'px">'+
+      cover(b).replace(/<img[^>]*>/,'')+'</button>';
+  });
+  caseArea.innerHTML='<div class="cabinet lit '+esc(wood)+'"><div class="allSpines">'+items.join('')+'</div></div>';
 }
 new ResizeObserver(()=>{
   requestAnimationFrame(()=>{

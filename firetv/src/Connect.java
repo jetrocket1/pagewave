@@ -122,15 +122,17 @@ class Connect {
     final Map<String,String> rooms=new HashMap<>();
     final Set<String> dimmed=new HashSet<>();
     String personalKey(){return base+"|"+listener;}
-    static long fitTime(Book b){
+    static long fitTime(Book b){return fitTime(b,b.speed);}
+    static long fitTime(Book b,float speed){
         long boundary=b.duration;
         for(long start:b.chapters.length>1?b.chapters:b.tracks)if(start>b.pos){boundary=start;break;}
-        return Math.round((boundary-b.pos)/(double)b.speed);
+        return Math.round((boundary-b.pos)/(double)speed);
     }
-    static Book fit(List<Book> books,int minutes){
+    static Book fit(List<Book> books,int minutes){return fit(books,minutes,b->b.speed);}
+    static Book fit(List<Book> books,int minutes,java.util.function.Function<Book,Float> speed){
         Book found=null;long longest=0;
         for(Book b:books)if(!b.done){
-            long next=fitTime(b);
+            long next=fitTime(b,speed.apply(b));
             if(next>longest&&next<=minutes*60000L){found=b;longest=next;}
         }
         return found;
@@ -258,6 +260,68 @@ class Connect {
         StringBuilder result=new StringBuilder();
         for(int i=0;i<titles.length;i++)result.append(earned[i]?"★  ":"☆  ").append(titles[i]).append("\n\n");
         return result.toString().trim();
+    }
+
+    static final class Wrapped {
+        long total,longest;
+        int finished,days;
+        final Map<String,Long> authors=new TreeMap<>(),voices=new TreeMap<>(),series=new TreeMap<>(),hours=new TreeMap<>(),week=new TreeMap<>();
+        final Map<String,String> journal=new TreeMap<>(Collections.reverseOrder());
+        private void add(Map<String,Long> values,String k,long n){
+            if(!k.trim().isEmpty())values.put(k,values.getOrDefault(k,0L)+n);
+        }
+        static String top(Map<String,Long> values){
+            return values.isEmpty()?"—":Collections.max(values.entrySet(),Map.Entry.comparingByValue()).getKey();
+        }
+        static String time(long ms){
+            if(ms<60000)return ms/1000+" sec";
+            return (ms>=3600000?ms/3600000+" hr ":"")+ms/60000%60+" min";
+        }
+        Wrapped(List<Book> books,Map<String,?> log,String period){
+            Map<String,Book> titles=new HashMap<>();
+            for(Book b:books)titles.put(b.id,b);
+            for(Map.Entry<String,?> e:log.entrySet()){
+                String k=e.getKey();
+                if(k.startsWith("finish:")&&e.getValue() instanceof String){
+                    String date=(String)e.getValue();
+                    if(date.startsWith(period)){
+                        finished++;
+                        Book b=titles.get(k.substring(k.lastIndexOf(':')+1));
+                        journal.put(date,journal.getOrDefault(date,"")+"\nFinished · "+(b==null?"Book removed":b.title));
+                    }
+                    continue;
+                }
+                if(!(e.getValue() instanceof Long))continue;
+                long n=(Long)e.getValue();
+                if(k.startsWith("book:"+period)){
+                    String date=k.substring(5,15);
+                    Book b=titles.get(k.substring(16));
+                    if(b==null)continue;
+                    add(authors,b.author,n);add(voices,b.source.optString("narrator",""),n);add(series,b.source.optString("series",""),n);
+                    journal.put(date,journal.getOrDefault(date,"")+"\n"+b.title+" · "+time(n));
+                }else if(k.startsWith("day:"+period)){
+                    total+=n;days++;
+                    String date=k.substring(4);
+                    Calendar c=Calendar.getInstance();
+                    c.set(Integer.parseInt(date.substring(0,4)),Integer.parseInt(date.substring(5,7))-1,Integer.parseInt(date.substring(8)),12,0);
+                    add(week,c.getDisplayName(Calendar.DAY_OF_WEEK,Calendar.LONG,Locale.getDefault()),n);
+                    journal.put(date," · "+time(n)+journal.getOrDefault(date,""));
+                }else if(k.startsWith((period.length()==4?"hour:":"monthHour:")+period+":")){
+                    add(hours,k.substring(k.lastIndexOf(':')+1)+":00",n);
+                }else if(k.equals("long:"+period)||k.equals("monthLong:"+period))longest=Math.max(longest,n);
+            }
+        }
+        String summary(){
+            if(days==0&&finished==0)return "No listens recorded on this device yet.";
+            return time(total)+" listened\n"+finished+" finished  ·  "+days+" listening day"+(days==1?"":"s")+"\n\n"+
+                "Top author   "+top(authors)+"\nTop narrator   "+top(voices)+"\nTop series   "+top(series)+
+                "\nFavourite day   "+top(week)+"\nListening hour   "+top(hours)+"\nLongest session   "+time(longest);
+        }
+        String timeline(){
+            StringBuilder text=new StringBuilder();
+            for(Map.Entry<String,String> e:journal.entrySet())text.append(e.getKey()).append(e.getValue()).append("\n\n");
+            return text.length()>0?text.toString().trim():"No entries yet.";
+        }
     }
 
     static final class Book {

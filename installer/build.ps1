@@ -59,6 +59,13 @@ if (!(Test-Path -LiteralPath $bootstrap)) {
 }
 Assert-PagewavePublisher $bootstrap 'Microsoft Corporation'
 
+# The preview copies the whole app folder, while the installer uses a file list.
+# Reject incomplete installers before producing an update.
+$manifest = Get-Content -Raw -LiteralPath "$PSScriptRoot\Pagewave.iss"
+foreach ($asset in Get-ChildItem -LiteralPath app -File) {
+    $entry = 'Source: "{#Payload}\app\' + $asset.Name + '"; DestDir: "{app}\app"; Flags: ignoreversion'
+    if (!$manifest.Contains($entry)) { throw "Missing installer entry for $($asset.Name)" }
+}
 & .\build.ps1 -Package
 Protect-PagewaveBinary 'build/package/Pagewave.exe'
 $version = (Get-Item 'build/package/Pagewave.exe').VersionInfo.ProductVersion

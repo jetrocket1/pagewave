@@ -675,7 +675,7 @@ sealed partial class Bookrest {
         await Check("document.querySelectorAll('.months button').length===12 && document.querySelectorAll('.finishTrail button').length===7");
         await Shot("year-log");
         await Js("document.querySelector('[data-do=passport]').click()");
-        await Check("dialog.open && document.querySelectorAll('.stamp').length===7 && document.querySelectorAll('.award').length===6 && document.querySelectorAll('.earned').length>=2");
+        await Check("dialog.open && document.querySelectorAll('.stamp').length===7 && document.querySelectorAll('.awardList').length===2 && [...document.querySelectorAll('.awardList')].every(list=>list.querySelectorAll('.award').length===6) && document.querySelectorAll('.earned').length>=2");
         await Shot("passport");
         await Js("dialog.close();window.beforeRewards=state.bookcase;navigate('case');addToCase(0);$('pickArt').click();dialog.querySelector('[data-art=cup]').click()");
         await Check("document.querySelector('.caseItem.cup use').getAttribute('href')==='#orn-cup'");

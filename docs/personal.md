@@ -1,5 +1,13 @@
 # Make Pagewave yours
 
+## v6.3.0 · Pagewave Wrapped
+
+Revisit your listening year or month with a journal, your most listened-to authors, narrators and series, favourite days and hours, and longest session.
+
+On Windows choose Statistics → Wrapped. Save an illustrated 1440 × 1800 PNG. The card leaves names out unless you tick the box to include your favourites. The journal stays in Pagewave. On Android and Fire TV choose My passport → Wrapped, then Period or Journal. Phones can share a text summary of totals.
+
+Windows keeps existing daily totals and recorded finishes. Detailed history starts with v6.1, with finishes on phone and TV from v6.2 and monthly session and hour breakdowns there from v6.3. A five-minute break or a different book starts a new session. Paired Android and Fire TV playback contributes listening time to the PC. Direct Audiobookshelf playback syncs your book position separately. The private journal on each device stays local.
+
 ## v6.2.0 · Reading personalities and book finales
 
 Collect six reading personalities in your Passport on Windows, Android and Fire TV. Finish a book to rate it or discover the next volume.

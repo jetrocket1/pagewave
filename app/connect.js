@@ -120,7 +120,7 @@ function connectChange(id,encoded,granted=['owner']){
   }else if(action==='listen'&&Number.isFinite(seconds)&&seconds>0&&seconds<=15){
     if(!library.trackingPaused){
       const now=Date.now();Library.addListening(library.activity.days,seconds,now);
-      Habits.note(library.activity,b,seconds,now,b.speed||1);
+      Habits.note(library.activity,b,seconds,now,Number.isFinite(change.speed)&&change.speed>=.5&&change.speed<=2?change.speed:b.speed||1);
     }
     if(library===state)saved();else save();
     return true;

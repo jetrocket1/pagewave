@@ -405,7 +405,7 @@ sealed partial class Bookrest : Form {
         string destination=Path.Combine(data,"card.png");
 #else
         string destination;
-        using(var picker=new SaveFileDialog{Title="Save quote card",FileName="Pagewave-card-"+DateTime.Now.ToString("yyyy-MM-dd-HHmmss")+".png",
+        using(var picker=new SaveFileDialog{Title="Save Pagewave card",FileName="Pagewave-card-"+DateTime.Now.ToString("yyyy-MM-dd-HHmmss")+".png",
             DefaultExt="png",Filter="PNG image (*.png)|*.png",OverwritePrompt=true}){
             if(picker.ShowDialog(this)!=DialogResult.OK)return false;
             destination=picker.FileName;

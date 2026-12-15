@@ -103,6 +103,11 @@ public class ProviderTest {
                 Connect.Book b=c.prepare(c.books().get(0));
                 FireTest.check(Connect.lead(List.of(b))==b);
                 FireTest.check(Connect.nextVolume(List.of(b),b)==null);
+                FireTest.check(Connect.fitTime(b,2f)==(jelly?15000:5000));
+                Connect.Wrapped report=new Connect.Wrapped(List.of(b),java.util.Map.of(
+                    "day:2026-02-01",42000L,"book:2026-02-01:"+b.id,42000L,"monthHour:2026-02:8",42000L,
+                    "day:2026-03-02",9000L,"finish:2026:"+b.id,"2026-02-01"),"2026-02");
+                FireTest.check(report.days==1&&report.total==42000&&report.finished==1&&report.timeline().contains(b.title)&&report.summary().contains("8:00"));
                 FireTest.check(Connect.awards(List.of(b),java.util.Map.of("hour:2026:21",1800000L,"fast:2026",1800000L)).contains("★  Night Owl"));
                 FireTest.check(Connect.fit(List.of(b),1)==b&&Connect.fitTime(b)==(jelly?30000:10000));
                 FireTest.check(Connect.prompt("Cosy",b,0).contains("comfortable"));

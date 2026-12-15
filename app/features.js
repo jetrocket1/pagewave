@@ -66,6 +66,7 @@ function showStatistics(){
   container.innerHTML=`<div class="statHeading">
     <select id="statYear" aria-label="Statistics year">${[...years].sort((a,b)=>b-a).map(y=>'<option '+(y===statsYear?'selected':'')+'>'+y+'</option>').join('')}</select>
     <button data-do="tracking">${icon('settings')}${state.trackingPaused?'Tracking paused':'Tracking'}</button>
+    <button data-do="wrapped">Wrapped</button>
     <button data-do="passport">${icon('chapters')}Passport</button>
     <button class="secondary" data-do="goals">${icon('edit')}Annual goals</button></div>
     <div id="activity">
@@ -362,6 +363,7 @@ function featureAction(action,el,b){
     case 'desk':openDesk();break;
     case 'plan':listeningPlan(b);break;
     case 'quote':quoteCard(b,mark,()=>showMarks(b));break;
+    case 'wrapped':Wrapped.show(statsYear);break;
     case 'passport':readingPassport();break;
     case 'tracking':trackingSettings();break;
     case 'resetStats':confirmReset();break;

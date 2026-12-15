@@ -1,4 +1,14 @@
 const test=require('node:test'),assert=require('node:assert/strict'),w=require('../app/welcome');
+const wrapped=require('../app/wrapped');
+test('Wrapped filters by month and preserves days without detailed history',()=>{
+  const books=[{id:'1',title:'One',author:'A',narrator:'N',series:'Ocean'}],activity={days:{'2026-01-31':70,'2026-02-01':40,'2025-02-01':2},completed:{1:{2026:'2026-02-01'}}};
+  h.note(activity,books[0],10,new Date(2026,1,1,8).getTime());
+  const m=wrapped.report(activity,books,'2026-02');
+  assert.deepEqual([m.total,m.weekday,m.hour,m.author,m.narrator,m.world,m.finished,m.longest],[40,'Sunday','08:00','A','N','Ocean',1,10]);
+  const y=wrapped.report(activity,[],'2026');
+  assert.equal(y.total,110);assert.equal(y.author,'—');assert.equal(y.timeline[0].completed[0],'Book removed');
+  assert.equal(wrapped.report({},books,'2026').timeline.length,0);
+});
 const c=require('../app/celebrate');
 test('passport counts distinct volumes and genres and skips a finished sequel',()=>{
   const books=['Fantasy','SF','Horror'].map((genre,i)=>({genre,series:'a',volume:i+1,id:String(i),title:'T'+i,done:i<2}));

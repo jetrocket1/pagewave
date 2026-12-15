@@ -64,6 +64,12 @@ sealed partial class Bookrest {
         await Js("dialog.querySelector('.lastPage [data-do=passport]').click()");
         await Check("dialog.querySelectorAll('#passport .awardList .award').length===12");
         await Shot("personal-passport");
+        await Js("dialog.close();window.oldActivity=state.activity;window.testDay=Library.dayKey(new Date());state.activity={days:{[testDay]:3270},goals:{},completed:{[state.books[0].id]:{[statsYear]:testDay}}};Habits.note(state.activity,state.books[0],10,Date.now(),1);navigate('stats');document.querySelector('.statHeading [data-do=wrapped]').click()");
+        await Check("$('wrapHistory').children.length===1 && !$('wrapNames').checked");
+        await Shot("wrapped");
+        await Js("$('wrapSave').click()");
+        await WaitJs("$('wrapStatus').textContent.includes('saved')");
+        await Js("state.activity=window.oldActivity");
         await Js("dialog.close()");
         await Js("navigate('all')");
         await Js("window.sharedSample=state.books.find(b=>b.title.includes('Glasshouse'));sharedSample.pos=13;window.privateSample=state.books.find(b=>b.title==='Kingfisher');state.shelves=[{id:uid(),name:'Living room'}];for(const b of state.books)if(b!==privateSample)b.shelves=[state.shelves[0].id];$('settings').click();settingsPanel.querySelector('[data-do=sharePanel]').click()");

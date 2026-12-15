@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v6.2.0/Pagewave-6.2.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v6.3.0/Pagewave-6.3.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v6.2.0/Pagewave-6.2.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v6.3.0/Pagewave-6.3.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v6.2.0">v6.2.0 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v6.3.0">v6.3.0 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -39,6 +39,8 @@
 Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/latest) over the existing app to keep your downloads.
 
 ## What’s new in Pagewave
+
+**[v6.3.0 · Pagewave Wrapped](docs/personal.md)** · Revisit your listening year or month with a journal, your most listened-to authors, narrators and series, favourite days and hours, and longest session.
 
 **[v6.2.0 · Reading personalities and book finales](docs/personal.md)** · Collect six reading personalities in your Passport on Windows, Android and Fire TV. Finish a book to rate it or discover the next volume.
 

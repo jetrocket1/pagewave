@@ -813,7 +813,7 @@ public final class Main extends Activity {
         return getSharedPreferences("journey-"+UUID.nameUUIDFromBytes(pc.personalKey().getBytes(java.nio.charset.StandardCharsets.UTF_8)),MODE_PRIVATE);
     }
     private boolean insights(){return pc!=offline&&prefs.getBoolean("insights"+pc.personalKey(),true);}
-    private long heardHere;
+    private long heardHere,lastHeard;
     private void measure(Book b,long ms){
         if(!insights()||ms<=0)return;
         Calendar now=Calendar.getInstance();
@@ -821,9 +821,14 @@ public final class Main extends Activity {
         SharedPreferences log=history();
         String day="day:"+date,book="book:"+date+":"+b.id,hour="hour:"+date.substring(0,4)+":"+now.get(Calendar.HOUR_OF_DAY);
         String longest="long:"+date.substring(0,4);
-        heardHere+=ms;
+        long nowMs=SystemClock.elapsedRealtime();
+        if(nowMs-lastHeard>300000)heardHere=0;
+        lastHeard=nowMs;heardHere+=ms;
+        String month=date.substring(0,7);
+        String monthHour="monthHour:"+month+":"+now.get(Calendar.HOUR_OF_DAY);
         SharedPreferences.Editor editor=log.edit();
-        for(String k:new String[]{day,book,hour})editor.putLong(k,log.getLong(k,0)+ms);
+        for(String k:new String[]{day,book,hour,monthHour})editor.putLong(k,log.getLong(k,0)+ms);
+        if(heardHere>log.getLong("monthLong:"+month,0))editor.putLong("monthLong:"+month,heardHere);
         if(heardHere>log.getLong(longest,0))editor.putLong(longest,heardHere);
         if(player!=null&&player.speed>=1.5f){
             String fast="fast:"+date.substring(0,4);editor.putLong(fast,log.getLong(fast,0)+ms);
@@ -844,10 +849,10 @@ public final class Main extends Activity {
     private void suggestions(){
         String[] slots={"10 minutes","15 minutes","30 minutes","45 minutes","1 hour"};
         new android.app.AlertDialog.Builder(this).setTitle("How much time do you have?").setItems(slots,(d,i)->{
-            Book pick=Connect.fit(books,new int[]{10,15,30,45,60}[i]);
+            Book pick=Connect.fit(books,new int[]{10,15,30,45,60}[i],this::preferredSpeed);
             if(pick==null){Toast.makeText(this,"No known chapter or book fits. Try a longer slot.",Toast.LENGTH_LONG).show();return;}
             new android.app.AlertDialog.Builder(this).setTitle(pick.title)
-                .setMessage("Next known stopping point in "+clock(Connect.fitTime(pick))+" at "+pick.speed+"×")
+                .setMessage("Next known stopping point in "+clock(Connect.fitTime(pick,preferredSpeed(pick)))+" at "+preferredSpeed(pick)+"×")
                 .setPositiveButton("Listen",(a,v)->choose(pick)).setNegativeButton("Cancel",null).show();
         }).show();
     }
@@ -859,8 +864,34 @@ public final class Main extends Activity {
     private void browse(){
         landing=false;filtered=false;page=0;shelf(0);
     }
+    private void wrapped(String period){
+        Map<String,?> data=history().getAll();
+        Connect.Wrapped report=new Connect.Wrapped(books,data,period);
+        android.app.AlertDialog.Builder view=new android.app.AlertDialog.Builder(this)
+            .setTitle("Pagewave Wrapped · "+period)
+            .setMessage(report.summary()+"\n\nOn this device")
+            .setNeutralButton("Period",(d,i)->{
+                Set<String> options=new TreeSet<>(Collections.reverseOrder());
+                options.add(String.valueOf(Calendar.getInstance().get(Calendar.YEAR)));
+                for(String k:data.keySet()){
+                    String date=k.startsWith("day:")?k.substring(4):k.startsWith("finish:")?String.valueOf(data.get(k)):"";
+                    if(date.length()==10){options.add(date.substring(0,4));options.add(date.substring(0,7));}
+                }
+                String[] dates=options.toArray(new String[0]);
+                new android.app.AlertDialog.Builder(this).setTitle("Year or month").setItems(dates,(a,v)->wrapped(dates[v])).show();
+            })
+            .setPositiveButton("Journal",(d,i)->new android.app.AlertDialog.Builder(this).setTitle("Journal · "+period)
+                .setMessage(report.timeline()).setPositiveButton("Back",(a,v)->wrapped(period)).show());
+        if(phone&&report.days>0)view.setNegativeButton("Share totals",(d,i)->{
+            android.content.Intent send=new android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(android.content.Intent.EXTRA_TEXT,"My Pagewave Wrapped · "+period+"\n"+Connect.Wrapped.time(report.total)+" listened · "+report.finished+" finished · "+report.days+" listening day"+(report.days==1?"":"s"));
+            startActivity(android.content.Intent.createChooser(send,"Share listening totals"));
+        });
+        view.show();
+    }
     private void passport(){
         new android.app.AlertDialog.Builder(this).setTitle("Reading personalities")
+            .setNeutralButton("Wrapped",(d,i)->wrapped(String.valueOf(Calendar.getInstance().get(Calendar.YEAR))))
             .setMessage(Connect.awards(books,history().getAll())+"\n\nOn this device"+(insights()?"":" · tracking off"))
             .setPositiveButton("Close",null).show();
     }
@@ -1181,10 +1212,11 @@ public final class Main extends Activity {
         if("listen".equals(action)&&pc!=null&&selected==b)measure(b,at);
         if(pc instanceof Provider||pc==offline||pc==null||selected!=b)return;
         Connect client=pc;
+        float rate=player!=null?player.speed:b.speed;
         jobs.execute(()->{
             try{
                 JSONObject obj=new JSONObject().put("action",action).put("at",at).put("note",note).put("rating",rating);
-                if(action.equals("listen"))obj.put("seconds",at/1000.);
+                if(action.equals("listen"))obj.put("seconds",at/1000.).put("speed",rate);
                 if(action.equals("resume"))obj.put("at",b.pos);
                 client.post("change/"+b.id,android.util.Base64.encodeToString(obj.toString().getBytes("UTF-8"),android.util.Base64.NO_WRAP));
                 if(action.equals("listen"))return;

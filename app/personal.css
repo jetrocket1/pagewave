@@ -17,5 +17,17 @@
 .lastPage .dnf{display:none}
 .lastPage>div:last-child{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:22px}
 .lastPage>div:last-child button{background:var(--green);color:var(--onAccent);border-radius:12px;padding:12px 16px}
+.wrapChoices{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+.wrapChoices button{margin-left:auto;padding:10px 16px;border-radius:10px}
+.wrapHero{background:linear-gradient(120deg,#123c39,#2a5c58);color:#fff1d5;padding:24px;border-radius:16px;margin-top:16px;position:relative;overflow:hidden}
+.wrapHero strong{font:36px Georgia;display:block;margin-bottom:8px}
+.wrapHero:after{content:"";position:absolute;right:10%;top:25%;width:64px;height:64px;border-radius:50%;background:#ffd394;box-shadow:0 0 0 13px #ffd39422,0 0 0 26px #ffd39414,0 0 0 40px #ffd3940c}
+dialog:has(#wrapped){width:min(560px,94vw)}
+#wrapReport dl{margin:18px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#wrapReport dt{font-size:14px;color:var(--muted)}
+#wrapReport dd{text-align:left;font:21px Georgia;margin:4px 0;overflow-wrap:anywhere}
+#wrapHistory article{display:grid;grid-template-columns:32% 1fr;padding:12px 0;gap:12px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#wrapHistory strong{display:block;color:var(--green)}
+@media(max-width:700px){.wrapHero:after{display:none}}
 #roomPhoto input{max-width:100%}
 .homeLead>div>small{display:block;margin:6px 0}

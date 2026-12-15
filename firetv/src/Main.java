@@ -81,17 +81,39 @@ public final class Main extends Activity {
     private Screen screen;
     private static final int CREAM=0xfffff7e7, GOLD=0xffffc778, SAGE=0xffb3d1c7, INK=0xff102827;
     private static final int[] SPINES={0xff865038,0xff336479,0xff6b526a,0xff367163,0xff8c642f};
-    private static final int PAGE=10;
+    private int PAGE=10,width=960,height=540;
+    private Offline offline;
+    private Connect online;
+    private volatile boolean cancelled;
+    private boolean downloading,service;
+    boolean phone;
+    void background(android.media.session.MediaSession.Token session){
+        if(!phone||service||!foreground)return;
+        android.content.Intent intent=new android.content.Intent(this,PlaybackService.class).putExtra("session",session);
+        try{
+            if(Build.VERSION.SDK_INT>=26)startForegroundService(intent);else startService(intent);
+            service=true;
+        }catch(IllegalStateException e){message("Keep Pagewave open on this device.");}
+    }
 
     @Override public void onCreate(Bundle bundle) {
         super.onCreate(bundle);
+        phone=!getPackageManager().hasSystemFeature("amazon.hardware.fire_tv")
+            &&!getPackageManager().hasSystemFeature("android.software.leanback")
+            &&(getResources().getConfiguration().uiMode&15)!=android.content.res.Configuration.UI_MODE_TYPE_TELEVISION;
+        if(phone){
+            PAGE=4;width=390;height=710;
+            offline=new Offline(new java.io.File(getFilesDir(),"books"),bytes->android.util.Base64.encodeToString(bytes,android.util.Base64.NO_WRAP));
+            jobs.execute(offline::cleanup);
+        }
+        setRequestedOrientation(phone?android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT:android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         prefs=getSharedPreferences("connect",MODE_PRIVATE);
         host=prefs.getString("host","");
         stage=new FrameLayout(this);
         setContentView(stage);
         stage.post(() -> {
-            if(isFinishing())return;
-            scale=Math.min(stage.getWidth()/960f,stage.getHeight()/540f);
+            if(isFinishing()||isDestroyed())return;
+            scale=Math.min(stage.getWidth()/(float)width,stage.getHeight()/(float)height);
             if(!Connect.homeAddress(host)){address();return;}
             try {
                 pc=new Connect(Connect.server(host),prefs.getString("token",""),prefs.getString("media",""));
@@ -102,19 +124,21 @@ public final class Main extends Activity {
     @Override protected void onResume(){
         super.onResume();
         foreground=true;
-        ui.post(tick);
+        ui.removeCallbacks(tick);ui.post(tick);
         if(screen==Screen.SHELF)load();
         else if(screen==Screen.PLAYER)check();
     }
     @Override protected void onPause(){
         foreground=false;
-        ui.removeCallbacks(tick);
-        if(player!=null)player.pause();
+        if(!service){
+            ui.removeCallbacks(tick);
+            if(player!=null)player.pause();
+        }
         super.onPause();
     }
     @Override protected void onDestroy(){
         generation++;
-        if(player!=null)player.close();
+        cancelled=true;closeBook(true);
         jobs.shutdown();
         covers.shutdownNow();
         ui.removeCallbacksAndMessages(null);
@@ -129,8 +153,8 @@ public final class Main extends Activity {
     }
     private <T extends View> T place(T v,int x,int y,int w,int h){
         FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(px(w),px(h));
-        p.leftMargin=(stage.getWidth()-px(960))/2+px(x);
-        p.topMargin=(stage.getHeight()-px(540))/2+px(y);
+        p.leftMargin=(stage.getWidth()-px(width))/2+px(x);
+        p.topMargin=(stage.getHeight()-px(height))/2+px(y);
         stage.addView(v,p);return v;
     }
     private TextView text(String s,int size,int color,int x,int y,int w,int h){
@@ -147,9 +171,15 @@ public final class Main extends Activity {
     private TextView button(String s,int x,int y,int w,int h,Runnable action){
         TextView b=text(s,15,CREAM,x,y,w,h);
         b.setGravity(Gravity.CENTER);b.setTypeface(Typeface.DEFAULT_BOLD);
-        b.setFocusableInTouchMode(true);b.setClickable(true);
-        b.setBackground(tile(0xff214744,9,0));
+        b.setFocusable(true);b.setFocusableInTouchMode(!phone);b.setClickable(true);
         b.setOnClickListener(v -> action.run());
+        if(phone){
+            android.graphics.drawable.StateListDrawable bg=new android.graphics.drawable.StateListDrawable();
+            bg.addState(new int[]{android.R.attr.state_pressed},tile(0xff486b62,12,0));
+            bg.addState(new int[]{},tile(0xff214744,12,0));b.setBackground(bg);
+            return b;
+        }
+        b.setBackground(tile(0xff214744,9,0));
         b.setOnFocusChangeListener((v,on) -> {
             b.setTextColor(on?INK:CREAM);
             b.setBackground(tile(on?GOLD:0xff214744,9,0));
@@ -161,6 +191,12 @@ public final class Main extends Activity {
         stage.removeAllViews();covers.getQueue().clear();
         stage.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
             new int[]{0xff1b4743,0xff102d2c,0xff081a1c}));
+        if(phone){
+            place(new ImageView(this),18,15,36,36).setImageResource(R.drawable.icon);
+            title("Pagewave",24,61,11,135,42);
+            text(label,11,GOLD,195,14,176,38).setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+            return;
+        }
         ImageView mark=place(new ImageView(this),44,24,42,42);
         mark.setImageResource(R.drawable.icon);
         title("Pagewave",26,94,23,135,42);
@@ -170,7 +206,7 @@ public final class Main extends Activity {
         entry=host;keypad(false,"");
         int g=generation;
         hint.setText("Looking for Pagewave on your network…");
-        jobs.execute(()->{
+        covers.execute(()->{
             String found=Connect.discover();
             ui.post(()->{
                 if(g!=generation||!entry.equals(host))return;
@@ -185,7 +221,23 @@ public final class Main extends Activity {
         entry="";keypad(true,message);
     }
     private void keypad(boolean pin,String message){
-        begin(pin?Screen.CODE:Screen.ADDRESS,pin?"PAIR YOUR TV":"WELCOME");
+        begin(pin?Screen.CODE:Screen.ADDRESS,pin?(phone?"PAIR YOUR PHONE":"PAIR YOUR TV"):"WELCOME");
+        if(phone){
+            title(pin?"Pair this phone":"Find your PC",32,20,70,350,52);
+            text(pin?"Enter the six digits shown on "+host+".":"Start sharing in Settings → Pagewave Connect on your PC, then enter its address.",16,SAGE,20,124,350,62).setMaxLines(3);
+            value=text("",30,CREAM,20,194,350,50);
+            hint=text(message,14,GOLD,20,244,350,47);hint.setMaxLines(2);
+            String[] keys={"1","2","3","4","5","6","7","8","9",pin?"Clear":".","0","Delete"};
+            for(int i=0;i<keys.length;i++){
+                String k=keys[i];button(k,20+(i%3)*119,300+(i/3)*56,111,49,()->press(k));
+            }
+            button(pin?"Change PC":"Clear",20,527,111,51,()->{if(pin)address();else{entry="";displayEntry();}});
+            button(pin?"Pair":"Continue",139,527,230,51,this::submit).setTag("submit");
+            button("Jellyfin",20,624,87,50,()->login(true));
+            button("Audiobookshelf",114,624,137,50,()->login(false));
+            button("Downloads",258,624,111,50,this::downloads);
+            displayEntry();return;
+        }
         button("Jellyfin",598,26,124,38,()->login(true));
         button("Audiobookshelf",734,26,176,38,()->login(false));
         title(pin?"Pair this screen":"Find your PC",40,62,126,445,62);
@@ -237,7 +289,7 @@ public final class Main extends Activity {
                 boolean allow=insecure.isChecked();
                 String device=prefs.getString("device",UUID.randomUUID().toString());
                 prefs.edit().putString("device",device).apply();
-                begin(Screen.WAIT,"SIGN IN");title("Opening your library…",31,65,190,770,74);
+                begin(Screen.WAIT,"SIGN IN");title("Opening your library…",phone?24:31,phone?20:65,190,phone?350:770,74);
                 int g=generation;
                 jobs.execute(()->{
                     try{
@@ -256,12 +308,18 @@ public final class Main extends Activity {
     }
     private void waitForPC(){
         begin(Screen.WAIT,"CONNECT");
+        if(phone){
+            title(pc==offline?"Opening downloads…":"Opening your library…",26,20,241,350,62);
+            if(pc!=offline)button("Downloads",20,356,168,50,this::downloads);
+            return;
+        }
         title("Connecting to your library…",34,62,192,815,66);
         text(pc instanceof Provider?pc.base:host,18,SAGE,64,261,815,42);
     }
     private void submit(){
         if(screen==Screen.ADDRESS){
             if(!Connect.homeAddress(entry)){hint.setText("Use the home network address only, such as 192.168.1.20");return;}
+            if(!entry.equals(host))forget();
             host=entry;
             prefs.edit().putString("host",host).apply();
             pairing("");return;
@@ -290,7 +348,12 @@ public final class Main extends Activity {
         jobs.execute(()->{
             try{
                 List<Book> next=client.books();
-                ui.post(()->{if(g==generation){books=next;lastCheck=SystemClock.elapsedRealtime();shelf(0);}});
+                int conflicts=phone&&client!=offline?offline.reconcile(client,next):0;
+                ui.post(()->{
+                    if(g!=generation)return;
+                    books=next;lastCheck=SystemClock.elapsedRealtime();shelf(0);
+                    if(conflicts>0)Toast.makeText(this,"Some offline progress could not sync. Both positions have been kept.",Toast.LENGTH_LONG).show();
+                });
             }catch(Exception e){ui.post(()->{if(g==generation)unavailable(e);});}
         });
     }
@@ -299,6 +362,7 @@ public final class Main extends Activity {
         pc=null;books.clear();cache.evictAll();page=0;returnBook=null;filtered=false;
     }
     private void disconnect(){
+        if(pc==offline){leaveDownloads();return;}
         Connect c=pc;
         forget();
         jobs.execute(()->{try{c.post("leave","");}catch(Exception ignored){}});
@@ -313,13 +377,20 @@ public final class Main extends Activity {
             forget();pairing("Session ended. Get a new code on your PC.");return;
         }
         begin(Screen.WAIT,"CONNECT");
+        if(phone){
+            title("Your PC is out of reach",27,20,191,350,62);
+            text("Check that Pagewave is sharing on "+host+" and your PC is awake.",16,SAGE,20,260,350,76).setMaxLines(3);
+            button("Try again",20,354,169,49,this::load);
+            button("Change PC",200,354,169,49,()->{disconnect();address();});
+            button("Downloads",20,416,349,49,this::downloads);return;
+        }
         title("Your PC is out of reach",34,62,160,815,66);
         text("Check that Pagewave is sharing on "+host+" and your PC is awake.",18,SAGE,64,233,830,42);
         button("Try again",64,310,140,48,this::load).requestFocus();
         button("Change PC",221,310,142,48,()->{disconnect();address();});
     }
     private void check(){
-        if(pc==null||checking)return;
+        if(!foreground||pc==null||checking||pc==offline||pc instanceof Provider)return;
         lastCheck=SystemClock.elapsedRealtime();checking=true;
         Connect client=pc;
         jobs.execute(()->{
@@ -393,33 +464,90 @@ public final class Main extends Activity {
             }catch(Exception ignored){} // Keep the typeset cover.
         });
     }
+    private void downloads(){
+        online=pc;pc=offline;filtered=false;page=0;load();
+    }
+    private void leaveDownloads(){
+        pc=online;online=null;page=0;filtered=false;returnBook=null;
+        if(pc==null)address();else load();
+    }
+    private static String space(long bytes){
+        return String.format(Locale.ROOT,"%.1f MB",bytes/1e6);
+    }
+    private void transfer(Book b){
+        player.pause();
+        if(pc!=offline&&offline.has(b.id)){
+            closeBook(false);downloads();return;
+        }
+        boolean remove=pc==offline;
+        new android.app.AlertDialog.Builder(this).setTitle(remove?"Remove download?":"Save for offline listening?")
+            .setMessage(remove?"Free "+space(offline.size(b))+". This removes this phone’s copy and any unsynced position. The original stays in your library."
+                :"Keep Pagewave open until the download finishes. This uses your data connection and phone storage.")
+            .setNegativeButton("Cancel",null).setPositiveButton(remove?"Remove":"Download",(d,i)->{
+                if(b!=selected)return;
+                closeBook(false);Connect client=pc;
+                begin(Screen.WAIT,"DOWNLOADS");
+                title(b.title,26,20,148,350,90).setMaxLines(2);
+                TextView progress=text(remove?"Removing…":"Starting download…",16,SAGE,20,250,350,60);
+                cancelled=false;downloading=true;
+                if(!remove)button("Cancel",20,342,160,50,()->{cancelled=true;progress.setText("Cancelling…");});
+                int g=generation;
+                jobs.execute(()->{
+                    long[] last={0};
+                    String result;
+                    try{
+                        if(remove)offline.remove(b);
+                        else offline.download(client,b,bytes->{
+                            if(SystemClock.elapsedRealtime()-last[0]>250){
+                                last[0]=SystemClock.elapsedRealtime();
+                                ui.post(()->{if(!cancelled)progress.setText(space(bytes)+" downloaded");});
+                            }
+                            return !cancelled;
+                        });
+                        result=remove?"Download removed":"Saved in Downloads";
+                    }catch(Exception e){result=cancelled?"Download cancelled":"Could not finish. Check your connection and available space.";}
+                    String message=result;
+                    ui.post(()->{
+                        if(g!=generation)return;
+                        downloading=false;Toast.makeText(this,message,Toast.LENGTH_LONG).show();
+                        if(!remove&&offline.has(b.id))downloads();else load();
+                    });
+                });
+            }).show();
+    }
     private void shelf(int focus){
-        begin(Screen.SHELF,"YOUR LIBRARY");
+        begin(Screen.SHELF,pc==offline?"DOWNLOADS":"YOUR LIBRARY");
         List<Book> view=new ArrayList<>();
         for(Book b:books)if(!filtered||(!b.done&&b.pos>0))view.add(b);
         for(int i=0;i<view.size();i++)if(view.get(i).id.equals(returnBook)){page=i/PAGE;focus=i%PAGE;}
         returnBook=null;
         int last=Math.max(0,(view.size()-1)/PAGE);
         page=Math.min(page,last);
-        TextView filter=button(filtered?"All books":"In progress",533,26,134,38,()->{filtered=!filtered;page=0;shelf(0);});
-        button("Refresh",680,26,98,38,this::load);
-        button("Disconnect",791,26,124,38,this::disconnect);
+        TextView filter=button(filtered?"All books":"In progress",phone?20:533,phone?73:26,phone?119:134,phone?48:38,()->{filtered=!filtered;page=0;shelf(0);});
+        button("Refresh",phone?148:680,phone?73:26,phone?104:98,phone?48:38,this::load);
+        button(pc==offline?"Go back":"Disconnect",phone?261:791,phone?73:26,phone?108:124,phone?48:38,this::disconnect);
+        if(phone&&pc!=offline)button("Downloads",20,632,116,49,this::downloads);
         if(view.isEmpty()){
+            if(phone){
+                title(filtered?"No books in progress":pc==offline?"No downloads yet":"No books to display",27,20,205,350,60);
+                text(filtered?"Tap All books to see your whole shelf.":pc==offline?"Open a book in your library and tap Download.":"Check your library and try refreshing.",16,SAGE,20,270,350,73).setMaxLines(3);
+                return;
+            }
             title(filtered?"No books in progress":"No books to display",32,55,187,850,60);
             text(filtered?"Choose All books to see your whole shelf.":"Check the shared shelf on your PC.",18,SAGE,56,252,820,44);
             filter.requestFocus();return;
         }
         int count=Math.min(PAGE,view.size()-page*PAGE);
         for(int i=0;i<count;i++){
-            int x=54+(i%5)*178,y=87+(i/5)*199;
+            int x=phone?26+(i%2)*184:54+(i%5)*178,y=phone?151+(i/2)*228:87+(i/5)*199;
             Book b=view.get(page*PAGE+i);
             cover(b,x,y,138);
             text(b.title,15,CREAM,x,y+145,157,20).setTypeface(Typeface.DEFAULT_BOLD);
             String detail=b.done?"Finished":b.pos>0?(100*b.pos/b.duration)+"%  ·  "+clock(b.duration-b.pos)+" left":b.author;
             text(detail.isEmpty()?clock(b.duration):detail,13,SAGE,x,y+166,160,17);
             if(b.pos>0&&!b.done)place(new View(this),x,y+135,Math.max(1,(int)(138*b.pos/b.duration)),3).setBackgroundColor(GOLD);
-            View card=place(new View(this),x-5,y-5,148,148);
-            card.setFocusableInTouchMode(true);card.setContentDescription(b.title+"  "+b.author);
+            View card=place(new View(this),x-5,y-5,phone?164:148,phone?197:148);
+            card.setFocusable(true);card.setFocusableInTouchMode(!phone);card.setContentDescription(b.title+"  "+b.author);
             card.setOnClickListener(v->choose(b));
             card.setOnFocusChangeListener((v,on)->v.setBackground(on?tile(0,11,GOLD):null));
             final int col=i%5;
@@ -430,6 +558,16 @@ public final class Main extends Activity {
                 return false;
             });
             if(i==Math.min(focus,count-1))card.requestFocus();
+        }
+        if(phone){
+            if(pc==offline){
+                long bytes=0;for(Book book:books)bytes+=offline.size(book);
+                text(space(bytes),15,SAGE,20,632,116,49);
+            }
+            text((page+1)+" / "+(last+1),14,SAGE,140,632,76,49).setGravity(Gravity.CENTER);
+            if(page>0)button("Prev",219,632,72,49,()->{page--;shelf(0);});
+            if(page<last)button("Next",298,632,72,49,()->{page++;shelf(0);});
+            return;
         }
         text(view.size()+(view.size()==1?" book":" books")+"   ·   Page "+(page+1)+" of "+(last+1),13,SAGE,54,482,400,32);
         if(page>0)button("Previous",657,482,120,32,()->{page--;shelf(0);});
@@ -453,34 +591,71 @@ public final class Main extends Activity {
         begin(Screen.PLAYER,"NOW LISTENING");
         selected=b;returnBook=b.id;
         cinema(b,cache.get(b.id));
-        button("Library",793,26,122,38,this::backToBooks);
-        if(!(pc instanceof Provider))button("Book tools",514,26,130,38,this::tools);
-        cover(b,54,124,284);
-        text(b.author,17,GOLD,385,100,521,33);
-        title(b.title,32,384,137,520,82).setMaxLines(2);
-        chapter=text("",17,SAGE,385,230,520,36);
-        place(new View(this),385,283,520,5).setBackground(tile(0xff43635c,2,0));
-        fill=place(new View(this),385,283,1,5);fill.setBackground(tile(GOLD,2,0));
-        elapsed=text("",14,CREAM,385,294,116,30);
-        eta=text("",13,SAGE,490,294,310,30);eta.setGravity(Gravity.CENTER);
-        end=text(clock(b.duration),14,CREAM,800,294,105,30);end.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
-        button("Prev",385,340,83,52,()->player.chapter(-1));
-        button("−15 s",480,340,83,52,()->player.skip(-15000));
-        play=button("Play",575,340,140,52,()->player.toggle());
-        button("+15 s",727,340,83,52,()->player.skip(15000));
-        button("Next",822,340,83,52,()->player.chapter(1));
-        speed=button("",385,408,123,42,()->player.rate());
-        sleep=button("Sleep timer",520,408,157,42,this::timer);
-        TextView mix=button("Ambience",689,408,115,42,()->{});
-        TextView eqButton=button("Voice",816,408,89,42,()->{});
-        button("Bedtime",656,26,125,38,()->{
+        TextView mix,eqButton;
+        Runnable bedtime=()->{
             if(sleepAt==0)sleepAt=SystemClock.elapsedRealtime()+1800000;
             night=true;dark(true);update();
-        });
-        status=text("Opening audio…",14,GOLD,55,463,850,49);status.setMaxLines(2);
+        };
+        if(phone){
+            cover(b,92,69,206);
+            text(b.author,15,GOLD,20,284,350,26).setGravity(Gravity.CENTER);
+            TextView heading=title(b.title,24,20,312,350,60);
+            heading.setMaxLines(2);heading.setGravity(Gravity.CENTER);
+            chapter=text("",15,SAGE,20,374,350,29);chapter.setGravity(Gravity.CENTER);
+            place(new View(this),20,419,350,5).setBackground(tile(0xff43635c,2,0));
+            fill=place(new View(this),20,419,1,5);fill.setBackground(tile(GOLD,2,0));
+            View seek=place(new View(this),20,403,350,37);
+            seek.setContentDescription("Seek in book");
+            seek.setOnTouchListener((v,event)->{
+                if(event.getAction()==MotionEvent.ACTION_UP)player.seek(Math.round(b.duration*(double)event.getX()/v.getWidth()));
+                return true;
+            });
+            elapsed=text("",13,CREAM,20,433,77,27);
+            eta=text("",13,SAGE,96,433,198,27);eta.setGravity(Gravity.CENTER);
+            end=text(clock(b.duration),13,CREAM,295,433,75,27);end.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
+            button("Prev",20,470,57,54,()->player.chapter(-1));
+            button("−15 s",82,470,61,54,()->player.skip(-15000));
+            play=button("Play",149,470,92,54,()->player.toggle());
+            play.setBackground(tile(GOLD,14,0));play.setTextColor(INK);
+            button("+15 s",247,470,61,54,()->player.skip(15000));
+            button("Next",313,470,57,54,()->player.chapter(1));
+            speed=button("",20,536,119,46,()->player.rate());
+            sleep=button("Sleep timer",146,536,129,46,this::timer);
+            button("Bedtime",282,536,88,46,bedtime);
+            mix=button("Ambience",20,590,119,46,()->{});
+            eqButton=button("Voice",146,590,93,46,()->{});
+            button(pc==offline?"Remove":offline.has(b.id)?"Downloads":"Download",246,590,124,46,()->transfer(b));
+            button("Library",20,646,96,46,this::backToBooks);
+            boolean paired=pc!=offline&&!(pc instanceof Provider);
+            if(paired)button("Book tools",124,646,100,46,this::tools);
+            status=text("Opening audio…",12,GOLD,paired?234:126,645,paired?136:243,49);status.setMaxLines(3);
+        }else{
+            button("Library",793,26,122,38,this::backToBooks);
+            if(!(pc instanceof Provider))button("Book tools",514,26,130,38,this::tools);
+            cover(b,54,124,284);
+            text(b.author,17,GOLD,385,100,521,33);
+            title(b.title,32,384,137,520,82).setMaxLines(2);
+            chapter=text("",17,SAGE,385,230,520,36);
+            place(new View(this),385,283,520,5).setBackground(tile(0xff43635c,2,0));
+            fill=place(new View(this),385,283,1,5);fill.setBackground(tile(GOLD,2,0));
+            elapsed=text("",14,CREAM,385,294,116,30);
+            eta=text("",13,SAGE,490,294,310,30);eta.setGravity(Gravity.CENTER);
+            end=text(clock(b.duration),14,CREAM,800,294,105,30);end.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
+            button("Prev",385,340,83,52,()->player.chapter(-1));
+            button("−15 s",480,340,83,52,()->player.skip(-15000));
+            play=button("Play",575,340,140,52,()->player.toggle());
+            button("+15 s",727,340,83,52,()->player.skip(15000));
+            button("Next",822,340,83,52,()->player.chapter(1));
+            speed=button("",385,408,123,42,()->player.rate());
+            sleep=button("Sleep timer",520,408,157,42,this::timer);
+            mix=button("Ambience",689,408,115,42,()->{});
+            eqButton=button("Voice",816,408,89,42,()->{});
+            button("Bedtime",656,26,125,38,bedtime);
+            status=text("Opening audio…",14,GOLD,55,463,850,49);status.setMaxLines(2);
+        }
         play.requestFocus();
         player=new Player(this,b,pc);
-        curtain=place(new View(this),0,0,960,540);curtain.setBackgroundColor(Color.BLACK);
+        curtain=place(new View(this),0,0,width,height);curtain.setBackgroundColor(Color.BLACK);
         curtain.setOnClickListener(v->dark(false));dark(false);
         String setting="ambience-"+b.id;
         Runnable change=()->{
@@ -517,7 +692,7 @@ public final class Main extends Activity {
         }).show();
     }
     void change(Book b,String action,long at,String note,int rating){
-        if(pc instanceof Provider||pc==null||selected!=b)return;
+        if(pc instanceof Provider||pc==offline||pc==null||selected!=b)return;
         Connect client=pc;
         jobs.execute(()->{
             try{
@@ -551,15 +726,15 @@ public final class Main extends Activity {
         long remaining=(i+1<b.chapters.length?b.chapters[i+1]:b.duration)-pos;
         eta.setText(clock(Math.round(remaining/(double)player.speed))+" left in chapter");
         ViewGroup.LayoutParams p=fill.getLayoutParams();
-        p.width=px(520f*pos/b.duration);fill.setLayoutParams(p);
+        p.width=px((phone?350f:520f)*pos/b.duration);fill.setLayoutParams(p);
         speed.setText("Speed  "+player.speed+"×");
         play.setText(player.wantsPlay?"Pause":"Play");
-        stage.setKeepScreenOn(player.wantsPlay);
+        stage.setKeepScreenOn(!phone&&player.wantsPlay);
         sleep.setText(sleepAt==0?"Sleep timer":"Sleep  "+clock(sleepAt-SystemClock.elapsedRealtime()));
     }
     private final Runnable tick=new Runnable(){
         public void run(){
-            if(!foreground)return;
+            if(!foreground&&!service)return;
             if(player!=null){
                 if(sleepAt!=0&&sleepAt<=SystemClock.elapsedRealtime()){night=false;sleepAt=0;player.pause();dark(false);}
                 player.tick();update();
@@ -575,13 +750,13 @@ public final class Main extends Activity {
         jobs.execute(()->{
             try{
                 client.save(b,pos,done);
-                ui.post(()->{if(selected==b&&!b.stale)message(done?"Book completed":(client instanceof Provider?"Saved on device":"Saved on PC")+"  ·  "+clock(pos));});
+                ui.post(()->{if(selected==b&&!b.stale)message(done?"Book completed":(client instanceof Provider||client==offline?"Saved on device":"Saved on PC")+"  ·  "+clock(pos));});
             }catch(Exception e){
                 ui.post(()->{
                     if(selected!=b)return;
                     if(e instanceof Connect.Failure&&((Connect.Failure)e).status==401){unavailable(e);return;}
                     if(b.stale){player.pause();message("Your place changed on the PC. Return to Library to refresh.");}
-                    else message("Could not save. Check the connection to your PC.");
+                    else message(client==offline?"Could not save. Check device storage.":"Could not save. Check the connection.");
                 });
             }
         });
@@ -590,13 +765,16 @@ public final class Main extends Activity {
         if(player==null)return;
         if(save)player.pause();
         player.close();player=null;selected=null;sleepAt=0;stage.setKeepScreenOn(false);
+        if(service){stopService(new android.content.Intent(this,PlaybackService.class));service=false;}
         if(dawn!=null)dawn.cancel();curtain=null;night=false;
     }
     private void backToBooks(){closeBook(true);load();}
     @Override public void onBackPressed(){
+        if(downloading){cancelled=true;return;}
         if(screen==Screen.PLAYER)backToBooks();
         else if(screen==Screen.CODE)address();
         else if(screen==Screen.SHELF&&filtered){filtered=false;page=0;shelf(0);}
+        else if(screen==Screen.SHELF&&pc==offline)leaveDownloads();
         else finish();
     }
     @Override public boolean onKeyDown(int k,KeyEvent e){

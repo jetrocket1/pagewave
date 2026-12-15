@@ -1,5 +1,9 @@
 # Pagewave user guide
 
+## Listen on another device
+
+[Set up the Android app](firetv.md) on a phone or compatible Fire TV. For your Windows library, open **Settings → Pagewave Connect** on the PC and [pair over your home network](connect.md). Keep the PC running while you stream. You can also sign in to Jellyfin or Audiobookshelf directly from the Android app.
+
 ## Remember people and plan a session
 
 In the EPUB Character Codex open Relationship map. Pick a person, connect another name and give the connection a label. Select a related name to explore their connections. Each link stays hidden before the passage where you recorded it.

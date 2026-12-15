@@ -1,4 +1,20 @@
-# Pagewave TV for Fire OS
+# Pagewave for Android phones and Fire TV
+
+## Install on a phone
+
+On Android 7.1 or later, open the [latest release](https://github.com/jetrocket1/pagewave/releases/latest) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again. Install new releases over the existing app to keep your downloads.
+
+Choose your PC, Jellyfin or Audiobookshelf. The **Listen** section below covers pairing and direct sign-in. Tap a cover to play. Tap the timeline to seek, use **Library** to stop, or leave the player open to listen with the screen locked.
+
+## Offline listening on a phone
+
+1. Open a book and tap **Download**. Confirm and keep Pagewave open. Downloads use the original audio files, which can be large. Wait until the book appears in **Downloads**.
+2. Open **Downloads** from the connection screen or library, even when the PC is off. Tap a book to listen. The total size appears below the covers. For a single book's size, open it and tap **Remove**. Confirming also discards any unsynced position.
+3. Return to the same online library and refresh to sync your position. If the PC and phone both moved, Pagewave keeps both positions. To choose the phone's position, note its time and seek there on the PC. Once you have the position you want online, remove and download again to reset the offline copy.
+
+Downloads stay in private app storage until removed or the app is uninstalled. Anyone using the phone can play them, even after a server logout or PC disconnect. Offline listening does not send minutes or notes to the PC. Direct server progress stays on the device for that account.
+
+## Fire TV
 
 Use an Android-based Fire TV running Fire OS 6, 7 or 8 on the same home network as your Windows PC. The Samsung TV on its own cannot run this APK. If you have a Fire TV Stick, select its HDMI input. Vega OS models use a different app format.
 
@@ -34,6 +50,6 @@ For listening through the PC, follow these steps.
 
 Use the direction ring to move, Select to open a book or activate a button, and Back to return to the shelf. Play/Pause and Rewind/Fast-forward control playback. Prev and Next jump chapters. Speed cycles from 0.5× to 2×. The sleep timer cycles through 15, 30, 45 and 60 minutes and off. Leaving the player cancels the timer. Leaving the app pauses playback.
 
-Pause before changing devices. Wait for Saved on PC, then select Refresh on the TV shelf after listening elsewhere. The PC stores position and completion. TV listening minutes aren't added to Statistics. Speed changes are local to this playback session.
+Pause before changing devices. Wait for Saved on PC, then select Refresh on the other device after listening elsewhere. The paired app sends position, completion and listening time to the PC while connected. Speed changes are local to this playback session.
 
-For Jellyfin, Audiobookshelf or Google Drive, first download the book for offline listening in Pagewave on the PC. Streaming-only titles are excluded. The PC serves the original audio without converting it. Try an MP3 first if a book doesn't play.
+When sharing through the PC, first download any Jellyfin, Audiobookshelf or Google Drive books in Pagewave on Windows. Streaming-only titles are excluded. The PC serves the original audio without converting it. Try an MP3 first if a book doesn't play.

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Listen on Windows and Fire TV. Read along on your PC.</strong><br>
+  <strong>Listen on Windows, Android phones and Fire TV. Read along on your PC.</strong><br>
   Build a bookcase of your favourites, listen offline and follow the narration on the page.
 </p>
 
@@ -11,14 +11,18 @@
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/latest">Download for Windows x64</a></strong>
   · <a href="docs/guide.md">User guide</a>
   · <a href="docs/connect.md">Pagewave Connect</a>
-  · <a href="docs/firetv.md">Fire TV</a>
+  · <a href="docs/firetv.md">Android and Fire TV</a>
   · <a href="docs/guide.md#keyboard-shortcuts">Shortcuts</a>
   · <a href="docs/development.md">Build from source</a>
 </p>
 
 ![A walnut bookcase in Pagewave with books facing out, titles on spines, a brass lamp and a sleeping cat](docs/images/bookcase.png)
 
-## Start listening
+## Take your book with you
+
+Install the **Android APK** from the [latest release](https://github.com/jetrocket1/pagewave/releases/latest) on your phone or Android-based Fire TV. Connect to a shared shelf on your PC, or sign in directly to Jellyfin or Audiobookshelf. On phones, open a title and tap **Download** to listen without a connection. [Set up your device and sync your place](docs/firetv.md).
+
+## Start listening on Windows
 
 1. **Install Pagewave.** On the [latest release](https://github.com/jetrocket1/pagewave/releases/latest), open **Assets** and download the file ending in `Setup-x64.exe`. Close Pagewave before running it.
 2. **Add a book.** Drop an MP3, M4B or folder onto the library. Click a cover to see chapters, or press play to start listening. Pagewave remembers your place.

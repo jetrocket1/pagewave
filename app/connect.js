@@ -114,6 +114,7 @@ async function showConnect(){
       <small role="status" id="connectNotice"></small>
       <div class="actions"><button type="button" id="rescanNetworks" class="secondary">Refresh</button><button class="primary" type="button" id="shareStart">Start sharing</button></div>`;
     function chosen(){
+      if($('shareScope').selectedIndex<0)return [];
       const scope=state.shelves.find(s=>s.id===$('shareScope').value);
       return books.filter(b=>!scope||onShelf(b,scope));
     }

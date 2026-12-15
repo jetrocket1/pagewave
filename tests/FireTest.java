@@ -46,7 +46,21 @@ public final class FireTest {
         get.disconnect();
         Book art=books.stream().filter(x->x.cover).findFirst().get();
         check(Connect.fetch(c.asset("cover/"+art.id),null,6291456).length>10);
-        c.save(b,18500,false);
+        File folder=java.nio.file.Files.createTempDirectory("pagewave-test").toFile();
+        Offline local=new Offline(folder,Base64.getEncoder()::encodeToString);
+        try{local.download(c,b,n->n==0);throw new AssertionError("Expected cancellation");}
+        catch(InterruptedException expected){check(folder.list().length==0);}
+        local.download(c,b,n->true);
+        Book copy=local.books().get(0);
+        check(local.size(copy)>41&&copy.pos==24000);
+        try(RandomAccessFile file=new RandomAccessFile(local.audio(copy,0),"r")){
+            byte[] block=new byte[37];file.seek(5);file.readFully(block);check(Arrays.equals(audio,block));
+        }
+        local.save(copy,18500,false);
+        check(local.reconcile(c,books)==0&&b.pos==18500);
+        local.save(local.books().get(0),12345,false);
+        check(local.reconcile(c,List.of(stale))==1&&local.books().get(0).pos==12345&&stale.pos==24000);
+        local.remove(copy);check(!local.has(copy.id)&&folder.delete());
         for(String payload:List.of("{\"action\":\"rate\",\"rating\":6}","{\"action\":\"mark\",\"at\":18500,\"note\":\"Voice & wave\"}","{\"action\":\"listen\",\"seconds\":5}"))
             c.post("change/"+b.id,Base64.getEncoder().encodeToString(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         Book changed=c.books().stream().filter(x->x.id.equals(b.id)).findFirst().get();

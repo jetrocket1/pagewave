@@ -77,7 +77,8 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
                 PlaybackState.ACTION_FAST_FORWARD|PlaybackState.ACTION_REWIND|PlaybackState.ACTION_SEEK_TO|
                 PlaybackState.ACTION_SKIP_TO_NEXT|PlaybackState.ACTION_SKIP_TO_PREVIOUS|PlaybackState.ACTION_STOP)
             .setState(playing?PlaybackState.STATE_PLAYING:PlaybackState.STATE_PAUSED,position(),playing?speed:0).build());
-        session.setActive(playing);
+        session.setActive(playing||ui.phone);
+        if(playing)ui.background(session.getSessionToken());
         ui.update();
     }
     private void abandon(){
@@ -196,7 +197,9 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
             }
         });
         try{
-            mp.setDataSource(new AudioSource(pc,pc.asset("audio/"+book.id+"/"+part)));
+            if(ui.phone)mp.setWakeMode(ui,PowerManager.PARTIAL_WAKE_LOCK);
+            if(pc instanceof Offline)mp.setDataSource(((Offline)pc).audio(book,part).getAbsolutePath());
+            else mp.setDataSource(new AudioSource(pc,pc.asset("audio/"+book.id+"/"+part)));
             mp.prepareAsync();
         }catch(Exception ex){failed();}
     }

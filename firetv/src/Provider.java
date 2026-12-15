@@ -164,7 +164,8 @@ final class Provider extends Connect {
             urls.put("audio/"+b.id+"/"+durations.length(),"api/items/"+id+"/file/"+segment(String.valueOf(f.get("ino"))));
             double duration=f.getDouble("duration");durations.put(duration);sum+=duration;
         }
-        return new Book(rows.get(b.id).put("duration",sum).put("tracks",durations).put("chapters",chapters(media.optJSONArray("chapters"))));
+        return new Book(rows.get(b.id).put("pos",b.pos).put("done",b.done).put("duration",sum)
+            .put("tracks",durations).put("chapters",chapters(media.optJSONArray("chapters"))));
     }
     @Override String asset(String path){return base+urls.get(path);}
     @Override byte[] cover(Book b)throws IOException{

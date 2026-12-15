@@ -18,6 +18,7 @@ public class ProviderTest {
                 if(p.equals("/api/libraries/lib/items"))data="{results:[{id:'abc',media:{duration:30,metadata:{title:'Test'}}}]}";
                 if(p.equals("/api/items/abc"))data="{media:{audioFiles:[{index:2,ino:123,duration:20},{index:1,ino:122,duration:10}]}}";
                 if(p.equals("/api/items/abc/file/122"))data="audio";
+                if(p.equals("/api/items/abc/file/123"))data="audio";
             }
             if(auth!=null&&auth.contains("Token=\"jelly-test\"")){
                 if(p.equals("/UserViews"))data="{Items:[{Id:'lib',CollectionType:'books'}]}";
@@ -27,6 +28,7 @@ public class ProviderTest {
             if(data==null)e.sendResponseHeaders(403,-1);
             else{
                 byte[] bytes=data.getBytes(StandardCharsets.UTF_8);
+                if(data.equals("audio"))e.getResponseHeaders().set("Content-Range","bytes 0-4/5");
                 e.sendResponseHeaders(data.equals("audio")?206:200,bytes.length);e.getResponseBody().write(bytes);
             }
             e.close();
@@ -45,6 +47,16 @@ public class ProviderTest {
                 FireTest.check(conn.getResponseCode()==206);conn.disconnect();
                 c.save(b,7300,false);
                 FireTest.check(c.books().get(0).pos==7300);
+                java.io.File folder=java.nio.file.Files.createTempDirectory("pagewave-provider").toFile();
+                Offline shelf=new Offline(folder,Base64.getEncoder()::encodeToString);
+                shelf.download(c,b,n->true);
+                Connect.Book copy=shelf.books().get(0);
+                FireTest.check(copy.pos==7300&&shelf.audio(copy,jelly?0:1).length()==5);
+                FireTest.check(!copy.source.toString().contains("-test")&&!copy.source.toString().contains("127.0.0.1"));
+                shelf.save(copy,14200,false);
+                List<Connect.Book> online=c.books();
+                FireTest.check(shelf.reconcile(c,online)==0&&c.prepare(online.get(0)).pos==14200);
+                shelf.remove(copy);FireTest.check(folder.delete());
             }
             System.out.println("Direct provider tests passed");
         }finally{server.stop(0);}

@@ -1,13 +1,13 @@
 # Pagewave Connect
 
-Listen in the dedicated Pagewave app on Fire OS or in your TV browser while Pagewave runs on your PC. Sharing is off by default.
+Listen in the [Android app](firetv.md) on a phone or Fire TV, or in your TV browser while Pagewave runs on your PC. Sharing is off by default.
 
-## Pair your TV
+## Pair your phone or TV
 
 1. Open the matching Windows version of Pagewave.
 2. Pick a book saved on the PC. For Audiobookshelf, Jellyfin or Google Drive, download the book for offline listening in Pagewave first. Try a short MP3 for the first test.
 3. Open Settings > Pagewave Connect. Choose your home Wi-Fi or Ethernet address and a shelf, or choose All local books. Select Start sharing.
-4. On the same home network, open Pagewave on Fire TV and enter just the PC address with dots. For the browser version, open Internet on the Samsung TV and enter the full http:// address shown on the PC, including the port number.
+4. On the same home network, open Pagewave on Android and enter just the PC address with dots. For the browser version, open Internet on the Samsung TV and enter the full http:// address shown on the PC, including the port number.
 5. Use the remote's arrows and centre button to enter the six digits on the TV keypad. Select Pair, then choose a book. If playback doesn't start, select Play.
 
 ## Pick up where you left off

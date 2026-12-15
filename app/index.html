@@ -43,6 +43,7 @@
 <link rel="stylesheet" href="sidebar.css">
 <link rel="stylesheet" href="navigation.css">
 <link rel="stylesheet" href="profiles.css">
+<script defer src="portraits.js"></script>
 <script defer src="profiles.js"></script>
 <script defer src="navigation.js"></script>
 <script defer src="waveform.js"></script>
@@ -53,7 +54,7 @@
 </head>
 <body>
 <aside>
-  <div class="brand"><button id="listeners" aria-label="Switch profile" aria-haspopup="dialog" title="Listener profiles"><img src="pagewave.svg" alt=""></button><span>Pagewave</span><button id="collapseNav" class="icon" data-icon="columns" aria-controls="nav" title="Collapse sidebar"></button></div>
+  <div class="brand"><button id="listeners" aria-label="Switch profile" aria-haspopup="dialog" aria-controls="listenerPanel"><span>Pagewave</span></button><button id="collapseNav" class="icon" data-icon="columns" aria-controls="nav" title="Collapse sidebar"></button></div>
   <div id="sideScroll">
     <nav id="nav" aria-label="Library">
       <button id="queueButton" data-do="upNext" data-icon="queue" aria-haspopup="dialog">Play queue<small id="queueCount"></small></button>

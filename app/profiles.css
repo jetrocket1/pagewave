@@ -1,42 +1,83 @@
-#listeners{width:34px;height:36px;padding:0;flex:none;justify-content:center}
+.portrait{display:block;flex:none;overflow:hidden;border-radius:50%;width:var(--face,88px);height:var(--face,88px);background:var(--hover)}
+.portrait svg,.portrait img{display:block;width:100%;height:100%;object-fit:cover}
+.brand{gap:2px;padding-block:16px}
+#listeners{flex:1;min-width:0;height:auto;min-height:52px;padding:5px;gap:10px;color:white;text-align:left;font:inherit;letter-spacing:inherit}
+#listeners .portrait{--face:42px;box-shadow:0 0 0 1.5px #ffffffa6}
+#listeners:hover .portrait,#listeners:focus-visible .portrait{box-shadow:0 0 0 2px var(--gold)}
+#listeners .portrait img{width:100%;height:100%;display:block}
+.profileTitle{min-width:0;font-size:clamp(18px,1.7vw,24px);line-height:1.15}
+.profileTitle span{display:block;font:500 13px/1.4 "Segoe UI",sans-serif;letter-spacing:normal;margin-top:2px;color:#ffffffd9;overflow:hidden;text-overflow:ellipsis}
+.profileTitle svg{width:10px;height:7px;vertical-align:middle;margin-left:7px}
 .thinNav .brand{flex-direction:column}
-#listenerPanel{width:min(590px,94vw);padding:26px;background:var(--paper);color:var(--ink)}
-.listenerHead,.listenerActions,.listenerActions label{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.listenerHead h2{font-size:30px;line-height:1.25}
-.listeners{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:18px 12px;margin:26px 0}
-.listeners>div{text-align:center;min-width:0}
-.listenerCard{display:flex;flex-direction:column;gap:6px;width:100%;padding:14px 4px;border:2px solid transparent}
-.listenerCard[aria-pressed=true]{background:var(--hover);border-color:var(--green)}
-.listenerCard:hover,.editListener:hover,#listeners:hover{background:var(--active)}
-.listenerCard b{max-width:100%;overflow-wrap:anywhere}
+.thinNav #listeners{flex:none;min-height:48px;padding:0}
+#listenerPanel{width:min(596px,94vw);padding:26px 30px;background:var(--paper);color:var(--ink)}
+.listenerHead,.listenerActions,.profileStart,.profileIdentity,.photoActions{display:flex;align-items:center;gap:12px}
+.listenerHead,.profileStart{justify-content:space-between}
+.listenerHead h2{min-width:0;font-size:30px;line-height:1.25;overflow-wrap:anywhere}
+.listeners{display:flex;justify-content:center;align-items:flex-start;flex-wrap:wrap;gap:18px 6px;margin:24px 0 28px}
+.listenerEntry{width:calc(33.333% - 5px);text-align:center;min-width:0}
+.listenerCard{flex-direction:column;width:100%;gap:2px;padding:10px 4px 6px}
+.listenerCard:hover,.editListener:hover,#lockListeners:hover,.photoActions button:hover{background:var(--hover)}
+.profileFace{position:relative;display:block;margin-bottom:12px;--face:96px}
+.listenerCard[aria-pressed=true] .portrait{outline:3px solid var(--green);outline-offset:3px}
+.currentFace{position:absolute;bottom:0;right:-3px;border-radius:50%;background:var(--green);color:var(--onAccent);border:3px solid var(--paper);padding:2px}
+.currentFace svg{width:21px;height:21px;stroke-width:2.3}
+.listenerCard b{max-width:100%;overflow-wrap:anywhere;font-size:17px;font-weight:650}
 .listenerCard small,#personForm p{color:var(--muted);font-weight:400}
-.portrait{display:inline-grid;place-items:center;width:62px;height:62px;background:#bddeef;color:#113b54;border-radius:50%}
-.portrait svg{width:49%;height:49%}
-.portrait:is([data-face=phones],[data-face=mountains]){background:#a9dfce;color:#104338}
-.portrait:is([data-face=star],[data-face=bookmark]){background:#ffe2a1;color:#68431c}
-.portrait:is([data-face=moon],[data-face=waves]){background:#d7cafa;color:#453479}
-.portrait[data-face=heart]{background:#ffbfba;color:#742431}
-#listeners .portrait{width:31px;height:31px}
-.editListener{font-size:14px;color:var(--green);padding:6px 15px;margin-top:4px}
-.listenerActions{border-top:1px solid var(--line);padding-top:18px;flex-wrap:wrap}
-.listenerActions select{max-width:180px;background:var(--hover);padding:9px}
-#personForm fieldset{border:0;padding:0;margin:14px 0}
-#personForm legend{margin-bottom:8px}
-#personForm fieldset label{cursor:pointer;display:inline-flex;padding:4px;position:relative}
-#personForm input[type=radio]{position:absolute;opacity:0}
-#personForm .portrait{width:48px;height:48px}
-#personForm input:checked+.portrait{outline:3px solid var(--green);outline-offset:1px}
-#personForm input:focus-visible+.portrait{box-shadow:0 0 0 7px var(--focus)}
-#listenerMessage:not(:empty){margin-top:12px;color:var(--terra)}
+.editListener,#lockListeners,.photoActions button{font-size:14px;color:var(--green);gap:6px;padding:7px 12px}
+.editListener svg{width:15px;height:15px}
+.profileStart{border-block:1px solid var(--line);padding:12px 0;font-size:14px;font-weight:600}
+.profileStart select{max-width:65%;background:var(--hover);border-radius:7px;padding:8px 10px;font-weight:400;text-overflow:ellipsis}
+.listenerActions{margin-top:20px;flex-wrap:wrap;gap:9px}
+.listenerActions :is(.primary,.secondary){padding-inline:14px}
+#lockListeners{margin-left:auto;min-height:42px}
+#listenerPanel:has(#unlockForm){width:min(408px,94vw)}
+#unlockForm .portrait{margin:18px auto}
+#personForm .profileIdentity{gap:24px;margin:20px 0;--face:100px}
+.profileIdentity>div:last-child{flex:1;min-width:0}
+.profileIdentity .field{margin:0}
+.photoActions{margin:4px 0 0 -8px;gap:0;flex-wrap:wrap}
+.photoActions button{padding-inline:8px}
+#personForm fieldset{border:0;padding:0;margin:18px 0 20px;min-width:0}
+#personForm legend{margin-bottom:12px;font-size:14px;font-weight:600}
+.portraitChoices{display:grid;grid-template-columns:repeat(8,1fr);justify-items:center;gap:12px;padding:4px}
+.portraitChoices label{cursor:pointer;display:grid;position:relative;width:100%;max-width:62px}
+.portraitChoices .portrait{width:100%;height:auto;aspect-ratio:1}
+.portraitChoices input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.portraitChoices label:hover .portrait{outline:2px solid var(--track);outline-offset:2px}
+.portraitChoices input:checked+.portrait{outline:3px solid var(--green);outline-offset:2px}
+.portraitChoices input:focus-visible+.portrait{box-shadow:0 0 0 7px var(--paper),0 0 0 9px var(--focus)}
+#personForm .actions{margin-top:14px}
+#personForm .actions button{padding-inline:16px}
+@media(max-width:580px){
+  #listenerPanel{padding:20px}
+  .listenerEntry{width:calc(50% - 4px)}
+  .portraitChoices{grid-template-columns:repeat(4,1fr);row-gap:18px}
+  #personForm .profileIdentity{gap:14px;--face:72px}
+}
+/* Keep the header within its original height budget on short windows. */
+@media(max-height:800px){.brand{padding-block:8px}}
+@media(max-height:680px){
+  .brand{padding-block:6px}
+  #listenerPanel{padding-block:16px}
+  .listeners{margin:14px 0}
+  .profileFace{--face:74px}
+  .brand #listeners{height:42px;min-height:42px;padding-block:0}
+  .profileTitle{font-size:17px}
+  .profileTitle span{margin:0;font-size:12px}
+  #listeners .portrait{--face:36px}
+}
+@media(max-height:570px){.brand{padding-block:3px}}
+@media(max-height:550px){.brand{padding-block:0}}
+@media(prefers-reduced-motion:no-preference){
+  .profileFace,.portraitChoices .portrait{transition:transform .16s ease-out}
+  .listenerCard:hover .profileFace,.portraitChoices label:hover .portrait{transform:translateY(-2px)}
+}
 .awaitProfile>:not(#listenerPanel){visibility:hidden}
 .awaitProfile #listenerPanel::backdrop{background:var(--pine)}
 .member :is(#add,#scan,#playerConnect,[data-do=attach],[data-do=remove],[data-do=findCover],[data-do=edit]:not(.seriesTag),[data-do=offline],[data-do=relink],[data-do=downloads],[data-do=files],[data-do=folder],[data-do=add]){display:none}
 .member .seriesTag{pointer-events:none}
 
-img.portrait{object-fit:cover}
-#lockListeners{margin-top:12px}
-.profilePicture{margin:12px 0 16px;display:grid;gap:10px}
-.profilePicture input[type=file]{display:block!important;width:100%;margin-top:6px}
 #personForm details{border-top:1px solid var(--line);padding:14px 0}
 #personForm summary{cursor:pointer;font-weight:600;color:var(--green)}
 #personForm details p{margin:12px 0}
@@ -50,4 +91,3 @@ img.portrait{object-fit:cover}
 #parentRules{padding:12px 16px;background:var(--panel);border-radius:12px}
 #parentRules label,.familyChoice{display:flex;align-items:center;gap:8px;margin:10px 0}
 #parentRules input[type=number]{width:96px;margin-left:auto}
-#setupGuest{margin:12px 8px 0 0}

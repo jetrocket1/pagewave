@@ -63,9 +63,13 @@ Drag files or a folder onto the library, or choose **Add books**. The folder pic
 
 ## Listener profiles
 
-Select the Pagewave logo or avatar at the upper left, or choose **Settings → Personalisation → Profiles**. Your original library becomes the Owner profile. Before migrating an existing library, Pagewave keeps a copy in `%LOCALAPPDATA%\Bookrest\before-profiles.json`. Keep this file private.
+Select your avatar or name at the upper left, or choose **Settings → Personalisation → Profiles**. Your original library becomes the Owner profile. Before migrating an existing library, Pagewave keeps a copy in `%LOCALAPPDATA%\Bookrest\before-profiles.json`. Keep this file private.
 
 ![Choosing between two listeners on Windows](images/profiles.png)
+
+Select **Edit** under your name to preview any of the eight illustrations or **Upload photo** to choose a PNG or JPEG. Selecting an illustration replaces your photo when you select **Save profile**. Choose **Back** to discard the changes. The check mark shows which listener is active.
+
+![Previewing the midnight cat in the profile editor](images/profile-editor.png)
 
 The owner can add a listener, choose a name and avatar, and change **At startup**. Adding a listener turns on **Ask who’s listening**. Choose a name instead to open that profile automatically. Switching saves your place and stops playback and any active Connect session.
 

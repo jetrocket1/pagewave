@@ -70,13 +70,13 @@ function loadHousehold(data){
 function paintListener(){
   const button=$('listeners');
   button.title=button.ariaLabel=listener.name+' · Switch profile';
-  if(household.members.length||listener.photo||listener.avatar!=='library')button.innerHTML=avatar(listener);
+  button.innerHTML=avatar(listener)+'<span class="profileTitle">Pagewave<span>'+esc(listener.name)+
+    '<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1l5 5 5-5" stroke="currentColor" fill="none" stroke-width="2"/></svg></span></span>';
 }
-const avatarChoices={library:'Books',phones:'Headphones',moon:'Moon',heart:'Heart',star:'Star',mountains:'Mountains',waves:'Sea',bookmark:'Bookmark'};
 function avatar(person){
-  if(person.photo)return '<img class="portrait" alt="" src="'+esc(person.photo)+'">';
   const key=Object.hasOwn(avatarChoices,person.avatar)?person.avatar:'library';
-  return '<i class="portrait" data-face="'+key+'">'+icon(key)+'</i>';
+  return '<i class="portrait" aria-hidden="true" data-face="'+key+'">'+
+    (person.photo?'<img alt="" src="'+esc(person.photo)+'">':portraitArt[key])+'</i>';
 }
 function listenerMessage(message){$('listenerMessage').textContent=message;}
 function listenerDialog(title,body){
@@ -91,14 +91,16 @@ function listenerDialog(title,body){
   panel.querySelector('button:not(#closeListeners),input')?.focus();
 }
 function chooseListener(){
-  const cards=people().map(p=>'<div><button class="listenerCard" data-listen="'+p.id+'" aria-pressed="'+(p===listener)+'">'+avatar(p)+
+  const cards=people().map(p=>'<div class="listenerEntry"><button class="listenerCard" data-listen="'+p.id+'" aria-pressed="'+(p===listener)+'"><span class="profileFace">'+avatar(p)+(p===listener?'<i class="currentFace">'+icon('check')+'</i>':'')+'</span>'+
     '<b>'+esc(p.name)+'</b><small>'+(p===household.owner?'Library owner':p.child?'Child':p.guest?'Temporary':'Listener')+(guardian(p).pin?' · PIN':'')+'</small></button>'+
-    (ownerActive()||p===listener&&!p.guest&&!p.child?'<button class="editListener" data-person="'+p.id+'" aria-label="Edit '+esc(p.name)+'">Edit</button>':'')+'</div>').join('');
-  const admin=ownerActive()?'<div class="listenerActions"><button class="secondary" id="newListener">'+icon('plus')+'Add profile</button>'+
-    '<label>At startup<select id="listenerStart"><option value="">Ask who’s listening</option>'+people().map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')+'</select></label></div>':'';
-  listenerDialog('Who’s listening?','<div class="listeners">'+cards+'</div>'+admin+
-    (ownerActive()&&!household.guest?.enabled?'<button id="setupGuest" class="secondary">Set up guest</button>':'')+
-    (listener?'<button id="lockListeners" class="secondary">'+(listener.guest?'End guest session':'Lock and switch')+'</button>':''));
+    (ownerActive()||p===listener&&!p.guest&&!p.child?'<button class="editListener" data-person="'+p.id+'" aria-label="Edit '+esc(p.name)+'">'+icon('edit')+'Edit</button>':'')+'</div>').join('');
+  const admin=ownerActive()?'<button class="primary" id="newListener">'+icon('plus')+'Add profile</button>'+
+    (!household.guest?.enabled?'<button id="setupGuest" class="secondary">Set up guest</button>':''):'';
+  const startup=ownerActive()?'<label class="profileStart">At startup<select id="listenerStart"><option value="">Ask who’s listening</option>'+
+    people().map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')+'</select></label>':'';
+  listenerDialog('Who’s listening?','<div class="listeners">'+cards+'</div>'+startup+
+    (listener?'<div class="listenerActions">'+admin+'<button id="lockListeners">'+icon('swap')+
+      (listener.guest?'End guest session':'Lock and switch')+'</button></div>':''));
   if($('setupGuest'))$('setupGuest').onclick=()=>editListener(guestPerson());
   if(listener)$('lockListeners').onclick=()=>switchListener('locked');
   const panel=$('listenerPanel');
@@ -111,14 +113,56 @@ function chooseListener(){
   }
   if(shareSet)listenerMessage('Switching listeners stops the current Connect session.');
 }
+function portraitEditor(draft){
+  const choices=Object.entries(avatarChoices).map(([key,title])=>
+    '<label title="'+title+'"><input type="radio" name="avatar" aria-label="'+title+'" value="'+key+'" '+
+    (!draft.photo&&draft.avatar===key?'checked':'')+'>'+avatar({avatar:key})+'</label>').join('');
+  return '<div class="profileIdentity"><div id="portraitPreview">'+avatar(draft)+'</div><div>'+
+    '<label class="field">Name<input name="name" required maxlength="32" value="'+esc(draft.name)+'"></label>'+
+    '<div class="photoActions"><button type="button" id="choosePhoto">'+(draft.photo?'Change photo':'Upload photo')+'</button>'+
+    '<button type="button" id="removePhoto" '+(draft.photo?'':'hidden')+'>Remove photo</button></div>'+
+    '<input type="file" name="photo" accept="image/jpeg,image/png" id="portraitFile" hidden>'+
+    '<input type="hidden" name="noPhoto" disabled></div></div>'+
+    '<fieldset><legend>Choose an avatar</legend><div class="portraitChoices">'+choices+'</div></fieldset>';
+}
+function wirePortrait(form,draft){
+  const file=form.elements.photo,preview=$('portraitPreview'),remove=$('removePhoto'),choose=$('choosePhoto');
+  function useArt(key){
+    file.value='';
+    form.elements.noPhoto.disabled=false;
+    remove.hidden=true;choose.textContent='Upload photo';
+    preview.innerHTML=avatar({avatar:key});
+  }
+  for(const radio of form.querySelectorAll('[name=avatar]'))radio.onchange=()=>useArt(radio.value);
+  choose.onclick=()=>file.click();
+  remove.onclick=()=>{
+    const key=Object.hasOwn(avatarChoices,draft.avatar)?draft.avatar:'library';
+    form.elements.avatar.value=key;useArt(key);choose.focus();
+  };
+  file.onchange=()=>{
+    const photo=file.files[0];
+    if(!photo)return;
+    const reader=new FileReader();
+    reader.onload=()=>{
+      if(!form.isConnected||file.files[0]!==photo)return;
+      for(const radio of form.querySelectorAll('[name=avatar]'))radio.checked=false;
+      preview.innerHTML=avatar({photo:reader.result});
+      remove.hidden=false;choose.textContent='Change photo';
+    };
+    reader.onerror=()=>{
+      if(form.isConnected&&file.files[0]===photo)listenerMessage('Could not preview this photo. Choose another image.');
+    };
+    reader.readAsDataURL(photo);
+  };
+}
 function editListener(person){
   if(!ownerActive()&&(listener!==person||person.guest||person.child))return;
-  const draft=person||{id:uid(),name:'',avatar:'phones'};
-  listenerDialog(person?'Edit profile':'Add profile','<form id="personForm"><label class="field">Name<input name="name" required maxlength="32" value="'+esc(draft.name)+'"></label>'+
-    '<fieldset><legend>Avatar</legend>'+Object.keys(avatarChoices).map(key=>'<label title="'+avatarChoices[key]+'"><input type="radio" name="avatar" aria-label="'+avatarChoices[key]+'" value="'+key+'" '+(draft.avatar===key?'checked':'')+'>'+avatar({avatar:key})+'</label>').join('')+
-    '</fieldset>'+personOptions(draft)+'<p>Audio files, covers and EPUBs are shared. Your progress, notes, shelves and preferences are personal.</p>'+
+  const unused=Object.keys(avatarChoices).find(key=>!people().some(p=>p.avatar===key));
+  const draft=person||{id:uid(),name:'',avatar:unused||'phones'};
+  listenerDialog(person?'Edit profile':'Add profile','<form id="personForm">'+portraitEditor(draft)+personOptions(draft)+
     '<div class="actions"><button type="button" id="cancelProfile">Back</button><button class="primary">Save profile</button></div></form>');
   $('cancelProfile').onclick=chooseListener;
+  wirePortrait($('personForm'),draft);
   wirePersonOptions($('personForm'));
   wireParentOptions($('personForm'),draft);
   $('personForm').onsubmit=async e=>{
@@ -131,7 +175,7 @@ function editListener(person){
     catch(error){listenerMessage(error.message);return;}
     finally{formNode.inert=false;}
     familySettings(draft,form);
-    draft.name=name;draft.avatar=form.get('avatar');
+    draft.name=name;draft.avatar=form.get('avatar')||draft.avatar;
     if(draft.guest)household.guest=draft;
     if(!person){household.members.push(draft);household.ask=true;}
     paintListener();saved();chooseListener();
@@ -180,7 +224,7 @@ async function pinMatches(person,pin){
   return valid;
 }
 function requestPin(person){
-  listenerDialog('Unlock '+esc(person.name),'<form id="unlockForm"><label class="field">'+(guardian(person)===person?'Profile':'Owner')+' PIN<input type="password" autocomplete="off" required inputmode="numeric" maxlength="8" pattern="[0-9]{4,8}"></label>'+
+  listenerDialog('Unlock '+esc(person.name),'<form id="unlockForm">'+avatar(person)+'<label class="field">'+(guardian(person)===person?'Profile':'Owner')+' PIN<input type="password" autocomplete="off" required inputmode="numeric" maxlength="8" pattern="[0-9]{4,8}"></label>'+
     '<div class="actions"><button type="button" id="backToNames">Back</button><button class="primary">Unlock</button></div></form>');
   $('backToNames').onclick=chooseListener;
   const form=$('unlockForm');
@@ -200,9 +244,7 @@ function requestPin(person){
 }
 function personOptions(draft){
   const access=ownerActive()&&draft!==household.owner;
-  return '<div class="profilePicture"><label>Profile photo<input type="file" name="photo" accept="image/jpeg,image/png" id="portraitFile"></label>'+
-    (draft.photo?'<label><input type="checkbox" name="noPhoto"> Remove photo</label>':'')+'</div>'+
-    parentOptions(draft)+(draft.guest?'':'<details id="pinOptions"><summary>'+(draft.pin?'Change profile PIN':'Set a profile PIN')+'</summary>'+
+  return parentOptions(draft)+(draft.guest?'':'<details id="pinOptions"><summary>'+(draft.pin?'Change profile PIN':'Set a profile PIN')+'</summary>'+
     '<p>Use 4 to 8 digits. This locks the profile inside Pagewave. Anyone with access to the Windows files can still read local data.</p>'+
     (draft.pin&&draft===listener?pinField('oldPin','Current PIN'):'')+
     pinField('newPin','New PIN')+pinField('confirmPin','Repeat PIN')+

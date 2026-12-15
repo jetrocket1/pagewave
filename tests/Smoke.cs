@@ -442,7 +442,8 @@ sealed partial class Bookrest {
     async Task Navigation7(){
         var initial=ClientSize;
         ClientSize=new Size(1280,820);
-        await Js("window.oldSidebar=state.sidebar;window.oldStartup=state.startView;delete state.sidebar;navigate('home');$('status').hidden=$('undoSeek').hidden=true");
+        // A previous interrupted run can leave the sample dashboard customised.
+        await Js("window.oldSidebar=state.sidebar;window.oldStartup=state.startView;delete state.dashboard;delete state.sidebar;navigate('home');$('status').hidden=$('undoSeek').hidden=true");
         await Check("$('nav').firstChild.dataset.id==='home' && document.querySelector('.homeLead') && !$('homeEdit').hidden");
         await Shot("dashboard");
         await Js("$('homeEdit').click();dialog.querySelector('[name=name]').value='River';$('homeRows').querySelector('[data-widget=journey] [data-step]').click();$('homeRows').querySelector('[data-widget=added] input').click();$('homeStart').value='all';dialog.querySelector('form').requestSubmit()");
@@ -953,10 +954,27 @@ sealed partial class Bookrest {
     async Task ProfilesTest(){
         await Task.Delay(700);
         await WaitJs("ownerActive() && !scanning && state.books.length>1");
+        await Js("chooseListener();editListener(listener);window.artForm=$('personForm');artForm.querySelector('[value=moon]').click()");
+        await Check("$('portraitPreview').firstChild.dataset.face==='moon' && listener.avatar==='library' && artForm.querySelectorAll('label .portrait svg').length===8");
+        await Shot("profile-editor");
+        await Js("document.createElement('canvas').toBlob(blob=>{const files=new DataTransfer();files.items.add(new File([blob],'sample.png',{type:'image/png'}));$('portraitFile').files=files.files;$('portraitFile').dispatchEvent(new Event('change'))})");
+        await WaitJs("$('portraitPreview').querySelector('img')?.naturalWidth && !$('removePhoto').hidden");
+        await Js("artForm.querySelector('[value=library]').click()");
+        await Check("!$('portraitFile').files.length && $('removePhoto').hidden && !$('portraitPreview').querySelector('img')");
+        await Js("$('cancelProfile').click();$('listenerPanel').close();listener.photo='pagewave.svg';paintListener();document.body.classList.add('thinNav')");
+        await WaitJs("$('listeners').querySelector('img').naturalWidth && $('listeners').querySelector('img').offsetWidth>=36");
+        await Js("delete listener.photo;paintListener()");
+        await Check("$('listeners').querySelector('.portrait svg').getBoundingClientRect().width>=36");
+        await Shot("profile-collapsed");
+        await Js("document.body.classList.remove('thinNav')");
         await Js("window.errors=[];stopPlayer();state.scanOnLaunch=false;state.books[0].pos=9;state.books[0].rating=6;state.books[0].bookmarks=[{note:'Owner only',at:3}];$('listeners').click();$('newListener').click();$('personForm').elements.name.value='River';$('personForm').requestSubmit()");
         await WaitJs("household.ask && household.members.length===1 && $('listenerPanel').open");
         await Shot("profiles");
+        await Js("editListener(household.members[0]);$('personForm').querySelector('[value=star]').click();$('personForm').requestSubmit()");
+        await WaitJs("household.members[0].avatar==='star' && $('newListener')");
         await SwitchTest("River");
+        await Check("$('listeners').querySelector('.portrait').dataset.face==='star' && $('listeners').textContent.includes('River')");
+        await Shot("profile-sidebar");
         await Check("!ownerActive() && state.books[0].pos===0 && !state.books[0].rating && !state.books[0].bookmarks && !state.current && !state.shelves.length");
         await Js("state.books[0].pos=4;state.books[0].rating=3;state.books[0].bookmarks=[{at:2,note:'Private'}];saved()");
         await SwitchTest("owner");

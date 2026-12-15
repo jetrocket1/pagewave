@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.4.0/Pagewave-5.4.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.4.1/Pagewave-5.4.1-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.4.0/Pagewave-5.4.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.4.1/Pagewave-5.4.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v5.4.0">v5.4.0 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v5.4.1">v5.4.1 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -40,13 +40,15 @@ Already installed? On Windows, open **Settings → Pagewave → Updates → Chec
 
 ## New in the Windows player
 
+**[New profile artwork](docs/guide.md#listener-profiles)** gives you eight illustrated avatars, a live photo preview and a check mark beside the active listener. Your avatar stays visible when you collapse the sidebar.
+
 **[Connect profiles](docs/connect.md#choose-listeners)** let each listener pick up where they left off across Windows, a browser, Android and Fire TV. Choose who can use each device when you pair it.
 
 **[Family listening](docs/guide.md#family-listening)** adds child profiles, optional daily listening limits and temporary guest sessions.
 
 **[Profile PINs and access](docs/guide.md#profile-pins-and-access)** let the owner choose which books to share. Add a photo and lock a profile with a PIN.
 
-**[Listener profiles](docs/guide.md#listener-profiles)** share one Windows library while each person keeps their own place, ratings, bookmarks and shelves. Select the Pagewave logo to get started.
+**[Listener profiles](docs/guide.md#listener-profiles)** share one Windows library while each person keeps their own place, ratings, bookmarks and shelves. Select your avatar in the sidebar to get started.
 
 **[Pagewave 5.0 navigation](docs/guide.md#navigation-presets)** gives you Simple, Balanced and Power user layouts, each with its own shortcuts. Switch under **Settings → Personalisation → Navigation**. Your existing custom sidebar stays available as Original layout.
 
@@ -68,7 +70,7 @@ Click the **up arrow** beside the current book to [expand the player](docs/guide
 
 [![Expanded player with a cover-inspired background, whole-book progress and an audio waveform](docs/images/expanded.png)](docs/guide.md#expanded-player)
 
-Install the matching Android and Fire TV app for the Connect profile picker.
+Android and Fire TV use v5.4.0 for the Connect profile picker.
 
 ## Pick up where you left off
 

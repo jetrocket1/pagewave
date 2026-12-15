@@ -38,6 +38,8 @@ public final class FireTest {
         catch(IllegalArgumentException expected){}
         try{Connect.paired(saved.substring(0,saved.length()-1),pc);throw new AssertionError("Incomplete pairing");}
         catch(IllegalArgumentException expected){}
+        check(Connect.greeting("River","Cosy",8).equals("Good morning, River"));
+        check(Connect.greeting("","Cosy",18).equals("Good evening"));
         long[] tracks={0,5000,10000};
         check(Book.at(tracks,0)==0&&Book.at(tracks,4999)==0&&Book.at(tracks,5000)==1&&Book.at(tracks,11000)==2);
         System.out.println("Fire TV address and track checks passed");

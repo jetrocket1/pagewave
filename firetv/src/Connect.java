@@ -118,7 +118,13 @@ class Connect {
     }
 
     volatile String listener="";
-    final Map<String,String> listeners=new LinkedHashMap<>();
+    final Map<String,String> listeners=new LinkedHashMap<>(),nicknames=new HashMap<>(),tones=new HashMap<>();
+    String personalKey(){return base+"|"+listener;}
+    static String greeting(String name,String tone,int hour){
+        String time=hour<12?"morning":hour<18?"afternoon":"evening";
+        String hello="Minimal".equals(tone)?"Hello":"Adventurous".equals(tone)?"Onward":"Playful".equals(tone)?"Hey":"Good "+time;
+        return hello+(name.isEmpty()?"":", "+name);
+    }
     final Map<String,String> avatars=new HashMap<>();
     final Set<String> photos=new HashSet<>(),children=new HashSet<>();
     byte[] portrait(String id) throws IOException {
@@ -136,6 +142,8 @@ class Connect {
             String id=item.getString("id");
             if(!id.matches("owner|[a-f0-9-]{36}"))throw new IOException("Invalid listener");
             listeners.put(id,item.getString("name"));
+            nicknames.put(id,item.optString("nickname",listeners.get(id)));
+            tones.put(id,item.optString("tone","Cosy"));
             avatars.put(id,item.optString("avatar",id.equals("owner")?"library":"phones"));
             if(item.optBoolean("photo"))photos.add(id);
             if(item.optBoolean("child"))children.add(id);

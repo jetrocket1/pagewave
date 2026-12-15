@@ -370,7 +370,7 @@ sealed class ConnectServer : IDisposable {
                 }else if(req.Get("Sec-Fetch-Site")=="cross-site"||((post||origin!="")&&origin!="http://"+authority)){
                     await res.Reply("403 Forbidden");return;
                 }
-                if(!post&&(path=="/"||path=="/tv.js"||path=="/portraits.js"||path=="/tv.css"||path=="/pagewave.svg")){
+                if(!post&&(path=="/"||path=="/tv.js"||path=="/welcome.js"||path=="/portraits.js"||path=="/tv.css"||path=="/pagewave.svg")){
                     string file=path=="/"?"tv.html":path.Substring(1);
                     string type=path=="/"?"text/html; charset=utf-8":path.EndsWith(".js",StringComparison.Ordinal)?"application/javascript; charset=utf-8":
                         path=="/tv.css"?"text/css; charset=utf-8":"image/svg+xml";

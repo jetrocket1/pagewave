@@ -23,6 +23,7 @@ function request(path,body){
 }
 function lock(message){
   profiles=[];profile=null;filter=false;loadNumber++;
+  $('shelfTitle').textContent='Your books';$('welcome').textContent='';
   if(screen==='picker')closePicker();
   $('singleProfile').textContent=$('switchProfile').textContent='';
   $('switchProfile').removeAttribute('aria-label');
@@ -180,9 +181,16 @@ async function library(focus,chosen=profile){
     if(screen==='picker')closePicker();
     profileBadge();
     books.sort((a,b)=>(!b.done&&b.played||0)-(!a.done&&a.played||0));
-    show('library');list(focus);
+    greet();show('library');list(focus);
   }catch(e){if(load===loadNumber)lock('Could not load the shelf. Check the PC and reload this page.');}
 }
+function greet(){
+  if(!profile)return;
+  $('shelfTitle').textContent=Welcome.greeting(profile.nickname||profile.name);
+  const lead=books.find(b=>b.pos&&!b.done);
+  $('welcome').textContent=profile.tone==='Minimal'?'':Welcome.line(profile.tone,lead&&{...lead,pos:lead.pos/1000});
+}
+setInterval(()=>{if(screen==='library')greet();},60000);
 $('filter').onclick=()=>{filter=!filter;list();};
 $('reload').onclick=()=>library(null,null);
 function position(){return Math.min(selected.duration,offset+(audio.currentTime||0));}

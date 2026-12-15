@@ -128,6 +128,8 @@ class Provider extends Connect {
     private JSONObject json(String path,JSONObject body)throws Exception{
         return new JSONObject(new String(request(path,body),StandardCharsets.UTF_8));
     }
+    @Override String personalKey(){return stable("personal");}
+    String defaultName(String user){return jelly?"":user;}
     private String stable(String id){
         return UUID.nameUUIDFromBytes((base+"|"+jelly+"|"+user+"|"+id).getBytes(StandardCharsets.UTF_8)).toString();
     }

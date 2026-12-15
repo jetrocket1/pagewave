@@ -53,6 +53,10 @@ sealed partial class Bookrest {
     }
     async Task ConnectTest(){
         ClientSize=new Size(1280,720);
+        await Js("state.dashboard={name:'Reed',tone:'Cosy'};navigate('home')");
+        await Check("$('heading').textContent.includes('Reed') && document.querySelector('.homeLead')");
+        await Shot("personal-home");
+        await Js("navigate('all')");
         await Js("window.sharedSample=state.books.find(b=>b.title.includes('Glasshouse'));sharedSample.pos=13;window.privateSample=state.books.find(b=>b.title==='Kingfisher');state.shelves=[{id:uid(),name:'Living room'}];for(const b of state.books)if(b!==privateSample)b.shelves=[state.shelves[0].id];$('settings').click();settingsPanel.querySelector('[data-do=sharePanel]').click()");
         await WaitJs("$('shareStart') && !$('shareStart').disabled");
         if(connect!=null)throw new Exception("Sharing enabled without opt-in");
@@ -108,6 +112,7 @@ sealed partial class Bookrest {
             string pin=await web.ExecuteScriptAsync("$('shareCode').textContent");
             await tv.ExecuteScriptAsync("for(const k of "+pin+")key(k);key('Pair')");
             await TvWait(tv,"screen==='library' && books.length===8 && !JSON.stringify(books).match(/Kingfisher|file:|epub|remoteSrc|bookmarks/)");
+            await TvWait(tv,"$('shelfTitle').textContent.includes('Reed') && profile.tone==='Cosy'");
             string river=await web.ExecuteScriptAsync("river.id");
             await tv.ExecuteScriptAsync("request('/books/'+"+river+").then(r=>window.scopeDenied=r.status)");
             await TvWait(tv,"scopeDenied===403 && profiles.length===1 && profile.id==='owner'");

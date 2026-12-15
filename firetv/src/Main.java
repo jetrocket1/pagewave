@@ -201,14 +201,16 @@ public final class Main extends Activity {
             new int[]{0xff1b4743,0xff102d2c,0xff081a1c}));
         if(phone){
             place(new ImageView(this),18,15,36,36).setImageResource(R.drawable.icon);
-            title("Pagewave",24,61,11,135,42);
+            if(s==Screen.SHELF&&pc!=offline)welcomeButton(60,10,125,46);
+            else title("Pagewave",24,61,11,135,42);
             if(!listenerButton(s))text(label,11,GOLD,195,14,176,38).setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
             return;
         }
         ImageView mark=place(new ImageView(this),44,24,42,42);
         mark.setImageResource(R.drawable.icon);
-        title("Pagewave",26,94,23,135,42);
-        if(!listenerButton(s))text(label,12,GOLD,236,27,240,38).setLetterSpacing(.13f);
+        if(s==Screen.SHELF&&pc!=offline)welcomeButton(92,23,135,42);
+        else title("Pagewave",26,94,23,135,42);
+        if(!listenerButton(s)&&s!=Screen.SHELF)text(label,12,GOLD,236,27,240,38).setLetterSpacing(.13f);
     }
     private ImageView portrait(Connect client,String id,int x,int y,int size){
         ImageView face=place(new ImageView(this),x,y,size,size);
@@ -236,10 +238,41 @@ public final class Main extends Activity {
         }
         return face;
     }
+    private String personal(String key,String fallback){
+        return prefs.getString(key+pc.personalKey(),fallback);
+    }
+    private String nickname(){
+        return personal("nick",pc.nicknames.getOrDefault(pc.listener,pc instanceof Provider?((Provider)pc).defaultName(prefs.getString("absUser","")):""));
+    }
+    private String tone(){return personal("tone",pc.tones.getOrDefault(pc.listener,"Cosy"));}
+    private String hello(){return Connect.greeting(nickname(),tone(),Calendar.getInstance().get(Calendar.HOUR_OF_DAY));}
+    private void welcomeButton(int x,int y,int w,int h){
+        TextView edit=button("Personalise",x,y,w,h,this::preferences);
+        edit.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(14));
+    }
+    private void preferences(){
+        LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(px(18),0,px(18),0);
+        EditText name=new EditText(this);name.setSingleLine();name.setHint("Display name");name.setText(nickname());form.addView(name);
+        Spinner style=new Spinner(this);
+        List<String> tones=Arrays.asList("Cosy","Adventurous","Playful","Minimal");
+        style.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,tones));
+        style.setSelection(Math.max(0,tones.indexOf(tone())));form.addView(style);
+        String key=pc.personalKey();
+        ScrollView scroll=new ScrollView(this);scroll.addView(form);
+        new android.app.AlertDialog.Builder(this).setTitle("Personalise Pagewave").setView(scroll)
+            .setNegativeButton("Cancel",null).setNeutralButton("Reset",(d,v)->{
+                prefs.edit().remove("nick"+key).remove("tone"+key).apply();shelf(0);
+            }).setPositiveButton("Save",(d,v)->{
+                String nick=name.getText().toString().trim();
+                prefs.edit().putString("nick"+key,nick.substring(0,Math.min(48,nick.length())))
+                    .putString("tone"+key,tones.get(style.getSelectedItemPosition())).apply();shelf(0);
+            }).show();
+    }
     private boolean listenerButton(Screen s){
         if(s!=Screen.SHELF||pc==null||!pc.listeners.containsKey(pc.listener))return false;
         int x=phone?190:236,y=phone?10:22,w=phone?180:252,h=phone?48:46;
-        String name=pc.listeners.get(pc.listener);
+        String name=hello();
         boolean multiple=pc.listeners.size()>1;
         TextView label;
         if(multiple){
@@ -743,7 +776,7 @@ public final class Main extends Activity {
             }).show();
     }
     private void shelf(int focus){
-        begin(Screen.SHELF,pc==offline?"DOWNLOADS":pc.listeners.containsKey(pc.listener)?pc.listeners.get(pc.listener):"YOUR LIBRARY");
+        begin(Screen.SHELF,pc==offline?"DOWNLOADS":hello());
         List<Book> view=new ArrayList<>();
         for(Book b:books)if(!filtered||(!b.done&&b.pos>0))view.add(b);
         for(int i=0;i<view.size();i++)if(view.get(i).id.equals(returnBook)){page=i/PAGE;focus=i%PAGE;}
@@ -797,7 +830,8 @@ public final class Main extends Activity {
             if(page<last)button("Next",298,632,72,49,()->{page++;shelf(0);});
             return;
         }
-        text(view.size()+(view.size()==1?" book":" books")+"   ·   Page "+(page+1)+" of "+(last+1),13,SAGE,54,482,400,32);
+        text(view.size()+(view.size()==1?" book":" books")+"   ·   Page "+(page+1)+" of "+(last+1),13,SAGE,54,482,210,32);
+        if(pc!=offline)text(hello(),14,GOLD,270,482,365,32);
         if(page>0)button("Previous",657,482,120,32,()->{page--;shelf(0);});
         if(page<last)button("Next page",789,482,120,32,()->{page++;shelf(0);});
     }

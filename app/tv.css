@@ -22,7 +22,9 @@ p{line-height:1.55;max-width:32em}
 #keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem}
 #keypad button{font-size:1.45rem;height:13vh;min-height:2.5em;padding:0}
 #keypad button:last-child{font-size:1.1rem}
-#library .row{margin:2vh 0 3vh}
+#library .row{margin:2vh 0 1vh}
+#welcome{margin:0 0 3vh;color:#c4e2d7}
+#welcome:empty{display:none}
 #library h1{font-size:2.1rem;margin-right:auto}
 #shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(155px,15vw),1fr));gap:2.5rem 1.7rem}
 #shelf button{display:block;text-align:left;padding:0;background:none;color:inherit;border:0;min-width:0}

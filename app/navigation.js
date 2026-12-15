@@ -61,20 +61,25 @@ const homeWidgets={current:'Continue listening',progress:'In progress',series:'N
 function homeLayout(){
   const pref=state.dashboard||{};
   const order=[...new Set([...(pref.order||[]),...Object.keys(homeWidgets)])].filter(id=>Object.hasOwn(homeWidgets,id));
-  return {order,hidden:[...(pref.hidden||['fav','queue'])],name:pref.name||''};
+  return {...pref,order,hidden:[...(pref.hidden||['fav','queue'])],name:pref.name||'',tone:Welcome.profile(pref).tone};
 }
 function homePreferences(){
   const draft=homeLayout();
   modal('Customise Home',field('Display name','name',draft.name,false)+
+    '<label class="field">Pagewave personality<select id="homeTone">'+Welcome.tones.map(t=>'<option>'+t+'</option>').join('')+'</select></label><small id="tonePreview"></small>'+
     '<label class="field">Open at startup<select id="homeStart"><option value="home">Home</option><option value="all">My Library</option><option value="case">My bookcase</option></select></label>'+
     '<div id="homeRows"></div><small>Empty sections stay hidden until you have books for them.</small>','Save',form=>{
       if(draft.order.every(k=>draft.hidden.includes(k))){toast('Choose at least one Home section.');return false;}
       draft.name=form.get('name').trim().slice(0,48);
+      draft.tone=$('homeTone').value;
       state.dashboard=draft;
       state.startView=$('homeStart').value;
       if(state.bookcase)state.bookcase.home=state.startView==='case';
       if(state.startView==='case'&&!state.bookcase)state.bookcase={...newBookcase(),home:true};
     });
+  $('homeTone').value=draft.tone;
+  $('homeTone').onchange=()=>$('tonePreview').textContent=Welcome.line($('homeTone').value,{pos:1,duration:10});
+  $('homeTone').onchange();
   $('homeStart').value=state.bookcase?.home?'case':state.startView==='home'?'home':'all';
   function draw(){
     $('homeRows').innerHTML=draft.order.map((key,i)=>{
@@ -101,7 +106,8 @@ function homePreferences(){
 function renderHome(){
   const books=state.books,pref=homeLayout(),area=$('collection');
   const hour=new Date().getHours();
-  $('heading').textContent='Good '+(hour<12?'morning':hour<18?'afternoon':'evening')+(pref.name?', '+pref.name:'');
+  $('heading').textContent=Welcome.greeting(pref.name||(listener?.name==='Owner'?'':listener?.name),hour);
+  area.dataset.period=Welcome.period(hour);
   $('heading').title=$('heading').textContent;
   const listening=books.filter(Library.inProgress).sort((a,b)=>b.played-a.played);
   const recent=books.slice().sort((a,b)=>b.added-a.added);
@@ -119,7 +125,7 @@ function renderHome(){
   area.className='dashboard';
   area.innerHTML=pref.order.filter(enabled).map(key=>{
     if(key==='current')return !lead?'':'<section class="homeLead" data-id="'+esc(lead.id)+'">'+jacket(lead)+
-      '<div><small>'+(lead.pos?'Continue listening':'Ready to start')+'</small><h2>'+esc(lead.title)+'</h2><span>'+esc([lead.author,lead.narrator&&'Narrated by '+lead.narrator].filter(Boolean).join(' · '))+
+      '<div><h2>'+esc(lead.title)+'</h2><small>'+esc(Welcome.line(pref.tone,lead))+'</small><span>'+esc([lead.author,lead.narrator&&'Narrated by '+lead.narrator].filter(Boolean).join(' · '))+
       '</span><div class="homeTrack"><progress max="100" aria-label="Book progress" value="'+percent(lead)+'"></progress><small>'+left(lead)+'</small></div>'+
       '<button class="primary" data-do="play">'+homePlayLabel(lead)+'</button></div></section>';
     if(key==='journey')return '<section class="homeJourney"><div class="homeHead"><h2>Reading journey</h2>'+link('stats','Statistics')+'</div><div><b>'+finished.length+'</b> books this year <b>'+Math.floor(seconds/3600)+'h '+Math.floor(seconds/60)%60+'m</b> listened <b>'+Library.streaks(state.activity.days).current+'</b> day streak</div></section>';
@@ -144,6 +150,11 @@ function refreshHome(b){
   }
 }
 $('homeEdit').onclick=homePreferences;
+function greetOnReturn(){
+  if(page==='home'&&!reading&&!dialog.open&&$('collection').dataset.period!==Welcome.period(new Date().getHours()))renderHome();
+}
+window.addEventListener('focus',greetOnReturn);
+setInterval(greetOnReturn,60000);
 
 // Move between the library views without requiring a mouse.
 $('libraryPages').onkeydown=e=>{

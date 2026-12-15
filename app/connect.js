@@ -56,7 +56,8 @@ function sharedBook(b){
 function connectProfiles(granted,includeArtwork=false){
   if(!ownerActive()||!shareSet)return [];
   return people().filter(p=>granted.includes(p.id)&&!p.guest&&!p.minutes&&(!p.child||granted.length===1))
-    .map(({id,name,avatar,child,photo})=>includeArtwork?{id,name,avatar,child:!!child,photo:!!photo}:{id,name});
+    .map(({id,name,avatar,child,photo,prefs})=>includeArtwork?{id,name,avatar,child:!!child,photo:!!photo,
+      ...Welcome.profile((id===listener.id?state:prefs)?.dashboard,name)}:{id,name});
 }
 function connectPortrait(id,granted){
   if(!connectProfiles(granted).some(p=>p.id===id))return null;

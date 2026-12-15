@@ -1,6 +1,6 @@
 # Pagewave Connect
 
-Listen in the dedicated Pagewave app on Fire OS or in your TV browser while Pagewave runs on your PC. Sharing starts off every time you open Pagewave.
+Listen in the dedicated Pagewave app on Fire OS or in your TV browser while Pagewave runs on your PC. Sharing is off by default.
 
 ## Pair your TV
 
@@ -24,7 +24,9 @@ Use only a trusted home network. The connection uses unencrypted HTTP, including
 
 Keep the PC awake and Pagewave running. Hide in tray leaves sharing active. Click the Pagewave icon by the Windows clock to reopen it, or right-click to stop sharing.
 
-Each pairing code works once and expires after five minutes or five incorrect attempts. Choose New code to pair again. Up to eight browsers can be paired for up to 12 hours each. Losing the browser cookie or changing the TV's IP address requires pairing again. Select Disconnect next to a device to remove it. Stop sharing or exit Pagewave to disconnect everyone.
+Each pairing code works once and expires after five minutes or five incorrect attempts. Choose New code to pair again. Up to eight devices can be paired for up to 12 hours each. Select Remember on the PC to trust a paired Android device at its current IP for this shelf across restarts. Forget removes that permission. Trust applies whenever this shelf is shared, including future additions. A change of address can require pairing again.
+
+On a stationary home PC, optionally enable sharing at Windows sign-in before starting. Pagewave starts in the notification area with the same shelf if the adapter name and IP address still match. These can match on another network, so leave this off on travelling laptops. Stop sharing to cancel automatic startup. Closing Pagewave ends live streams but retains saved settings and remembered devices. Discovery broadcasts a service announcement on UDP port 46328 while sharing. Confirm the detected IP address on your PC before pairing.
 
 ## If it won't connect
 

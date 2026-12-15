@@ -9,6 +9,19 @@ import org.json.*;
 // Used by the Activity and the Windows loopback integration test.
 final class Connect {
     final String base, token, media;
+    static String discover(){
+        try(DatagramSocket socket=new DatagramSocket(46328)){
+            long end=System.nanoTime()+4500000000L;
+            socket.setSoTimeout(4600);
+            while(System.nanoTime()<end){
+                DatagramPacket packet=new DatagramPacket(new byte[64],64);
+                socket.receive(packet);
+                String ip=packet.getAddress().getHostAddress();
+                if(homeAddress(ip)&&new String(packet.getData(),0,packet.getLength(),StandardCharsets.US_ASCII).equals("Pagewave Connect 1"))return ip;
+            }
+        }catch(IOException ignored){}
+        return null;
+    }
 
     static boolean homeAddress(String address) {
         String[] groups = address.split("\\.", -1);

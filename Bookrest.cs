@@ -162,7 +162,7 @@ sealed partial class Bookrest : Form {
                 string contents = File.Exists(library) ? File.ReadAllText(library) : "null";
                 if (contents != "null" && json.Deserialize<Dictionary<string,object>>(contents) == null)
                     throw new InvalidDataException("Could not read library.json. Check the backup in " + data);
-                Send(new { type="load", contents, updates=updates.Status() });
+                Send(new { type="load", contents, updates=updates.Status(), background=Environment.GetCommandLineArgs().Contains("--connect") });
                 ready = true;
 #if TEST
                 await RunTests();

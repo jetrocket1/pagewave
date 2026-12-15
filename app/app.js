@@ -548,6 +548,7 @@ host.addEventListener('message',({data})=>{
     state.books.forEach(Library.detectSeries);
     if(state.bookcase?.home)page='case';
     render();setupPlayer();startUpdates(data.updates);
+    if(data.background)resumeSharing();
     if(state.scanOnLaunch)scanFolders('startup');
   } else if(data.type==='scanning'){
     setScanning(true);

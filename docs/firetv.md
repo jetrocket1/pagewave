@@ -20,7 +20,7 @@ Amazon's instructions are at https://developer.amazon.com/docs/fire-tv/connectin
 1. Install the matching Windows release and open Pagewave.
 2. Open Settings > Pagewave Connect. Select the Wi-Fi or Ethernet address for your home network and choose a shelf. Select Start sharing. Use a trusted home network only. Audio, session data and pairing are sent over unencrypted HTTP. Never forward port 46327 to the internet.
 3. In the TV app, enter the PC address shown in Pagewave, including dots. Omit http:// and the port. Select Continue and enter the six-digit code. Select Pair. If the code expires, choose New code on the PC.
-4. Leave Pagewave running and the PC awake. Hide in tray keeps the connection running. The TV remembers the PC address and its session for up to 12 hours while sharing is active. Disconnect on the TV to clear the session. Stop sharing or close Pagewave on the PC to revoke all access.
+4. Leave Pagewave running and the PC awake. Hide in tray keeps the connection running. Confirm the automatically detected PC address or type it manually. The TV remembers its session for up to 12 hours. Select Remember on the PC for continuing access to this shelf while sharing is on. Select Forget to revoke it.
 
 Use the direction ring to move, Select to open a book or activate a button, and Back to return to the shelf. Play/Pause and Rewind/Fast-forward control playback. Prev and Next jump chapters. Speed cycles from 0.5× to 2×. The sleep timer cycles through 15, 30, 45 and 60 minutes and off. Leaving the player cancels the timer. Leaving the app pauses playback.
 

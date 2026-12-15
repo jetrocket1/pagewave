@@ -2,8 +2,30 @@
 // The list is frozen when sharing starts. Changing a file or removing a book
 // invalidates the old URL. No remote addresses or library paths go in /books.
 let shareSet=null,shareLabel='';
+async function backgroundSharing(config){
+  await call('shareBackground',{enabled:!!config});
+  state.homeShare=config;saved();
+}
+async function resumeSharing(){
+  const config=state.homeShare;
+  if(!config)return;
+  try{
+    const info=await call('shareStatus');
+    const shelf=state.shelves.find(s=>s.id===config.scope);
+    if(!info.addresses.some(a=>a.address===config.address&&a.name===config.name)||config.scope&&!shelf)throw Error();
+    const items=state.books.filter(b=>localAudio(b)&&(!shelf||onShelf(b,shelf)));
+    if(!items.length)throw Error();
+    shareSet=new Map(items.map(b=>[b.id,b.tracks.map(t=>t.src)]));
+    shareLabel=shelf?.name||'All local books';
+    await call('shareStart',config);
+    document.body.classList.add('sharing');
+    $('shareBadge').textContent='Sharing on your home network';
+    await call('shareTray');
+  }catch{toast('Could not resume sharing. Check the network and shelf in Settings.');}
+}
 host.addEventListener('message',({data})=>{
   if(data.type==='sharingStopped'){
+    if(state.homeShare)backgroundSharing(null).catch(()=>toast('Check sharing at sign-in.'));
     shareSet=null;
     $('shareBadge').textContent='Stream to a TV or browser at home';
     document.body.classList.remove('sharing');
@@ -65,7 +87,9 @@ async function showConnect(){
       <label>Home network<select id="shareAddress">${status.addresses.map(a=>`<option value="${esc(a.address)}">${esc(a.name)} · ${esc(a.address)}</option>`).join('')||'<option value="">No local Wi-Fi or Ethernet address</option>'}</select></label>
       <label>Share<select id="shareScope">${scopes.map(([id,title])=>`<option value="${esc(id)}">${esc(title)}</option>`).join('')}</select></label>
       <small id="shareCount"></small>
-      <p>Paired devices can see titles and covers, play audio and update your place. Keep Pagewave open and the PC awake. Sharing ends when you stop it or exit.</p>
+      <p>Paired devices can see titles and covers, play audio and update your place. Keep the PC awake. Discovery announces Pagewave on this network.</p>
+      <label><input type="checkbox" id="shareLogin" ${state.homeShare?'checked':''}> Share in the background at Windows sign-in on this adapter and address</label>
+      <small>Use only on a home PC. Stop sharing to disable automatic startup.</small>
       <p class="shareWarning">For trusted home networks only. HTTP traffic, including audio and pairing, is unencrypted. Never forward this port to the internet.</p>
       <small role="status" id="connectNotice"></small>
       <div class="actions"><button type="button" id="rescanNetworks" class="secondary">Refresh</button><button class="primary" type="button" id="shareStart">Start sharing</button></div>`;
@@ -78,14 +102,22 @@ async function showConnect(){
       $('shareCount').textContent=n+' audiobook'+(n===1?'':'s')+' on this PC, including offline downloads. Streaming-only titles are excluded.';
       $('shareStart').disabled=!n||!$('shareAddress').value;
     }
-    $('shareScope').onchange=count;count();
+    if(state.homeShare){
+      $('shareScope').value=state.homeShare.scope;
+      $('shareAddress').value=state.homeShare.address;
+      $('shareLogin').onchange=()=>{if(!$('shareLogin').checked)backgroundSharing(null).catch(e=>notice(e.message));};
+    }
+    $('shareScope').onchange=$('shareAddress').onchange=count;count();
     $('rescanNetworks').onclick=()=>refresh();
     $('shareStart').onclick=()=>{
       const items=chosen();
       if(!items.length||busy)return;
       shareSet=new Map(items.map(b=>[b.id,b.tracks.map(t=>t.src)]));
       shareLabel=$('shareScope').selectedOptions[0].textContent;
-      refresh('shareStart',{address:$('shareAddress').value});
+      const address=$('shareAddress').value,scope=$('shareScope').value;
+      const config={address,scope,name:status.addresses.find(a=>a.address===address).name};
+      const auto=$('shareLogin').checked;
+      refresh('shareStart',config).then(()=>{if(auto&&document.body.classList.contains('sharing'))backgroundSharing(config).catch(e=>notice(e.message));});
     };
   }
   function running(status){
@@ -100,14 +132,18 @@ async function showConnect(){
     $('codeTime').textContent=status.code?'Expires in '+clock(status.seconds):'Choose New code to pair another device.';
     $('newPair').disabled=status.devices.length>=8;
     $('newPair').onclick=()=>refresh('sharePair');
-    $('shareStop').onclick=()=>refresh('shareStop');
+    $('shareStop').onclick=async()=>{
+      try{if(state.homeShare)await backgroundSharing(null);}catch(e){notice(e.message);}
+      await refresh('shareStop');
+    };
     $('shareTray').onclick=async()=>{
       try{await call('shareTray');dialog.close();}catch(err){notice(err.message);}
     };
     const key=JSON.stringify(status.devices);
     if($('shareDevices').dataset.key!==key){
       $('shareDevices').dataset.key=key;
-      $('shareDevices').innerHTML=status.devices.map(d=>`<div>${icon('tv')}${d.tv?'Pagewave TV':'Browser'} · ${esc(d.ip)}<button type="button" data-device="${esc(d.id)}">Disconnect</button></div>`).join('')||'<small>Waiting for a device on this network</small>';
+      $('shareDevices').innerHTML=status.devices.map(d=>`<div>${icon('tv')}${d.tv?'App':'Browser'} · ${esc(d.ip)}${d.tv&&!d.trusted?'<button type="button" data-trust="'+esc(d.id)+'">Remember</button>':''}<button type="button" data-device="${esc(d.id)}">${d.trusted?'Forget':'Disconnect'}</button></div>`).join('')||'<small>Waiting for a device on this network</small>';
+      for(const btn of panel.querySelectorAll('[data-trust]'))btn.onclick=()=>refresh('shareTrust',{device:btn.dataset.trust});
       for(const btn of panel.querySelectorAll('[data-device]'))btn.onclick=()=>refresh('shareRevoke',{device:btn.dataset.device});
     }
   }

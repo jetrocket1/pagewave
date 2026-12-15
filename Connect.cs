@@ -47,11 +47,19 @@ sealed partial class Bookrest {
     object Sharing(string op,Dictionary<string,object> args){
         if(op=="shareStart"){
             if(connect!=null)throw new InvalidOperationException("Already sharing.");
-            var host=new ConnectServer(home,DesktopQuery);
+            var host=new ConnectServer(home,DesktopQuery,data,Sources.S(args,"scope"));
             host.Start(Sources.S(args,"address"));
             connect=host;
             try{TrayIcon();}catch{StopSharing();throw;}
-        }else if(op=="shareStop"&&connect!=null){
+        }else if(op=="shareBackground"){
+#if !TEST
+            using(var run=Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")){
+                if(Sources.S(args,"enabled")=="True")run.SetValue("PagewaveConnect","\""+Application.ExecutablePath+"\" --connect");
+                else run.DeleteValue("PagewaveConnect",false);
+            }
+#endif
+        }else if(op=="shareTrust"&&connect!=null)connect.Trust(Sources.S(args,"device"));
+        else if(op=="shareStop"&&connect!=null){
             StopSharing();
         }else if(op=="shareTray"&&connect!=null){
             Hide();
@@ -113,7 +121,43 @@ sealed class ConnectServer : IDisposable {
     readonly Dictionary<string,Device> devices=new Dictionary<string,Device>();
     readonly Dictionary<TcpClient,Device> clients=new Dictionary<TcpClient,Device>();
     readonly object gate=new object();
-    readonly string root;
+    readonly string root,trustFile,scope;
+    internal void Trust(string id){
+        lock(gate){
+            var item=devices.FirstOrDefault(x=>x.Value.id==id&&x.Value.media!=null);
+            if(item.Key==null)return;
+            var old=item.Value.until;
+            item.Value.until=DateTime.MaxValue;
+            try{Persist();}catch{item.Value.until=old;throw;}
+        }
+    }
+    void Persist(){
+        var list=devices.Where(x=>x.Value.until==DateTime.MaxValue)
+            .Select(x=>new[]{x.Key,x.Value.id,x.Value.ip,x.Value.media}).ToArray();
+        var bytes=Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(list));
+        File.WriteAllBytes(trustFile,ProtectedData.Protect(bytes,Encoding.UTF8.GetBytes(scope),DataProtectionScope.CurrentUser));
+    }
+    void Restore(){
+        if(!File.Exists(trustFile))return;
+        var bytes=ProtectedData.Unprotect(File.ReadAllBytes(trustFile),Encoding.UTF8.GetBytes(scope),DataProtectionScope.CurrentUser);
+        foreach(var row in new JavaScriptSerializer().Deserialize<string[][]>(Encoding.UTF8.GetString(bytes)))
+            devices[row[0]]=new Device{id=row[1],ip=row[2],media=row[3],until=DateTime.MaxValue};
+    }
+#if !TEST
+    async Task Announce(){
+        var target=adapter.ip.GetAddressBytes();var mask=adapter.mask.GetAddressBytes();
+        for(int i=0;i<4;i++)target[i]=(byte)(target[i]|~mask[i]);
+        var endpoint=new IPEndPoint(new IPAddress(target),46328);
+        var packet=Encoding.ASCII.GetBytes("Pagewave Connect 1");
+        using(var udp=new UdpClient(new IPEndPoint(adapter.ip,0))){
+            udp.EnableBroadcast=true;
+            while(!stopped){
+                try{await udp.SendAsync(packet,packet.Length,endpoint);}catch(SocketException){return;}
+                await Task.Delay(3000);
+            }
+        }
+    }
+#endif
     readonly Func<ConnectServer,string,Task<string>> desktop;
     TcpListener listener;
     Adapter adapter;
@@ -121,11 +165,14 @@ sealed class ConnectServer : IDisposable {
     DateTime expires;
     int attempts;
     volatile bool stopped;
-    public ConnectServer(string home,Func<ConnectServer,string,Task<string>> query){
+    public ConnectServer(string home,Func<ConnectServer,string,Task<string>> query,string data,string shelf){
         root=Path.Combine(home,"app");
+        scope=shelf;
+        using(var hash=SHA256.Create())trustFile=Path.Combine(data,"Connect-"+BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(scope)))+".bin");
         desktop=query;
     }
     public void Start(string address){
+        try{Restore();}catch(CryptographicException){devices.Clear();}
         adapter=Addresses().FirstOrDefault(x=>x.ip.ToString()==address);
         if(adapter==null)throw new InvalidOperationException("Choose an available home network.");
 #if TEST
@@ -145,6 +192,9 @@ sealed class ConnectServer : IDisposable {
 #endif
         NewCode();
         Task.Run((Func<Task>)Accept);
+#if !TEST
+        Task.Run((Func<Task>)Announce);
+#endif
     }
     static byte[] RandomBytes(int n){
         byte[] b=new byte[n];
@@ -162,15 +212,17 @@ sealed class ConnectServer : IDisposable {
             foreach(var item in devices.Where(x=>x.Value.until<=DateTime.UtcNow).ToArray())Remove(item.Value.id);
             int seconds=(int)Math.Ceiling((expires-DateTime.UtcNow).TotalSeconds);
             return new {running=!stopped,url="http://"+authority,code=seconds>0?code:null,seconds,
-                devices=devices.Values.Select(d=>new {id=d.id,ip=d.ip,tv=d.media!=null}).ToArray()};
+                devices=devices.Values.Select(d=>new {id=d.id,ip=d.ip,tv=d.media!=null,trusted=d.until==DateTime.MaxValue}).ToArray()};
         }
     }
     public void Remove(string id){
         lock(gate){
             var token=devices.FirstOrDefault(x=>x.Value.id==id).Key;
             if(token==null)return;
+            bool permanent=devices[token].until==DateTime.MaxValue;
             devices.Remove(token);
             foreach(var c in clients.Where(p=>p.Value!=null&&p.Value.id==id).ToArray())c.Key.Close();
+            if(permanent)Persist();
         }
     }
     public void Dispose(){

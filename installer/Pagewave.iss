@@ -109,6 +109,11 @@ Name: "{userdesktop}\Pagewave"; Filename: "{app}\Pagewave.exe"; WorkingDir: "{ap
 Filename: "{app}\Pagewave.exe"; Description: "{cm:LaunchProgram,Pagewave}"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
 
 [Code]
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+    RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'PagewaveConnect');
+end;
 const
   RuntimeKey = 'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
 var

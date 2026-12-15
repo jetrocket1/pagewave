@@ -125,6 +125,18 @@ public final class Main extends Activity {
     }
     private void address(){
         entry=host;keypad(false,"");
+        int g=generation;
+        hint.setText("Looking for Pagewave on your network…");
+        jobs.execute(()->{
+            String found=Connect.discover();
+            ui.post(()->{
+                if(g!=generation||!entry.equals(host))return;
+                if(found==null){hint.setText("Enter the address shown on your PC.");return;}
+                entry=found;displayEntry();
+                hint.setText("Found Pagewave. Check this address on the PC.");
+                stage.findViewWithTag("submit").requestFocus();
+            });
+        });
     }
     private void pairing(String message){
         entry="";keypad(true,message);

@@ -19,6 +19,30 @@ sealed partial class Bookrest {
         await Task.Delay(300);
         using(var file=File.Create(Path.Combine(home,name+".png")))await tv.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,file);
     }
+    async Task TrustTest(){
+        string scope=Guid.NewGuid().ToString();
+        string token="";
+        using(var http=new System.Net.Http.HttpClient(new System.Net.Http.HttpClientHandler{UseProxy=false})){
+            for(int phase=0;phase<3;phase++){
+                using(var host=new ConnectServer(home,DesktopQuery,data,scope)){
+                    host.Start("127.0.0.1");
+                    var state=json.Deserialize<System.Collections.Generic.Dictionary<string,object>>(json.Serialize(host.Status()));
+                    string url=state["url"]+"/tv/";
+                    if(phase==0){
+                        var r=await http.PostAsync(url+"pair",new System.Net.Http.StringContent((string)state["code"]));
+                        token=json.Deserialize<System.Collections.Generic.Dictionary<string,string>>(await r.Content.ReadAsStringAsync())["session"];
+                    }
+                    var check=await http.PostAsync(url+"session",new System.Net.Http.StringContent(token+":"));
+                    if(check.IsSuccessStatusCode!=(phase!=2))throw new Exception("Remember / forget failed");
+                    if(phase==2)break;
+                    var item=json.Deserialize<System.Collections.Generic.Dictionary<string,object>>(json.Serialize(host.Status()));
+                    var devices=(System.Collections.ArrayList)item["devices"];
+                    var id=Sources.S((System.Collections.Generic.Dictionary<string,object>)devices[0],"id");
+                    if(phase==0)host.Trust(id);else host.Remove(id);
+                }
+            }
+        }
+    }
     async Task ConnectTest(){
         ClientSize=new Size(1280,720);
         await Js("window.sharedSample=state.books.find(b=>b.title.includes('Glasshouse'));sharedSample.pos=13;window.privateSample=state.books.find(b=>b.title==='Kingfisher');state.shelves=[{id:uid(),name:'Living room'}];for(const b of state.books)if(b!==privateSample)b.shelves=[state.shelves[0].id];$('settings').click();settingsPanel.querySelector('[data-do=sharePanel]').click()");
@@ -129,6 +153,7 @@ sealed partial class Bookrest {
             Controls.Remove(screen);
         }
         await Js("dialog.close();state.shelves=[];for(const b of state.books){b.pos=b.played=0;b.shelves=[];delete b.pausedAt;}navigate('all');saved()");
+        await TrustTest();
         File.AppendAllText(Path.Combine(home,"results.txt"),"CONNECT PASS\n");
     }
 }

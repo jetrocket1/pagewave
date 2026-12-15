@@ -57,11 +57,17 @@ sealed partial class Bookrest {
         await WaitJs("$('shareStart') && !$('shareStart').disabled");
         if(connect!=null)throw new Exception("Sharing enabled without opt-in");
         await Js("household.members=[];window.river={name:'River',id:uid(),avatar:'moon',allowed:[sharedSample.id]};household.members.push(river)");
+        bool picker=Environment.GetEnvironmentVariable("PAGEWAVE_TEST_AVD_PROFILES")=="1";
+        if(picker)await Js("household.members.push({id:uid(),name:'Jules',avatar:'phones'},{id:uid(),name:'Skye',avatar:'waves'})");
         await Js("$('shareScope').selectedIndex=1;$('shareScope').dispatchEvent(new Event('change'));$('shareStart').click()");
         await WaitJs("$('shareCode') && $('shareCode').textContent.length===6");
         string address=json.Deserialize<string>(await web.ExecuteScriptAsync("$('shareUrl').textContent"));
         if(Environment.GetEnvironmentVariable("PAGEWAVE_TEST_AVD")=="1"){
             if(address!="http://10.0.2.2:46327")throw new Exception("Unexpected emulator host");
+            if(picker){
+                await Js("for(const input of $('shareListeners').querySelectorAll('input'))input.checked=true;$('newPair').click()");
+                await WaitJs("$('pairFor').textContent.includes('Skye')");
+            }
             await Js("sharedSample.played=Date.now()");
             string signal=Path.Combine(home,"avd-ready.txt");
             File.WriteAllText(signal,json.Deserialize<string>(await web.ExecuteScriptAsync("$('shareCode').textContent")));
@@ -74,6 +80,7 @@ sealed partial class Bookrest {
             }
             for(int i=0; i<480&&File.ReadAllText(signal)!="stop"; i++)await Task.Delay(1000);
             StopSharing();
+            await Js("household.members=[];saved()");
             return;
         }
         if(!address.StartsWith("http://127.0.0.1:"))throw new Exception("Non-test address");
@@ -141,6 +148,10 @@ sealed partial class Bookrest {
             await TvWait(tv,"testResult===401");
             string java=Environment.GetEnvironmentVariable("PAGEWAVE_TEST_JAVA");
             if(!String.IsNullOrEmpty(java)){
+                var image=Path.Combine(data,"sample-profile.png");
+                using(var sample=new Bitmap(100,80))sample.Save(image,System.Drawing.Imaging.ImageFormat.Png);
+                await Js("river.photo="+json.Serialize(FramePhoto(image)));
+                await Check("!connectPortrait(river.id,['owner']) && !JSON.stringify(connectProfiles([river.id],true)).includes('file:')");
                 await Js("$('shareListeners').querySelectorAll('input')[1].checked=true;$('newPair').click()");
                 await WaitJs("$('shareCode').textContent.length===6");
                 string code=json.Deserialize<string>(await web.ExecuteScriptAsync("$('shareCode').textContent"));

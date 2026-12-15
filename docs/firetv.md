@@ -11,7 +11,16 @@ The same APK runs on phones and Android-based Fire TV devices. Phones use a touc
 
 ## Connect profiles
 
-Install v5.4.0 on the PC and your phone or Android-based Fire TV. [Choose listeners on Windows](connect.md#choose-listeners) before pairing. With multiple listeners, pick one at connection time or use **Switch** above the books. To change an existing pairing, forget the device on Windows and issue a new code. This applies to Pagewave Connect. Direct Jellyfin and Audiobookshelf sign-ins continue to use the server account.
+<p align="center">
+  <img src="images/fire-profile-picker.png" alt="TV picker showing the current listener and remote focus on another profile" width="74%">
+  <img src="images/android-profile-picker.png" alt="Phone picker with four illustrated profiles and a check beside River" width="21%">
+</p>
+
+Install v5.4.2 on Windows and on your Android phone or Android-based Fire TV. [Choose listeners on Windows](connect.md#choose-listeners) before pairing. Existing authorised profiles keep their access. To add or remove listeners for a device, forget the device on Windows and issue a new code.
+
+With multiple listeners, **Who’s listening?** shows the profiles shared with this device. Tap a portrait on a phone or use the remote’s arrows and centre button on a TV. To switch later, select your portrait above the books. The check mark identifies the active listener. Back returns to that listener’s shelf. A single listener opens directly.
+
+Choose illustrations or upload a photo on Windows. Reopen the Android app to see changes. On older PCs, the app uses a default illustration. Connect shares a cropped photo thumbnail with authorised apps over unencrypted local HTTP. Use a built-in illustration if you prefer to keep personal photos off the network. Direct Jellyfin and Audiobookshelf sign-ins still use the server account.
 
 When you open Downloads from a connected listener’s shelf, the phone filters them to that shelf. Downloads opened from the connection screen remain available device-wide, including after access is revoked. Use a trusted phone. Return to the same profile to sync offline progress.
 

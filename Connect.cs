@@ -125,7 +125,7 @@ sealed class ConnectServer : IDisposable {
     readonly Dictionary<string,Device> devices=new Dictionary<string,Device>();
     readonly Dictionary<TcpClient,Device> clients=new Dictionary<TcpClient,Device>();
     readonly object gate=new object();
-    readonly string root,trustFile,scope;
+    readonly string root,trustFile,scope,frames;
     internal void Trust(string id){
         lock(gate){
             var item=devices.FirstOrDefault(x=>x.Value.id==id&&x.Value.media!=null);
@@ -171,6 +171,7 @@ sealed class ConnectServer : IDisposable {
     volatile bool stopped;
     public ConnectServer(string home,Func<ConnectServer,string,Task<string>> query,string data,string shelf){
         root=Path.Combine(home,"app");
+        frames=Path.GetFullPath(Path.Combine(data,"Frames"));
         scope=shelf;
         using(var hash=SHA256.Create())trustFile=Path.Combine(data,"Connect-"+BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(scope)))+".bin");
         desktop=query;
@@ -351,7 +352,7 @@ sealed class ConnectServer : IDisposable {
                             if(parts.Length!=2){await res.Reply("401 Unauthorized");return;}
                             tvToken=parts[0];req.body=parts[1];
                             if(path=="/books"||path.StartsWith("/books/",StringComparison.Ordinal)||path=="/profiles"||path=="/session")post=false;
-                            else if(path!="/leave"&&!path.StartsWith("/position/",StringComparison.Ordinal)&&!path.StartsWith("/change/",StringComparison.Ordinal)){
+                            else if(path!="/leave"&&!path.StartsWith("/portrait/",StringComparison.Ordinal)&&!path.StartsWith("/position/",StringComparison.Ordinal)&&!path.StartsWith("/change/",StringComparison.Ordinal)){
                                 await res.Reply("404 Not Found");return;
                             }
                         }
@@ -401,8 +402,16 @@ sealed class ConnectServer : IDisposable {
                 }
                 if(device==null){await res.Reply("401 Unauthorized");return;}
                 var grants=new JavaScriptSerializer().Serialize(device.profiles);
+                if(tv&&post&&path.StartsWith("/portrait/",StringComparison.Ordinal)){
+                    string person=path.Substring(10);
+                    if(!device.profiles.Contains(person)){await res.Reply("403 Forbidden");return;}
+                    var result=await desktop(this,"window.connectPortrait('"+person+"',"+grants+")");
+                    var image=Portrait(new JavaScriptSerializer().Deserialize<string>(result));
+                    if(image==null){await res.Reply("404 Not Found");return;}
+                    await res.Header("200 OK","image/jpeg",image.Length,"",image);return;
+                }
                 if(!post&&path=="/profiles"){
-                    var names=await desktop(this,"window.connectProfiles("+grants+")");
+                    var names=await desktop(this,"window.connectProfiles("+grants+","+(tv?"true":"false")+")");
                     if(!names.StartsWith("["))throw new InvalidOperationException();
                     await res.Reply("200 OK",names);return;
                 }
@@ -477,6 +486,25 @@ sealed class ConnectServer : IDisposable {
             case ".ogg":case ".oga":case ".opus":return "audio/ogg";
             case ".wav":case ".aac":case ".flac":return "audio/"+ext.Substring(1);
             default:return null;
+        }
+    }
+    // A profile can only share a centred thumbnail of a Pagewave-managed photo.
+    byte[] Portrait(string src){
+        Uri uri;
+        if(!Uri.TryCreate(src,UriKind.Absolute,out uri)||!uri.IsFile||uri.IsUnc)return null;
+        string file=Path.GetFullPath(uri.LocalPath);
+        if(!String.Equals(Path.GetDirectoryName(file),frames,StringComparison.OrdinalIgnoreCase)
+            ||!Regex.IsMatch(Path.GetFileName(file),@"\A[a-f0-9]{32}\.jpg\z")||!File.Exists(file))return null;
+        using(var image=System.Drawing.Image.FromFile(file))
+        using(var thumb=new System.Drawing.Bitmap(256,256))
+        using(var output=new MemoryStream()){
+            int side=Math.Min(image.Width,image.Height);
+            using(var g=System.Drawing.Graphics.FromImage(thumb)){
+                g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                g.DrawImage(image,new System.Drawing.Rectangle(0,0,256,256),(image.Width-side)/2,(image.Height-side)/2,side,side,System.Drawing.GraphicsUnit.Pixel);
+            }
+            thumb.Save(output,System.Drawing.Imaging.ImageFormat.Jpeg);
+            return output.ToArray();
         }
     }
     static async Task Transfer(string path,string mime,string range,Response response,System.Threading.Timer timeout,Device device){

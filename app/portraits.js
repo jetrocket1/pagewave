@@ -65,3 +65,6 @@ const portraitArt=(()=>{
       shape(gold,'M28 70L36 71L33 84L25 83ZM60 72L68 71L69 84L61 85ZM59 90L75 88L76 94L60 96Z'))
   };
 })();
+
+// Android builds compile these same illustrations into native vector drawables.
+if(typeof module!=='undefined')module.exports=portraitArt;

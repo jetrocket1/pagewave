@@ -13,6 +13,18 @@ public final class FireTest {
         catch(Connect.Failure e){check(e.status==status);}
     }
     public static void main(String[] args) throws Exception {
+        for(boolean phone:new boolean[]{true,false})for(int count=2;count<=32;count++){
+            for(int focus=0;focus<count;focus++){
+                ProfileGrid grid=new ProfileGrid(phone,count,focus);
+                check(grid.start<=focus&&focus<grid.end&&grid.end<=count);
+                check(grid.headingY>=(phone?57:64));
+                for(int i=grid.start;i<grid.end;i++){
+                    check(grid.x(i)>=12&&grid.x(i)+grid.cardWidth<=grid.width-12);
+                    check(grid.y(i)+grid.cardHeight<=(phone?628:465));
+                    if(i>grid.start&&grid.y(i)==grid.y(i-1))check(grid.x(i)>grid.x(i-1)+grid.cardWidth);
+                }
+            }
+        }
         for(String ip:new String[]{"192.168.1.3","10.0.0.23","172.16.5.1","172.31.255.1"})
             check(Connect.homeAddress(ip));
         for(String ip:new String[]{"","127.0.0.1","1.1.1.1","172.32.1.1","192.168.1.256","10.0.0.1:80","10.0.0.01","10.0.0.1/","192.168.1.1@example.org"})
@@ -30,6 +42,14 @@ public final class FireTest {
         fails(403,()->Connect.pair(url,code));
         check(c.chooseListener()&&c.listeners.size()==2&&c.listeners.containsValue("River"));
         c.listener=c.listeners.keySet().stream().filter(x->!x.equals("owner")).findFirst().get();
+        check("moon".equals(c.avatars.get(c.listener))&&c.photos.contains(c.listener));
+        check("library".equals(c.avatars.get("owner"))&&!c.photos.contains("owner"));
+        byte[] photo=c.portrait(c.listener);
+        java.awt.image.BufferedImage thumb=javax.imageio.ImageIO.read(new ByteArrayInputStream(photo));
+        check(thumb.getWidth()==256&&thumb.getHeight()==256);
+        fails(403,()->c.post("portrait/"+UUID.randomUUID(),""));
+        fails(404,()->c.post("portrait/owner",""));
+        System.out.println("PROFILE ART PASS");
         check(c.books().size()==1);
         Book personal=c.books().get(0);
         check(personal.pos==0);

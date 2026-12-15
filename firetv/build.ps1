@@ -19,7 +19,7 @@ if($Test){
     $json="$work\json.jar"
     if((Get-FileHash $json).Hash -ne '3EA61B2A06E31EDF1C91134FE9106B0EBB16628BE169F3DB75BC7A2B06B45796'){throw 'Expected org.json 20250517 for JVM test.'}
     New-Item -ItemType Directory -Force "$work\test" | Out-Null
-    Invoke-BuildStep "$Jdk\bin\javac.exe" -encoding UTF-8 -cp $json -d "$work\test" firetv/src/Connect.java firetv/src/Provider.java firetv/src/Offline.java tests/FireTest.java tests/ProviderTest.java
+    Invoke-BuildStep "$Jdk\bin\javac.exe" -encoding UTF-8 -cp $json -d "$work\test" firetv/src/Connect.java firetv/src/ProfileGrid.java firetv/src/Provider.java firetv/src/Offline.java tests/FireTest.java tests/ProviderTest.java
     Invoke-BuildStep $java -cp "$work\test;$json" app.pagewave.tv.ProviderTest
     Invoke-BuildStep $java -cp "$work\test;$json" app.pagewave.tv.FireTest
     exit 0
@@ -47,6 +47,7 @@ $width=$g.MeasureString('Pagewave',$font).Width
 $g.DrawString('Pagewave',$font,$brush,[single]((320-$width)/2),[single]104)
 $banner.Save("$res\banner.png",[Drawing.Imaging.ImageFormat]::Png)
 $g.Dispose();$font.Dispose();$brush.Dispose();$banner.Dispose();$mark.Dispose();$icon.Dispose()
+Invoke-BuildStep node firetv/portraits.cjs $temp
 Invoke-BuildStep "$bt\aapt2.exe" compile --dir "$temp\res" -o "$temp\compiled.zip"
 Invoke-BuildStep "$bt\aapt2.exe" link -o "$temp\base.apk" -I $platform --manifest firetv/AndroidManifest.xml --java "$temp\gen" "$temp\compiled.zip"
 $sources=(Get-ChildItem firetv/src,"$temp\gen" -Recurse -Filter *.java).FullName

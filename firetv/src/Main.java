@@ -77,7 +77,7 @@ public final class Main extends Activity {
         }
         return super.dispatchKeyEvent(e);
     }
-    private enum Screen { ADDRESS, CODE, WAIT, SHELF, PLAYER }
+    private enum Screen { ADDRESS, CODE, WAIT, PROFILES, SHELF, PLAYER }
     private Screen screen;
     private static final int CREAM=0xfffff7e7, GOLD=0xffffc778, SAGE=0xffb3d1c7, INK=0xff102827;
     private static final int[] SPINES={0xff865038,0xff336479,0xff6b526a,0xff367163,0xff8c642f};
@@ -202,20 +202,115 @@ public final class Main extends Activity {
         title("Pagewave",26,94,23,135,42);
         if(!listenerButton(s))text(label,12,GOLD,236,27,240,38).setLetterSpacing(.13f);
     }
+    private ImageView portrait(Connect client,String id,int x,int y,int size){
+        ImageView face=place(new ImageView(this),x,y,size,size);
+        face.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        GradientDrawable circle=new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);circle.setColor(INK);
+        face.setBackground(circle);face.setClipToOutline(true);
+        face.setImageResource(Faces.drawable(client.avatars.get(id)));
+        if(client.photos.contains(id)){
+            final int g=generation;
+            final String key="portrait:"+id;
+            Bitmap cached=cache.get(key);
+            if(cached!=null)face.setImageBitmap(cached);
+            else covers.execute(()->{
+                try{
+                    byte[] data=client.portrait(id);
+                    Bitmap picture=BitmapFactory.decodeByteArray(data,0,data.length);
+                    ui.post(()->{
+                        if(g==generation&&pc==client&&picture!=null){
+                            cache.put(key,picture);face.setImageBitmap(picture);
+                        }
+                    });
+                }catch(java.io.IOException ignored){/* Keep the illustration if the photo is unavailable. */}
+            });
+        }
+        return face;
+    }
     private boolean listenerButton(Screen s){
-        if(s!=Screen.SHELF||pc==null||pc.listeners.size()<2)return false;
-        button("Switch · "+pc.listeners.get(pc.listener),phone?189:236,phone?10:26,phone?180:250,phone?47:38,
-            ()->pickListener(pc)).setSingleLine(true);
+        if(s!=Screen.SHELF||pc==null||!pc.listeners.containsKey(pc.listener))return false;
+        int x=phone?190:236,y=phone?10:22,w=phone?180:252,h=phone?48:46;
+        String name=pc.listeners.get(pc.listener);
+        boolean multiple=pc.listeners.size()>1;
+        TextView label;
+        if(multiple){
+            label=button(name,x,y,w,h,()->pickListener(pc));
+            label.setContentDescription(name+", switch profile");
+            TextView arrow=text("▾",17,SAGE,x+w-30,y,25,h);
+            arrow.setGravity(Gravity.CENTER);arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            if(!phone)label.setOnFocusChangeListener((v,on)->{
+                arrow.setTextColor(on?INK:SAGE);((TextView)v).setTextColor(on?INK:CREAM);
+                v.setBackground(tile(on?GOLD:0xff214744,10,0));
+            });
+        }else label=text(name,15,CREAM,x,y,w,h);
+        label.setGravity(Gravity.CENTER_VERTICAL);
+        label.setPadding(px(49),0,px(multiple?30:12),0);
+        portrait(pc,pc.listener,x+7,y+(h-34)/2,34);
         return true;
     }
     private void pickListener(Connect client){
-        String[] ids=client.listeners.keySet().toArray(new String[0]);
-        new android.app.AlertDialog.Builder(this).setTitle("Who’s listening?")
-            .setItems(client.listeners.values().toArray(new String[0]),(dialog,index)->{
-                if(pc!=client)return;
-                client.listener=ids[index];page=0;filtered=false;returnBook=null;
-                cache.evictAll();books.clear();load();
-            }).setOnCancelListener(dialog->{if(screen==Screen.WAIT)finish();}).show();
+        List<String> ids=new ArrayList<>(client.listeners.keySet());
+        int index=Math.max(0,ids.indexOf(client.listener));
+        showProfiles(client,ids,index);
+    }
+    private void showProfiles(Connect client,List<String> ids,int focus){
+        begin(Screen.PROFILES,"PROFILES");
+        int g=generation;
+        ProfileGrid grid=new ProfileGrid(phone,ids.size(),focus);
+        title("Who’s listening?",phone?31:36,0,grid.headingY,width,54).setGravity(Gravity.CENTER);
+        View initial=null;
+        for(int index=grid.start;index<grid.end;index++){
+            String id=ids.get(index),name=client.listeners.get(id);
+            boolean current=id.equals(client.listener);
+            String role=id.equals("owner")?"Library owner":client.children.contains(id)?"Child":"Listener";
+            int x=grid.x(index),y=grid.y(index),size=grid.diameter;
+            int cx=x+grid.cardWidth/2,top=y+12;
+            View card=place(new View(this),x,y,grid.cardWidth,grid.cardHeight);
+            card.setContentDescription(name+", "+role+(current?", current profile":""));
+            card.setFocusable(true);card.setFocusableInTouchMode(!phone);
+            card.setOnClickListener(v->{
+                if(g!=generation||pc!=client)return;
+                if(current){shelf(0);return;}
+                client.listener=id;page=0;filtered=false;returnBook=null;
+                books.clear();load();
+            });
+            android.graphics.drawable.StateListDrawable states=new android.graphics.drawable.StateListDrawable();
+            states.addState(new int[]{android.R.attr.state_pressed},tile(0xff275650,16,GOLD));
+            states.addState(new int[]{android.R.attr.state_focused},tile(0xff204842,16,GOLD));
+            states.addState(new int[]{},tile(0,16,0));
+            card.setBackground(states);
+            if(current)place(new View(this),cx-size/2-5,top-5,size+10,size+10)
+                .setBackground(tile(0,size,0xff89dbc1));
+            portrait(client,id,cx-size/2,top,size);
+            if(current){
+                TextView tick=text("✓",17,INK,cx+size/2-21,top+size-22,27,27);
+                tick.setGravity(Gravity.CENTER);tick.setTypeface(Typeface.DEFAULT_BOLD);
+                tick.setBackground(tile(0xff89dbc1,16,INK));
+                tick.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            }
+            TextView caption=text(name,phone?16:18,CREAM,x+4,top+size+7,grid.cardWidth-8,26);
+            caption.setGravity(Gravity.CENTER);caption.setTypeface(Typeface.DEFAULT_BOLD);
+            caption.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            TextView detail=text(current?"Listening now":role,phone?13:14,current?0xff9ae2c8:SAGE,
+                x+4,top+size+32,grid.cardWidth-8,20);
+            detail.setGravity(Gravity.CENTER);detail.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            if(index==focus)initial=card;
+        }
+        int bottom=phone?637:469;
+        boolean switching=!client.listener.isEmpty();
+        button(switching?"Back":"Disconnect",phone?20:52,bottom,phone?118:136,phone?48:42,
+            ()->{if(switching)shelf(0);else disconnect();});
+        int capacity=grid.capacity();
+        if(ids.size()>capacity){
+            text((grid.start/capacity+1)+" / "+((ids.size()-1)/capacity+1),14,SAGE,phone?142:386,bottom,
+                phone?76:188,phone?48:42).setGravity(Gravity.CENTER);
+            if(grid.start>0)button("Prev",phone?223:666,bottom,phone?69:110,phone?48:42,
+                ()->showProfiles(client,ids,grid.start-capacity));
+            if(grid.end<ids.size())button("Next",phone?300:790,bottom,phone?70:118,phone?48:42,
+                ()->showProfiles(client,ids,grid.end));
+        }
+        if(!phone&&initial!=null)initial.requestFocus();
     }
     private void address(){
         entry=host;keypad(false,"");
@@ -802,6 +897,7 @@ public final class Main extends Activity {
     @Override public void onBackPressed(){
         if(downloading){cancelled=true;return;}
         if(screen==Screen.PLAYER)backToBooks();
+        else if(screen==Screen.PROFILES&&!pc.listener.isEmpty())shelf(0);
         else if(screen==Screen.CODE)address();
         else if(screen==Screen.SHELF&&filtered){filtered=false;page=0;shelf(0);}
         else if(screen==Screen.SHELF&&pc==offline)leaveDownloads();

@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.4.1/Pagewave-5.4.1-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.4.2/Pagewave-5.4.2-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.4.1/Pagewave-5.4.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.4.2/Pagewave-5.4.2-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v5.4.1">v5.4.1 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v5.4.2">v5.4.2 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -38,7 +38,9 @@
 
 Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/latest) over the existing app to keep your downloads.
 
-## New in the Windows player
+## What’s new in Pagewave
+
+**[Illustrated profiles on Android and Fire TV](docs/firetv.md#connect-profiles)** bring your Windows avatar or photo to the big screen and your phone. Tap your portrait above the books or select it with the remote to change listeners.
 
 **[New profile artwork](docs/guide.md#listener-profiles)** gives you eight illustrated avatars, a live photo preview and a check mark beside the active listener. Your avatar stays visible when you collapse the sidebar.
 
@@ -70,7 +72,7 @@ Click the **up arrow** beside the current book to [expand the player](docs/guide
 
 [![Expanded player with a cover-inspired background, whole-book progress and an audio waveform](docs/images/expanded.png)](docs/guide.md#expanded-player)
 
-Android and Fire TV use v5.4.0 for the Connect profile picker.
+Install v5.4.2 on Windows and on your phone or Fire TV to see matching avatars.
 
 ## Pick up where you left off
 

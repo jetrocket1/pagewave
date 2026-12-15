@@ -98,9 +98,15 @@ class Connect {
 
     volatile String listener="";
     final Map<String,String> listeners=new LinkedHashMap<>();
+    final Map<String,String> avatars=new HashMap<>();
+    final Set<String> photos=new HashSet<>(),children=new HashSet<>();
+    byte[] portrait(String id) throws IOException {
+        if(!photos.contains(id))throw new IOException("No profile photo");
+        return fetch(base+"portrait/"+id,token+":",262144);
+    }
     boolean chooseListener() throws Exception {
         if(!listener.isEmpty())return false;
-        listeners.clear();
+        listeners.clear();avatars.clear();children.clear();photos.clear();
         JSONArray rows;
         try{rows=new JSONArray(post("profiles",""));}
         catch(Failure e){if(e.status==404){listener="legacy";return false;}throw e;}
@@ -109,6 +115,9 @@ class Connect {
             String id=item.getString("id");
             if(!id.matches("owner|[a-f0-9-]{36}"))throw new IOException("Invalid listener");
             listeners.put(id,item.getString("name"));
+            avatars.put(id,item.optString("avatar",id.equals("owner")?"library":"phones"));
+            if(item.optBoolean("photo"))photos.add(id);
+            if(item.optBoolean("child"))children.add(id);
         }
         if(listeners.isEmpty())throw new IOException("Pair again for access to profiles.");
         if(listeners.size()>1)return true;

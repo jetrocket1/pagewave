@@ -43,10 +43,14 @@ function sharedBook(b){
 }
 // A pairing code grants only these listeners. Stable aliases keep queued saves
 // and offline positions bound to the listener who opened the book.
-function connectProfiles(granted){
+function connectProfiles(granted,native=false){
   if(!ownerActive()||!shareSet)return [];
   return people().filter(p=>granted.includes(p.id)&&!p.guest&&!p.minutes&&(!p.child||granted.length===1))
-    .map(({id,name})=>({id,name}));
+    .map(({id,name,avatar,child,photo})=>native?{id,name,avatar,child:!!child,photo:!!photo}:{id,name});
+}
+function connectPortrait(id,granted){
+  if(!connectProfiles(granted).some(p=>p.id===id))return null;
+  return people().find(p=>p.id===id)?.photo||null;
 }
 function sharedEntry(id,granted,media=false){
   for(const profile of connectProfiles(granted)){
@@ -198,7 +202,7 @@ async function showConnect(){
       <p>1. In Pagewave on Fire TV, enter <strong>${esc(new URL(status.url).hostname)}</strong>. In a browser, use the full address below.</p><strong id="shareUrl">${esc(status.url)}</strong>
       <fieldset id="shareListeners"><legend>Listeners for the next code</legend>
       ${people().filter(p=>!p.guest&&!p.minutes).map(p=>`<label><input type="checkbox" value="${esc(p.id)}" ${status.profiles.includes(p.id)?'checked':''}> ${esc(p.name)}</label>`).join('')}
-      </fieldset><small>Choose listeners, then select New code. Anyone paired with that code can use those profiles without a PIN. Pair a child alone. Guest and timed profiles stay on this PC.</small>
+      </fieldset><small>Choose listeners, then select New code. Paired apps can see their avatars and photos and use those profiles without a PIN. Pair a child alone. Guest and timed profiles stay on this PC.</small>
       <p id="pairFor"></p><div class="pairRow"><strong id="shareCode"></strong><button type="button" class="secondary" id="newPair">New code</button></div>
       <small id="codeTime"></small><h4>Paired devices</h4><div id="shareDevices"></div>
       <small role="status" id="connectNotice"></small>

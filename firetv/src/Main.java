@@ -41,7 +41,8 @@ public final class Main extends Activity {
     private android.animation.ValueAnimator dawn;
     private boolean night;
     private void cinema(Book b,Bitmap cover){
-        if(selected!=b)return;
+        if(selected!=b&&featured!=b)return;
+        if(featured==b&&!room().equals("day")&&!room().equals("cover"))return;
         int tone=SPINES[Math.abs(b.title.hashCode()%SPINES.length)];
         if(cover!=null){
             int r=0,g=0,blue=0;
@@ -73,6 +74,10 @@ public final class Main extends Activity {
         else curtain.setVisibility(View.GONE);
     }
     @Override public boolean dispatchKeyEvent(KeyEvent e){
+        if(saver!=null&&e.getKeyCode()!=KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE&&e.getKeyCode()!=KeyEvent.KEYCODE_MEDIA_PAUSE&&e.getKeyCode()!=KeyEvent.KEYCODE_MEDIA_PLAY){
+            if(e.getAction()==KeyEvent.ACTION_UP)ambient(false);
+            return true;
+        }
         if(curtain!=null&&curtain.getVisibility()==View.VISIBLE){
             if(e.getAction()==KeyEvent.ACTION_UP)dark(false);
             return true;
@@ -194,6 +199,8 @@ public final class Main extends Activity {
         return b;
     }
     private void begin(Screen s,String label){
+        if(dawn!=null){dawn.cancel();dawn=null;}
+        featured=null;
         screen=s;generation++;
         if(getWindow()!=null)lightRoom();
         if(s==Screen.PLAYER&&foreground){ui.removeCallbacks(tick);ui.postDelayed(tick,500);}
@@ -211,7 +218,7 @@ public final class Main extends Activity {
         mark.setImageResource(R.drawable.icon);
         if(s==Screen.SHELF&&pc!=offline)welcomeButton(92,23,135,42);
         else title("Pagewave",26,94,23,135,42);
-        if(!listenerButton(s)&&s!=Screen.SHELF)text(label,12,GOLD,236,27,240,38).setLetterSpacing(.13f);
+        if(!listenerButton(s)&&s!=Screen.SHELF)text(label,12,GOLD,236,27,s==Screen.PLAYER?134:240,38).setLetterSpacing(.13f);
     }
     private ImageView portrait(Connect client,String id,int x,int y,int size){
         ImageView face=place(new ImageView(this),x,y,size,size);
@@ -336,7 +343,7 @@ public final class Main extends Activity {
                 if(g!=generation||pc!=client)return;
                 if(current){shelf(0);return;}
                 client.listener=id;page=0;filtered=false;returnBook=null;
-                books.clear();load();
+                landing=true;books.clear();load();
             });
             android.graphics.drawable.StateListDrawable states=new android.graphics.drawable.StateListDrawable();
             states.addState(new int[]{android.R.attr.state_pressed},tile(0xff275650,16,GOLD));
@@ -596,7 +603,7 @@ public final class Main extends Activity {
     }
     private void forget(){
         SavedSession.forget(prefs);
-        pc=null;books.clear();cache.evictAll();checkedCovers.clear();page=0;returnBook=null;filtered=false;
+        landing=true;pc=null;books.clear();cache.evictAll();checkedCovers.clear();page=0;returnBook=null;filtered=false;
     }
     private void disconnect(){
         if(pc instanceof Provider){
@@ -726,7 +733,7 @@ public final class Main extends Activity {
                     if(g!=generation)return;
                     if(onlineImage)checkedCovers.add(b.id);
                     cache.put(b.id,bitmap);art.setImageBitmap(bitmap);art.setVisibility(View.VISIBLE);
-                    if(b==selected)cinema(b,bitmap);
+                    if(b==selected||b==featured)cinema(b,bitmap);
                 });
             }catch(Exception ignored){} // Keep the typeset cover.
         });
@@ -797,8 +804,84 @@ public final class Main extends Activity {
                 });
             }).show();
     }
+    private boolean landing=true;
+    private Book featured;
+    private void showHome(){
+        landing=true;filtered=false;page=0;shelf(0);
+    }
+    private void browse(){
+        landing=false;filtered=false;page=0;shelf(0);
+    }
+    private void home(){
+        Book b=featured=Connect.lead(books);
+        cinema(b,cache.get(b.id));
+        int x=phone?24:422,wide=phone?342:478;
+        String headline=hello();
+        String note=Connect.prompt(tone(),b,System.currentTimeMillis());
+        if(phone){
+            title(headline,25,x,73,wide,42);
+            cover(b,80,128,230);
+            title(b.title,24,x,371,wide,62).setMaxLines(2);
+            text(b.author,15,SAGE,x,434,wide,25);
+        }else{
+            cover(b,60,109,311);
+            title(headline,24,x,91,wide,42).setTextColor(GOLD);
+            text(note,15,SAGE,x,135,wide,28);
+            title(b.title,35,x,175,wide,94).setMaxLines(2);
+            text(b.author,18,CREAM,x,272,wide,34);
+        }
+        int track=phone?476:328;
+        int progress=(int)Math.min(100,b.pos*100/b.duration);
+        place(new View(this),x,track,wide,4).setBackground(tile(0x55ffffff,2,0));
+        if(progress>0)place(new View(this),x,track,Math.max(2,wide*progress/100),4).setBackground(tile(GOLD,2,0));
+        String time=b.done?"Finished":b.pos>0?progress+"%   ·   "+clock(b.duration-b.pos)+" left":clock(b.duration);
+        text(time,14,GOLD,x,track+10,wide,28);
+        int y=phone?532:385;
+        TextView resume=button(b.done?"Listen again":b.pos>0?"Continue listening":"Start listening",x,y,phone?207:230,54,()->choose(b));
+        button("Library  ·  "+books.size(),x+(phone?218:247),y,phone?124:180,54,this::browse);
+        if(phone)text(note,14,SAGE,24,596,342,40).setMaxLines(2);
+        button("Refresh",phone?24:58,phone?646:468,phone?102:120,44,()->{coverCheckAt=0;load();});
+        if(phone||pc instanceof Provider)button("Downloads",phone?135:193,phone?646:468,phone?119:137,44,this::downloads);
+        button("Disconnect",phone?262:754,phone?646:468,phone?104:145,44,this::disconnect);
+        resume.requestFocus();
+    }
+    private TextView saverClock,saverProgress;
+    private FrameLayout saver;
+    private void ambient(boolean show){
+        if(saver!=null){stage.removeView(saver);saver=null;}
+        if(!show||player==null)return;
+        saver=place(new FrameLayout(this),0,0,width,height);
+        saver.setBackgroundColor(0xed081819);saver.setOnClickListener(v->ambient(false));
+        ImageView image=new ImageView(this);image.setImageBitmap(cache.get(selected.id));
+        saver.addView(image,box(76,128,258,258));
+        saverClock=overlay("",46,392,128,450,75);
+        overlay(selected.title,25,392,215,450,80).setMaxLines(2);
+        saverProgress=overlay("",17,392,307,468,52);
+        updateSaver();
+    }
+    private FrameLayout.LayoutParams box(int x,int y,int w,int h){
+        FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(px(w),px(h));
+        p.leftMargin=px(x);p.topMargin=px(y);return p;
+    }
+    private TextView overlay(String label,int size,int x,int y,int w,int h){
+        TextView t=new TextView(this);t.setText(label);t.setTextColor(CREAM);t.setTypeface(Typeface.SERIF);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(size));t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setEllipsize(TextUtils.TruncateAt.END);saver.addView(t,box(x,y,w,h));return t;
+    }
+    private void updateSaver(){
+        if(saver==null||player==null)return;
+        long now=System.currentTimeMillis(),pos=player.position();
+        showText(saverClock,android.text.format.DateFormat.getTimeFormat(this).format(new Date(now)));
+        showText(saverProgress,(pos*100/selected.duration)+"%   ·   "+clock(selected.duration-pos)+" remaining");
+        for(int i=0;i<saver.getChildCount();i++){
+            View child=saver.getChildAt(i);
+            child.setTranslationX(px((now/60000%5)*9));child.setTranslationY(px((now/60000%4)*7));
+        }
+    }
     private void shelf(int focus){
         begin(Screen.SHELF,pc==offline?"DOWNLOADS":hello());
+        if(landing&&pc!=offline&&!books.isEmpty()){home();return;}
+        if(pc!=offline)button("Home",phone?140:506,phone?632:482,phone?73:112,phone?49:32,this::showHome);
         List<Book> view=new ArrayList<>();
         for(Book b:books)if(!filtered||(!b.done&&b.pos>0))view.add(b);
         for(int i=0;i<view.size();i++)if(view.get(i).id.equals(returnBook)){page=i/PAGE;focus=i%PAGE;}
@@ -847,13 +930,13 @@ public final class Main extends Activity {
                 long bytes=0;for(Book book:books)bytes+=offline.size(book);
                 text(space(bytes),15,SAGE,20,632,116,49);
             }
-            text((page+1)+" / "+(last+1),14,SAGE,140,632,76,49).setGravity(Gravity.CENTER);
+            text((page+1)+" / "+(last+1),13,SAGE,155,pc==offline?632:594,76,35).setGravity(Gravity.CENTER);
             if(page>0)button("Prev",219,632,72,49,()->{page--;shelf(0);});
             if(page<last)button("Next",298,632,72,49,()->{page++;shelf(0);});
             return;
         }
         text(view.size()+(view.size()==1?" book":" books")+"   ·   Page "+(page+1)+" of "+(last+1),13,SAGE,54,482,210,32);
-        if(pc!=offline&&!pc.listeners.containsKey(pc.listener))text(hello(),14,GOLD,270,482,365,32);
+        if(pc!=offline&&!pc.listeners.containsKey(pc.listener))text(hello(),14,GOLD,270,482,220,32);
         if(page>0)button("Previous",657,482,120,32,()->{page--;shelf(0);});
         if(page<last)button("Next page",789,482,120,32,()->{page++;shelf(0);});
     }
@@ -941,6 +1024,7 @@ public final class Main extends Activity {
             if(paired)button("Book tools",124,646,100,46,this::tools);
             status=text("Opening audio…",12,GOLD,paired?234:126,645,paired?136:243,49);status.setMaxLines(3);
         }else{
+            button("Clock",381,26,118,38,()->ambient(true));
             button("Library",793,26,122,38,this::backToBooks);
             if(pc==offline||pc instanceof Provider)
                 button(pc==offline?"Remove":offline.has(b.id)?"Downloads":"Download",514,26,130,38,()->transfer(b));
@@ -1062,7 +1146,7 @@ public final class Main extends Activity {
             if(!foreground&&!service)return;
             if(player!=null){
                 if(sleepAt!=0&&sleepAt<=SystemClock.elapsedRealtime()){night=false;sleepAt=0;player.pause();dark(false);}
-                player.tick();update();
+                player.tick();update();if(saver!=null)updateSaver();
             }
             if((screen==Screen.PLAYER||screen==Screen.SHELF)&&SystemClock.elapsedRealtime()-lastCheck>3000)check();
             ui.postDelayed(this,player==null?2000:500);
@@ -1091,18 +1175,21 @@ public final class Main extends Activity {
     private void closeBook(boolean save){
         if(player==null)return;
         if(save)player.pause();
+        ambient(false);
         player.close();player=null;selected=null;sleepAt=0;stage.setKeepScreenOn(false);
         if(service){stopService(new android.content.Intent(this,PlaybackService.class));service=false;}
         if(dawn!=null)dawn.cancel();curtain=null;night=false;
     }
-    private void backToBooks(){closeBook(true);load();}
+    private void backToBooks(){landing=false;closeBook(true);load();}
     @Override public void onBackPressed(){
+        if(saver!=null){ambient(false);return;}
         if(downloading){cancelled=true;return;}
         if(screen==Screen.PLAYER)backToBooks();
         else if(screen==Screen.PROFILES&&!pc.listener.isEmpty())shelf(0);
         else if(screen==Screen.CODE)address();
         else if(screen==Screen.SHELF&&filtered){filtered=false;page=0;shelf(0);}
         else if(screen==Screen.SHELF&&pc==offline)leaveDownloads();
+        else if(screen==Screen.SHELF&&!landing)showHome();
         else finish();
     }
     @Override public boolean onKeyDown(int k,KeyEvent e){

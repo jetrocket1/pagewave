@@ -122,6 +122,21 @@ class Connect {
     final Map<String,String> rooms=new HashMap<>();
     final Set<String> dimmed=new HashSet<>();
     String personalKey(){return base+"|"+listener;}
+    static Book lead(List<Book> books){
+        Book best=null;
+        for(Book b:books)if(!b.done&&b.pos>0&&(best==null||best.played<b.played))best=b;
+        if(best!=null)return best;
+        for(Book b:books)if(!b.done)return b;
+        return books.get(0);
+    }
+    static String prompt(String tone,Book b,long now){
+        long days=(now-b.played)/86400000;
+        if("Minimal".equals(tone))return b.author;
+        if(b.played>0&&days>=2&&b.pos>0&&!b.done)return "Welcome back after "+days+" days away.";
+        if("Adventurous".equals(tone))return "Ready for the next adventure?";
+        if("Playful".equals(tone))return "Just one more chapter?";
+        return b.pos>0&&!b.done?"Settle in. Your place is saved.":"Make yourself comfortable.";
+    }
     static String greeting(String name,String tone,int hour){
         String time=hour<12?"morning":hour<18?"afternoon":"evening";
         String hello="Minimal".equals(tone)?"Hello":"Adventurous".equals(tone)?"Onward":"Playful".equals(tone)?"Hey":"Good "+time;

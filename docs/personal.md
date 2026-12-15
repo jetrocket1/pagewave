@@ -1,5 +1,11 @@
 # Make Pagewave yours
 
+## v6.0.0 · A cinematic Home for TV and phone
+
+Start on a cover-inspired Home screen with your most recent unfinished listen, a reading progress bar and a shortcut to your full library.
+
+Choose Clock in the Fire TV player to show the cover, time and remaining audio. The display shifts gently, and pressing Back returns to playback controls. On phones, tap Library for the full grid or Home to return. Use Personalise to change your greeting.
+
 ## v5.9.0 · Atmosphere and series settings
 
 Give Home a changing daylight palette, seasonal colours, a cover tint, an illustrated landscape or your own photo. Choose evening dimming in Customise Home or Personalise.

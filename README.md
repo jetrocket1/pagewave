@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.9.0/Pagewave-5.9.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v6.0.0/Pagewave-6.0.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.9.0/Pagewave-5.9.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v6.0.0/Pagewave-6.0.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v5.9.0">v5.9.0 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v6.0.0">v6.0.0 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -39,6 +39,8 @@
 Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/latest) over the existing app to keep your downloads.
 
 ## What’s new in Pagewave
+
+**[v6.0.0 · A cinematic Home for TV and phone](docs/personal.md)** · Start on a cover-inspired Home screen with your most recent unfinished listen, a reading progress bar and a shortcut to your full library.
 
 **[v5.9.0 · Atmosphere and series settings](docs/personal.md)** · Give Home a changing daylight palette, seasonal colours, a cover tint, an illustrated landscape or your own photo. Choose evening dimming in Customise Home or Personalise.
 

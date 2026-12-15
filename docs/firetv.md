@@ -1,5 +1,14 @@
 # Pagewave for Android phones and Fire TV
 
+[Overview](../README.md) · [Latest APK](https://github.com/jetrocket1/pagewave/releases/latest) · [Pair with Windows](connect.md) · [Direct sign-in](#listen)
+
+The same APK runs on phones and Android-based Fire TV devices. Phones use a touch layout with offline downloads. Fire TV uses a landscape player with remote controls. The screenshots below show a sample book in the Android emulator.
+
+<p align="center">
+  <img src="images/tv-player.png" alt="Landscape player with chapter controls and rain ambience" width="74%">
+  <img src="images/android-player.png" alt="Phone player with Download and Book tools" width="23.4%">
+</p>
+
 ## Install on a phone
 
 On Android 7.1 or later, open the [latest release](https://github.com/jetrocket1/pagewave/releases/latest) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again. Install new releases over the existing app to keep your downloads.
@@ -20,7 +29,7 @@ Use an Android-based Fire TV running Fire OS 6, 7 or 8 on the same home network 
 
 Check the model at https://developer.amazon.com/docs/device-specs/identify-fire-tv-devices
 
-## Install once from this PC
+### Install from a PC
 
 1. On the Fire TV, open Settings > My Fire TV > About. Check the model and software version. Under Network, note the Fire TV IP address.
 2. Return to My Fire TV > Developer Options and enable ADB Debugging. If Developer Options is hidden, open About, select the device name seven times, then press Back.
@@ -48,7 +57,7 @@ For listening through the PC, follow these steps.
 3. In the TV app, enter the PC address shown in Pagewave, including dots. Omit http:// and the port. Select Continue and enter the six-digit code. Select Pair. If the code expires, choose New code on the PC.
 4. Leave Pagewave running and the PC awake. Hide in tray keeps the connection running. Confirm the automatically detected PC address or type it manually. The TV remembers its session for up to 12 hours. Select Remember on the PC for continuing access to this shelf while sharing is on. Select Forget to revoke it.
 
-Use the direction ring to move, Select to open a book or activate a button, and Back to return to the shelf. Play/Pause and Rewind/Fast-forward control playback. Prev and Next jump chapters. Speed cycles from 0.5× to 2×. The sleep timer cycles through 15, 30, 45 and 60 minutes and off. Leaving the player cancels the timer. Leaving the app pauses playback.
+On Fire TV, use the direction ring to move, Select to open a book or activate a button, and Back to return to the shelf. Play/Pause and Rewind/Fast-forward control playback. Prev and Next jump chapters. Speed cycles from 0.5× to 2×. The sleep timer cycles through 15, 30, 45 and 60 minutes and off. Leaving the player cancels the timer. Leaving the TV app pauses playback.
 
 Pause before changing devices. Wait for Saved on PC, then select Refresh on the other device after listening elsewhere. The paired app sends position, completion and listening time to the PC while connected. Speed changes are local to this playback session.
 

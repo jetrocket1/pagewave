@@ -1,5 +1,7 @@
 # Pagewave Connect
 
+[Overview](../README.md) · [Windows guide](guide.md) · [Android and Fire TV](firetv.md) · [Latest downloads](https://github.com/jetrocket1/pagewave/releases/latest)
+
 Listen in the [Android app](firetv.md) on a phone or Fire TV, or in your TV browser while Pagewave runs on your PC. Sharing is off by default.
 
 ## Pair your phone or TV
@@ -8,7 +10,7 @@ Listen in the [Android app](firetv.md) on a phone or Fire TV, or in your TV brow
 2. Pick a book saved on the PC. For Audiobookshelf, Jellyfin or Google Drive, download the book for offline listening in Pagewave first. Try a short MP3 for the first test.
 3. Open Settings > Pagewave Connect. Choose your home Wi-Fi or Ethernet address and a shelf, or choose All local books. Select Start sharing.
 4. On the same home network, open Pagewave on Android and enter just the PC address with dots. For the browser version, open Internet on the Samsung TV and enter the full http:// address shown on the PC, including the port number.
-5. Use the remote's arrows and centre button to enter the six digits on the TV keypad. Select Pair, then choose a book. If playback doesn't start, select Play.
+5. Enter the six digits shown on the PC. Tap the keypad on a phone or use the remote’s arrows and centre button on a TV. Select **Pair**, then choose a book. If playback doesn’t start, select **Play**.
 
 ## Pick up where you left off
 
@@ -17,6 +19,8 @@ Use the on-screen controls for chapters, 15-second skips and speed. With the tim
 Pagewave saves your position to the PC about every five seconds and when you pause. Pause and wait for “Saved on PC” before switching screens. After listening on the PC, pause there and select Refresh in the TV library before resuming. If playback conflicts, return to Library to reload the PC's position.
 
 In the Android app, open Book tools to bookmark, add a note, jump to a saved bookmark, rate the current book or continue on the PC. Open Connect on the PC and use Send book beside a connected app to hand off the current shared book. Keep the receiving app on its shelf or paused. Listening time is counted when statistics tracking is enabled. Select Refresh to reload changes from another device. The browser shares position and completion only. Direct provider sessions are separate. Stop and restart sharing after changing shelf membership or moving files.
+
+For a phone download, reopen the same shared library and refresh to [sync offline progress](firetv.md#offline-listening-on-a-phone). If you sign in to a server directly, your position stays on that device for that account.
 
 ## Manage access
 

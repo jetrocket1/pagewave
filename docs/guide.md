@@ -1,25 +1,19 @@
 # Pagewave user guide
 
-## Listen on another device
+[Overview](../README.md) · [Latest downloads](https://github.com/jetrocket1/pagewave/releases/latest) · [Android and Fire TV](firetv.md) · [Pagewave Connect](connect.md) · [Build and test](development.md)
 
-[Set up the Android app](firetv.md) on a phone or compatible Fire TV. For your Windows library, open **Settings → Pagewave Connect** on the PC and [pair over your home network](connect.md). Keep the PC running while you stream. You can also sign in to Jellyfin or Audiobookshelf directly from the Android app.
-
-## Remember people and plan a session
-
-In the EPUB Character Codex open Relationship map. Pick a person, connect another name and give the connection a label. Select a related name to explore their connections. Each link stays hidden before the passage where you recorded it.
-
-Open the sleep timer and select Plan a session. Enter the minutes available. Pagewave chooses a stopping position at the current speed. Changing playback speed later changes the time to reach it. Choose Find my place to revisit the start of the last timer, a chapter or a shorter rewind.
-
-Select the spines icon in the view switcher to browse the current results as bound volumes. In My bookcase, open Style and choose a Room to add a window, hearth and sound controls. Click the fireplace to light or extinguish it. The room moves out of the way during arrangement.
-
-[Overview](../README.md) · [Windows download](https://github.com/jetrocket1/pagewave/releases/latest) · [Build and test](development.md)
+This guide covers the Windows app. To take a book with you, [pair your phone or TV](connect.md#pair-your-phone-or-tv) or [sign in to a server directly](firetv.md#listen).
 
 - [Install or update](#install-on-windows)
 - [Import your audiobooks](#import-your-audiobooks)
 - [Customise Pagewave](#customise-pagewave)
 - [Arrange your bookcase](#my-bookcase)
 - [Read along with an EPUB](#read-along-with-an-epub)
+- [Look up characters and their relationships](#character-codex)
+- [Search bookmarks, plan a finish or make a quote card](#reading-desk)
+- [Discover a book on your shelves](#smart-shelves-and-discovery)
 - [Listen while you work or fall asleep](#listening-tools)
+- [Plan a session or recover your place](#plan-a-session)
 - [Track books, series and goals](#ratings-series-and-statistics)
 - [Stream or download](#connections)
 - [Use keyboard shortcuts](#keyboard-shortcuts)
@@ -67,6 +61,8 @@ Drag files or a folder onto the library, or choose **Add books**. The folder pic
 - **Add cover art** before importing. Pagewave reads embedded art, a matching image such as `Book.jpg` alongside `Book.m4b`, or `cover.jpg` in a book’s folder.
 
 ### Find your way around
+
+Select the spines icon in the view switcher to browse your current results as bound volumes. Choose the shelf or list icon to switch back.
 
 The top of the sidebar keeps **All books**, **In progress** and **Play queue** together. Under **Library**, open **Favourites**, **Series**, **My bookcase** or **Statistics**. Expand **History** to find **Finished** and **Did not finish**.
 
@@ -154,6 +150,10 @@ Changes save automatically. In **Style** or **Arrange**, use the undo arrow or *
 
 Click a displayed book to open it. Taking it off the bookcase leaves it in your library.
 
+In **Style → Room**, select a scene to add a view from the window, a fireplace and sound controls. Click the fireplace to light or extinguish it. The room moves out of the way during arrangement.
+
+![Moonlit study above a walnut shelf with warm lights](images/reading-room.png)
+
 ## Read along with an EPUB
 
 Open the audiobook’s details and choose **Attach EPUB**. Select a local, unencrypted EPUB with readable XHTML text. **Read & listen** opens it again later. The reader shows text and headings and omits images and publisher layouts. Reading and listening positions are saved separately.
@@ -195,6 +195,8 @@ This search runs on your PC and covers only the open EPUB. It ignores capitalisa
 Select a name, choose **Find earlier mentions → Character Codex** and save a personal note. Open **⋯ → Character Codex** in the reader to browse saved profiles and suggested names. Suggestions come from repeated capitalised words before your reading position, so places may appear too. The directory uses the start of the page when reading manually. A selection gives a more precise cutoff.
 
 Profiles show earlier mentions and first and last section numbers. Notes are tied to your place in this EPUB and included in library backups. Going back before a note hides it. **Series memory** lets you choose a finished, lower-numbered volume in the same series with an attached EPUB. It uses your library’s series, volume and finished status. Check those details before opening an earlier volume.
+
+In **Character Codex → Relationship map**, pick a person, connect another name and give the connection a label. Select a related name to explore their connections. Going back before the passage where you recorded a link hides that link.
 
 ### Find a passage
 
@@ -253,6 +255,12 @@ Choose **Create a shelf** or **+** beside **My shelves**, name the shelf and tic
 **Series** shows gaps among positive whole volume numbers from 1 to the highest number you own. Fractional novellas are skipped. Pagewave cannot infer missing sequels beyond the last known volume.
 
 ## Listening tools
+
+### Plan a session
+
+Open the moon button and choose **Plan a session**. Enter the minutes you have. Pagewave looks for a chapter boundary you can reach at your current speed and uses a timed stop if none fits. Changing speed later changes when you reach the chosen spot.
+
+After using the timer, choose **Find my place** to return to the timer’s starting point, a chapter or a shorter rewind. Use **Undo seek** to reverse the jump.
 
 ### Expanded player
 

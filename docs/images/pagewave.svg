@@ -1,32 +1,74 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 184" width="1200" height="184" role="img" aria-labelledby="title">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1280 268" width="1280" height="268" role="img" aria-labelledby="title desc">
   <title id="title">Pagewave</title>
+  <desc id="desc">An open book curls into a wave beside a bay at sunset. A lighthouse looks out over a sailing boat.</desc>
   <defs>
-    <linearGradient id="pine" x1="0" x2="1" y1="0" y2=".25">
-      <stop stop-color="#215c4a"/><stop offset=".5" stop-color="#183f36"/><stop offset="1" stop-color="#164b42"/>
+    <clipPath id="edge"><rect width="1280" height="268" rx="20"/></clipPath>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#173946"/><stop offset=".42" stop-color="#826369"/>
+      <stop offset=".73" stop-color="#ffae6c"/><stop offset="1" stop-color="#ffdfa0"/>
     </linearGradient>
-    <path id="star" d="M0-12Q1-1 10 0Q1 1 0 12Q-1 1-10 0Q-1-1 0-12Z"/>
-    <g id="tide" fill="none" stroke-width="1.8" stroke-linecap="round">
-      <path stroke="#f5c882" d="M-12 58C94 41 113 152 209 109S287 62 334 91"/>
-      <path stroke="#ecc182" opacity=".78" d="M-12 69C83 36 123 161 213 113S282 66 334 91"/>
-      <path stroke="#dcb980" opacity=".65" d="M-12 81C85 36 137 167 217 117S284 70 334 91"/>
-      <path stroke="#d9c995" opacity=".52" d="M-12 94C96 30 147 178 221 121S287 73 334 91"/>
-      <path stroke="#9ed4ad" opacity=".56" d="M-12 108C95 24 159 184 225 125S290 77 334 91"/>
-      <path stroke="#9ed4ad" opacity=".43" d="M-12 122C98 16 166 197 229 129S295 81 334 91"/>
-      <path stroke="#9ed4ad" opacity=".32" d="M-12 138C100 8 174 211 233 133S300 85 334 91"/>
-    </g>
+    <linearGradient id="sea" x2="0" y2="1">
+      <stop stop-color="#63908a"/><stop offset="1" stop-color="#173d42"/>
+    </linearGradient>
+    <linearGradient id="ink">
+      <stop stop-color="#123932"/><stop offset=".37" stop-color="#133b36"/>
+      <stop offset=".52" stop-color="#143b37"/><stop offset=".71" stop-color="#133737" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="light">
+      <stop stop-color="#ffdf97" stop-opacity="0"/><stop offset="1" stop-color="#ffe7a1" stop-opacity=".65"/>
+    </linearGradient>
+    <path id="fir" d="M0 0l-7 20h3l-8 15h5l-10 18H-2v7h4v-7h15L7 35h5L4 20h3Z"/>
+    <path id="spark" d="M0-9Q1-1 7 0Q1 1 0 9Q-1 1-7 0Q-1-1 0-9Z"/>
   </defs>
-  <rect width="1200" height="184" rx="20" fill="url(#pine)"/>
-  <use href="#tide"/><use href="#tide" transform="rotate(180 600 92)"/>
-  <g fill="#f1bf79">
-    <use href="#star" x="182" y="57"/><use href="#star" transform="translate(93 130) scale(.6)"/>
-    <use href="#star" x="1076" y="52"/><use href="#star" transform="translate(947 131) scale(.7)"/>
-    <circle cx="233" cy="38" r="2.5"/><circle cx="1031" cy="118" r="2.5"/>
-    <g transform="translate(374 40) scale(.40)">
-  <path fill="#fff0cb" d="M 40 69 C 66 68 99 78 120 99 L 120 185 C 98 165 69 157 40 158 Z"/>
-  <path fill="#ffbd68" d="M 135 185 C 135 139 125 85 160 58 C 188 37 219 51 228 81 C 205 65 177 77 179 99 C 181 119 203 125 218 112 L 218 158 C 183 157 155 168 135 185 Z"/>
-  <path fill="#fff0cb" d="M 24 103 L 31 105 L 31 169 C 72 166 102 179 128 198 C 153 179 186 166 227 169 L 227 105 L 234 103 L 234 183 C 193 179 160 189 128 211 C 96 189 64 179 24 183 Z"/>
-  <path fill="#ffbd68" d="M 92 56 C 92 34 124 34 124 56 C 124 78 92 78 92 56 Z"/>
+  <g clip-path="url(#edge)">
+    <rect width="1280" height="268" fill="url(#sky)"/>
+    <g fill="#ffdfa0">
+      <use xlink:href="#spark" x="764" y="46"/><use xlink:href="#spark" x="1041" y="33"/>
+      <path d="M828 29h3v3h-3zM881 64h3v3h-3zM1092 68h3v3h-3zM1205 33h3v3h-3zM939 23h2v2h-2zM807 88h3v3h-3zM1006 59h2v2h-2z"/>
     </g>
+    <circle cx="964" cy="135" r="72" fill="#ffd98b" opacity=".09"/>
+    <circle cx="964" cy="135" r="52" fill="#ffdd92"/>
+    <path fill="#c47b60" d="M680 130l104-41 62 33 28-9 90 45 97-36 35-2 45-31 150 39v61H680Z"/>
+    <path fill="#805860" d="M663 148l93-37 92 35 38-5 85 26 116-30 83-30 110 24v60H663Z"/>
+    <path fill="#405564" d="M605 139l105-55 60 43 84 22 54 21 92-1 62-17 41-2 100-28 77 22v36H605Z"/>
+    <path fill="#1d4548" d="M618 134l116 4 65 23 68 14H615z"/>
+    <path fill="#233e44" d="M1031 176l103-32 78-7 68-43v82z"/>
+    <path fill="url(#sea)" d="M540 175h740v93H540z"/>
+    <g fill="none" stroke="#ffdc8c" stroke-linecap="round">
+      <path stroke-width="3" d="M916 178h106m-89 6h44m9 0h9m-81 8h42m11 0h20m-42 7h63m-79 8h22m5 0h25m-37 10h40m-24 10h9"/>
+      <path opacity=".52" stroke-width="2" d="M835 186h57m-23 10h32m115 10h34m-163 6h33m63 19h10m-212-14h62m101 21h25m-21 10h8"/>
+    </g>
+    <path fill="#183739" d="M624 149l145 16 90 22h-79l65 17 79 11-222 8-86 45Z"/>
+    <path fill="#102f36" d="M1280 139l-124 15-53 23-54 8 81 1-22 13-64 18-34 3 67 3-29 19-86 26h318Z"/>
+    <g fill="#102f36">
+      <use xlink:href="#fir" transform="translate(1205 109) scale(.9)"/>
+      <use xlink:href="#fir" transform="translate(1240 68) scale(1.6)"/>
+      <use xlink:href="#fir" transform="translate(1271 91) scale(1.3)"/>
+      <use xlink:href="#fir" transform="translate(1184 124) scale(.6)"/>
+    </g>
+    <g transform="translate(1146 74)">
+      <path d="M0 9l-277-58v100z" fill="url(#light)"/>
+      <path d="M-16 85l8-68H8l9 68Z" fill="#ffedbf"/>
+      <path d="M-10 35h20l2 17h-24Z" fill="#cd6445"/>
+      <path d="M1 17h7l9 68H4Z" fill="#855454" opacity=".45"/>
+      <path d="M-13 18h26M-8 16V2H8v14M0-8v-7" stroke="#102e33" stroke-width="3" fill="none"/>
+      <path d="M-13 2 0-9 13 2Z" fill="#17373a"/>
+      <path d="M-6 4H6v11H-6Z" fill="#fff2a7"/>
+      <path d="M-5 85V73a4 4 0 0 1 8 0v12Z" fill="#15343a"/>
+    </g>
+    <g transform="translate(887 209)">
+      <path d="M-18 0H0v-32Z" fill="#ffedbd"/><path d="M4-24V0h13Z" fill="#ffaf58"/>
+      <path d="M-23 3h45L12 9h-27Z" fill="#0b3035"/>
+    </g>
+    <path stroke="#183c40" stroke-width="3" fill="none" d="M1019 104q9-2 14 5 1-9 12-12m5-11q6-1 11 4 3-6 9-7"/>
+    <rect width="1280" height="268" fill="url(#ink)"/>
+    <g transform="translate(52 61) scale(.58)">
+      <path fill="#fff0cb" d="M 40 69 C 66 68 99 78 120 99 L 120 185 C 98 165 69 157 40 158 Z"/>
+      <path fill="#ffbd68" d="M 135 185 C 135 139 125 85 160 58 C 188 37 219 51 228 81 C 205 65 177 77 179 99 C 181 119 203 125 218 112 L 218 158 C 183 157 155 168 135 185 Z"/>
+      <path fill="#fff0cb" d="M 24 103 L 31 105 L 31 169 C 72 166 102 179 128 198 C 153 179 186 166 227 169 L 227 105 L 234 103 L 234 183 C 193 179 160 189 128 211 C 96 189 64 179 24 183 Z"/>
+      <path fill="#ffbd68" d="M 92 56 C 92 34 124 34 124 56 C 124 78 92 78 92 56 Z"/>
+    </g>
+    <text x="214" y="149" fill="#fff5da" font-family="Georgia, 'Times New Roman', serif" font-size="110" letter-spacing="-4">Pagewave</text>
+    <text x="222" y="205" fill="#ffd48b" font-family="Arial, sans-serif" font-size="22" letter-spacing="4">WINDOWS  ·  ANDROID  ·  FIRE TV</text>
   </g>
-  <text x="480" y="119" fill="#fff7e5" font-family="Georgia, 'Times New Roman', serif" font-size="88" letter-spacing="-3">Pagewave</text>
 </svg>

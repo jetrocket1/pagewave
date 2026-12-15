@@ -50,7 +50,7 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
 
     Player(Main ui,Book book,Connect pc) {
         this.ui=ui;this.book=book;this.pc=pc;
-        speed=book.speed;
+        speed=ui.preferredSpeed(book);
         audio=(AudioManager)ui.getSystemService(Context.AUDIO_SERVICE);
         session=new MediaSession(ui,"Pagewave");
         session.setMetadata(new MediaMetadata.Builder()
@@ -146,6 +146,7 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
     }
     void rate(){
         speed=speed>=2?0.5f:(float)(Math.floor(speed*4)+1)/4;
+        ui.rememberSpeed(book,speed);
         if(ready&&wantsPlay&&!seeking)play();
         ui.update();
     }

@@ -100,7 +100,7 @@ function connectBooks(native=false,id='owner',granted=['owner']){
   }
   return books.map(b=>({
     id:person===listener?b.id:person.remoteIds[b.id],title:b.title,author:b.author||'',series:b.series||'',volume:b.volume,
-    duration:b.duration,pos:Math.round(b.pos*1000),done:b.done,played:b.played||0,
+    narrator:b.narrator||'',duration:b.duration,pos:Math.round(b.pos*1000),done:b.done,played:b.played||0,
     speed:b.speed||catalog.defaultRate||1,cover:!!(b.customCover||b.cover),
     ...(native?{rating:b.rating||0,marks:(b.bookmarks||[]).map(m=>({at:Math.round(m.at*1000),note:m.note||'',chapter:m.chapter||''}))}:{}),
     tracks:b.tracks.map(t=>t.seconds),chapters:Library.chapters(b).map(c=>({title:c.title,at:c.at}))
@@ -118,7 +118,10 @@ function connectChange(id,encoded,granted=['owner']){
     (b.bookmarks??=[]).push({id:uid(),created:Date.now(),at:at/1000,note,chapter});
     b.bookmarks.sort((a,c)=>a.at-c.at);
   }else if(action==='listen'&&Number.isFinite(seconds)&&seconds>0&&seconds<=15){
-    if(!library.trackingPaused)Library.addListening(library.activity.days,seconds,Date.now());
+    if(!library.trackingPaused){
+      const now=Date.now();Library.addListening(library.activity.days,seconds,now);
+      Habits.note(library.activity,b,seconds,now,b.speed||1);
+    }
     if(library===state)saved();else save();
     return true;
   }else if(action==='resume'&&library===state&&Math.round(b.pos*1000)===at&&audio.paused&&!reading){

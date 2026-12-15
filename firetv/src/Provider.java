@@ -261,6 +261,7 @@ class Provider extends Connect {
         seconds=Math.max(1,seconds);
         JSONObject row=new JSONObject().put("id",key).put("title",meta.optString(jelly?"Name":"title","Untitled"))
             .put("author",meta.optString(jelly?"AlbumArtist":"authorName","")).put("duration",seconds)
+            .put("narrator",meta.optString("narratorName",""))
             .put("series",meta.optString(jelly?"Album":"seriesName","").replaceFirst("\\s*#[0-9.]+$",""))
             .put("cover",true).put("tracks",new JSONArray().put(seconds)).put("chapters",new JSONArray());
         JSONObject data=item.optJSONObject(jelly?"UserData":"userMediaProgress");

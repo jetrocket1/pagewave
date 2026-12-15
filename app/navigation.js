@@ -67,11 +67,14 @@ function homePreferences(){
   const draft=homeLayout();
   modal('Customise Home',field('Display name','name',draft.name,false)+
     '<label class="field">Pagewave personality<select id="homeTone">'+Welcome.tones.map(t=>'<option>'+t+'</option>').join('')+'</select></label><small id="tonePreview"></small>'+
+    '<label class="turnChoice"><input id="suggest" type="checkbox" '+(draft.suggest===false?'':'checked')+'> Suggest a listen for the time I have</label>'+
+    '<label class="turnChoice"><input id="byVoice" type="checkbox" '+(draft.byVoice?'checked':'')+'> Remember speed by narrator</label>'+
     Rooms.options(draft)+
     '<label class="field">Open at startup<select id="homeStart"><option value="home">Home</option><option value="all">My Library</option><option value="case">My bookcase</option></select></label>'+
     '<div id="homeRows"></div><small>Empty sections stay hidden until you have books for them.</small>','Save',form=>{
       if(draft.order.every(k=>draft.hidden.includes(k))){toast('Choose at least one Home section.');return false;}
       draft.name=form.get('name').trim().slice(0,48);
+      draft.suggest=$('suggest').checked;draft.byVoice=$('byVoice').checked;
       draft.room=$('roomScene').value;draft.night=$('nightLight').checked;
       if(draft.room==='photo'&&!draft.wallpaper){toast('Choose a wallpaper first.');return false;}
       draft.tone=$('homeTone').value;
@@ -136,6 +139,7 @@ function renderHome(){
     return row(key,groups[key]);
   }).join('');
   Rooms.paint(pref,lead);
+  Habits.suggestions(area);
   if(!books.length||!area.childElementCount)area.innerHTML='<div class="welcome"><img src="shelf.svg" alt=""><h2>'+(books.length?'Choose your next listen':'Build your bookshelf')+'</h2><p>'+(books.length?'Browse your library or customise Home.':'Add your first audiobook to get started.')+'</p>'+link('all','Open library')+'</div>';
 }
 function homePlayLabel(b){

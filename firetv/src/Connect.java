@@ -122,6 +122,19 @@ class Connect {
     final Map<String,String> rooms=new HashMap<>();
     final Set<String> dimmed=new HashSet<>();
     String personalKey(){return base+"|"+listener;}
+    static long fitTime(Book b){
+        long boundary=b.duration;
+        for(long start:b.chapters.length>1?b.chapters:b.tracks)if(start>b.pos){boundary=start;break;}
+        return Math.round((boundary-b.pos)/(double)b.speed);
+    }
+    static Book fit(List<Book> books,int minutes){
+        Book found=null;long longest=0;
+        for(Book b:books)if(!b.done){
+            long next=fitTime(b);
+            if(next>longest&&next<=minutes*60000L){found=b;longest=next;}
+        }
+        return found;
+    }
     static Book lead(List<Book> books){
         Book best=null;
         for(Book b:books)if(!b.done&&b.pos>0&&(best==null||best.played<b.played))best=b;

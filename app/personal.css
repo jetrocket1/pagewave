@@ -8,5 +8,9 @@
 [data-room=cover] .roomBackdrop{filter:blur(32px) saturate(1.5);transform:scale(1.25)}
 .roomLights{position:absolute;right:0;top:0;width:28%;height:18px;background:radial-gradient(circle,#ffdfa5 2px,transparent 3px) 0 0/24px 14px repeat-x}
 .nightLight body:after{content:"";position:fixed;inset:0;background:#150b121f;pointer-events:none;z-index:99999}
+.routine{display:flex;gap:20px;align-items:center;flex-wrap:wrap;padding:15px 0;border-bottom:1px solid var(--line)}
+.routine label{font-weight:600}.routine select{margin-left:8px}
+.routine button{font-weight:600;color:var(--green);text-align:left;overflow-wrap:anywhere}
+.routine small{display:block;color:var(--muted)}
 #roomPhoto input{max-width:100%}
 .homeLead>div>small{display:block;margin:6px 0}

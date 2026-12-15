@@ -16,7 +16,8 @@ function endSession(){
   $('undoSeek').hidden=true;
 }
 function loadBookRate(b){
-  const rate=b?.speed??state.defaultRate??1;
+  const voice=state.dashboard?.byVoice&&b?.narrator?state.voiceSpeeds?.find(v=>v.name===b.narrator)?.rate:null;
+  const rate=b?.speed??voice??state.defaultRate??1;
   if(rate>2&&!state.extendedSpeed)configureSpeeds(true);
   setSpeed(rate);
 }
@@ -45,7 +46,10 @@ function measurePlayback(stop=false){
   const time=Date.now(),position=audio.currentTime;
   if(!audio.seeking&&listeningSample){
     const delta=Library.listeningDelta(listeningSample,position,time);
-    if(!state.trackingPaused)Library.addListening(state.activity.days,delta,time);
+    if(!state.trackingPaused){
+      Library.addListening(state.activity.days,delta,time);
+      Habits.note(state.activity,current(),delta,time,state.rate);
+    }
     countChildTime(delta,time);
   }
   listeningSample=stop||audio.paused||audio.seeking||audio.ended?null:{time,position,rate:audio.playbackRate};
@@ -386,12 +390,16 @@ function configureSpeeds(extended){
   const presets=extended?[.5,.75,1,1.5,2,2.5,3]:[.5,.75,1,1.25,1.5,1.75,2];
   $('speedPresets').innerHTML=presets.map(v=>'<button value="'+v+'">'+v+'×</button>').join('');
 }
-function setSpeed(value){
+function setSpeed(value,manual=false){
   measurePlayback();
   // Use the range's step and bounds for the keyboard and buttons too.
   speedRange.value=value;
   state.rate=speedRange.valueAsNumber;
   if(current())current().speed=state.rate;
+  if(manual&&state.dashboard?.byVoice&&current()?.narrator){
+    const name=current().narrator;
+    state.voiceSpeeds=[{name,rate:state.rate},...(state.voiceSpeeds||[]).filter(v=>v.name!==name)];
+  }
   audio.defaultPlaybackRate=audio.playbackRate=state.rate;
   showChapterEnd();
   if(current()&&!playerInfo.hidden)updateBookOverview(current());
@@ -406,16 +414,16 @@ function setSpeed(value){
   showListeningTime();
 }
 function adjustSpeed(direction){
-  setSpeed(state.rate+direction*Number(speedRange.step));
+  setSpeed(state.rate+direction*Number(speedRange.step),true);
   saved();
 }
 $('speedPanel').onbeforetoggle=e=>{if(e.newState==='open')showListeningTime();};
-speedRange.oninput=()=>setSpeed(speedRange.valueAsNumber);
+speedRange.oninput=()=>setSpeed(speedRange.valueAsNumber,true);
 speedRange.onchange=saved;
 $('slower').onclick=()=>adjustSpeed(-1);
 $('faster').onclick=()=>adjustSpeed(1);
 $('speedPresets').onclick=e=>{
-  if(e.target.matches('button')){setSpeed(e.target.value);saved();}
+  if(e.target.matches('button')){setSpeed(e.target.value,true);saved();}
 };
 $('extendedSpeed').onchange=e=>{
   configureSpeeds(e.target.checked);

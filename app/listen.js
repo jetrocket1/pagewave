@@ -153,6 +153,7 @@ function setSleep(minutes,stop){
   if(!minutes){toast('Sleep timer off');return;}
   remember();
   const first=queue.findLast(c=>c.at<=current().pos)?.at||0;
+  if(!state.trackingPaused&&!stop)Habits.learnTimer(state.activity,minutes);
   current().sleepStart=current().pos;saved();
   sleepPlan=stop?{first,end:stop}:minutes==='chapter'?{first,end:queue.find(c=>c.at>current().pos)?.at??current().duration}:
     {until:Date.now()+minutes*60000};
@@ -172,6 +173,11 @@ function sleepDialog(){
   const b=current();
   $('bedtime').insertAdjacentHTML('beforeend','<div class="actions"><button type="button" class="secondary" id="sessionPlan">Plan a session</button>'+
     (b.sleepStart!=null?'<button type="button" class="secondary" id="sleepRecover">Find my place</button>':'')+'</div>');
+  const usual=state.trackingPaused?0:Habits.usual(state.activity);
+  if(usual&&!sleepPlan){
+    const btn=document.createElement('button');btn.type='button';btn.className='secondary';
+    btn.textContent='Your usual timer · '+usual+' min';btn.onclick=()=>setSleep(usual);$('bedtime').prepend(btn);
+  }
   $('sessionPlan').onclick=()=>{
     modal('Plan a listening session','<p>Stop at the last chapter boundary that fits. If no chapter fits, pause at your time limit.</p>'+
       '<label class="field">Minutes available<input type="number" id="sessionMinutes" value="35" min="1" max="720" required></label><p id="sessionSuggestion"></p>','Set stop',()=>{

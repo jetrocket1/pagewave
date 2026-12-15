@@ -287,14 +287,19 @@ public final class Main extends Activity {
         roomChoice.setSelection(Math.max(0,rooms.indexOf(room())));form.addView(roomChoice);
         CheckBox dim=new CheckBox(this);dim.setText("Dim from 9 pm to 6 am");dim.setChecked(nightLight());form.addView(dim);
         String key=pc.personalKey();
+        CheckBox tracking=new CheckBox(this);tracking.setText("Listening insights on this device");
+        tracking.setChecked(prefs.getBoolean("insights"+key,true));form.addView(tracking);
+        CheckBox byVoice=new CheckBox(this);byVoice.setText("Remember speed by narrator");
+        byVoice.setChecked(prefs.getBoolean("byVoice"+key,false));form.addView(byVoice);
         ScrollView scroll=new ScrollView(this);scroll.addView(form);
         new android.app.AlertDialog.Builder(this).setTitle("Personalise Pagewave").setView(scroll)
             .setNegativeButton("Cancel",null).setNeutralButton("Reset",(d,v)->{
-                prefs.edit().remove("nick"+key).remove("tone"+key).remove("room"+key).remove("dim"+key).apply();shelf(0);
+                prefs.edit().remove("nick"+key).remove("tone"+key).remove("room"+key).remove("dim"+key).remove("byVoice"+key).apply();shelf(0);
             }).setPositiveButton("Save",(d,v)->{
                 String nick=name.getText().toString().trim();
                 prefs.edit().putString("nick"+key,nick.substring(0,Math.min(48,nick.length())))
                     .putString("tone"+key,tones.get(style.getSelectedItemPosition()))
+                    .putBoolean("byVoice"+key,byVoice.isChecked()).putBoolean("insights"+key,tracking.isChecked())
                     .putBoolean("dim"+key,dim.isChecked()).putString("room"+key,rooms.get(roomChoice.getSelectedItemPosition())).apply();shelf(0);
             }).show();
     }
@@ -804,6 +809,48 @@ public final class Main extends Activity {
                 });
             }).show();
     }
+    private SharedPreferences history(){
+        return getSharedPreferences("journey-"+UUID.nameUUIDFromBytes(pc.personalKey().getBytes(java.nio.charset.StandardCharsets.UTF_8)),MODE_PRIVATE);
+    }
+    private boolean insights(){return pc!=offline&&prefs.getBoolean("insights"+pc.personalKey(),true);}
+    private long heardHere;
+    private void measure(Book b,long ms){
+        if(!insights()||ms<=0)return;
+        Calendar now=Calendar.getInstance();
+        String date=new java.text.SimpleDateFormat("yyyy-MM-dd",Locale.ROOT).format(now.getTime());
+        SharedPreferences log=history();
+        String day="day:"+date,book="book:"+date+":"+b.id,hour="hour:"+date.substring(0,4)+":"+now.get(Calendar.HOUR_OF_DAY);
+        String longest="long:"+date.substring(0,4);
+        heardHere+=ms;
+        SharedPreferences.Editor editor=log.edit();
+        for(String k:new String[]{day,book,hour})editor.putLong(k,log.getLong(k,0)+ms);
+        if(heardHere>log.getLong(longest,0))editor.putLong(longest,heardHere);
+        if(player!=null&&player.speed>=1.5f){
+            String fast="fast:"+date.substring(0,4);editor.putLong(fast,log.getLong(fast,0)+ms);
+        }
+        editor.apply();
+    }
+    float preferredSpeed(Book b){
+        String narrator=b.source.optString("narrator","");
+        float fallback=prefs.getBoolean("byVoice"+pc.personalKey(),false)&&!narrator.isEmpty()?history().getFloat("voice:"+narrator,b.speed):b.speed;
+        return history().getFloat("speed:"+b.id,fallback);
+    }
+    void rememberSpeed(Book b,float rate){
+        SharedPreferences.Editor e=history().edit().putFloat("speed:"+b.id,rate);
+        String narrator=b.source.optString("narrator","");
+        if(!narrator.isEmpty()&&prefs.getBoolean("byVoice"+pc.personalKey(),false))e.putFloat("voice:"+narrator,rate);
+        e.apply();
+    }
+    private void suggestions(){
+        String[] slots={"10 minutes","15 minutes","30 minutes","45 minutes","1 hour"};
+        new android.app.AlertDialog.Builder(this).setTitle("How much time do you have?").setItems(slots,(d,i)->{
+            Book pick=Connect.fit(books,new int[]{10,15,30,45,60}[i]);
+            if(pick==null){Toast.makeText(this,"No known chapter or book fits. Try a longer slot.",Toast.LENGTH_LONG).show();return;}
+            new android.app.AlertDialog.Builder(this).setTitle(pick.title)
+                .setMessage("Next known stopping point in "+clock(Connect.fitTime(pick))+" at "+pick.speed+"×")
+                .setPositiveButton("Listen",(a,v)->choose(pick)).setNegativeButton("Cancel",null).show();
+        }).show();
+    }
     private boolean landing=true;
     private Book featured;
     private void showHome(){
@@ -839,7 +886,8 @@ public final class Main extends Activity {
         int y=phone?532:385;
         TextView resume=button(b.done?"Listen again":b.pos>0?"Continue listening":"Start listening",x,y,phone?207:230,54,()->choose(b));
         button("Library  ·  "+books.size(),x+(phone?218:247),y,phone?124:180,54,this::browse);
-        if(phone)text(note,14,SAGE,24,596,342,40).setMaxLines(2);
+        button("Find a listen",phone?24:351,phone?595:468,phone?153:152,44,this::suggestions);
+        if(phone)text(note,13,SAGE,188,595,178,44).setMaxLines(2);
         button("Refresh",phone?24:58,phone?646:468,phone?102:120,44,()->{coverCheckAt=0;load();});
         if(phone||pc instanceof Provider)button("Downloads",phone?135:193,phone?646:468,phone?119:137,44,this::downloads);
         button("Disconnect",phone?262:754,phone?646:468,phone?104:145,44,this::disconnect);
@@ -983,11 +1031,11 @@ public final class Main extends Activity {
     }
     private void openBook(Book b){
         begin(Screen.PLAYER,"NOW LISTENING");
-        selected=b;returnBook=b.id;
+        heardHere=0;selected=b;returnBook=b.id;
         cinema(b,cache.get(b.id));
         TextView mix,eqButton;
         Runnable bedtime=()->{
-            if(sleepAt==0)sleepAt=SystemClock.elapsedRealtime()+1800000;
+            if(sleepAt==0)sleepAt=SystemClock.elapsedRealtime()+(insights()?history().getInt("timer",30):30)*60000L;
             night=true;dark(true);update();
         };
         if(phone){
@@ -1097,6 +1145,7 @@ public final class Main extends Activity {
         }).show();
     }
     void change(Book b,String action,long at,String note,int rating){
+        if("listen".equals(action)&&pc!=null&&selected==b)measure(b,at);
         if(pc instanceof Provider||pc==offline||pc==null||selected!=b)return;
         Connect client=pc;
         jobs.execute(()->{
@@ -1118,6 +1167,7 @@ public final class Main extends Activity {
     private void timer(){
         long left=(sleepAt-SystemClock.elapsedRealtime()+59999)/60000;
         int minutes=sleepAt==0?15:left<=15?30:left<=30?45:left<=45?60:0;
+        if(insights()&&minutes>0)history().edit().putInt("timer",minutes).apply();
         sleepAt=minutes==0?0:SystemClock.elapsedRealtime()+minutes*60000L;
         if(minutes==0)night=false;
         update();

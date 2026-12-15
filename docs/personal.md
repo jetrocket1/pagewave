@@ -1,5 +1,11 @@
 # Make Pagewave yours
 
+## v6.1.0 · Listening routines
+
+Find a listening session that fits a spare ten minutes or a free hour. On Windows, choose Time to listen on Home. On Android and Fire TV select Find a listen.
+
+On Windows, Home can learn your usual listening hour and the sleep timer suggests a frequently used duration. Pausing statistics stops new history. Enable narrator speed memory in Customise Home or Personalise. Per-book settings win. In the apps, Bedtime remembers the last timer. Switch off Listening insights to stop collecting new local listening statistics. Direct servers sometimes supply only a whole-book duration before playback, so suggestions use the available stopping points.
+
 ## v6.0.0 · A cinematic Home for TV and phone
 
 Start on a cover-inspired Home screen with your most recent unfinished listen, a reading progress bar and a shortcut to your full library.

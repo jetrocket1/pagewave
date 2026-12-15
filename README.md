@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.6.0/Pagewave-5.6.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.6.1/Pagewave-5.6.1-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.6.0/Pagewave-5.6.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.6.1/Pagewave-5.6.1-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v5.6.0">v5.6.0 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v5.6.1">v5.6.1 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -39,6 +39,8 @@
 Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/latest) over the existing app to keep your downloads.
 
 ## What’s new in Pagewave
+
+**Fire TV sign-in fix in v5.6.1** · Pagewave now opens your library after signing in directly to Audiobookshelf or Jellyfin. If v5.6.0 showed “Server unavailable or session expired” after sign-in, [install the updated APK](docs/firetv.md#fire-tv) over your existing app and sign in again.
 
 **[One Audiobookshelf library across Windows, Android and Fire TV](docs/guide.md#audiobookshelf)** lets you pause on one device and continue on another. Preview your matches on Windows before you switch. Keep your local notes and shelves, choose between conflicting positions and listen offline.
 
@@ -79,8 +81,6 @@ Choose what appears on [Home](docs/guide.md#home), combine [library filters](doc
 Click the **up arrow** beside the current book to [expand the player](docs/guide.md#expanded-player). Local and downloaded books now show an [interactive waveform](docs/guide.md#waveform-and-fine-seeking). Click the magnifier to zoom in around your place, or **Shift+click** a timeline to jump to the start of a chapter. Press **Ctrl+J** to search chapters and bookmarks or jump to a time such as `1:23:45`.
 
 [![Expanded player with a cover-inspired background, whole-book progress and an audio waveform](docs/images/expanded.png)](docs/guide.md#expanded-player)
-
-Install v5.6.0 on Windows and use the matching APK on Android and Fire TV.
 
 ## Pick up where you left off
 

@@ -101,11 +101,10 @@ public final class Main extends Activity {
         phone=!getPackageManager().hasSystemFeature("amazon.hardware.fire_tv")
             &&!getPackageManager().hasSystemFeature("android.software.leanback")
             &&(getResources().getConfiguration().uiMode&15)!=android.content.res.Configuration.UI_MODE_TYPE_TELEVISION;
-        if(phone){
-            PAGE=4;width=390;height=710;
-            offline=new Offline(new java.io.File(getFilesDir(),"books"),bytes->android.util.Base64.encodeToString(bytes,android.util.Base64.NO_WRAP));
-            jobs.execute(offline::cleanup);
-        }
+        if(phone){PAGE=4;width=390;height=710;}
+        // Both direct provider catalogues reconcile downloads when the library opens.
+        offline=new Offline(new java.io.File(getFilesDir(),"books"),bytes->android.util.Base64.encodeToString(bytes,android.util.Base64.NO_WRAP));
+        jobs.execute(offline::cleanup);
         setRequestedOrientation(phone?android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT:android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         prefs=getSharedPreferences("connect",MODE_PRIVATE);
         host=prefs.getString("host","");

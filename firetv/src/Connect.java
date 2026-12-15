@@ -7,8 +7,15 @@ import java.util.*;
 import org.json.*;
 
 // Used by the Activity and the Windows loopback integration test.
-final class Connect {
+class Connect {
     final String base, token, media;
+    Connect(String server){base=server;token=media="";}
+    Book prepare(Book b)throws Exception{return b;}
+    HttpURLConnection connection(String url)throws IOException{
+        HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection(Proxy.NO_PROXY);
+        c.setInstanceFollowRedirects(false);return c;
+    }
+    byte[] cover(Book b)throws IOException{return fetch(asset("cover/"+b.id),null,6291456);}
     static String discover(){
         try(DatagramSocket socket=new DatagramSocket(46328)){
             long end=System.nanoTime()+4500000000L;

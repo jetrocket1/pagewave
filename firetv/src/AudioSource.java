@@ -10,13 +10,14 @@ import java.util.*;
 // its index at the end. Give the extractor precise random access instead.
 final class AudioSource extends MediaDataSource {
     private static final int BLOCK=8192;
-    private final URL url;
+    private final String url;
+    private final Connect client;
     private final LinkedHashMap<Long,byte[]> chunks=new LinkedHashMap<Long,byte[]>(8,.75f,true){
         protected boolean removeEldestEntry(Map.Entry<Long,byte[]> e){return size()>128;}
     };
     private long length=-1;
     private volatile boolean closed;
-    AudioSource(String source) throws IOException {url=new URL(source);}
+    AudioSource(Connect client,String source){this.client=client;url=source;}
 
     private byte[] block(long start) throws IOException{
         if(closed)throw new IOException("Closed");
@@ -25,7 +26,7 @@ final class AudioSource extends MediaDataSource {
         // Retry the whole block if the response is truncated or altered.
         int failures=0;
         while(true){
-            HttpURLConnection c=(HttpURLConnection)url.openConnection(Proxy.NO_PROXY);
+            HttpURLConnection c=client.connection(url);
             try{
                 long pos=start;
                 c.setConnectTimeout(4500);c.setReadTimeout(6500);
@@ -42,7 +43,7 @@ final class AudioSource extends MediaDataSource {
                 bytes=new byte[size];
                 try(DataInputStream input=new DataInputStream(c.getInputStream())){input.readFully(bytes);}
                 byte[] digest=MessageDigest.getInstance("SHA-256").digest(bytes);
-                if(!android.util.Base64.encodeToString(digest,android.util.Base64.NO_WRAP).equals(c.getHeaderField("X-Pagewave-Hash")))
+                if(!(client instanceof Provider)&&!android.util.Base64.encodeToString(digest,android.util.Base64.NO_WRAP).equals(c.getHeaderField("X-Pagewave-Hash")))
                     throw new ProtocolException("Audio block checksum mismatch");
                 length=total;
                 chunks.put(start,bytes);return bytes;

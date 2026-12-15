@@ -155,7 +155,7 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
             }
         });
         try{
-            mp.setDataSource(new AudioSource(pc.asset("audio/"+book.id+"/"+part)));
+            mp.setDataSource(new AudioSource(pc,pc.asset("audio/"+book.id+"/"+part)));
             mp.prepareAsync();
         }catch(Exception ex){failed();}
     }

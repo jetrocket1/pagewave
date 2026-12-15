@@ -143,6 +143,8 @@ public final class Main extends Activity {
     }
     private void keypad(boolean pin,String message){
         begin(pin?Screen.CODE:Screen.ADDRESS,pin?"PAIR YOUR TV":"WELCOME");
+        button("Jellyfin",598,26,124,38,()->login(true));
+        button("Audiobookshelf",734,26,176,38,()->login(false));
         title(pin?"Pair this screen":"Find your PC",40,62,126,445,62);
         TextView guide=text(pin?"Enter the six digits shown in Pagewave Connect on "+host+"."
           :"On your PC, open Settings → Pagewave Connect and start sharing. Enter the PC address here, including the dots.",
@@ -175,10 +177,44 @@ public final class Main extends Activity {
         displayEntry();
         if(pin&&entry.length()==6)stage.findViewWithTag("submit").requestFocus();
     }
+    private void login(boolean jelly){
+        LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(px(22),0,px(22),0);
+        EditText url=new EditText(this),name=new EditText(this),password=new EditText(this);
+        url.setHint("https://server.example.org");name.setHint("Username");password.setHint("Password");
+        url.setText(prefs.getString("server"+jelly,""));
+        for(EditText field:new EditText[]{url,name,password}){field.setSingleLine();form.addView(field);}
+        password.setInputType(129);
+        CheckBox insecure=new CheckBox(this);insecure.setText("Allow unencrypted HTTP on a trusted home IP");
+        form.addView(insecure);
+        ScrollView scroll=new ScrollView(this);scroll.addView(form);
+        new android.app.AlertDialog.Builder(this).setTitle(jelly?"Jellyfin":"Audiobookshelf")
+            .setView(scroll).setNegativeButton("Cancel",null).setPositiveButton("Sign in",(dialog,button)->{
+                String raw=url.getText().toString().trim(),user=name.getText().toString(),secret=password.getText().toString();
+                boolean allow=insecure.isChecked();
+                String device=prefs.getString("device",UUID.randomUUID().toString());
+                prefs.edit().putString("device",device).apply();
+                begin(Screen.WAIT,"SIGN IN");title("Opening your library…",31,65,190,770,74);
+                int g=generation;
+                jobs.execute(()->{
+                    try{
+                        Provider direct=new Provider(jelly,raw,allow,user,secret,device,new Provider.Places(){
+                            public String get(String id){return prefs.getString("position"+id,null);}
+                            public void put(String id,String data){prefs.edit().putString("position"+id,data).apply();}
+                        });
+                        ui.post(()->{
+                            if(g!=generation)return;
+                            prefs.edit().putString("server"+jelly,raw).apply();
+                            pc=direct;load();
+                        });
+                    }catch(Exception e){ui.post(()->{if(g==generation){address();hint.setText("Check the server address, connection and sign-in details.");}});}
+                });
+            }).show();
+    }
     private void waitForPC(){
         begin(Screen.WAIT,"CONNECT");
-        title("Connecting to your PC…",34,62,192,815,66);
-        text(host,18,SAGE,64,261,815,42);
+        title("Connecting to your library…",34,62,192,815,66);
+        text(pc instanceof Provider?pc.base:host,18,SAGE,64,261,815,42);
     }
     private void submit(){
         if(screen==Screen.ADDRESS){
@@ -223,10 +259,13 @@ public final class Main extends Activity {
         Connect c=pc;
         forget();
         jobs.execute(()->{try{c.post("leave","");}catch(Exception ignored){}});
-        pairing("Disconnected. Choose New code on the PC to pair again.");
+        if(c instanceof Provider)address();else pairing("Disconnected. Choose New code on the PC to pair again.");
     }
     private void unavailable(Exception error){
         closeBook(false);
+        if(pc instanceof Provider){
+            forget();address();hint.setText("Server unavailable or session expired. Sign in again.");return;
+        }
         if(error instanceof Connect.Failure&&((Connect.Failure)error).status==401){
             forget();pairing("Session ended. Get a new code on your PC.");return;
         }
@@ -282,7 +321,7 @@ public final class Main extends Activity {
         int g=generation;Connect c=pc;
         covers.execute(()->{
             try{
-                byte[] bytes=Connect.fetch(c.asset("cover/"+b.id),null,6*1024*1024);
+                byte[] bytes=c.cover(b);
                 BitmapFactory.Options opts=new BitmapFactory.Options();
                 opts.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);
                 opts.inJustDecodeBounds=false;opts.inSampleSize=1;
@@ -322,7 +361,7 @@ public final class Main extends Activity {
             if(b.pos>0&&!b.done)place(new View(this),x,y+135,Math.max(1,(int)(138*b.pos/b.duration)),3).setBackgroundColor(GOLD);
             View card=place(new View(this),x-5,y-5,148,148);
             card.setFocusableInTouchMode(true);card.setContentDescription(b.title+"  "+b.author);
-            card.setOnClickListener(v->openBook(b));
+            card.setOnClickListener(v->choose(b));
             card.setOnFocusChangeListener((v,on)->v.setBackground(on?tile(0,11,GOLD):null));
             final int col=i%5;
             card.setOnKeyListener((v,key,event)->{
@@ -340,6 +379,16 @@ public final class Main extends Activity {
     static String clock(long ms){
         long t=Math.max(0,ms)/1000;
         return (t>=3600?t/3600+":":"")+String.format(Locale.ROOT,"%02d:%02d",t/60%60,t%60);
+    }
+    private void choose(Book b){
+        if(!(pc instanceof Provider)){openBook(b);return;}
+        Connect c=pc;waitForPC();int g=generation;
+        jobs.execute(()->{
+            try{
+                Book ready=c.prepare(b);
+                ui.post(()->{if(g==generation&&foreground)openBook(ready);else if(g==generation)shelf(0);});
+            }catch(Exception e){ui.post(()->{if(g==generation){shelf(0);Toast.makeText(this,"Could not load this book",Toast.LENGTH_LONG).show();}});}
+        });
     }
     private void openBook(Book b){
         begin(Screen.PLAYER,"NOW LISTENING");
@@ -404,7 +453,7 @@ public final class Main extends Activity {
         jobs.execute(()->{
             try{
                 client.save(b,pos,done);
-                ui.post(()->{if(selected==b&&!b.stale)message(done?"Book completed":"Saved on PC  ·  "+clock(pos));});
+                ui.post(()->{if(selected==b&&!b.stale)message(done?"Book completed":(client instanceof Provider?"Saved on device":"Saved on PC")+"  ·  "+clock(pos));});
             }catch(Exception e){
                 ui.post(()->{
                     if(selected!=b)return;

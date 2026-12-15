@@ -17,6 +17,10 @@ Amazon's instructions are at https://developer.amazon.com/docs/fire-tv/connectin
 
 ## Listen
 
+For standalone streaming, choose Jellyfin or Audiobookshelf from the PC address or pairing screen. Disconnect from a shelf to change source. Enter your server URL, user name and password. Use HTTPS where available. HTTP sends credentials in clear text and is restricted to private IPv4 addresses with explicit confirmation. Use a password account, not a browser-based single sign-on. Sessions live in memory and direct listening progress stays on this device per account. Servers must support byte ranges and a compatible audio codec.
+
+For listening through the PC, follow these steps.
+
 1. Install the matching Windows release and open Pagewave.
 2. Open Settings > Pagewave Connect. Select the Wi-Fi or Ethernet address for your home network and choose a shelf. Select Start sharing. Use a trusted home network only. Audio, session data and pairing are sent over unencrypted HTTP. Never forward port 46327 to the internet.
 3. In the TV app, enter the PC address shown in Pagewave, including dots. Omit http:// and the port. Select Continue and enter the six-digit code. Select Pair. If the code expires, choose New code on the PC.

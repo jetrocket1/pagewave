@@ -1,0 +1,178 @@
+package app.pagewave.tv;
+
+import android.content.Context;
+import android.media.*;
+import android.media.session.*;
+import android.os.*;
+import app.pagewave.tv.Connect.Book;
+
+// MediaPlayer callbacks and all playback state belong to the main thread.
+// A fresh player per track makes late callbacks from a previous seek harmless.
+final class Player implements AudioManager.OnAudioFocusChangeListener {
+    private final Main ui;
+    private final Book book;
+    private final Connect pc;
+    private final AudioManager audio;
+    private final MediaSession session;
+    private MediaPlayer mp;
+    private boolean ready, seeking, focus, ended, closed;
+    private int part;
+    private long target, lastSave;
+    boolean wantsPlay;
+    float speed;
+
+    Player(Main ui,Book book,Connect pc) {
+        this.ui=ui;this.book=book;this.pc=pc;
+        speed=book.speed;
+        audio=(AudioManager)ui.getSystemService(Context.AUDIO_SERVICE);
+        session=new MediaSession(ui,"Pagewave");
+        session.setMetadata(new MediaMetadata.Builder()
+            .putString(MediaMetadata.METADATA_KEY_TITLE,book.title)
+            .putString(MediaMetadata.METADATA_KEY_ARTIST,book.author)
+            .putLong(MediaMetadata.METADATA_KEY_DURATION,book.duration).build());
+        session.setCallback(new MediaSession.Callback(){
+            public void onPlay(){resume();}
+            public void onPause(){pause();}
+            public void onStop(){pause();}
+            public void onSkipToNext(){chapter(1);}
+            public void onSkipToPrevious(){chapter(-1);}
+            public void onFastForward(){skip(15000);}
+            public void onRewind(){skip(-15000);}
+            public void onSeekTo(long millis){seek(millis);}
+        });
+    }
+    void start(){wantsPlay=true;seek(book.done?0:book.pos);}
+    private void playbackState(boolean playing){
+        if(closed)return;
+        session.setPlaybackState(new PlaybackState.Builder()
+            .setActions(PlaybackState.ACTION_PLAY_PAUSE|PlaybackState.ACTION_PAUSE|PlaybackState.ACTION_PLAY|
+                PlaybackState.ACTION_FAST_FORWARD|PlaybackState.ACTION_REWIND|PlaybackState.ACTION_SEEK_TO|
+                PlaybackState.ACTION_SKIP_TO_NEXT|PlaybackState.ACTION_SKIP_TO_PREVIOUS|PlaybackState.ACTION_STOP)
+            .setState(playing?PlaybackState.STATE_PLAYING:PlaybackState.STATE_PAUSED,position(),playing?speed:0).build());
+        session.setActive(playing);
+        ui.update();
+    }
+    private void abandon(){
+        if(focus)audio.abandonAudioFocus(this);
+        focus=false;
+    }
+    @Override public void onAudioFocusChange(int change){if(change<0&&!closed)pause();}
+    long position(){
+        if(ended)return book.duration;
+        if(ready&&!seeking&&mp!=null){
+            try{return Math.max(0,Math.min(book.duration,book.tracks[part]+mp.getCurrentPosition()));}
+            catch(IllegalStateException ignored){}
+        }
+        return target;
+    }
+    private void report(){
+        if(!ready||seeking||ended)return;
+        lastSave=SystemClock.elapsedRealtime();
+        ui.sync(position(),false);
+    }
+    void tick(){
+        if(wantsPlay&&SystemClock.elapsedRealtime()-lastSave>=5000)report();
+    }
+    void pause(){
+        if(closed)return;
+        boolean wasPlaying=wantsPlay;
+        wantsPlay=false;
+        if(ready&&mp!=null){
+            try{if(mp.isPlaying())mp.pause();}catch(IllegalStateException ignored){}
+            if(wasPlaying)report();
+        }
+        abandon();playbackState(false);
+    }
+    void toggle(){if(wantsPlay)pause();else resume();}
+    void resume(){
+        if(closed||book.stale)return;
+        wantsPlay=true;
+        if(ended||mp==null){seek(ended?0:target);return;}
+        if(ready&&!seeking)play();
+        ui.update();
+    }
+    private void play(){
+        if(book.stale||!wantsPlay||closed)return;
+        if(!focus)focus=audio.requestAudioFocus(this,AudioManager.STREAM_MUSIC,
+            AudioManager.AUDIOFOCUS_GAIN)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+        if(!focus){pause();ui.message("Another app has audio focus. Select Play to try again.");return;}
+        try{
+            mp.start();
+            try{mp.setPlaybackParams(new PlaybackParams().setPitch(1).setSpeed(speed));}
+            catch(IllegalArgumentException ex){speed=1;ui.message("This track only supports normal speed.");}
+            lastSave=SystemClock.elapsedRealtime();playbackState(true);
+        }catch(IllegalStateException e){failed();}
+    }
+    void rate(){
+        speed=speed>=2?0.5f:(float)(Math.floor(speed*4)+1)/4;
+        if(ready&&wantsPlay&&!seeking)play();
+        ui.update();
+    }
+    void skip(long ms){seek(position()+ms);}
+    void chapter(int delta){
+        int i=Book.at(book.chapters,position())+delta;
+        if(i<book.chapters.length)seek(book.chapters[Math.max(0,i)]);
+    }
+    private void releaseTrack(){
+        ready=seeking=false;
+        if(mp!=null){MediaPlayer old=mp;mp=null;old.release();}
+        abandon();
+    }
+    private void failed(){
+        target=position();
+        releaseTrack();wantsPlay=false;
+        playbackState(false);
+        ui.message("Cannot play this file. Check sharing or try an MP3. Select Play to retry.");
+    }
+    private void seek(long millis){
+        if(book.stale||closed)return;
+        ended=false;
+        target=Math.min(Math.max(0,millis),book.duration-1);
+        int next=Book.at(book.tracks,target);
+        if(mp!=null&&part==next){
+            if(ready)seekInTrack();
+            ui.update();return;
+        }
+        releaseTrack();part=next;
+        playbackState(false);ui.message("Opening audio…");
+        mp=new MediaPlayer();
+        mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+        mp.setOnErrorListener((p,what,extra)->{if(p==mp)failed();return true;});
+        mp.setOnPreparedListener(p->{
+            if(p!=mp)return;
+            ready=true;ui.message("");
+            if(target>book.tracks[part])seekInTrack();
+            else settled();
+        });
+        mp.setOnSeekCompleteListener(p->{if(p==mp)settled();});
+        mp.setOnCompletionListener(p->{
+            if(p!=mp||seeking)return;
+            if(part+1<book.tracks.length)seek(book.tracks[part+1]);
+            else {
+                releaseTrack();ended=true;wantsPlay=false;
+                playbackState(false);ui.sync(book.duration,true);
+            }
+        });
+        try{
+            mp.setDataSource(new AudioSource(pc.asset("audio/"+book.id+"/"+part)));
+            mp.prepareAsync();
+        }catch(Exception ex){failed();}
+    }
+    private void seekInTrack(){
+        seeking=true;
+        long local=target-book.tracks[part];
+        try{
+            if(Build.VERSION.SDK_INT>=26)mp.seekTo(local,MediaPlayer.SEEK_CLOSEST);
+            else mp.seekTo((int)local);
+        }catch(IllegalStateException ex){failed();}
+    }
+    private void settled(){
+        seeking=false;
+        if(wantsPlay)play();else report();
+        ui.update();
+    }
+    void close(){
+        closed=true;releaseTrack();session.release();
+    }
+}

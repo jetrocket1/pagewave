@@ -1,0 +1,61 @@
+package app.pagewave.tv;
+
+import java.io.*;
+import java.net.*;
+import java.util.*;
+import app.pagewave.tv.Connect.Book;
+
+public final class FireTest {
+    static void check(boolean ok) { if(!ok)throw new AssertionError(); }
+    interface Call {void run() throws Exception;}
+    static void fails(int status, Call c) throws Exception {
+        try{c.run();throw new AssertionError("Expected "+status);}
+        catch(Connect.Failure e){check(e.status==status);}
+    }
+    public static void main(String[] args) throws Exception {
+        for(String ip:new String[]{"192.168.1.3","10.0.0.23","172.16.5.1","172.31.255.1"})
+            check(Connect.homeAddress(ip));
+        for(String ip:new String[]{"","127.0.0.1","1.1.1.1","172.32.1.1","192.168.1.256","10.0.0.1:80","10.0.0.01","10.0.0.1/","192.168.1.1@example.org"})
+            check(!Connect.homeAddress(ip));
+        long[] tracks={0,5000,10000};
+        check(Book.at(tracks,0)==0&&Book.at(tracks,4999)==0&&Book.at(tracks,5000)==1&&Book.at(tracks,11000)==2);
+        System.out.println("Fire TV address and track checks passed");
+        if(args.length==0)return;
+        check(args[0].matches("http://127\\.0\\.0\\.1:[0-9]+"));
+        String url=args[0]+"/tv/";
+        BufferedReader stdin=new BufferedReader(new InputStreamReader(System.in));
+        String code=stdin.readLine(),hidden=stdin.readLine();
+        fails(401,()->Connect.fetch(url+"books","unknown:",4096));
+        Connect c=Connect.pair(url,code);
+        fails(403,()->Connect.pair(url,code));
+        List<Book> books=c.books();
+        check(books.size()==8);
+        Book b=books.stream().filter(x->x.title.contains("Glasshouse")).findFirst().get();
+        Book stale=c.books().stream().filter(x->x.id.equals(b.id)).findFirst().get();
+        check(b.pos==24000&&b.chapters.length>1);
+        check(books.stream().noneMatch(x->x.id.equals(hidden)));
+        String stream=c.asset("audio/"+b.id+"/0");
+        check(!stream.contains(c.token));
+        fails(404,()->Connect.fetch(c.asset("audio/"+hidden+"/0"),null,100));
+        fails(401,()->Connect.fetch(url+"books",c.media+":",100));
+        HttpURLConnection get=(HttpURLConnection)new URL(stream).openConnection();
+        get.setRequestProperty("Range","bytes=5-41");
+        check(get.getResponseCode()==206);
+        byte[] audio=get.getInputStream().readAllBytes();
+        check(audio.length==37&&Base64.getEncoder().encodeToString(java.security.MessageDigest.getInstance("SHA-256").digest(audio)).equals(get.getHeaderField("X-Pagewave-Hash")));
+        get.disconnect();
+        Book art=books.stream().filter(x->x.cover).findFirst().get();
+        check(Connect.fetch(c.asset("cover/"+art.id),null,6291456).length>10);
+        c.save(b,18500,false);
+        fails(409,()->c.save(stale,20000,false));
+        check(stale.stale);
+        check(c.books().stream().anyMatch(x->x.id.equals(b.id)&&x.pos==18500));
+        c.save(b,b.duration,true);
+        check(c.books().stream().anyMatch(x->x.id.equals(b.id)&&x.done));
+        c.post("session","");
+        c.post("leave","");
+        fails(401,c::books);
+        fails(401,()->Connect.fetch(stream,null,1024));
+        System.out.println("FIRE TV PASS");
+    }
+}

@@ -80,7 +80,7 @@ sealed partial class Bookrest {
         foreach(string mode in new[]{"redirect","wrong","valid"}){
             updates.Scenario=mode;
             await Js("($('recheck')||$('updateAction')).click()");
-            await WaitJs("!updateTask && updateInfo.available && updateInfo.latest==='3.3.0' && !dialog.querySelector('.releaseText i')");
+            await WaitJs("!updateTask && updateInfo.available && updateInfo.latest==='9.0.0' && !dialog.querySelector('.releaseText i')");
             if(mode=="valid"){
                 await Shot("update-available");
                 await Js("dialog.close();state.autoUpdates=true;updateInfo.available=false;startUpdates(updateInfo)");
@@ -95,7 +95,7 @@ sealed partial class Bookrest {
         await Check("updateInfo.prepared && !updateError");
         await Shot("update-verified");
         updates.Launch(); // TEST builds verify the staged file without executing it.
-        if(File.ReadAllText(Path.Combine(data,"Updates","Pagewave-3.3.0-Setup-x64.exe"))!="inert Pagewave test installer")throw new Exception("Incorrect update file");
+        if(File.ReadAllText(Path.Combine(data,"Updates","Pagewave-9.0.0-Setup-x64.exe"))!="inert Pagewave test installer")throw new Exception("Incorrect update file");
         await Js("$('autoCheck').click()");
         await Check("!state.autoUpdates");
         await Js("dialog.close();$('status').hidden=true");
@@ -478,7 +478,7 @@ sealed partial class Bookrest {
         ClientSize=new Size(840,580);
         await Task.Delay(180);
         await Js("window.errors=[];window.onerror=(m,s,l)=>errors.push(m+' '+l);window.previousLook=state.look.scheme;window.tabPrefs=action=>settingsPanel.querySelector('[data-do='+action+']').click();window.toSettings=()=>dialog.querySelector('.settingsBack').click();$('status').hidden=true;navigate('all');$('settings').click()");
-        await Check("settingsPanel.open && settingsPanel.querySelectorAll('[data-do]').length===13 && settingsPanel.scrollWidth<=settingsPanel.clientWidth");
+        await Check("settingsPanel.open && settingsPanel.querySelectorAll('[data-do]').length===14 && settingsPanel.scrollWidth<=settingsPanel.clientWidth");
         await Shot("settings-small");
         await Js("$('trueBlack').click()");
         await Check("state.look.scheme==='Black' && getComputedStyle(document.documentElement).backgroundColor==='rgb(0, 0, 0)' && getComputedStyle($('player')).backgroundColor==='rgb(0, 0, 0)' && getComputedStyle(document.querySelector('aside')).backgroundColor==='rgb(0, 0, 0)'");
@@ -727,7 +727,8 @@ sealed partial class Bookrest {
             ClientSize=new Size(840,580);
             await Task.Delay(200);await AppearanceTest();Close();return;
         }
-        if (Environment.GetCommandLineArgs().Length>1) {
+        bool connectOnly=Environment.GetCommandLineArgs().Length>1&&Environment.GetCommandLineArgs()[1]=="connect";
+        if (Environment.GetCommandLineArgs().Length>1&&!connectOnly) {
             await Task.Delay(400);
             await WaitJs("!scanning && state.books.some(b=>b.tracks[0].name==='Opening day')");
             await Check("page==='case' && state.scanOnLaunch && !state.books.some(b=>b.tracks[0].name==='New book') && !dialog.open && !$('scan').disabled");
@@ -809,6 +810,7 @@ sealed partial class Bookrest {
         await Check("state.books.length===9");
         await Check("Library.seriesGroups(state.books).some(g=>g.name==='The Islands'&&g.books.map(b=>b.volume).join()==='1,2,3,4')");
         await Check("state.books.find(b=>b.title==='Solstice').cover");
+        if(connectOnly){await ConnectTest();Close();return;}
         await ShelfTest();
         await Import(new[]{folder},"auto");
         await Task.Delay(350);

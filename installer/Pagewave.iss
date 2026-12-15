@@ -77,6 +77,11 @@ Source: "{#Payload}\app\discovery.js"; DestDir: "{app}\app"; Flags: ignoreversio
 Source: "{#Payload}\app\timing.js"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\sidebar.js"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\sidebar.css"; DestDir: "{app}\app"; Flags: ignoreversion
+Source: "{#Payload}\app\connect.js"; DestDir: "{app}\app"; Flags: ignoreversion
+Source: "{#Payload}\app\connect.css"; DestDir: "{app}\app"; Flags: ignoreversion
+Source: "{#Payload}\app\tv.html"; DestDir: "{app}\app"; Flags: ignoreversion
+Source: "{#Payload}\app\tv.js"; DestDir: "{app}\app"; Flags: ignoreversion
+Source: "{#Payload}\app\tv.css"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\desk.js"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\desk.css"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\player.js"; DestDir: "{app}\app"; Flags: ignoreversion

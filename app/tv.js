@@ -1,0 +1,232 @@
+'use strict';
+const $=id=>document.getElementById(id);
+const audio=$('audio'),timeline=$('timeline');
+let books=[],selected=null,part=-1,offset=0,speed=1,code='',busy=false,screen='',filter=false;
+let pending=Promise.resolve(),conflict=false,lastSent=0,checking=false;
+function clock(seconds){
+  const t=Math.floor(seconds);
+  return [Math.floor(t/3600),Math.floor(t/60)%60,t%60].slice(t>=3600?0:1).map(x=>String(x).padStart(2,'0')).join(':');
+}
+function notice(message){$('notice').textContent=message;}
+function show(id){
+  screen=id;
+  for(const name of ['pairing','library','playing'])$(name).hidden=name!==id;
+  $('leave').hidden=id==='pairing';
+  window.scrollTo(0,0);
+  notice('');
+}
+function request(path,body){
+  return fetch(path,body==null?{cache:'no-store'}:{method:'POST',body,keepalive:true});
+}
+function lock(message){
+  selected=null;books=[];code='';busy=false;
+  audio.pause();audio.removeAttribute('src');audio.load();
+  $('art').textContent=$('shelf').textContent=$('title').textContent=$('author').textContent=$('chapter').textContent='';
+  show('pairing');digits();notice(message);
+  $('keypad').firstChild.focus();
+}
+function digits(){
+  $('digits').textContent=code.padEnd(6,'·');
+  $('keypad').lastChild.disabled=busy||code.length!==6;
+}
+async function key(k){
+  if(busy)return;
+  notice('');
+  if(k==='⌫')code=code.slice(0,-1);
+  else if(k==='Pair'){
+    if(code.length!==6)return;
+    busy=true;digits();
+    try{
+      const r=await request('/pair',code);
+      if(!r.ok)return lock('Code unavailable. Choose New code on your PC and try again.');
+      code='';await library();
+    }catch(e){lock('Cannot reach Pagewave. Check the PC and network.');}
+    finally{busy=false;}
+  }else if(code.length<6)code+=k;
+  digits();
+  if(code.length===6)$('keypad').lastChild.focus();
+}
+for(const k of ['1','2','3','4','5','6','7','8','9','⌫','0','Pair']){
+  const button=document.createElement('button');
+  button.textContent=k;button.onclick=()=>key(k);$('keypad').appendChild(button);
+}
+function art(b){
+  const div=document.createElement('div'),title=document.createElement('span');
+  div.className='art t'+(b.title.length%5);title.textContent=b.title;div.appendChild(title);
+  if(b.cover){
+    const img=document.createElement('img');img.alt='';img.loading='lazy';
+    img.onerror=()=>img.remove();img.src='/cover/'+b.id;div.appendChild(img);
+  }
+  return div;
+}
+function list(focus){
+  const shelf=$('shelf');shelf.textContent='';
+  $('filter').setAttribute('aria-pressed',String(filter));
+  let target;
+  for(const b of books){
+    if(filter&&(!b.pos||b.done))continue;
+    const btn=document.createElement('button'),title=document.createElement('b'),detail=document.createElement('small');
+    title.textContent=b.title;
+    detail.textContent=(b.done?'Finished':b.pos?Math.floor(b.pos/10/b.duration)+'% · '+clock(b.pos/1000):clock(b.duration))+' · '+(b.author||'Unknown author');
+    btn.append(art(b),title,detail);btn.onclick=()=>openBook(b);
+    shelf.appendChild(btn);if(focus===b.id)target=btn;
+  }
+  if(!shelf.children.length)shelf.textContent=filter?'No books in progress.':'No books available. Check sharing on the PC.';
+  (target||shelf.firstElementChild||$('filter')).focus();
+}
+async function library(focus){
+  try{
+    const r=await request('/books');
+    if(r.status===401)return lock('');
+    if(!r.ok)throw Error();
+    books=await r.json();
+    books.sort((a,b)=>(!b.done&&b.played||0)-(!a.done&&a.played||0));
+    show('library');list(focus);
+  }catch(e){lock('Could not load the shelf. Check the PC and reload this page.');}
+}
+$('filter').onclick=()=>{filter=!filter;list();};
+$('reload').onclick=()=>library();
+function position(){return Math.min(selected.duration,offset+(audio.currentTime||0));}
+function chapterIndex(t){
+  let n=0;
+  selected.chapters.forEach((c,i)=>{if(c.at<=t)n=i;});return n;
+}
+function update(){
+  if(!selected)return;
+  const t=position();
+  $('chapter').textContent=selected.chapters[chapterIndex(t)].title;
+  $('elapsed').textContent=clock(t);
+  $('total').textContent=clock(selected.duration);
+  timeline.value=t;
+  $('play').textContent=audio.paused?'Play':'Pause';
+  $('next').disabled=chapterIndex(t)+1>=selected.chapters.length;
+  $('rate').textContent=speed+'×';
+}
+// Serialise writes. A pause, rewind or late TV update must never overwrite
+// playback that has already moved to a different position on another screen.
+function save(finished=false){
+  const b=selected;
+  if(!b||conflict||!audio.readyState||audio.seeking)return pending;
+  if(audio.ended&&part===b.tracks.length-1)finished=true;
+  const ms=Math.round((finished?b.duration:position())*1000);
+  lastSent=Date.now();
+  pending=pending.then(async()=>{
+    if(conflict||b!==selected||(b.pos===ms&&(!finished||b.done)))return;
+    try{
+      const r=await request('/position/'+b.id,[b.pos,ms,finished?1:0].join(','));
+      if(b!==selected)return;
+      if(r.status===401)return lock('Session ended. Pair again on the PC.');
+      if(r.status===409){
+        conflict=true;audio.pause();
+        notice('This book changed or is playing on the PC. Return to Library to reload your place.');return;
+      }
+      if(!r.ok)throw Error();
+      b.pos=await r.json();b.done=finished;
+      $('sync').textContent=finished?'Book completed':'Saved on PC · '+clock(ms/1000);
+    }catch(e){$('sync').textContent='Position not saved. Check the connection.';}
+  });
+  return pending;
+}
+function play(){
+  audio.playbackRate=speed;
+  audio.play().catch(e=>{if(e.name!=='AbortError'&&selected)notice('Press Play to start. If this fails, try another audio format.');});
+}
+function seek(t,resume){
+  if(!selected||conflict)return;
+  t=Math.min(Math.max(0,t),Math.max(0,selected.duration-.05));
+  let i=0,base=0;
+  while(i<selected.tracks.length-1&&base+selected.tracks[i]<=t){base+=selected.tracks[i++];}
+  if(i!==part){
+    offset=base;part=i;
+    audio.src='/audio/'+selected.id+'/'+i;
+    audio.defaultPlaybackRate=speed;
+  }
+  audio.currentTime=t-base;
+  if(resume)play();else audio.pause();
+  update();
+}
+function openBook(b){
+  selected=b;part=-1;conflict=false;speed=b.speed;lastSent=Date.now();
+  show('playing');$('sync').textContent='';$('art').textContent='';$('art').appendChild(art(b));
+  $('author').textContent=b.author||'Unknown author';$('title').textContent=b.title;
+  timeline.max=Math.ceil(b.duration);
+  seek(b.done?0:b.pos/1000,true);$('play').focus();
+}
+async function leaveBook(){
+  const id=selected.id;
+  audio.pause();await save();
+  if(!selected)return;
+  selected=null;audio.removeAttribute('src');audio.load();
+  await library(id);
+}
+$('back').onclick=leaveBook;
+$('leave').onclick=async()=>{
+  audio.pause();await save();
+  try{await request('/leave','');}finally{lock('Disconnected.');}
+};
+$('play').onclick=()=>{
+  if(conflict)return;
+  notice('');
+  if(audio.ended)seek(0,true);
+  else if(audio.paused)play();else audio.pause();
+};
+$('skip').onclick=()=>seek(position()+15,!audio.paused);
+$('rewind').onclick=()=>seek(position()-15,!audio.paused);
+$('prev').onclick=()=>seek(selected.chapters[Math.max(0,chapterIndex(position())-1)].at,!audio.paused);
+$('next').onclick=()=>seek(selected.chapters[chapterIndex(position())+1].at,!audio.paused);
+$('rate').onclick=()=>{
+  speed=[.5,.75,1,1.25,1.5,1.75,2].find(n=>n>speed)||.5;
+  audio.playbackRate=speed;update();
+};
+timeline.oninput=()=>seek(+timeline.value,!audio.paused);
+audio.onloadedmetadata=update;
+audio.onplay=update;
+audio.onpause=()=>{update();if(!audio.ended)save();};
+audio.onseeked=()=>{update();if(audio.paused)save();};
+audio.ontimeupdate=()=>{update();if(selected&&!audio.paused&&Date.now()-lastSent>5000)save();};
+audio.onended=()=>{
+  if(!selected)return;
+  if(part+1<selected.tracks.length)seek(offset+selected.tracks[part],true);
+  else {update();save(true);}
+};
+audio.onerror=()=>{if(selected)notice('Cannot play this track. Check that the file is available and the TV supports its format.');};
+window.addEventListener('pagehide',()=>{if(selected)save();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&selected){audio.pause();save();}});
+setInterval(async()=>{
+  if(screen==='pairing'||checking)return;
+  checking=true;
+  try{
+    const r=await request('/session');
+    if(r.status===401)lock('Session ended. Pair again on the PC.');
+  }catch(e){lock('Pagewave is unavailable. Check the PC and reopen this address.');}
+  finally{checking=false;}
+},10000);
+
+document.addEventListener('keydown',e=>{
+  const k=e.key,active=document.activeElement;
+  if(screen==='pairing'&&(/^[0-9]$/.test(k)||k==='Backspace')){e.preventDefault();key(k==='Backspace'?'⌫':k);return;}
+  if(screen==='playing'){
+    if(['Escape','Backspace','GoBack','BrowserBack'].includes(k)||e.keyCode===10009){e.preventDefault();leaveBook();return;}
+    if(['MediaPlayPause',' ','MediaPlay','MediaPause'].includes(k)){
+      e.preventDefault();
+      if(!e.repeat&&!(k==='MediaPlay'&&!audio.paused)&&!(k==='MediaPause'&&audio.paused))$('play').click();
+      return;
+    }
+  }
+  const dx=k==='ArrowLeft'?-1:k==='ArrowRight'?1:0,dy=k==='ArrowUp'?-1:k==='ArrowDown'?1:0;
+  if(!dx&&!dy)return;
+  e.preventDefault();
+  if(active===timeline&&dx){seek(position()+dx*15,!audio.paused);return;}
+  const rect=active.getBoundingClientRect();
+  let best,score=Infinity;
+  for(const el of document.querySelectorAll('button:enabled,input')){
+    if(el===active||!el.offsetWidth)continue;
+    const r=el.getBoundingClientRect();
+    const x=r.left+r.width/2-rect.left-rect.width/2,y=r.top+r.height/2-rect.top-rect.height/2;
+    if(x*dx+y*dy<3)continue;
+    const value=Math.abs(x*dx+y*dy)+2*Math.abs(x*dy+y*dx);
+    if(value<score){score=value;best=el;}
+  }
+  if(best)best.focus();
+});
+digits();library();

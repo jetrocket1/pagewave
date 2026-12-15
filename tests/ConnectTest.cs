@@ -1,0 +1,134 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Drawing;
+using System.Windows.Forms;
+using System.Threading.Tasks;
+using Microsoft.Web.WebView2.WinForms;
+using Microsoft.Web.WebView2.Core;
+
+sealed partial class Bookrest {
+    async Task TvWait(CoreWebView2 tv,string condition){
+        for(int i=0;i<65;i++){
+            if(await tv.ExecuteScriptAsync("Boolean("+condition+")")=="true")return;
+            await Task.Delay(100);
+        }
+        throw new Exception("TV check failed "+condition+" "+await tv.ExecuteScriptAsync("[location.pathname,document.title,document.body.innerText.slice(0,350),window.testResult]"));
+    }
+    async Task TvShot(CoreWebView2 tv,string name){
+        await Task.Delay(300);
+        using(var file=File.Create(Path.Combine(home,name+".png")))await tv.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,file);
+    }
+    async Task ConnectTest(){
+        ClientSize=new Size(1280,720);
+        await Js("window.sharedSample=state.books.find(b=>b.title.includes('Glasshouse'));sharedSample.pos=13;window.privateSample=state.books.find(b=>b.title==='Kingfisher');state.shelves=[{id:uid(),name:'Living room'}];for(const b of state.books)if(b!==privateSample)b.shelves=[state.shelves[0].id];$('settings').click();settingsPanel.querySelector('[data-do=sharePanel]').click()");
+        await WaitJs("$('shareStart') && !$('shareStart').disabled");
+        if(connect!=null)throw new Exception("Sharing enabled without opt-in");
+        await Js("$('shareScope').selectedIndex=1;$('shareScope').dispatchEvent(new Event('change'));$('shareStart').click()");
+        await WaitJs("$('shareCode') && $('shareCode').textContent.length===6");
+        string address=json.Deserialize<string>(await web.ExecuteScriptAsync("$('shareUrl').textContent"));
+        if(Environment.GetEnvironmentVariable("PAGEWAVE_TEST_AVD")=="1"){
+            if(address!="http://10.0.2.2:46327")throw new Exception("Unexpected emulator host");
+            await Js("sharedSample.played=Date.now()");
+            string signal=Path.Combine(home,"avd-ready.txt");
+            File.WriteAllText(signal,json.Deserialize<string>(await web.ExecuteScriptAsync("$('shareCode').textContent")));
+            for(int i=0; i<600&&File.ReadAllText(signal)!="stop"; i++){
+                await Task.Delay(1000);
+                if(await web.ExecuteScriptAsync("sharedSample.pos>13")=="true"){
+                    File.AppendAllText(Path.Combine(home,"results.txt"),"AVD PROGRESS PASS\n");
+                    break;
+                }
+            }
+            for(int i=0; i<480&&File.ReadAllText(signal)!="stop"; i++)await Task.Delay(1000);
+            StopSharing();
+            return;
+        }
+        if(!address.StartsWith("http://127.0.0.1:"))throw new Exception("Non-test address");
+        await Shot("connect");
+        using(var screen=new WebView2{Dock=DockStyle.Fill}){
+            Controls.Add(screen);screen.BringToFront();
+            await screen.EnsureCoreWebView2Async(web.Environment);
+            var tv=screen.CoreWebView2;tv.IsMuted=true;tv.Navigate(address);
+            await TvWait(tv,"screen==='pairing' && document.activeElement===$('keypad').firstChild");
+            await tv.ExecuteScriptAsync("document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight'}))");
+            await TvWait(tv,"document.activeElement.textContent==='2'");
+            await TvShot(tv,"pair");
+            await tv.ExecuteScriptAsync("fetch('/books').then(r=>window.testResult=r.status)");
+            await TvWait(tv,"window.testResult===401");
+            await tv.ExecuteScriptAsync("request('/tv/pair','000000').then(r=>window.testResult=r.status)");
+            await TvWait(tv,"window.testResult===403");
+            string pin=await web.ExecuteScriptAsync("$('shareCode').textContent");
+            await tv.ExecuteScriptAsync("for(const k of "+pin+")key(k);key('Pair')");
+            await TvWait(tv,"screen==='library' && books.length===8 && !JSON.stringify(books).match(/Kingfisher|file:|epub|remoteSrc|bookmarks/)");
+            await tv.ExecuteScriptAsync("request('/pair',"+pin+").then(r=>window.testResult=r.status)");
+            await TvWait(tv,"window.testResult===403");
+            await TvShot(tv,"tv-library");
+            await tv.ExecuteScriptAsync("window.sample=books.find(b=>b.title.includes('Glasshouse'));fetch('/audio/'+sample.id+'/0',{headers:{Range:'bytes=1-37'}}).then(async r=>{window.testResult=[r.status,(await r.arrayBuffer()).byteLength]})");
+            await TvWait(tv,"testResult[0]===206 && testResult[1]===37 && sample.pos===13000");
+            await tv.ExecuteScriptAsync("fetch('/audio/'+sample.id+'/0',{headers:{Range:'bytes=9999999999-'}}).then(r=>window.testResult=r.status)");
+            await TvWait(tv,"testResult===416");
+            string other=await web.ExecuteScriptAsync("privateSample.id");
+            await tv.ExecuteScriptAsync("fetch('/audio/'+"+other+"+'/0').then(r=>window.testResult=r.status)");
+            await TvWait(tv,"testResult===404");
+            await tv.ExecuteScriptAsync("openBook(sample)");
+            await TvWait(tv,"!audio.paused && audio.currentTime>13 && chapterIndex(position())===1");
+            await TvShot(tv,"tv-player");
+            await tv.ExecuteScriptAsync("audio.pause();seek(19,false)");
+            await TvWait(tv,"Math.abs(sample.pos-19000)<50 && !conflict");
+            await WaitJs("Math.abs(sharedSample.pos-19)<.05 && audio.paused && !errors.length");
+            await Js("sharedSample.pos=24;saved()");
+            await tv.ExecuteScriptAsync("seek(22,false)");
+            await TvWait(tv,"conflict && audio.paused");
+            await Check("sharedSample.pos===24");
+            await tv.ExecuteScriptAsync("leaveBook()");
+            await TvWait(tv,"screen==='library' && books.find(b=>b.id===sample.id).pos===24000");
+            await Js("$('shareTray').click()");
+            await WaitJs("!dialog.open && shareSet && document.body.classList.contains('sharing')");
+            if(Visible)throw new Exception("Tray command did not hide the window.");
+            await tv.ExecuteScriptAsync("fetch('/books').then(r=>r.json()).then(rows=>window.trayBooks=rows.length)");
+            await TvWait(tv,"window.trayBooks===8");
+            ShowDesktop();
+            await Js("showConnect()");
+            await WaitJs("$('shareStop')");
+            await tv.ExecuteScriptAsync("openBook(books.find(b=>b.tracks.length>1));seek(6,true)");
+            await TvWait(tv,"part===1 && !audio.paused && audio.currentTime>0");
+            await tv.ExecuteScriptAsync("for(let i=0;i<2;i++)document.dispatchEvent(new KeyboardEvent('keydown',{key:'MediaPause'}))");
+            await TvWait(tv,"audio.paused");
+            await tv.ExecuteScriptAsync("seek(selected.duration-.4,true)");
+            await TvWait(tv,"audio.ended && selected.done && selected.pos===Math.round(selected.duration*1000)");
+            await tv.ExecuteScriptAsync("leaveBook()");
+            await TvWait(tv,"screen==='library' && books.find(b=>b.tracks.length>1).done");
+            await WaitJs("$('shareDevices').querySelector('[data-device]')");
+            await Js("$('shareDevices').querySelector('[data-device]').click()");
+            await WaitJs("!$('shareDevices').querySelector('[data-device]')");
+            await tv.ExecuteScriptAsync("request('/session').then(r=>window.testResult=r.status)");
+            await TvWait(tv,"testResult===401");
+            string java=Environment.GetEnvironmentVariable("PAGEWAVE_TEST_JAVA");
+            if(!String.IsNullOrEmpty(java)){
+                await Js("$('newPair').click()");
+                await WaitJs("$('shareCode').textContent.length===6");
+                string code=json.Deserialize<string>(await web.ExecuteScriptAsync("$('shareCode').textContent"));
+                string dir=Path.GetFullPath(Path.Combine(home,"..","android"));
+                var info=new System.Diagnostics.ProcessStartInfo(java,"-cp \""+dir+"\\test;"+dir+"\\json.jar\" app.pagewave.tv.FireTest "+address){
+                    UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardError=true,RedirectStandardOutput=true};
+                using(var proc=System.Diagnostics.Process.Start(info)){
+                    proc.StandardInput.WriteLine(code);
+                    proc.StandardInput.WriteLine(json.Deserialize<string>(other));
+                    proc.StandardInput.Close();
+                    if(!await Task.Run(()=>proc.WaitForExit(30000)))throw new Exception("Fire client timeout");
+                    if(proc.ExitCode!=0)throw new Exception(proc.StandardError.ReadToEnd());
+                    File.AppendAllText(Path.Combine(home,"results.txt"),proc.StandardOutput.ReadToEnd());
+                }
+                await Check("sharedSample.done && sharedSample.pos===sharedSample.duration");
+            }
+            await Js("$('shareStop').click()");
+            await WaitJs("$('shareStart') && !shareSet");
+            if(connect!=null)throw new Exception("Sharing still enabled");
+            await tv.ExecuteScriptAsync("window.offlineCheck=false;fetch('/books').catch(()=>window.offlineCheck=true)");
+            await TvWait(tv,"window.offlineCheck");
+            Controls.Remove(screen);
+        }
+        await Js("dialog.close();state.shelves=[];for(const b of state.books){b.pos=b.played=0;b.shelves=[];delete b.pausedAt;}navigate('all');saved()");
+        File.AppendAllText(Path.Combine(home,"results.txt"),"CONNECT PASS\n");
+    }
+}

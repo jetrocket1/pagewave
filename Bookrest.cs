@@ -25,6 +25,7 @@ sealed partial class Bookrest : Form {
     Sources sources;
     Updates updates;
     Covers covers;
+    ConnectServer connect;
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     static extern bool RegisterHotKey(IntPtr window,int id,uint modifiers,uint key);
     [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -85,12 +86,15 @@ sealed partial class Bookrest : Form {
 #endif
         using (var single = new Mutex(true, instance, out first)) {
             if (first) Application.Run(new Bookrest());
-            else MessageBox.Show("Pagewave or Bookrest is already open. Check the taskbar.", "Pagewave");
+            else MessageBox.Show("Pagewave is already open. Check the taskbar or the Pagewave icon by the clock. Close the open copy before starting another one.", "Pagewave");
         }
     }
 
     Bookrest() {
         Text = "Pagewave";
+#if CONNECT_PREVIEW
+        Text += " · Connect preview";
+#endif
         BackColor = Color.FromArgb(250,248,241);
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;
@@ -177,6 +181,7 @@ sealed partial class Bookrest : Form {
                     else if(op=="framePhoto")result=await Task.Run(()=>FramePhoto(path));
                     else if(op=="previewLocalCover")result=await covers.PreviewLocal(path);
                     else if(op=="exportLibrary")result=ExportLibrary(Sources.S(args,"contents"));
+                    else if(op.StartsWith("share",StringComparison.Ordinal))result=Sharing(op,args);
                     else if(op=="saveCard")result=SaveCard(Sources.S(args,"png"));
                     else if(op=="mediaPriority")result=MediaPriority(Sources.S(args,"enabled")=="True");
                     else if(op=="beforeRestore"){
@@ -408,6 +413,10 @@ sealed partial class Bookrest : Form {
         } finally { scanning = false; }
     }
 
+    protected override void OnFormClosed(FormClosedEventArgs e){
+        StopSharing();
+        base.OnFormClosed(e);
+    }
     protected override async void OnFormClosing(FormClosingEventArgs e) {
         base.OnFormClosing(e);
         if (!ready || e.CloseReason != CloseReason.UserClosing) return;

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pagewave Connect</title>
+<link rel="stylesheet" href="tv.css">
+<script src="tv.js" defer></script>
+</head>
+<body>
+<header><div class="brand"><img src="pagewave.svg" alt="">Pagewave</div><span class="overline">Connect</span>
+<button hidden id="leave">Disconnect</button></header>
+<main>
+<section id="pairing" hidden>
+  <div><div class="overline">Listen at home</div><h1>Pair this screen</h1>
+    <p>On your PC, open <strong>Settings → Pagewave Connect</strong>. Enter the six digits shown there.</p>
+    <output id="digits" aria-label="Pairing code"></output>
+  </div>
+  <div id="keypad" aria-label="Enter pairing code"></div>
+</section>
+<section hidden id="library">
+  <div class="row"><h1>Your books</h1><button id="filter" aria-pressed="false">In progress</button><button id="reload">Refresh</button></div>
+  <div id="shelf"></div>
+</section>
+<section hidden id="playing">
+  <button id="back">‹ &nbsp; Library</button>
+  <div class="player">
+    <div id="art"></div>
+    <div><div class="overline" id="author"></div><h1 id="title"></h1>
+    <p id="chapter"></p>
+    <input type="range" id="timeline" aria-label="Playback position" min="0" step="1" value="0">
+    <div class="row times"><span id="elapsed"></span><span id="total"></span></div>
+    <div class="row controls">
+      <button id="prev" aria-label="Previous chapter">|‹</button>
+      <button id="rewind" aria-label="Back 15 seconds">−15</button>
+      <button id="play">Play</button>
+      <button id="skip" aria-label="Forward 15 seconds">+15</button>
+      <button id="next" aria-label="Next chapter">›|</button>
+      <button id="rate" aria-label="Playback speed">1×</button>
+    </div>
+    <small id="sync" role="status"></small>
+    </div>
+  </div>
+</section>
+<div id="notice" role="alert"></div>
+<audio id="audio" preload="metadata"></audio>
+</main></body></html>

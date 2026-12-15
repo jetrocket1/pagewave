@@ -1,6 +1,15 @@
 build/
 Bookrest/
 Pagewave/
+Pagewave Connect Preview/
+Pagewave TV/
+firetv/.local/
+*.apk
+*.keystore
+*.idsig
+*.p12
+*.pfx
+*.jks
 .impeccable/
 *.zip
 

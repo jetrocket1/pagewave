@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+  tv:'M3 4h18v13H3zM8 21h8M12 17v4',
   calendar:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2',
   card:'M3 4h18v16H3zM7 13l2-4h2l-1 4v2H7zM14 13l2-4h2l-1 4v2h-3z',
   history:'M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v5l3 2',
@@ -430,6 +431,7 @@ document.addEventListener('click',e=>{
     case 'updates':return showUpdates();
     case 'customise':return customise();
     case 'sidebar':return editSidebar();
+    case 'sharePanel':return showConnect();
     case 'all':return navigate('all');
     case 'clear':return navigate(page);
     case 'add':return popup(el,[['files','Choose files','file'],['folder','Add folder','folder'],['combine','Combine files as one book','chapters'],['separate','One book per file','library'],['connections','Browse connections','cloud']]);

@@ -1,0 +1,29 @@
+# Pagewave TV for Fire OS
+
+Use an Android-based Fire TV running Fire OS 6, 7 or 8 on the same home network as your Windows PC. The Samsung TV on its own cannot run this APK. If you have a Fire TV Stick, select its HDMI input. Vega OS models use a different app format.
+
+Check the model at https://developer.amazon.com/docs/device-specs/identify-fire-tv-devices
+
+## Install once from this PC
+
+1. On the Fire TV, open Settings > My Fire TV > About. Check the model and software version. Under Network, note the Fire TV IP address.
+2. Return to My Fire TV > Developer Options and enable ADB Debugging. If Developer Options is hidden, open About, select the device name seven times, then press Back.
+3. Download the APK from the Pagewave GitHub release. Use Google's Android platform tools to run `adb connect TV_IP:5555`, authorise the connection on the TV, then run `adb -s TV_IP:5555 install -r Pagewave.apk` from the download folder. Substitute the TV address and actual APK filename. If you have the Windows helper, double-click Install on Fire TV.cmd instead and enter the TV IP address.
+4. Accept the debugging prompt on the TV for this PC. Confirm the model shown on the PC and press Y to install and launch. Turn off ADB Debugging when finished. It isn't needed for playback.
+
+The helper uses ADB on port 5555, checks the device and installs Pagewave.apk with existing app data preserved. It never uninstalls an app. If prompted to allow an installation, verify the device and filename. If installation fails, check that both devices are on the same network, without guest isolation, and try again.
+
+Amazon's instructions are at https://developer.amazon.com/docs/fire-tv/connecting-adb-to-device and https://developer.amazon.com/docs/fire-tv/installing-and-running-your-app
+
+## Listen
+
+1. Install the matching Windows release and open Pagewave.
+2. Open Settings > Pagewave Connect. Select the Wi-Fi or Ethernet address for your home network and choose a shelf. Select Start sharing. Use a trusted home network only. Audio, session data and pairing are sent over unencrypted HTTP. Never forward port 46327 to the internet.
+3. In the TV app, enter the PC address shown in Pagewave, including dots. Omit http:// and the port. Select Continue and enter the six-digit code. Select Pair. If the code expires, choose New code on the PC.
+4. Leave Pagewave running and the PC awake. Hide in tray keeps the connection running. The TV remembers the PC address and its session for up to 12 hours while sharing is active. Disconnect on the TV to clear the session. Stop sharing or close Pagewave on the PC to revoke all access.
+
+Use the direction ring to move, Select to open a book or activate a button, and Back to return to the shelf. Play/Pause and Rewind/Fast-forward control playback. Prev and Next jump chapters. Speed cycles from 0.5× to 2×. The sleep timer cycles through 15, 30, 45 and 60 minutes and off. Leaving the player cancels the timer. Leaving the app pauses playback.
+
+Pause before changing devices. Wait for Saved on PC, then select Refresh on the TV shelf after listening elsewhere. The PC stores position and completion. TV listening minutes aren't added to Statistics. Speed changes are local to this playback session.
+
+For Jellyfin, Audiobookshelf or Google Drive, first download the book for offline listening in Pagewave on the PC. Streaming-only titles are excluded. The PC serves the original audio without converting it. Try an MP3 first if a book doesn't play.

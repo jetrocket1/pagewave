@@ -1,0 +1,147 @@
+package app.pagewave.tv;
+
+import java.io.*;
+import java.net.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import org.json.*;
+
+// Used by the Activity and the Windows loopback integration test.
+final class Connect {
+    final String base, token, media;
+
+    static boolean homeAddress(String address) {
+        String[] groups = address.split("\\.", -1);
+        if (groups.length != 4) return false;
+        for (String s : groups)
+            if (!s.matches("0|[1-9][0-9]{0,2}") || Integer.parseInt(s) > 255) return false;
+        int a = Integer.parseInt(groups[0]), b = Integer.parseInt(groups[1]);
+        return a == 10 || a == 192 && b == 168 || a == 172 && b >= 16 && b < 32;
+    }
+
+    static String server(String ip) {
+        if (!homeAddress(ip)) throw new IllegalArgumentException();
+        return "http://" + ip + ":46327/tv/";
+    }
+
+    Connect(String base, String token, String media) {
+        if (!token.matches("[A-F0-9]{64}") || !media.matches("[A-F0-9]{48}"))
+            throw new IllegalArgumentException();
+        this.base = base;
+        this.token = token;
+        this.media = media;
+    }
+
+    static final class Failure extends IOException {
+        final int status;
+        Failure(int status) { super("Connect " + status); this.status = status; }
+    }
+
+    static byte[] fetch(String url, String body, int limit) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection(Proxy.NO_PROXY);
+        c.setConnectTimeout(4500);
+        c.setReadTimeout(6500);
+        c.setUseCaches(false);
+        c.setInstanceFollowRedirects(false);
+        try {
+            if (body != null) {
+                byte[] data = body.getBytes(StandardCharsets.UTF_8);
+                c.setRequestProperty("Content-Type", "text/plain");
+                c.setDoOutput(true);
+                c.setFixedLengthStreamingMode(data.length);
+                try (OutputStream out = c.getOutputStream()) { out.write(data); }
+            }
+            int status = c.getResponseCode();
+            if (status != 200) throw new Failure(status);
+            try (InputStream input = c.getInputStream()) {
+                ByteArrayOutputStream result = new ByteArrayOutputStream();
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = input.read(buf)) != -1) {
+                    if (result.size() + n > limit) throw new IOException("Response too large");
+                    result.write(buf, 0, n);
+                }
+                return result.toByteArray();
+            }
+        } finally { c.disconnect(); }
+    }
+
+    static Connect pair(String base, String code) throws Exception {
+        if (!code.matches("[0-9]{6}")) throw new IllegalArgumentException();
+        JSONObject json = new JSONObject(new String(fetch(base+"pair", code, 1024), StandardCharsets.UTF_8));
+        return new Connect(base, json.getString("session"), json.getString("media"));
+    }
+
+    String post(String path, String data) throws IOException {
+        return new String(fetch(base + path, token + ":" + data, 8388608), StandardCharsets.UTF_8);
+    }
+
+    List<Book> books() throws Exception {
+        JSONArray json = new JSONArray(post("books", ""));
+        List<Book> result = new ArrayList<>();
+        for (int i=0; i<json.length(); i++) result.add(new Book(json.getJSONObject(i)));
+        Collections.sort(result, (a,b) -> Long.compare(b.done ? 0 : b.played, a.done ? 0 : a.played));
+        return result;
+    }
+
+    String asset(String path) { return base + media + "/" + path; }
+
+    // One serial executor owns the acknowledged position. A stale writer stays
+    // blocked until the user refreshes the shelf and gets a new Book instance.
+    void save(Book book, long position, boolean finished) throws IOException {
+        if (book.stale) throw new Failure(409);
+        if (book.pos == position && (!finished || book.done)) return;
+        try {
+            String result = post("position/"+book.id, book.pos+","+position+","+(finished ? 1 : 0));
+            book.pos = Long.parseLong(result);
+            book.done = finished;
+        } catch (Failure e) {
+            if (e.status == 409) book.stale = true;
+            throw e;
+        }
+    }
+
+    static final class Book {
+        final String id, title, author;
+        final boolean cover;
+        final long duration, played;
+        final long[] tracks, chapters;
+        final String[] names;
+        final float speed;
+        volatile long pos;
+        volatile boolean done, stale;
+
+        Book(JSONObject row) throws JSONException {
+            id = row.getString("id");
+            if (!id.matches("[a-f0-9-]{36}")) throw new JSONException("Invalid book");
+            title = row.getString("title");
+            author = row.optString("author","");
+            cover = row.optBoolean("cover");
+            done = row.optBoolean("done");
+            played = row.optLong("played");
+            duration = Math.round(row.getDouble("duration")*1000);
+            pos = row.optLong("pos");
+            speed = (float)Math.max(.5, Math.min(2,row.optDouble("speed",1)));
+            JSONArray files = row.getJSONArray("tracks"), parts = row.getJSONArray("chapters");
+            if (files.length()==0 || duration<1) throw new JSONException("Missing audio");
+            tracks = new long[files.length()];
+            double offset = 0;
+            for (int i=0; i<tracks.length; i++) {
+                tracks[i] = Math.round(offset*1000);
+                offset += files.getDouble(i);
+            }
+            names = new String[Math.max(1,parts.length())];
+            chapters = new long[names.length];
+            names[0] = "Audiobook";
+            for (int i=0; i<parts.length(); i++) {
+                JSONObject p = parts.getJSONObject(i);
+                names[i] = p.optString("title", "Chapter "+(i+1));
+                chapters[i] = Math.round(p.getDouble("at")*1000);
+            }
+        }
+        static int at(long[] starts, long millis) {
+            int i = Arrays.binarySearch(starts, millis);
+            return i >= 0 ? i : Math.max(0,-i-2);
+        }
+    }
+}

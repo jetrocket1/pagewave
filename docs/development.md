@@ -19,6 +19,7 @@ The [build script](../build.ps1) downloads the WebView2 SDK from NuGet on the fi
 | Area | Files |
 | --- | --- |
 | Windows shell, library storage and mini player | [Bookrest.cs](../Bookrest.cs) |
+| Home streaming, pairing and TV browser | [Connect.cs](../Connect.cs), [connect.js](../app/connect.js), [tv.html](../app/tv.html), [tv.js](../app/tv.js) |
 | Import, metadata and EPUB extraction | [Audio.cs](../Audio.cs), [Epub.cs](../Epub.cs) |
 | Connected libraries, offline downloads and release checks | [Sources.cs](../Sources.cs), [Updates.cs](../Updates.cs) |
 | Library, shelves, ratings and bookcase | [app.js](../app/app.js), [library.js](../app/library.js), [bookcase.js](../app/bookcase.js) |
@@ -45,6 +46,25 @@ Get-Content .\build\preview\results.txt -Tail 20
 ```
 
 Check for `PASS`, `STARTUP SCAN PASS`, `REOPEN PASS` and `SCAN OFF PASS`. The test app writes screenshots, results and its isolated profile under `build\preview`. Run the restart checks in order. The first verifies automatic discovery and switches off startup scanning. The second checks that the preference persists and manual scans still work.
+
+## Pagewave Connect preview
+
+After building the test app and fixtures above, run this separately from the restart checks. It uses an isolated library and a second muted WebView2 browser on loopback. It resets the test library. Check for `CONNECT PASS` in the results.
+
+```powershell
+Start-Process -FilePath .\build\preview\Pagewave.exe -WindowStyle Hidden -ArgumentList connect -Wait
+Get-Content .\build\preview\results.txt -Tail 3
+```
+
+For a [home network trial](connect.md), run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File build.ps1 -ConnectPreview`. This writes to `Pagewave Connect Preview` and uses the normal profile when launched. Sharing requires an explicit start in Settings.
+
+## Build and test Pagewave for Fire TV
+
+Build the Connect preview first. In PowerShell run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File firetv/build.ps1 -Jdk C:\path\to\jdk17 -Sdk C:\path\to\android-sdk`. Install API 35, build tools 35.0.0 and platform tools in that SDK. The local preview environment can omit both parameters when using its build/android folder. The build verifies the signature and alignment before copying the APK and [installer](firetv.md) to Pagewave TV. Keep the development key and password under firetv/.local private and together. Future in-place updates require the same key. Use a separate release identity for distribution.
+
+For client tests, put org.json 20250517 from Maven Central at build/android/json.jar. Run the same build command with -Test to verify the jar and compile the Java test. Set `$env:PAGEWAVE_TEST_JAVA` to the full path of java.exe before running the Connect test above. Look for FIRE TV PASS and CONNECT PASS. The Android app itself uses the system JSON library.
+
+The separate Android emulator fixture sets `$env:PAGEWAVE_TEST_AVD='1'` for the Windows test process with the connect argument. It binds only to loopback on 46327 and accepts the emulator host alias 10.0.2.2. Pair with the temporary code in build/preview/avd-ready.txt. Play the first book past 13 seconds, pause and check for AVD PROGRESS PASS. Write the literal string `stop` without a newline to that file to end the test. Keep this variable unset for the normal Connect test.
 
 ## Package a Windows release
 

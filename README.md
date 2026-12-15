@@ -3,13 +3,15 @@
 </p>
 
 <p align="center">
-  <strong>An audiobook player and EPUB reader for Windows.</strong><br>
+  <strong>Listen on Windows and Fire TV. Read along on your PC.</strong><br>
   Build a bookcase of your favourites, listen offline and follow the narration on the page.
 </p>
 
 <p align="center">
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/latest">Download for Windows x64</a></strong>
   · <a href="docs/guide.md">User guide</a>
+  · <a href="docs/connect.md">Pagewave Connect</a>
+  · <a href="docs/firetv.md">Fire TV</a>
   · <a href="docs/guide.md#keyboard-shortcuts">Shortcuts</a>
   · <a href="docs/development.md">Build from source</a>
 </p>

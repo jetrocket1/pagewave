@@ -69,6 +69,7 @@
         <button id="firstShelf" data-do="new" data-icon="plus">Create a shelf</button>
       </div>
     </nav>
+    <nav id="sidePins" aria-label="Pinned shortcuts" hidden></nav>
   </div>
   <div class="sideActions">
     <button id="settings" aria-haspopup="dialog" data-icon="settings" title="Settings (Ctrl+,)"><span>Settings<small id="updateBadge"></small></span></button>
@@ -94,6 +95,7 @@
     <section><h3>Look &amp; reading</h3>
       <button id="customise" data-do="customise" data-icon="paint"><span>Appearance<small id="schemeName"></small></span></button>
       <button data-do="sidebar" data-icon="list"><span>Sidebar<small>Reorder items and choose what to show</small></span></button>
+      <button data-do="navigation" data-icon="columns"><span>Navigation<small>Simple, Balanced and Power user layouts</small></span></button>
       <button data-do="homePrefs" data-icon="home"><span>Home<small>Greeting, startup and sections</small></span></button>
       <button data-do="appearance" data-icon="chapters"><span>EPUB reader<small>Paper, text size, margins &amp; page turns</small></span></button>
       <button data-do="casePrefs" data-icon="bookcase"><span>My bookcase<small>Wood, lighting, size &amp; startup view</small></span></button>
@@ -121,8 +123,8 @@
 <dialog id="commands" aria-label="Find anything">
   <div class="commandHead"><i data-icon="search"></i><input type="search" placeholder="Find books, bookmarks, settings or actions" id="commandQuery" role="combobox" aria-label="Find anything" aria-expanded="true" aria-autocomplete="list" aria-controls="commandResults"><button class="icon" id="commandClose" title="Close" data-icon="close"></button></div>
   <div id="commandResults" role="listbox" aria-label="Results"></div>
-  <p id="commandEmpty" hidden>No results. Try a title, narrator or feature name.</p>
-  <small>↑ ↓ to choose · Enter to open · Esc to close</small>
+  <p id="commandEmpty" role="status" hidden>No results. Try a title, narrator or feature name.</p>
+  <div class="paletteFoot"><small>↑ ↓ to choose · Enter to open · Esc to close</small><button id="palettePin" hidden></button></div>
 </dialog>
 <main>
   <header>
@@ -141,7 +143,7 @@
   <div id="caseTools" hidden></div>
   <nav id="libraryPages" aria-label="My Library" hidden></nav>
   <div id="tools" hidden>
-    <span id="count"></span>
+    <span id="count" role="status" aria-atomic="true"></span>
     <button data-do="assign" id="assign" data-icon="shelf" hidden>Edit shelf</button>
     <button id="openFilters" data-icon="mixer" popovertarget="libraryFilters">Filters</button>
     <div id="libraryFilters" popover>

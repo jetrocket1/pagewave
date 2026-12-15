@@ -500,6 +500,35 @@ sealed partial class Bookrest {
         await Js("$('dismissSettings').click();navigate('all')");
         ClientSize=initial;
     }
+    async Task Navigation10(){
+        var initial=ClientSize;
+        ClientSize=new Size(1280,820);
+        await Js("window.origPrefs={sidebar:state.sidebar,navPreset:state.navPreset,fullControls:state.fullControls,navLayouts:state.navLayouts,dockPins:state.dockPins};state.navLayouts={};state.sidebar=Sidebar.layout({menu:['stats','progress']},state.shelves);delete state.navPreset;showSettings();settingsPanel.querySelector('[data-do=navigation]').click()");
+        await Check("document.querySelectorAll('#profiles label').length===4");
+        await Shot("presets");
+        await Js("dialog.querySelector('input[value=simple]').click();dialog.querySelector('form').requestSubmit()");
+        await Check("state.navPreset==='simple' && state.sidebar.hidden.includes('stats') && $('settings').offsetWidth>0");
+        await Js("selectNavigation('power')");
+        await Check("state.fullControls && !state.sidebar.hidden.includes('progress')");
+        ClientSize=new Size(810,510);
+        await Shot("power-small");
+        await Check("$('player').scrollWidth<=$('player').clientWidth+1 && $('settings').offsetWidth && $('commandTrigger').offsetWidth");
+        await Js("navigate('all');$('libraryPages').firstChild.focus();$('libraryPages').firstChild.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}))");
+        await Check("document.activeElement===$('libraryPages').children[1]");
+        ClientSize=new Size(1280,820);
+        await Js("selectNavigation('balanced');navigate('all');$('commandTrigger').click();$('commandQuery').value='downloads';$('commandQuery').dispatchEvent(new Event('input'));$('palettePin').click();$('commands').close()");
+        await Check("$('sidePins').querySelector('button').title==='Offline downloads'");
+        await Js("$('sidePins').querySelector('button').click()");
+        await Check("dialog.open && dialog.dataset.settings==='downloads'");
+        await Js("dialog.close();navigate('home')");
+        await Shot("navigation");
+        await Js("selectNavigation('simple');selectNavigation('balanced')");
+        await Check("state.sidebar.pins.includes('settings:downloads') && !$('sidePins').hidden");
+        await Js("selectNavigation('original')");
+        await Check("state.sidebar.menu[0]==='stats' && state.sidebar.menu[1]==='progress'");
+        await Js("Object.assign(state,origPrefs);paintPins();navigate('all');saved()");
+        ClientSize=initial;
+    }
     async Task SidebarTest(){
         await Js("state.sidebar=Sidebar.layout({menu:[]},state.shelves)");
         await Js("navigate('all');$('status').hidden=$('undoSeek').hidden=true;if(!$('historyNav').hidden)$('historyToggle').click()");
@@ -695,7 +724,7 @@ sealed partial class Bookrest {
         ClientSize=new Size(840,580);
         await Task.Delay(180);
         await Js("window.errors=[];window.onerror=(m,s,l)=>errors.push(m+' '+l);window.previousLook=state.look.scheme;window.tabPrefs=action=>settingsPanel.querySelector('[data-do='+action+']').click();window.toSettings=()=>dialog.querySelector('.settingsBack').click();$('status').hidden=true;navigate('all');$('settings').click()");
-        await Check("settingsPanel.open && settingsPanel.querySelectorAll('[data-do]').length===16 && settingsPanel.scrollWidth<=settingsPanel.clientWidth");
+        await Check("settingsPanel.open && settingsPanel.querySelectorAll('[data-do]').length===17 && settingsPanel.scrollWidth<=settingsPanel.clientWidth");
         await Shot("settings-small");
         await Js("$('trueBlack').click()");
         await Check("state.look.scheme==='Black' && getComputedStyle(document.documentElement).backgroundColor==='rgb(0, 0, 0)' && getComputedStyle($('player')).backgroundColor==='rgb(0, 0, 0)' && getComputedStyle(document.querySelector('aside')).backgroundColor==='rgb(0, 0, 0)'");
@@ -946,6 +975,13 @@ sealed partial class Bookrest {
             await Check("!errors.length");
             Close();return;
         }
+        if(Environment.GetCommandLineArgs().Length>1&&Environment.GetCommandLineArgs()[1]=="nav10"){
+            await Task.Delay(550);
+            await Js("window.errors=[];window.onerror=(m,s,l)=>errors.push(m+' '+l);navigate('all');");
+            await Navigation10();
+            await Check("!errors.length");
+            Close();return;
+        }
         if(Environment.GetCommandLineArgs().Length>1&&Environment.GetCommandLineArgs()[1]=="world"){
             await Task.Delay(500);
             await Js("window.testBook=state.books.find(b=>b.title.includes('Glasshouse'));start(testBook,14)");
@@ -1188,6 +1224,7 @@ sealed partial class Bookrest {
         await Navigation7();
         await Navigation8();
         await Navigation9();
+        await Navigation10();
         await SidebarTest();
         await Js("navigate('all');document.querySelector('[data-do=list]').click();window.mp=state.books.find(b=>b.title.includes('Harbour'));start(mp,4.7)");
         ClientSize=new Size(900,580);

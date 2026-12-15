@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v4.9.0/Pagewave-4.9.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.0.0/Pagewave-5.0.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v4.0.0/Pagewave-4.0.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v4.9.0">v4.9.0 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v5.0.0">v5.0.0 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -36,17 +36,17 @@
 
 **Fire TV** · Install the same APK on an Android-based Fire TV running Fire OS 6 or later. Use the remote to browse, skip chapters and set a sleep timer. For Vega OS or a TV without Android, try the [browser player](docs/connect.md#pair-your-phone-or-tv) on your home network. [Fire TV installation](docs/firetv.md#fire-tv).
 
-Already installed? On Windows, open **Settings → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/latest) over the existing app to keep your downloads.
+Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/latest) over the existing app to keep your downloads.
 
 ## New in the Windows player
 
-**[Find anything](docs/guide.md#find-anything)** with **Ctrl+K**. Search books, bookmarks, actions and preferences. Settings now has five categories and its own search.
+**[Pagewave 5.0 navigation](docs/guide.md#navigation-presets)** gives you Simple, Balanced and Power user layouts, each with its own shortcuts. Switch under **Settings → Personalisation → Navigation**. Your existing custom sidebar stays available as Original layout.
 
-**[Player tools](docs/guide.md#player-tools)** group audio, reading and immersion controls under **⋯**. Pin two shortcuts to the bottom player, or keep the full set of controls.
+[![Home and pinned shortcuts in Pagewave for Windows](docs/images/navigation.png)](docs/guide.md#navigation-presets)
 
-**[Home](docs/guide.md#home)** puts the book you’re listening to first. Pick your startup page, add a display name and rearrange seven sections.
+**Ctrl+K** opens [Find anything](docs/guide.md#find-anything). Search books, notes, actions and settings. Choose **Pin to sidebar** to keep a favourite tool within reach.
 
-**[Library tabs and filters](docs/guide.md#find-your-way-around)** keep reading status, series and combined filters together. Collapse the sidebar for extra room. Existing custom layouts are preserved.
+Choose what appears on [Home](docs/guide.md#home), combine [library filters](docs/guide.md#find-your-way-around) or pin two shortcuts to the [bottom player](docs/guide.md#player-tools).
 
 **[Listening environments and focus mode](docs/guide.md#listening-environments-and-focus-mode)** bring a moonlit lake, rainy skyline or woodland fire to full screen. Open the mountains icon in the expanded player. Focus mode keeps your place and captions visible as the controls fade.
 

@@ -144,3 +144,14 @@ function refreshHome(b){
   }
 }
 $('homeEdit').onclick=homePreferences;
+
+// Move between the library views without requiring a mouse.
+$('libraryPages').onkeydown=e=>{
+  const buttons=Array.from($('libraryPages').children);
+  const i=buttons.indexOf(e.target);
+  if(i<0||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
+  const next={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:buttons.length-1}[e.key];
+  if(!Number.isInteger(next))return;
+  e.preventDefault();
+  buttons[(next+buttons.length)%buttons.length].focus();
+};

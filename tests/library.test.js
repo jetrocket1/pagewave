@@ -298,3 +298,15 @@ test('reading desk searches across books and keeps older bookmarks accessible',(
   assert.equal(desk.search(books,'','audio').length,1);
   assert.equal(desk.search(books,'water','','b').length,0);
 });
+
+test('navigation keeps legacy order, filters bad pins and separates new library defaults',()=>{
+  const fresh=sidebar.layout(null,[]);
+  assert.equal(fresh.simple,true);
+  assert.equal(fresh.menu[0],'home');
+  assert.ok(fresh.hidden.includes('progress'));
+  const legacy=sidebar.layout({menu:['stats','all'],pins:['settings:downloads',false,'settings:downloads']},[]);
+  assert.equal(legacy.simple,false);
+  assert.deepEqual(legacy.menu.slice(0,2),['stats','all']);
+  assert.deepEqual(legacy.pins,['settings:downloads']);
+  assert.deepEqual(sidebar.layout(legacy,[]),legacy);
+});

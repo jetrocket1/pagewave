@@ -45,7 +45,7 @@ Setup installs Pagewave for your Windows account, by default under `%LOCALAPPDAT
 
 Pagewave v1.3.0 and later check the public GitHub repository at launch and every 24 hours while open. No GitHub account or token is required. These checks send no library data, account credentials or listening history.
 
-1. Select **Settings → Updates** at the bottom left to turn automatic checks on or off, or choose **Check now**.
+1. Select **Settings → Pagewave → Updates** at the bottom left to turn automatic checks on or off, or choose **Check now**.
 2. When a version is available, review the release notes and select **Download update**. You can keep listening. Pagewave checks the size and SHA-256 digest against GitHub and keeps the download in memory until you quit or open setup.
 3. Select **Open setup and close** when ready. Pagewave saves your library and position, verifies the file again and opens the installer. Complete setup and open Pagewave from Start.
 
@@ -81,7 +81,7 @@ Select **Filters** to combine author, narrator, series, rating, length, source, 
 
 Choose **Create a shelf** to make your first shelf. After that, use **+** beside **My shelves**. Click **My shelves** or **History** to fold or unfold the list. Pagewave remembers your choices. If a shelf name is shortened, hover over it to read the full name.
 
-The bottom row stays visible when you scroll. Next to **Settings**, the shuffle arrows open **Mystery pick** and the circular arrows **Scan for books**.
+The bottom row stays visible when you scroll. In the Balanced layout, next to **Settings**, the shuffle arrows open **Mystery pick** and the circular arrows **Scan for books**.
 
 ### Find anything
 
@@ -92,6 +92,25 @@ Press **Ctrl+K** from the library, player or EPUB reader, or select the keyboard
 Press **Ctrl+,** for Settings. Choose a category on the left, or search across all categories for a term such as *smart resume*, *Jellyfin* or *dark mode*. Press **Enter** to open the first match. Use the back arrow to return to Settings.
 
 ![Settings showing listening preferences and category navigation](images/settings-new.png)
+
+### Navigation presets
+
+Open **Settings → Personalisation → Navigation**, or press **Ctrl+K** and search for *Navigation*. Pick a layout and choose **Apply layout**.
+
+| Layout | Sidebar and player |
+| --- | --- |
+| Simple | Home, My Library, My bookcase and your shelves. Essential playback controls. |
+| Balanced | Adds the Reading desk, Statistics, Play queue, Favourites and a bookmark button. The default for new libraries. |
+| Power user | Direct links to library categories and the full bottom player. |
+| Original layout | Available when upgrading with a saved sidebar. Returns to the layout you had before switching. |
+
+![Pagewave navigation presets](images/presets.png)
+
+Each preset remembers its own sidebar arrangement, hidden items and player shortcuts on this PC. Your books, queue and progress stay the same. The split-panel button next to Pagewave switches to icons. Use the same button to bring the labels and shelves back.
+
+Press **Ctrl+K**, search for an action such as *Downloads*, then choose **Pin to sidebar**. Highlight a different result with the arrow keys or right-click it first. Choose **Unpin from sidebar** to remove a shortcut. Player actions that need a book appear when that action is available.
+
+![Home with Downloads pinned to the sidebar](images/navigation.png)
 
 ### Customise the sidebar
 
@@ -245,7 +264,7 @@ Open **Bookmarks** in book details or **View bookmarks** in the reader menu to a
 
 ## Reading desk
 
-Open **History → Reading desk** or press **Ctrl+Shift+B** in the library or reader. If you have hidden History, the keyboard shortcut still works. You can also open **Bookmarks → Search all bookmarks** from a book.
+Open **Reading desk** (under **History** in the classic layout) or press **Ctrl+Shift+B** in the library or reader. If you have hidden History, the keyboard shortcut still works. You can also open **Bookmarks → Search all bookmarks** from a book.
 
 ### Search all bookmarks
 
@@ -466,7 +485,7 @@ Pagewave keeps listening progress, shelves, bookmarks, ratings and statistics on
 
 Open **Settings**. Use the back arrow in a panel to return to Settings. You can adjust **My bookcase** and **Soundscapes** here too.
 
-![Settings with True black turned on](images/settings.png)
+![Settings categories and True black switch](images/settings-new.png)
 
 ### Playback
 

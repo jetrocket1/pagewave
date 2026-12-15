@@ -111,7 +111,7 @@ function casePreferences(){
 }
 
 const preferenceGroups=[
-  ['Personalisation','paint',['customise','sidebar','homePrefs','appearance','casePrefs']],
+  ['Personalisation','paint',['navigation','customise','sidebar','homePrefs','appearance','casePrefs']],
   ['Listening','phones',['playbackPrefs','studio','ambience','tracking']],
   ['Library & files','library',['folders','libraryTools','downloads']],
   ['Connections','cloud',['connections','sharePanel']],
@@ -158,8 +158,8 @@ setupPreferences();
 function commandList(query){
   const match=text=>query.toLowerCase().trim().split(/\s+/).every(word=>text.toLowerCase().includes(word));
   const actions=[];
-  function add(label,detail,symbol,run,keywords=''){
-    if(match([label,detail,keywords].join(' ')))actions.push({label,detail,symbol,run});
+  function add(label,detail,symbol,run,keywords='',key=detail+':'+label){
+    if(match([label,detail,keywords].join(' ')))actions.push({label,detail,symbol,run,key});
   }
   const visit=fn=>()=>{
     if(reading)leaveReader();
@@ -167,23 +167,22 @@ function commandList(query){
     fn();
   };
   if(current()){
-    add(audio.paused?'Resume listening':'Pause listening',current().title,audio.paused?'play':'pause',()=>playerAction('toggle'));
-    for(const [menu,commands] of playerCommands())for(const [,name,symbol,run] of commands)add(name,menu,symbol,run);
+    add(audio.paused?'Resume listening':'Pause listening',current().title,audio.paused?'play':'pause',()=>playerAction('toggle'),'','playback');
+    for(const [menu,commands] of playerCommands())for(const [key,name,symbol,run] of commands)add(name,menu,symbol,run,'','tool:'+key);
   }
   for(const [id,[label,symbol]] of sidebarItems()){
     if(['label','history','shelfGroup','queue','scan','mystery','settings'].includes(id))continue;
-    add(label,'Go to',symbol,visit(()=>id==='desk'?openDesk():navigate(id.replace(/^shelf-/,''))),id==='all'?'my library':'');
+    add(label,'Go to',symbol,visit(()=>id==='desk'?openDesk():navigate(id.replace(/^shelf-/,''))),id==='all'?'my library':'','nav:'+id);
   }
   add('Settings','Pagewave','settings',()=>showSettings());
   add('Add books','Library','plus',visit(()=>$('add').click()),'import folder files');
   add('Scan for books','Library','updates',visit(()=>$('scan').click()),'update folders');
   add('Mystery pick','Library','shuffle',visit(()=>$('mystery').click()),'random');
   add('Listening plans','Reading desk','calendar',()=>openDesk({tab:'plans'}),'finish by planner goals');
-  if(!current())add('Play queue','Listening','queue',()=>$('queueButton').click());
+  if(!current())add('Play queue','Listening','queue',()=>$('queueButton').click(),'','tool:queue');
   for(const el of prefEntries){
     const name=el.querySelector('span').firstChild.textContent;
-    if(actions.some(a=>a.label===name)&&!query.trim())continue;
-    add(name,'Settings',el.querySelector('[data-icon]')?.dataset.icon||el.dataset.icon,visit(()=>{showSettings();el.click();}),el.textContent+' '+(settingsKeywords[el.dataset.do]||''));
+    add(name,'Settings',el.dataset.icon,visit(()=>{showSettings();el.click();}),el.textContent+' '+(settingsKeywords[el.dataset.do]||''),'settings:'+el.dataset.do);
   }
   if(!query.trim())return actions;
   const books=[];
@@ -203,9 +202,28 @@ function commandPalette(){
   if(settingsPanel.open)settingsPanel.close();
   const panel=$('commands'),find=$('commandQuery'),list=$('commandResults');
   let rows,active;
+  const pin=$('palettePin');
+  function updatePin(){
+    const key=rows[active]?.key;
+    pin.hidden=!key;
+    if(!key)return;
+    const on=state.sidebar?.pins?.includes(key);
+    pin.innerHTML=icon('pin')+(on?'Unpin from sidebar':'Pin to sidebar');
+    pin.setAttribute('aria-label',(on?'Unpin ':'Pin ')+rows[active].label);
+  }
+  pin.onclick=()=>{
+    const key=rows[active]?.key;
+    if(!key)return;
+    const layout=Sidebar.layout(state.sidebar,state.shelves);
+    if(layout.pins.includes(key))layout.pins=layout.pins.filter(k=>k!==key);
+    else layout.pins.push(key);
+    state.sidebar=layout;
+    saved();showSidePins();updatePin();find.focus();
+  };
   function select(index){
     if(!rows.length)return;
     active=(index+rows.length)%rows.length;
+    updatePin();
     for(const [i,btn] of Array.from(list.children).entries())btn.setAttribute('aria-selected',String(active===i));
     find.setAttribute('aria-activedescendant','command-'+active);
     list.children[active].scrollIntoView({block:'nearest'});
@@ -215,7 +233,7 @@ function commandPalette(){
     list.innerHTML=rows.map(({label,detail,symbol},i)=>'<button tabindex="-1" role="option" id="command-'+i+'" data-index="'+i+'">'+icon(symbol)+
       '<span>'+esc(label)+'</span><small>'+esc(detail)+'</small></button>').join('');
     $('commandEmpty').hidden=!!rows.length;
-    find.removeAttribute('aria-activedescendant');select(0);
+    find.removeAttribute('aria-activedescendant');updatePin();select(0);
   }
   function run(index){
     const choice=rows[index];
@@ -228,6 +246,10 @@ function commandPalette(){
     if(e.key==='Enter'){e.preventDefault();run(active);}
   };
   list.onclick=e=>{const btn=e.target.closest('[data-index]');if(btn)run(+btn.dataset.index);};
+  list.oncontextmenu=e=>{
+    const btn=e.target.closest('[data-index]');
+    if(btn&&rows[+btn.dataset.index]?.key){e.preventDefault();select(+btn.dataset.index);pin.focus();}
+  };
   find.value='';panel.showModal();find.focus();draw();
 }
 $('commands').onkeydown=e=>e.stopPropagation();

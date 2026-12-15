@@ -431,6 +431,7 @@ document.addEventListener('click',e=>{
     }
     case 'casePrefs':return casePreferences();
     case 'homePrefs':return homePreferences();
+    case 'navigation':return navigationPreferences();
     case 'playbackPrefs':return playbackPreferences();
     case 'studio':return narratorStudio();
     case 'annualGoals':return editGoals(new Date().getFullYear());
@@ -557,6 +558,7 @@ host.addEventListener('message',({data})=>{
     applyLook();
     state.books.forEach(Library.detectSeries);
     state.startView??=state.books.length?'all':'home';
+    state.navPreset??=state.sidebar?'original':'balanced';
     if(state.bookcase?.home)page='case';
     else if(state.startView==='home'&&!state.sidebar?.hidden?.includes('home'))page='home';
     render();setupPlayer();startUpdates(data.updates);

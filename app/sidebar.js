@@ -15,6 +15,7 @@ const Sidebar=(()=>{
     if(simple)defaults.menu.unshift('home');
     else defaults.menu.push('home');
     const result={simple,collapsed:!!raw?.collapsed};
+    result.pins=[...new Set(list(raw?.pins).filter(id=>typeof id==='string'&&id.length<=120))];
     for(const [key,ids] of Object.entries(defaults)){
       const allowed=new Set(ids);
       result[key]=[...new Set([...list(raw?.[key]).filter(id=>allowed.has(id)),...ids])];
@@ -90,6 +91,7 @@ function renderSidebar(books){
   document.body.classList.toggle('thinNav',layout.collapsed);
   $('collapseNav').setAttribute('aria-expanded',String(!layout.collapsed));
   $('collapseNav').title=layout.collapsed?'Expand sidebar':'Collapse sidebar';
+  $('collapseNav').setAttribute('aria-label',$('collapseNav').title);
   if(layout.simple)items.set('all',['My Library','library']);
   const counts=new Map(filters.map(([id,,,f])=>[id,books.filter(f).length]));
   counts.set('series',new Set(books.filter(b=>b.series).map(b=>b.series.trim().toLowerCase().replace(/\s+/g,' '))).size);
@@ -112,6 +114,7 @@ function renderSidebar(books){
       }
       node.dataset.side=id;
       node.title=items.get(id)[0];
+      if(node.tagName==='BUTTON')node.setAttribute('aria-label',node.title);
       node.hidden=hidden.has(id)||(id==='history'&&layout.history.every(k=>hidden.has(k)));
       return node;
     });
@@ -121,8 +124,10 @@ function renderSidebar(books){
   const label=menu.indexOf('label');
   elements.label.hidden=label<0||!menu.slice(label+1).some(k=>k!=='shelfGroup');
   sidebarGroups();
+  showSidePins();
   if(layout.simple&&libraryPages.includes(page)&&!$('nav').querySelector(':scope > [aria-current]:not([hidden])')){
-    $('nav').querySelector('[data-side=all]').setAttribute('aria-current','page');
+    const library=$('nav').querySelector('[data-side=all]');
+    if(!library.hidden)library.setAttribute('aria-current','page');
   }
 }
 
@@ -273,4 +278,63 @@ function editSidebar(){
     renderSidebar(state.books);
   },{once:true});
   draw();
+}
+
+const navigationProfiles={
+  simple:['Simple','Home, library, bookcase and shelves. Keep only the essentials on the player.'],
+  balanced:['Balanced','Add the Reading desk, statistics, queue, favourites and a bookmark shortcut.'],
+  power:['Power user','All sidebar destinations and full bottom player controls.']
+};
+function activeProfile(){
+  return state.navPreset||(state.sidebar?'original':'balanced');
+}
+function selectNavigation(preset){
+  if(!Object.hasOwn(navigationProfiles,preset)&&preset!=='original')return;
+  const old=activeProfile();
+  if(old===preset)return;
+  const layouts=state.navLayouts??={};
+  layouts[old]={sidebar:Sidebar.layout(state.sidebar,state.shelves),pins:dockPins(),full:!!state.fullControls};
+  const chosen=layouts[preset];
+  const sidebar=Sidebar.layout(chosen?.sidebar||{simple:preset!=='power'},state.shelves);
+  if(!chosen){
+    const previous=layouts[old].sidebar;
+    sidebar.shelves=previous.shelves;
+    sidebar.hidden.push(...previous.hidden.filter(k=>k.startsWith('shelf-')));
+    if(preset==='simple')sidebar.hidden.push('stats','desk','queue','fav','scan','mystery');
+    if(preset==='power'){
+      sidebar.menu=sidebar.menu.filter(k=>k!=='home');
+      sidebar.menu.unshift('home');
+    }
+  }
+  state.navPreset=preset;
+  state.sidebar=sidebar;
+  state.fullControls=chosen?.full??(preset==='power');
+  state.dockPins=chosen?.pins??(preset==='simple'?[]:['mark']);
+  paintPins();render();saved();
+}
+function navigationPreferences(){
+  const choices={...navigationProfiles};
+  if(activeProfile()==='original'||state.navLayouts?.original)choices.original=['Original layout','Your sidebar and player from before switching presets.'];
+  modal('Navigation','<p>Each layout remembers your sidebar and bottom player shortcuts.</p><div id="profiles">'+
+    Object.entries(choices).map(([key,[label,desc]])=>'<label><input type="radio" name="layout" value="'+key+'" '+(activeProfile()===key?'checked':'')+'><span><strong>'+label+'</strong><small>'+desc+'</small></span></label>').join('')+
+    '</div><p>Press Ctrl+K to find hidden features. Right-click the sidebar to arrange individual shortcuts.</p>','Apply layout',form=>selectNavigation(form.get('layout')));
+}
+
+function showSidePins(){
+  const panel=$('sidePins'),ids=state.sidebar?.pins||[];
+  panel.hidden=!ids.length;
+  if(panel.hidden)return;
+  const commands=commandList('');
+  panel.innerHTML='<h3>Pinned</h3>';
+  for(const key of ids){
+    const command=commands.find(entry=>entry.key===key);
+    if(!command)continue;
+    const btn=document.createElement('button');
+    btn.title=command.label;
+    btn.setAttribute('aria-label',command.label);
+    btn.innerHTML=icon(command.symbol)+'<span>'+esc(command.label)+'</span>';
+    btn.onclick=()=>commandList('').find(c=>c.key===key)?.run();
+    panel.append(btn);
+  }
+  panel.hidden=panel.children.length===1;
 }

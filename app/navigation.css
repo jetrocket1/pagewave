@@ -81,3 +81,24 @@ body.thinNav:not(.mini){grid-template-columns:68px minmax(0,1fr)}
 @media(max-width:1060px){
   header:has(#homeEdit:not([hidden])) #heading{font-size:21px;white-space:normal;overflow-wrap:anywhere;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 }
+
+#profiles{display:grid;gap:8px;margin-block:18px}
+#profiles label{display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer}
+#profiles label:has(:checked){background:var(--hover);border-color:var(--green)}
+#profiles label:has(:focus-visible){outline:2px solid var(--focus)}
+#profiles small{display:block;color:var(--muted);line-height:1.5;margin-top:3px}
+#profiles+p{font-size:14px;color:var(--muted)}
+#sidePins h3{font:600 12px "Segoe UI",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffffffc9;margin:17px var(--inset) 5px}
+.thinNav #sidePins h3{display:none}
+#sidePins button{color:inherit}
+#sidePins button span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#commands .paletteFoot{display:flex;align-items:center;gap:12px;padding:10px 18px;border-top:1px solid var(--line);justify-content:space-between}
+#palettePin{font-size:13px;padding:7px 10px;background:var(--hover);color:var(--green)}
+#palettePin svg{width:17px}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+@media(forced-colors:active){
+  :is(button,[tabindex]):focus-visible{outline:2px solid Highlight}
+  [aria-current],[aria-pressed=true],[aria-selected=true]{outline:1px solid Highlight;outline-offset:-2px}
+}

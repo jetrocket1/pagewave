@@ -193,6 +193,7 @@ function reportPosition() {
 }
 function updatePlayer(){
   const b=current();
+  if(state.sidebar?.pins?.length)showSidePins();
   paintPins();
   configureStudio(b);
   mediaInfo(b);

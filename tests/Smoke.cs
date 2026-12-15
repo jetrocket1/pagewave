@@ -954,7 +954,7 @@ sealed partial class Bookrest {
         await Task.Delay(700);
         await WaitJs("ownerActive() && !scanning && state.books.length>1");
         await Js("window.errors=[];stopPlayer();state.scanOnLaunch=false;state.books[0].pos=9;state.books[0].rating=6;state.books[0].bookmarks=[{note:'Owner only',at:3}];$('listeners').click();$('newListener').click();$('personForm').elements.name.value='River';$('personForm').requestSubmit()");
-        await Check("household.ask && household.members.length===1 && $('listenerPanel').open");
+        await WaitJs("household.ask && household.members.length===1 && $('listenerPanel').open");
         await Shot("profiles");
         await SwitchTest("River");
         await Check("!ownerActive() && state.books[0].pos===0 && !state.books[0].rating && !state.books[0].bookmarks && !state.current && !state.shelves.length");
@@ -963,6 +963,20 @@ sealed partial class Bookrest {
         await Check("state.books[0].pos===9 && state.books[0].rating===6 && state.books[0].bookmarks[0].note==='Owner only'");
         await SwitchTest("River");
         await Check("state.books[0].pos===4 && state.books[0].rating===3 && state.books[0].bookmarks[0].note==='Private'");
+        await SwitchTest("owner");
+        await Js("chooseListener();editListener(household.members[0]);window.pf=$('personForm');pf.elements.newPin.value=pf.elements.confirmPin.value='0359';pf.elements.access.value='selected';pf.querySelector('[name=allow][value='+CSS.escape(state.books[0].id)+']').checked=true;pf.requestSubmit()");
+        await WaitJs("household.members[0].pin && $('lockListeners')");
+        await Check("household.members[0].allowed.length===1 && household.members[0].pin.digest.length>30 && household.members[0].pin.salt.length===36");
+        await Js("$('lockListeners').click()");
+        await Task.Delay(650);
+        await WaitJs("!listener && $('listenerPanel').open");
+        await Js("$('listenerPanel').querySelectorAll('[data-listen]')[1].click();window.attempt=value=>{$('unlockForm').querySelector('input').value=value;$('unlockForm').requestSubmit()};attempt('1111')");
+        await WaitJs("$('listenerMessage').textContent.includes('Incorrect')");
+        await Check("!listener && !state.books.length");
+        await Js("attempt('0359')");
+        await Task.Delay(650);
+        await WaitJs("listener?.name==='River' && state.books.length===1");
+        await Check("state.books[0].pos===4 && !allowedAction('remove') && !allowedAction('scan')");
         await SwitchTest("owner");
     }
     async Task RunTests() {

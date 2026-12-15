@@ -71,6 +71,14 @@ The owner can add a listener, choose a name and avatar, and change **At startup*
 
 Audio, metadata, covers and attached EPUBs come from one shared library. Each listener has separate positions, bookmarks, ratings, shelves, statistics and appearance. The owner manages imports, connections, shared downloads and the library backup tool. An exported library backup contains the owner’s reading data only. It does not include other profiles.
 
+### Profile PINs and access
+
+Edit a profile to pick a personal photo or one of the built-in avatars. Open **Set a profile PIN** to choose 4–8 digits. Select **Lock and switch** before handing the PC to someone else. A protected profile asks for its PIN even when set as the startup profile. Keep the owner PIN safe. The owner can reset a listener’s PIN from Edit.
+
+A PIN is a Pagewave screen lock. It does not encrypt Windows files or prevent someone with access to the same Windows account from modifying those files. Use separate Windows accounts for stronger separation.
+
+To restrict a listener, edit them as the owner and choose **Library access → Only selected books**. Tick the allowed titles and save. New titles remain hidden until you select them. The owner can restore access without resetting the listener’s position.
+
 ### Home
 
 Use **Home** for a direct route back to the current book. Select the sliders next to the greeting to change the display name, startup page and section order. You can show or hide Continue listening, In progress, Next in your series, Reading journey, Recently added, Favourites and Play queue. Empty sections wait until there are matching books.

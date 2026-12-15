@@ -38,3 +38,18 @@ test('shared metadata follows relinking, EPUB replacement and library removals',
   assert.deepEqual(P.project(root,person).upNext,[]);
   assert.equal(P.project(root,person).current,null);
 });
+
+test('a selected library hides future additions, queue entries and bookcase references without deleting progress',()=>{
+  const {owner,person,root}=fixture();
+  person.prefs={current:'a',upNext:['a'],bookcase:{rows:[{items:[{book:'a'},{kind:'lamp'}]}]}};
+  person.items={a:{pos:5}};
+  person.allowed=[];
+  const restricted=P.project(root,person);
+  assert.equal(restricted.books.length,0);
+  assert.equal(restricted.current,null);
+  assert.equal(restricted.bookcase.rows[0].items.length,1);
+  P.commit(root,person,restricted);
+  owner.books.push({id:'later'});
+  person.allowed=['a'];
+  assert.deepEqual(P.project(root,person).books.map(b=>b.pos),[5]);
+});

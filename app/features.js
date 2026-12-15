@@ -410,7 +410,7 @@ function readingPassport(){
   const {stamps,awards}=passportData(state.activity,state.books);
   modal('Reading passport','<div id="passport"><div class="passTop">'+icon('chapters')+
     '<div><strong>'+stamps.length+' stamp'+(stamps.length===1?'':'s')+'</strong><span>'+awards.filter(x=>x.earned).length+' of '+awards.length+' achievements</span></div></div>'+
-    '<div class="awardList">'+awards.map(a=>'<div class="award '+(a.earned?'earned':'')+'">'+
+    Celebrate.collection()+'<div class="awardList">'+awards.map(a=>'<div class="award '+(a.earned?'earned':'')+'">'+
       (a.kind?ornamentArt(a.kind):icon('star'))+'<div><b>'+a.title+'</b><small>'+a.value+' / '+a.target+' '+a.unit+'</small>'+
       '<progress max="'+a.target+'" value="'+Math.min(a.target,a.value)+'"></progress><small>'+
       (a.kind?ornaments[a.kind][0]+(a.earned?' · Unlocked':' · Locked'):a.earned?'Earned':'In progress')+'</small></div></div>').join('')+

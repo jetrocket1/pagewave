@@ -102,6 +102,8 @@ public class ProviderTest {
                 Provider c=client(jelly,"http://127.0.0.1:"+server.getAddress().getPort(),places,"abs-test");
                 Connect.Book b=c.prepare(c.books().get(0));
                 FireTest.check(Connect.lead(List.of(b))==b);
+                FireTest.check(Connect.nextVolume(List.of(b),b)==null);
+                FireTest.check(Connect.awards(List.of(b),java.util.Map.of("hour:2026:21",1800000L,"fast:2026",1800000L)).contains("★  Night Owl"));
                 FireTest.check(Connect.fit(List.of(b),1)==b&&Connect.fitTime(b)==(jelly?30000:10000));
                 FireTest.check(Connect.prompt("Cosy",b,0).contains("comfortable"));
                 FireTest.check(b.pos==0&&b.duration==30000&&(jelly||b.tracks[1]==10000));

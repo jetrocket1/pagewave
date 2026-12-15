@@ -264,6 +264,10 @@ class Provider extends Connect {
             .put("narrator",meta.optString("narratorName",""))
             .put("series",meta.optString(jelly?"Album":"seriesName","").replaceFirst("\\s*#[0-9.]+$",""))
             .put("cover",true).put("tracks",new JSONArray().put(seconds)).put("chapters",new JSONArray());
+        JSONArray genres=meta.optJSONArray(jelly?"Genres":"genres");
+        if(genres!=null&&genres.length()>0)row.put("genre",genres.optString(0,""));
+        String series=meta.optString("seriesName","");
+        if(series.matches(".*#[0-9.]+$"))row.put("volume",series.substring(series.lastIndexOf('#')+1));
         JSONObject data=item.optJSONObject(jelly?"UserData":"userMediaProgress");
         if(data!=null)row.put("pos",jelly?data.optLong("PlaybackPositionTicks")/10000:Math.round(data.optDouble("currentTime",0)*1000))
             .put("done",data.optBoolean(jelly?"Played":"isFinished"));

@@ -859,6 +859,38 @@ public final class Main extends Activity {
     private void browse(){
         landing=false;filtered=false;page=0;shelf(0);
     }
+    private void passport(){
+        new android.app.AlertDialog.Builder(this).setTitle("Reading personalities")
+            .setMessage(Connect.awards(books,history().getAll())+"\n\nOn this device"+(insights()?"":" · tracking off"))
+            .setPositiveButton("Close",null).show();
+    }
+    void finished(Book b){
+        if(selected!=b||pc==null||!insights())return;
+        String date=new java.text.SimpleDateFormat("yyyy-MM-dd",Locale.ROOT).format(new Date());
+        String key="finish:"+date.substring(0,4)+":"+b.id;
+        SharedPreferences log=history();
+        if(!log.contains(key))log.edit().putString(key,date).apply();
+        if(!foreground||night||!hasWindowFocus()||"Minimal".equals(tone()))return;
+        ambient(false);
+        Book next=Connect.nextVolume(books,b);
+        boolean direct=pc instanceof Provider;
+        int previous=direct?log.getInt("stars:"+b.id,0):b.rating;
+        android.app.AlertDialog.Builder dialog=new android.app.AlertDialog.Builder(this)
+            .setTitle("Book finished · "+b.title)
+            .setMessage(next==null?"Another story in your passport.":"Next in the series · "+next.title)
+            .setNegativeButton("Close",null)
+            .setNeutralButton(previous==0?"Rate book":previous+" / 6 stars",(d,w)->{
+                if(selected!=b)return;
+                new android.app.AlertDialog.Builder(this).setTitle(direct?"Your rating on this device":"Your Pagewave rating")
+                    .setItems(new String[]{"Clear","1 star","2 stars","3 stars","4 stars","5 stars","6 stars"},(a,r)->{
+                        if(selected!=b)return;
+                        if(direct){log.edit().putInt("stars:"+b.id,r).apply();message("Rating saved on this device");}
+                        else change(b,"rate",0,"",r);
+                    }).show();
+            });
+        if(next!=null)dialog.setPositiveButton("Up next",(d,w)->{if(selected==b){closeBook(false);choose(next);}});
+        dialog.show();
+    }
     private void home(){
         Book b=featured=Connect.lead(books);
         cinema(b,cache.get(b.id));
@@ -882,12 +914,13 @@ public final class Main extends Activity {
         place(new View(this),x,track,wide,4).setBackground(tile(0x55ffffff,2,0));
         if(progress>0)place(new View(this),x,track,Math.max(2,wide*progress/100),4).setBackground(tile(GOLD,2,0));
         String time=b.done?"Finished":b.pos>0?progress+"%   ·   "+clock(b.duration-b.pos)+" left":clock(b.duration);
-        text(time,14,GOLD,x,track+10,wide,28);
+        text(time,14,GOLD,x,track+10,phone?138:wide,28);
         int y=phone?532:385;
         TextView resume=button(b.done?"Listen again":b.pos>0?"Continue listening":"Start listening",x,y,phone?207:230,54,()->choose(b));
         button("Library  ·  "+books.size(),x+(phone?218:247),y,phone?124:180,54,this::browse);
         button("Find a listen",phone?24:351,phone?595:468,phone?153:152,44,this::suggestions);
-        if(phone)text(note,13,SAGE,188,595,178,44).setMaxLines(2);
+        button("My passport",phone?188:521,phone?595:468,phone?178:185,44,this::passport);
+        if(phone)text(note,12,SAGE,164,484,202,41).setMaxLines(2);
         button("Refresh",phone?24:58,phone?646:468,phone?102:120,44,()->{coverCheckAt=0;load();});
         if(phone||pc instanceof Provider)button("Downloads",phone?135:193,phone?646:468,phone?119:137,44,this::downloads);
         button("Disconnect",phone?262:754,phone?646:468,phone?104:145,44,this::disconnect);

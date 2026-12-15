@@ -505,10 +505,11 @@ document.addEventListener('click',e=>{
     case 'organise':return modal('Manage shelves',checklist(state.shelves.filter(x=>!x.rule).map(x=>[x.id,x.name,b.shelves.includes(x.id)]))+
       '<button type="button" class="new" data-do="new" data-id="'+id+'">'+icon('plus')+'New shelf</button>','Save',data=>b.shelves=data.getAll('ids'));
     case 'edit':return modal('Edit book',field('Title','title',b.title)+field('Author','author',b.author,false)+
+      field('Genre','genre',b.genre,false)+
       field('Narrated by <small>(separate names with commas)</small>','narrator',b.narrator,false)+
       '<div class="seriesFields">'+field('Series','series',b.series,false)+'<label class="field">Book number<input type="number" name="volume" min="0" step="any" value="'+esc(b.volume)+'"></label></div>','Save',data=>{
       b.title=data.get('title').trim();b.author=data.get('author').trim();
-      b.narrator=data.get('narrator').trim();b.narratorEdited=true;
+      b.genre=data.get('genre').trim();b.narrator=data.get('narrator').trim();b.narratorEdited=true;
       b.series=data.get('series').trim();
       b.volume=b.series&&data.get('volume')!==''?Number(data.get('volume')):null;
       b.seriesEdited=true;

@@ -343,6 +343,7 @@ function start(b,pos,play=true,continuing=false) {
       AbsShelf.schedule();
       resetAudio();saved();render();updatePlayer();
       if(continueQueue&&state.upNext.length)playQueued(book(state.upNext[0]));
+      else Celebrate.finish(b);
     };
     source.onerror=()=>{
       if(source!==audio)return;

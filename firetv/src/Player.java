@@ -194,7 +194,7 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
             if(part+1<book.tracks.length)seek(book.tracks[part+1]);
             else {
                 releaseTrack();ended=true;wantsPlay=false;
-                playbackState(false);ui.sync(book.duration,true);flushHeard();
+                playbackState(false);ui.sync(book.duration,true);flushHeard();ui.finished(book);
             }
         });
         try{

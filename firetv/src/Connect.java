@@ -212,6 +212,54 @@ class Connect {
         }
     }
 
+    static Book nextVolume(List<Book> books,Book b){
+        String series=b.source.optString("series","");
+        double number=b.source.optDouble("volume",Double.NaN),best=Double.MAX_VALUE;
+        Book next=null;
+        if(!series.isEmpty())for(Book candidate:books){
+            double n=candidate.source.optDouble("volume",Double.NaN);
+            if(!candidate.done&&!candidate.id.equals(b.id)&&series.equalsIgnoreCase(candidate.source.optString("series",""))&&n>number&&n<best){
+                best=n;next=candidate;
+            }
+        }
+        return next;
+    }
+    static String awards(List<Book> books,Map<String,?> log){
+        long night=0,fast=0,longest=0,fantasy=0;
+        Map<String,Long> totals=new HashMap<>();
+        Set<String> genres=new HashSet<>(),finished=new HashSet<>(),series=new HashSet<>();
+        boolean sequels=false;
+        for(Map.Entry<String,?> e:log.entrySet()){
+            String k=e.getKey();
+            if(k.startsWith("finish:"))finished.add(k.substring(k.lastIndexOf(':')+1));
+            if(!(e.getValue() instanceof Long))continue;
+            long ms=(Long)e.getValue();
+            if(k.startsWith("book:")){
+                String id=k.substring(k.lastIndexOf(':')+1);
+                totals.put(id,totals.getOrDefault(id,0L)+ms);
+            }else if(k.startsWith("long:"))longest=Math.max(longest,ms);
+            else if(k.startsWith("fast:"))fast+=ms;
+            else if(k.startsWith("hour:")){
+                int hour=Integer.parseInt(k.substring(k.lastIndexOf(':')+1));
+                if(hour>=21||hour<6)night+=ms;
+            }
+        }
+        for(Book b:books){
+            String genre=b.source.optString("genre","").trim().toLowerCase(Locale.ROOT);
+            String name=b.source.optString("series","").trim().toLowerCase(Locale.ROOT);
+            if(!genre.isEmpty()&&totals.containsKey(b.id)){
+                genres.add(genre);
+                if(genre.contains("fantasy"))fantasy+=totals.get(b.id);
+            }
+            if(!name.isEmpty()&&finished.contains(b.id)&&!series.add(name))sequels=true;
+        }
+        boolean[] earned={night>=1800000,fantasy>=1800000,fast>=1800000,sequels,longest>=3600000,genres.size()>=3};
+        String[] titles={"Night Owl  ·  30 min at night","Fantasy Explorer  ·  30 min","Speed Reader  ·  30 min at 1.5×+","Series Devourer  ·  2 volumes","Marathon Listener  ·  1 hour","World Traveller  ·  3 genres"};
+        StringBuilder result=new StringBuilder();
+        for(int i=0;i<titles.length;i++)result.append(earned[i]?"★  ":"☆  ").append(titles[i]).append("\n\n");
+        return result.toString().trim();
+    }
+
     static final class Book {
         final JSONArray marks;
         int rating;

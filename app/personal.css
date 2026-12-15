@@ -12,5 +12,10 @@
 .routine label{font-weight:600}.routine select{margin-left:8px}
 .routine button{font-weight:600;color:var(--green);text-align:left;overflow-wrap:anywhere}
 .routine small{display:block;color:var(--muted)}
+.lastPage{text-align:center;overflow-wrap:anywhere}
+.lastPage>svg{width:88px;height:88px}
+.lastPage .dnf{display:none}
+.lastPage>div:last-child{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:22px}
+.lastPage>div:last-child button{background:var(--green);color:var(--onAccent);border-radius:12px;padding:12px 16px}
 #roomPhoto input{max-width:100%}
 .homeLead>div>small{display:block;margin:6px 0}

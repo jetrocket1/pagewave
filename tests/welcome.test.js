@@ -1,4 +1,14 @@
 const test=require('node:test'),assert=require('node:assert/strict'),w=require('../app/welcome');
+const c=require('../app/celebrate');
+test('passport counts distinct volumes and genres and skips a finished sequel',()=>{
+  const books=['Fantasy','SF','Horror'].map((genre,i)=>({genre,series:'a',volume:i+1,id:String(i),title:'T'+i,done:i<2}));
+  assert.equal(c.next(books[0],books),books[2]);
+  const activity={completed:{0:{2024:'a',2025:'b'}},records:{a:{books:{0:3600,1:60,2:60},fast:1800,max:3600,hours:[1800]}}};
+  assert.equal(c.badges(activity,books).filter(a=>a[2]>=1).length,5);
+  activity.completed[1]={2025:'a'};
+  assert.ok(c.badges(activity,books).every(a=>a[2]>=1));
+  assert.ok(c.badges({},books).every(a=>a[2]===0));
+});
 const h=require('../app/habits');
 test('routines use measured listening time and speed-adjusted chapter boundaries',()=>{
   const b={id:'a',pos:0,duration:3600,tracks:[{seconds:3600,chapters:[{start:600}]}]};

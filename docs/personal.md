@@ -1,5 +1,13 @@
 # Make Pagewave yours
 
+## v6.2.0 · Reading personalities and book finales
+
+Collect six reading personalities in your Passport on Windows, Android and Fire TV. Finish a book to rate it or discover the next volume.
+
+Find Passport in Statistics on Windows or My passport on the phone and TV Home screen. Night Owl counts 9 pm to 6 am. Fantasy Explorer and World Traveller use the first available genre. Edit the genre on Windows if a book is missing one. Series Devourer needs two distinct recorded finishes in a series. Speed Reader and Marathon Listener use measured playback.
+
+Minimal keeps endings quiet. Automatic queue playback takes priority on Windows. The browser gives a short completion message. Native clients use available series numbers for next-book suggestions. Direct server ratings and listening awards stay on the device. Ratings for paired books go to the PC.
+
 ## v6.1.0 · Listening routines
 
 Find a listening session that fits a spare ten minutes or a free hour. On Windows, choose Time to listen on Home. On Android and Fire TV select Find a listen.

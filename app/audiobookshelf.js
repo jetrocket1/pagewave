@@ -203,7 +203,7 @@ const AbsShelf=(()=>{
       b.tracks=item.tracks;b.duration=item.duration;b.remote=item.remote;b.offline=false;
     }
     Object.assign(b,{absId:item.id,absKey:config.account,provider:'abs',absStamp:item.stamp});
-    b.narrator||=item.narrator;
+    b.narrator||=item.narrator;b.genre||=item.genre;
     return b;
   }
   function partition(books){

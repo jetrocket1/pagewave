@@ -245,6 +245,10 @@ function save(finished=false){
       const saved=await r.json();
       if(b!==selected)return;
       b.pos=saved;b.done=finished;
+      if(finished&&profile?.tone!=='Minimal'){
+        const next=b.series&&books.slice(books.indexOf(b)+1).find(x=>!x.done&&x.series===b.series);
+        notice(next?'Book finished · Next in the series: '+next.title:'Book finished. Take a moment to savour the ending.');
+      }
       $('sync').textContent=finished?'Book completed':'Saved on PC · '+clock(ms/1000);
     }catch(e){if(b===selected)$('sync').textContent='Position not saved. Check the connection.';}
   });

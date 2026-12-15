@@ -56,6 +56,7 @@ function leaveReader(){
   nameFinder.hidden=true;
   rememberReading();
   reading=null;
+  paintPins();
   CSS.highlights.delete('found');
   delete document.body.dataset.paper;
   applyLook();

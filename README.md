@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v4.7.0/Pagewave-4.7.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v4.8.0/Pagewave-4.8.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v4.0.0/Pagewave-4.0.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v4.7.0">v4.7.0 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v4.8.0">v4.8.0 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -39,6 +39,8 @@
 Already installed? On Windows, open **Settings → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/latest) over the existing app to keep your downloads.
 
 ## New in the Windows player
+
+**[Player tools](docs/guide.md#player-tools)** group audio, reading and immersion controls under **⋯**. Pin two shortcuts to the bottom player, or keep the full set of controls.
 
 **[Home](docs/guide.md#home)** puts the book you’re listening to first. Pick your startup page, add a display name and rearrange seven sections.
 

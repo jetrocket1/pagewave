@@ -193,6 +193,7 @@ function reportPosition() {
 }
 function updatePlayer(){
   const b=current();
+  paintPins();
   configureStudio(b);
   mediaInfo(b);
   mixScene();

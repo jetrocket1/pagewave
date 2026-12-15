@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+  pin:'M9 3h6v2l-1 1 1 6 3 2v2H6v-2l3-2 1-6-1-1zM12 16v6',
   home:'M3 10l9-7 9 7v11h-6v-7H9v7H3z',
   columns:'M3 4h18v16H3zM10 4v16',
   mountains:'M2 20 10 6l5 9 3-5 4 10H2zM7 11l3 2 3-2M20 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0',

@@ -327,3 +327,78 @@ function syncWaveform(){
   $('player').classList.add('waveLoading');
   decodeWaveform(view);
 }
+
+// Both layouts share the same commands. Resolve the current book at activation.
+function playerCommands(){
+  const b=current();
+  const click=id=>()=>$(id).click();
+  return [
+    ['Audio',[
+      ['studio','Narrator Studio','mixer',click('studioButton')],
+      ['sounds','Soundscapes','waves',click('soundscapes')],
+      ['sleep','Sleep timer','moon',click('sleep')],
+      ['queue','Play queue','queue',click('queueButton')]
+    ]],
+    ['Reading',[
+      ['chapters','Chapters & bookmarks','chapters',openChapterFinder],
+      ['mark','Add bookmark','bookmark',addBookmark],
+      ...(reading?[
+        ['codex','Character Codex','library',()=>codexDirectory(reading,readerCutoff())],
+        ['recap','Previously in this book','history',recapPanel],
+        ['sync','EPUB timing','mixer',timingPanel]
+      ]:[
+        ['reader',b?.reader?.epub?'Read & listen':'Attach EPUB','library',()=>readerAction(b.reader?.epub?'read':'attach',null,b)],
+        ...(b?.reader?.epub?[['cc',state.captions?'Hide captions':'Show captions','chapters',()=>{setExpanded(true);$('captionToggle').click();}]]:[]),
+        ...(captionSource?.limit?[['cast','Characters','bookmark',click('captionCharacters')],['miss','What did I miss?','history',click('captionRecap')]]:[])
+      ])
+    ]],
+    ['Immersion',[
+      ...(!reading?[
+        ['world','Environments & focus','mountains',click('worldButton')],
+        ['cinema',document.body.classList.contains('cinema')?'Exit full screen':'Full screen','expand',click('immersive')],
+        ['mini','Mini player','compact',click('compact')]
+      ]:[]),
+      ['share','Pagewave Connect','tv',click('playerConnect')],
+      ['options','Customise player','settings',click('tunePlayer')]
+    ]]
+  ];
+}
+function dockPins(){
+  return state.dockPins||['mark'];
+}
+function paintPins(){
+  document.body.classList.toggle('densePlayer',!!state.fullControls);
+  const commands=playerCommands().flatMap(group=>group[1]);
+  const buttons=dockPins().map(key=>commands.find(([id])=>id===key)).filter(Boolean);
+  $('dockPins').innerHTML=buttons.map(([key,label,symbol])=>'<button class="icon" data-tool="'+key+'" title="'+label+'" aria-label="'+label+'">'+icon(symbol)+'</button>').join('');
+}
+function runPlayerTool(key){
+  const command=playerCommands().flatMap(group=>group[1]).find(([id])=>id===key);
+  if(command&&current())command[3]();
+}
+$('dockPins').onclick=e=>runPlayerTool(e.target.closest('[data-tool]')?.dataset.tool);
+function listeningTools(){
+  if(!current())return;
+  const pin=(key,name)=>'<button class="icon" type="button" data-pin="'+key+'" aria-pressed="'+dockPins().includes(key)+'" title="Pin '+name+' to the bottom player">'+icon('pin')+'</button>';
+  modal('Player tools','<div id="listenTools">'+playerCommands().map(([name,commands])=>
+    '<section><h3>'+name+'</h3>'+commands.map(([key,label,symbol])=>
+      '<div><button type="button" data-tool="'+key+'">'+icon(symbol)+label+'</button>'+pin(key,label)+'</div>').join('')+'</section>').join('')+
+    '</div><div class="toolFoot"><label><input id="showAllControls" type="checkbox" '+(state.fullControls?'checked':'')+'> Show all bottom controls</label><button type="button" id="resetPins">Reset shortcuts</button></div><small id="pinStatus" role="status">Pin up to two shortcuts to the bottom player.</small>');
+  $('showAllControls').onchange=e=>{state.fullControls=e.target.checked;paintPins();saved();};
+  $('resetPins').onclick=()=>{delete state.dockPins;paintPins();saved();listeningTools();};
+  $('listenTools').onclick=e=>{
+    const tool=e.target.closest('[data-tool]'),pin=e.target.closest('[data-pin]');
+    if(tool){dialog.close();runPlayerTool(tool.dataset.tool);}
+    if(pin){
+      const key=pin.dataset.pin,remove=dockPins().includes(key);
+      if(!remove&&dockPins().length>=2){
+        $('pinStatus').textContent='Both shortcuts are in use. Unpin one first.';return;
+      }
+      state.dockPins=remove?dockPins().filter(k=>k!==key):[...dockPins(),key];
+      pin.setAttribute('aria-pressed',String(!remove));
+      $('pinStatus').textContent=state.dockPins.length+' of 2 shortcuts pinned.';
+      state.fullControls=false;$('showAllControls').checked=false;paintPins();saved();
+    }
+  };
+}
+$('morePlayer').onclick=listeningTools;

@@ -293,6 +293,14 @@ Open the moon button and choose **Plan a session**. Enter the minutes you have. 
 
 After using the timer, choose **Find my place** to return to the timer’s starting point, a chapter or a shorter rewind. Use **Undo seek** to reverse the jump.
 
+### Player tools
+
+Select **⋯** at the right of the bottom player or in the expanded view. **Audio** includes the equaliser, background sounds, sleep timer and queue. **Reading** changes with the book and the reader. **Immersion** opens environments, full screen, the mini player and Connect.
+
+![Player tools with bookmark and sleep timer pinned](images/player-tools.png)
+
+Pin up to two shortcuts to the bottom player. A shortcut appears when it applies to your book. **Reset shortcuts** restores the bookmark button. Select **Show all bottom controls** if you prefer the previous layout. Chapter navigation is always available in the expanded player and with **Shift+Left** and **Shift+Right**.
+
 ### Expanded player
 
 Press **F11** while listening or choose the full-screen icon in the expanded player. Pagewave fills your current display with the last environment you chose, starting with colours from the book cover. Press **Esc** to return to the expanded player, then **Esc** again for the shelf.

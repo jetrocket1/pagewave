@@ -14,6 +14,32 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
     private final Connect pc;
     private final AudioManager audio;
     private final MediaSession session;
+    final Ambience ambience=new Ambience();
+    private float gain=1;
+    private boolean audible;
+    private android.media.audiofx.Equalizer eq;
+    private boolean voice;
+    void volume(float value){
+        gain=value;
+        if(mp!=null&&ready)mp.setVolume(value,value);
+        ambience.mix(audible,value);
+    }
+    boolean voice(boolean enabled){
+        voice=enabled;
+        try{
+            if(mp==null)return voice;
+            if(eq==null&&enabled)eq=new android.media.audiofx.Equalizer(0,mp.getAudioSessionId());
+            if(eq!=null){
+                for(short i=0;i<eq.getNumberOfBands();i++){
+                    int hz=eq.getCenterFreq(i)/1000;
+                    int level=hz>=800&&hz<=4000?350:hz<300?-300:0;
+                    eq.setBandLevel(i,(short)Math.max(eq.getBandLevelRange()[0],Math.min(eq.getBandLevelRange()[1],level)));
+                }
+                eq.setEnabled(enabled);
+            }
+        }catch(RuntimeException e){voice=false;ui.message("Voice EQ is unavailable on this device.");}
+        return voice;
+    }
     private MediaPlayer mp;
     private boolean ready, seeking, focus, ended, closed;
     private int part;
@@ -44,6 +70,7 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
     void start(){wantsPlay=true;seek(book.done?0:book.pos);}
     private void playbackState(boolean playing){
         if(closed)return;
+        audible=playing;ambience.mix(playing,gain);
         session.setPlaybackState(new PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY_PAUSE|PlaybackState.ACTION_PAUSE|PlaybackState.ACTION_PLAY|
                 PlaybackState.ACTION_FAST_FORWARD|PlaybackState.ACTION_REWIND|PlaybackState.ACTION_SEEK_TO|
@@ -97,7 +124,7 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
             AudioManager.AUDIOFOCUS_GAIN)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
         if(!focus){pause();ui.message("Another app has audio focus. Select Play to try again.");return;}
         try{
-            mp.start();
+            volume(gain);mp.start();
             try{mp.setPlaybackParams(new PlaybackParams().setPitch(1).setSpeed(speed));}
             catch(IllegalArgumentException ex){speed=1;ui.message("This track only supports normal speed.");}
             lastSave=SystemClock.elapsedRealtime();playbackState(true);
@@ -114,6 +141,7 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
         if(i<book.chapters.length)seek(book.chapters[Math.max(0,i)]);
     }
     private void releaseTrack(){
+        if(eq!=null){eq.release();eq=null;}
         ready=seeking=false;
         if(mp!=null){MediaPlayer old=mp;mp=null;old.release();}
         abandon();
@@ -141,7 +169,7 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
         mp.setOnErrorListener((p,what,extra)->{if(p==mp)failed();return true;});
         mp.setOnPreparedListener(p->{
             if(p!=mp)return;
-            ready=true;ui.message("");
+            ready=true;ui.message("");if(voice)voice(true);
             if(target>book.tracks[part])seekInTrack();
             else settled();
         });
@@ -173,6 +201,6 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
         ui.update();
     }
     void close(){
-        closed=true;releaseTrack();session.release();
+        closed=true;releaseTrack();ambience.close();session.release();
     }
 }

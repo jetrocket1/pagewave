@@ -15,6 +15,10 @@ The helper uses ADB on port 5555, checks the device and installs Pagewave.apk wi
 
 Amazon's instructions are at https://developer.amazon.com/docs/fire-tv/connecting-adb-to-device and https://developer.amazon.com/docs/fire-tv/installing-and-running-your-app
 
+## Cinema and bedtime
+
+Open a book to see a slowly shifting background based on its cover. Cycle Ambience for rain, surf, a hearth or forest. Your choice sticks to the book. Voice boosts the narration frequencies on devices with an equaliser. Bedtime fades the picture to black, starts a 30-minute timer if needed and fades the volume during the last minute. Press a remote key to see the controls again. Cancel the timer to leave bedtime mode.
+
 ## Listen
 
 For standalone streaming, choose Jellyfin or Audiobookshelf from the PC address or pairing screen. Disconnect from a shelf to change source. Enter your server URL, user name and password. Use HTTPS where available. HTTP sends credentials in clear text and is restricted to private IPv4 addresses with explicit confirmation. Use a password account, not a browser-based single sign-on. Sessions live in memory and direct listening progress stays on this device per account. Servers must support byte ranges and a compatible audio codec.

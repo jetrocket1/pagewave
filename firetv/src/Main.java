@@ -34,6 +34,48 @@ public final class Main extends Activity {
     private String returnBook;
     private TextView value, hint, chapter, elapsed, end, status, play, speed, sleep, eta;
     private View fill;
+    private View curtain;
+    private android.animation.ValueAnimator dawn;
+    private boolean night;
+    private void cinema(Book b,Bitmap cover){
+        if(selected!=b)return;
+        int tone=SPINES[Math.abs(b.title.hashCode()%SPINES.length)];
+        if(cover!=null){
+            int r=0,g=0,blue=0;
+            for(int i=0;i<64;i++){
+                int color=cover.getPixel((i%8)*cover.getWidth()/8,(i/8)*cover.getHeight()/8);
+                r+=Color.red(color);g+=Color.green(color);blue+=Color.blue(color);
+            }
+            tone=Color.rgb(r/64,g/64,blue/64);
+        }
+        final int hue=tone;
+        if(dawn!=null)dawn.cancel();
+        dawn=android.animation.ValueAnimator.ofFloat(.43f,.64f);
+        dawn.setDuration(22000);dawn.setRepeatCount(-1);dawn.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+        GradientDrawable glow=new GradientDrawable();
+        glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        glow.setGradientRadius(px(700));stage.setBackground(glow);
+        dawn.addUpdateListener(animation->{
+            float strength=(float)animation.getAnimatedValue();
+            glow.setGradientCenter(.18f,strength);
+            glow.setColors(new int[]{Color.rgb((int)(Color.red(hue)*strength),(int)(Color.green(hue)*strength),
+                (int)(Color.blue(hue)*strength)),0xff102121,0xff071417});
+        });
+        dawn.start();
+    }
+    private void dark(boolean show){
+        if(curtain==null)return;
+        curtain.animate().cancel();
+        if(show){curtain.setVisibility(View.VISIBLE);curtain.setAlpha(0);curtain.animate().alpha(1).setDuration(1200);}
+        else curtain.setVisibility(View.GONE);
+    }
+    @Override public boolean dispatchKeyEvent(KeyEvent e){
+        if(curtain!=null&&curtain.getVisibility()==View.VISIBLE){
+            if(e.getAction()==KeyEvent.ACTION_UP)dark(false);
+            return true;
+        }
+        return super.dispatchKeyEvent(e);
+    }
     private enum Screen { ADDRESS, CODE, WAIT, SHELF, PLAYER }
     private Screen screen;
     private static final int CREAM=0xfffff7e7, GOLD=0xffffc778, SAGE=0xffb3d1c7, INK=0xff102827;
@@ -330,6 +372,7 @@ public final class Main extends Activity {
                 if(bitmap!=null)ui.post(()->{
                     if(g!=generation)return;
                     cache.put(b.id,bitmap);art.setImageBitmap(bitmap);art.setVisibility(View.VISIBLE);
+                    if(b==selected)cinema(b,bitmap);
                 });
             }catch(Exception ignored){} // Keep the typeset cover.
         });
@@ -393,6 +436,7 @@ public final class Main extends Activity {
     private void openBook(Book b){
         begin(Screen.PLAYER,"NOW LISTENING");
         selected=b;returnBook=b.id;
+        cinema(b,cache.get(b.id));
         button("Library",793,26,122,38,this::backToBooks);
         cover(b,54,124,284);
         text(b.author,17,GOLD,385,100,521,33);
@@ -410,20 +454,39 @@ public final class Main extends Activity {
         button("Next",822,340,83,52,()->player.chapter(1));
         speed=button("",385,408,123,42,()->player.rate());
         sleep=button("Sleep timer",520,408,157,42,this::timer);
+        TextView mix=button("Ambience",689,408,115,42,()->{});
+        TextView eqButton=button("Voice",816,408,89,42,()->{});
+        button("Bedtime",656,26,125,38,()->{
+            if(sleepAt==0)sleepAt=SystemClock.elapsedRealtime()+1800000;
+            night=true;dark(true);update();
+        });
         status=text("Opening audio…",14,GOLD,55,463,850,49);status.setMaxLines(2);
         play.requestFocus();
         player=new Player(this,b,pc);
+        curtain=place(new View(this),0,0,960,540);curtain.setBackgroundColor(Color.BLACK);
+        curtain.setOnClickListener(v->dark(false));dark(false);
+        String setting="ambience-"+b.id;
+        Runnable change=()->{
+            player.ambience.choose(prefs.getInt(setting,0));
+            mix.setText(player.ambience.scene==0?"Ambience":Ambience.NAMES[player.ambience.scene]);
+            update();
+        };
+        mix.setOnClickListener(v->{prefs.edit().putInt(setting,(player.ambience.scene+1)%Ambience.NAMES.length).apply();change.run();});
+        eqButton.setOnClickListener(v->{boolean enabled=player.voice(!eqButton.isSelected());eqButton.setSelected(enabled);eqButton.setText(enabled?"Voice ✓":"Voice");});
+        if(prefs.getInt(setting,0)!=0)change.run();
         player.start();
     }
     private void timer(){
         long left=(sleepAt-SystemClock.elapsedRealtime()+59999)/60000;
         int minutes=sleepAt==0?15:left<=15?30:left<=30?45:left<=45?60:0;
         sleepAt=minutes==0?0:SystemClock.elapsedRealtime()+minutes*60000L;
+        if(minutes==0)night=false;
         update();
     }
     void update(){
         if(player==null)return;
         long pos=player.position();Book b=selected;
+        player.volume(night&&sleepAt>0?Math.max(0,Math.min(1,(sleepAt-SystemClock.elapsedRealtime())/60000f)):1);
         int i=Book.at(b.chapters,pos);
         chapter.setText(b.names[i]);elapsed.setText(clock(pos));
         long remaining=(i+1<b.chapters.length?b.chapters[i+1]:b.duration)-pos;
@@ -439,7 +502,7 @@ public final class Main extends Activity {
         public void run(){
             if(!foreground)return;
             if(player!=null){
-                if(sleepAt!=0&&sleepAt<=SystemClock.elapsedRealtime()){sleepAt=0;player.pause();}
+                if(sleepAt!=0&&sleepAt<=SystemClock.elapsedRealtime()){night=false;sleepAt=0;player.pause();dark(false);}
                 player.tick();update();
             }
             if((screen==Screen.PLAYER||screen==Screen.SHELF)&&SystemClock.elapsedRealtime()-lastCheck>10000)check();
@@ -468,6 +531,7 @@ public final class Main extends Activity {
         if(player==null)return;
         if(save)player.pause();
         player.close();player=null;selected=null;sleepAt=0;stage.setKeepScreenOn(false);
+        if(dawn!=null)dawn.cancel();curtain=null;night=false;
     }
     private void backToBooks(){closeBook(true);load();}
     @Override public void onBackPressed(){

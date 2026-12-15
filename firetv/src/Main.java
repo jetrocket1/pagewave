@@ -114,6 +114,7 @@ public final class Main extends Activity {
         stage.post(() -> {
             if(isFinishing()||isDestroyed())return;
             scale=Math.min(stage.getWidth()/(float)width,stage.getHeight()/(float)height);
+            if(prefs.getBoolean("preferAbs",false)){address();login(false);return;}
             if(!Connect.homeAddress(host)){address();return;}
             try {
                 pc=new Connect(Connect.server(host),prefs.getString("token",""),prefs.getString("media",""));
@@ -348,6 +349,7 @@ public final class Main extends Activity {
             button("Downloads",258,624,111,50,this::downloads);
             displayEntry();return;
         }
+        button("Downloads",446,26,140,38,this::downloads);
         button("Jellyfin",598,26,124,38,()->login(true));
         button("Audiobookshelf",734,26,176,38,()->login(false));
         title(pin?"Pair this screen":"Find your PC",40,62,126,445,62);
@@ -388,10 +390,16 @@ public final class Main extends Activity {
         EditText url=new EditText(this),name=new EditText(this),password=new EditText(this);
         url.setHint("https://server.example.org");name.setHint("Username");password.setHint("Password");
         url.setText(prefs.getString("server"+jelly,""));
+        if(!jelly)name.setText(prefs.getString("absUser",""));
         for(EditText field:new EditText[]{url,name,password}){field.setSingleLine();form.addView(field);}
         password.setInputType(129);
         CheckBox insecure=new CheckBox(this);insecure.setText("Allow unencrypted HTTP on a trusted home IP");
         form.addView(insecure);
+        if(!jelly){
+            TextView syncInfo=new TextView(this);
+            syncInfo.setText("Listening positions and finished books sync with this account. If both positions changed, you can choose which to keep.");
+            form.addView(syncInfo);
+        }
         ScrollView scroll=new ScrollView(this);scroll.addView(form);
         new android.app.AlertDialog.Builder(this).setTitle(jelly?"Jellyfin":"Audiobookshelf")
             .setView(scroll).setNegativeButton("Cancel",null).setPositiveButton("Sign in",(dialog,button)->{
@@ -409,7 +417,9 @@ public final class Main extends Activity {
                         });
                         ui.post(()->{
                             if(g!=generation)return;
-                            prefs.edit().putString("server"+jelly,raw).apply();
+                            SharedPreferences.Editor edit=prefs.edit().putString("server"+jelly,raw).putBoolean("preferAbs",!jelly);
+                            if(!jelly)edit.putString("absUser",user);
+                            edit.apply();
                             pc=direct;load();
                         });
                     }catch(Exception e){ui.post(()->{if(g==generation){address();hint.setText("Check the server address, connection and sign-in details.");}});}
@@ -463,10 +473,13 @@ public final class Main extends Activity {
                 }
                 List<Book> next=client.books();
                 if(client==offline&&visible!=null)next.removeIf(b->!visible.contains(b.id));
-                int conflicts=phone&&client!=offline?offline.reconcile(client,next):0;
+                int conflicts=client!=offline&&(phone||client instanceof Provider)?offline.reconcile(client,next):0;
                 ui.post(()->{
                     if(g!=generation)return;
                     books=next;lastCheck=SystemClock.elapsedRealtime();shelf(0);
+                    if(client instanceof Provider&&!((Provider)client).choices.isEmpty()){
+                        review((Provider)client,((Provider)client).choices.values().iterator().next());return;
+                    }
                     if(conflicts>0)Toast.makeText(this,"Some offline progress could not sync. Both positions have been kept.",Toast.LENGTH_LONG).show();
                 });
             }catch(Exception e){ui.post(()->{if(g==generation)unavailable(e);});}
@@ -477,6 +490,7 @@ public final class Main extends Activity {
         pc=null;books.clear();cache.evictAll();page=0;returnBook=null;filtered=false;
     }
     private void disconnect(){
+        if(pc instanceof Provider)prefs.edit().remove("preferAbs").apply();
         if(pc==offline){leaveDownloads();return;}
         Connect c=pc;
         forget();
@@ -582,7 +596,7 @@ public final class Main extends Activity {
     private Set<String> downloadScope;
     private void downloads(){
         downloadScope=null;
-        if(pc!=null&&!pc.listeners.isEmpty()){
+        if(pc!=null&&(pc instanceof Provider||!pc.listeners.isEmpty())){
             downloadScope=new HashSet<>();
             for(Book book:books)downloadScope.add(book.id);
         }
@@ -649,6 +663,7 @@ public final class Main extends Activity {
         button("Refresh",phone?148:680,phone?73:26,phone?104:98,phone?48:38,this::load);
         button(pc==offline?"Go back":"Disconnect",phone?261:791,phone?73:26,phone?108:124,phone?48:38,this::disconnect);
         if(phone&&pc!=offline)button("Downloads",20,632,116,49,this::downloads);
+        if(!phone&&pc instanceof Provider)button("Downloads",383,26,137,38,this::downloads);
         if(view.isEmpty()){
             if(phone){
                 title(filtered?"No books in progress":pc==offline?"No downloads yet":"No books to display",27,20,205,350,60);
@@ -699,13 +714,40 @@ public final class Main extends Activity {
         long t=Math.max(0,ms)/1000;
         return (t>=3600?t/3600+":":"")+String.format(Locale.ROOT,"%02d:%02d",t/60%60,t%60);
     }
+    private void review(Provider client,Provider.Difference diff){
+        int g=generation;
+        new android.app.AlertDialog.Builder(this).setTitle("Choose your place")
+            .setMessage(diff.book.title+"\nBoth positions have changed. Choose which one to sync across devices.")
+            .setNeutralButton("Later",null)
+            .setPositiveButton((diff.download?"Download":"Device")+" · "+(diff.here.done?"Finished":clock(diff.here.pos)),(d,i)->resolve(client,diff,true,g))
+            .setNegativeButton("Server · "+(diff.there.done?"Finished":clock(diff.there.pos)),(d,i)->resolve(client,diff,false,g)).show();
+    }
+    private void resolve(Provider client,Provider.Difference diff,boolean local,int g){
+        if(g!=generation||pc!=client)return;
+        waitForPC();int next=generation;
+        jobs.execute(()->{
+            try{
+                client.resolve(diff,local);
+                if(diff.download)offline.accept(diff.book);
+                ui.post(()->{if(next==generation)load();});
+            }catch(Exception e){ui.post(()->{
+                if(next==generation){shelf(0);Toast.makeText(this,"Both positions kept. Refresh to try again.",Toast.LENGTH_LONG).show();}
+            });}
+        });
+    }
     private void choose(Book b){
         if(!(pc instanceof Provider)){openBook(b);return;}
+        Provider direct=(Provider)pc;
+        if(direct.choices.containsKey(b.id)){review(direct,direct.choices.get(b.id));return;}
         Connect c=pc;waitForPC();int g=generation;
         jobs.execute(()->{
             try{
                 Book ready=c.prepare(b);
-                ui.post(()->{if(g==generation&&foreground)openBook(ready);else if(g==generation)shelf(0);});
+                ui.post(()->{
+                    if(g!=generation)return;
+                    if(direct.choices.containsKey(b.id)){shelf(0);review(direct,direct.choices.get(b.id));}
+                    else if(foreground)openBook(ready);else shelf(0);
+                });
             }catch(Exception e){ui.post(()->{if(g==generation){shelf(0);Toast.makeText(this,"Could not load this book",Toast.LENGTH_LONG).show();}});}
         });
     }
@@ -753,7 +795,9 @@ public final class Main extends Activity {
             status=text("Opening audio…",12,GOLD,paired?234:126,645,paired?136:243,49);status.setMaxLines(3);
         }else{
             button("Library",793,26,122,38,this::backToBooks);
-            if(!(pc instanceof Provider))button("Book tools",514,26,130,38,this::tools);
+            if(pc==offline||pc instanceof Provider)
+                button(pc==offline?"Remove":offline.has(b.id)?"Downloads":"Download",514,26,130,38,()->transfer(b));
+            else button("Book tools",514,26,130,38,this::tools);
             cover(b,54,124,284);
             text(b.author,17,GOLD,385,100,521,33);
             title(b.title,32,384,137,520,82).setMaxLines(2);
@@ -875,12 +919,14 @@ public final class Main extends Activity {
         jobs.execute(()->{
             try{
                 client.save(b,pos,done);
-                ui.post(()->{if(selected==b&&!b.stale)message(done?"Book completed":(client instanceof Provider||client==offline?"Saved on device":"Saved on PC")+"  ·  "+clock(pos));});
+                String where=client instanceof Provider&&!((Provider)client).jelly?"Synced to Audiobookshelf":client instanceof Provider||client==offline?"Saved on device":"Saved on PC";
+                ui.post(()->{if(selected==b&&!b.stale)message(done?"Book completed":where+"  ·  "+clock(pos));});
             }catch(Exception e){
                 ui.post(()->{
                     if(selected!=b)return;
                     if(e instanceof Connect.Failure&&((Connect.Failure)e).status==401){unavailable(e);return;}
-                    if(b.stale){player.pause();message("Your place changed on the PC. Return to Library to refresh.");}
+                    if(b.stale){player.pause();message("Two positions saved. Return to Library to choose.");}
+                    else if(client instanceof Provider&&!((Provider)client).jelly)message("Saved here. Refresh Library to retry sync.");
                     else message(client==offline?"Could not save. Check device storage.":"Could not save. Check the connection.");
                 });
             }

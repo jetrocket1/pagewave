@@ -47,6 +47,10 @@ Get-Content .\build\preview\results.txt -Tail 20
 
 Check for `PASS`, `STARTUP SCAN PASS`, `REOPEN PASS` and `SCAN OFF PASS`. The test app writes screenshots, results and its isolated profile under `build\preview`. Run the restart checks in order. The first verifies automatic discovery and switches off startup scanning. The second checks that the preference persists and manual scans still work.
 
+## Audiobookshelf migration and handoff
+
+After building the sample fixtures and test app, run `node tests/services.mjs --abs` for migration, sync, conflict resolution, discovery and rollback on a separate sample library. To exercise the Windows → phone → TV → Windows round trip, run `firetv/build.ps1 -Test` and set `PAGEWAVE_TEST_JAVA` to the JDK 17 java.exe path first. Look for `ABS PASS`. The harness runs the shared Android provider on the JVM with a JDK HTTP client for PATCH requests against the same loopback server.
+
 ## Pagewave Connect preview
 
 After building the test app and fixtures above, run this separately from the restart checks. It uses an isolated library and a second muted WebView2 browser on loopback. It resets the test library. Check for `CONNECT PASS` in the results.

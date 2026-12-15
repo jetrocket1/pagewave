@@ -9,7 +9,7 @@ import org.json.*;
 
 // Direct providers run entirely on the device. Passwords are used once for
 // login. A session remains in memory until the user leaves or the process ends.
-final class Provider extends Connect {
+class Provider extends Connect {
     interface Places {String get(String id);void put(String id,String value);}
     final boolean jelly;
     private final Places places;
@@ -91,7 +91,92 @@ final class Provider extends Connect {
     private String stable(String id){
         return UUID.nameUUIDFromBytes((base+"|"+jelly+"|"+user+"|"+id).getBytes(StandardCharsets.UTF_8)).toString();
     }
+    // Positions are milliseconds on Android and seconds in Audiobookshelf.
+    // Preserve the old three-field local record until the first reconciliation.
+    static final class Spot {
+        final long pos;
+        final boolean done;
+        Spot(long at,boolean finished){pos=at;done=finished;}
+        boolean matches(Spot other){return other!=null&&done==other.done&&(done||Math.abs(pos-other.pos)<250);}
+        boolean empty(){return !done&&pos==0;}
+        String encode(){return pos+","+done;}
+    }
+    static final class Difference {
+        final Book book;
+        final Spot here,there;
+        final boolean download;
+        Difference(Book b,Spot local,Spot remote,boolean offline){
+            book=b;here=local;there=remote;download=offline;
+        }
+    }
+    final Map<String,Difference> choices=new LinkedHashMap<>();
+    private final Map<String,JSONObject> progress=new HashMap<>();
+    private void progressList()throws Exception{
+        JSONObject me=json("api/me",null);
+        if(!user.equals(me.getString("id")))throw new Failure(401);
+        JSONArray list=me.getJSONArray("mediaProgress");
+        progress.clear();choices.clear();
+        for(int i=0;i<list.length();i++){
+            JSONObject row=list.getJSONObject(i);
+            if(row.isNull("episodeId"))progress.put(row.getString("libraryItemId"),row);
+        }
+    }
+    private Spot spot(Book b,JSONObject row)throws Exception{
+        if(row==null)return new Spot(0,false);
+        boolean done=row.getBoolean("isFinished");
+        double time=row.optDouble("currentTime",done?0:Double.NaN);
+        if(!(time>=0&&time<1e10))throw new IOException("Invalid progress");
+        return new Spot(done?b.duration:Math.min(b.duration,Math.round(time*1000)),done);
+    }
+    private Spot latest(Book b)throws Exception{
+        try{return spot(b,json("api/me/progress/"+segment(ids.get(b.id)),null));}
+        catch(Failure error){if(error.status==404)return new Spot(0,false);throw error;}
+    }
+    void patch(String path,JSONObject data)throws IOException{
+        HttpURLConnection c=connection(base+path);
+        try{
+            c.setRequestMethod("PATCH");c.setDoOutput(true);
+            c.setRequestProperty("Content-Type","application/json");
+            try(OutputStream out=c.getOutputStream()){out.write(data.toString().getBytes(StandardCharsets.UTF_8));}
+            int status=c.getResponseCode();
+            if(status<200||status>=300)throw new Failure(status);
+        }finally{c.disconnect();}
+    }
+    private void publish(Book b,Spot local)throws Exception{
+        patch("api/me/progress/"+segment(ids.get(b.id)),new JSONObject()
+            .put("duration",b.duration/1000.0).put("currentTime",local.pos/1000.0)
+            .put("progress",local.done?1.0:(double)local.pos/b.duration).put("isFinished",local.done));
+    }
+    private void cache(Book b,Spot local,Spot base,long played){
+        b.pos=local.pos;b.done=local.done;
+        places.put(b.id,local.encode()+","+played+(base==null?"":","+base.encode()));
+    }
+    private Spot baseline(String key){
+        String value=places.get(key);
+        if(value==null)return null;
+        String[] fields=value.split(",");
+        return fields.length>=5?new Spot(Long.parseLong(fields[3]),Boolean.parseBoolean(fields[4])):null;
+    }
+    private void merge(Book b,Spot remote,boolean fresh)throws Exception{
+        Spot local=new Spot(b.pos,b.done),base=baseline(b.id);
+        if(local.matches(remote)||places.get(b.id)==null||base==null&&local.empty()||
+            local.matches(base)&&!remote.empty()){
+            cache(b,remote,remote,b.played);choices.remove(b.id);
+        }else if(remote.matches(base)||base==null&&remote.empty()){
+            if(!fresh){merge(b,latest(b),true);return;}
+            publish(b,local);cache(b,local,local,b.played);choices.remove(b.id);
+        }else choices.put(b.id,new Difference(b,local,remote,false));
+    }
+    void resolve(Difference diff,boolean keepDevice)throws Exception{
+        Book b=diff.book;
+        Spot remote=latest(b);
+        if(!remote.matches(diff.there))throw new IOException("Position changed. Refresh and review again.");
+        Spot choice=keepDevice?diff.here:remote;
+        if(keepDevice)publish(b,choice);
+        cache(b,choice,choice,System.currentTimeMillis());choices.remove(b.id);
+    }
     @Override List<Book> books()throws Exception{
+        if(!jelly)progressList();
         List<Book> result=new ArrayList<>();
         JSONArray libs=json(jelly?"UserViews?UserId="+user:"api/libraries",null).getJSONArray(jelly?"Items":"libraries");
         for(int i=0;i<libs.length();i++){
@@ -139,6 +224,13 @@ final class Provider extends Connect {
             urls.put("audio/"+key+"/0","Audio/"+id+"/stream?static=true");
             row.put("chapters",chapters(item.optJSONArray("Chapters")));
         }
+        if(!jelly){
+            JSONObject server=progress.get(id);
+            if(server!=null&&local==null)row.put("played",server.optLong("lastUpdate"));
+            Book b=new Book(row);
+            if(seconds>1)merge(b,spot(b,server),false);
+            return b;
+        }
         return new Book(row);
     }
     private JSONArray chapters(JSONArray input)throws JSONException{
@@ -164,8 +256,10 @@ final class Provider extends Connect {
             urls.put("audio/"+b.id+"/"+durations.length(),"api/items/"+id+"/file/"+segment(String.valueOf(f.get("ino"))));
             double duration=f.getDouble("duration");durations.put(duration);sum+=duration;
         }
-        return new Book(rows.get(b.id).put("pos",b.pos).put("done",b.done).put("duration",sum)
+        Book ready=new Book(rows.get(b.id).put("pos",b.pos).put("done",b.done).put("duration",sum)
             .put("tracks",durations).put("chapters",chapters(media.optJSONArray("chapters"))));
+        merge(ready,latest(ready),true);
+        return ready;
     }
     @Override String asset(String path){return base+urls.get(path);}
     @Override byte[] cover(Book b)throws IOException{
@@ -173,8 +267,23 @@ final class Provider extends Connect {
         return request(jelly?"Items/"+id+"/Images/Primary?maxWidth=600":"api/items/"+id+"/cover?width=600",null);
     }
     @Override String post(String path,String data){return "{}";}
-    @Override void save(Book b,long pos,boolean done){
-        b.pos=pos;b.done=done;
-        places.put(b.id,pos+","+done+","+System.currentTimeMillis());
+    @Override void save(Book b,long pos,boolean done)throws IOException{
+        if(jelly){
+            b.pos=pos;b.done=done;places.put(b.id,pos+","+done+","+System.currentTimeMillis());return;
+        }
+        Spot local=new Spot(Math.max(0,Math.min(pos,b.duration)),done),base=baseline(b.id);
+        long now=System.currentTimeMillis();
+        cache(b,local,base,now);
+        try{
+            Spot remote=latest(b);
+            if(!local.matches(remote)){
+                if(!remote.matches(base)){
+                    choices.put(b.id,new Difference(b,local,remote,false));
+                    b.stale=true;throw new IOException("Choose a position in the library");
+                }
+                publish(b,local);
+            }
+            cache(b,local,local,now);
+        }catch(IOException e){throw e;}catch(Exception e){throw new IOException(e);}
     }
 }

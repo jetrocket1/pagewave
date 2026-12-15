@@ -351,6 +351,7 @@ async function folderSettings(forget){
 }
 async function scanFolders(action){
   if(!ownerActive())return;
+  if(state.absSync?.only)return action==='startup'?undefined:AbsShelf.refresh(true);
   if(scanning)return toast('A scan is already in progress.');
   const startup=action==='startup',add=action==='folder';
   setScanning(true);
@@ -364,13 +365,14 @@ async function scanFolders(action){
     }
     if(!startup&&$('folderList')&&dialog.open)dialog.close();
     importShelf=target;
-    const known=state.books.flatMap(b=>b.tracks.map(t=>t.src)).filter(src=>src.startsWith('file:'));
+    const known=state.books.flatMap(b=>b.tracks.map(t=>t.src).concat(b.absOriginals||[])).filter(src=>src.startsWith('file:'));
     if(startup)known.push(...state.skipOnLaunch);
     await call('scanFolders',{folder,known,mode:action});
   }catch(err){setScanning(false);toast(err.message,7000);}
 }
 function collect(files) {
   if(!ownerActive())return;
+  if(state.absSync?.only)return toast('Show all sources in Connections before importing local books.');
   if(scanning||!files.length)return;
   setScanning(true);
   importShelf=shelf()?.id;
@@ -421,6 +423,7 @@ document.addEventListener('click',e=>{
   const action=el.dataset.do, id=el.closest('[data-id]')?.dataset.id,b=book(id),s=shelf();
   if(!allowedAction(action))return toast('Only the library owner can do that.');
   if(menu.contains(el))menu.hidePopover();
+  if(state.absSync?.only&&['add','files','combine','separate'].includes(action))return connections();
   if($('settingsPanel').open&&$('settingsPanel').contains(el)){
     dialog.dataset.settings=action;
     $('settingsPanel').close();
@@ -492,7 +495,7 @@ document.addEventListener('click',e=>{
       ['dnf',b.dnf?'Undo DNF':'Mark as DNF','dnf',id],
       ['done',b.done?'Mark as unplayed':'Mark as finished','check',id],
       ...(Library.inProgress(b)?[['hideProgress','Remove from In progress','close',id]]:[]),
-      ...(page==='progress'?[]:[['remove','Remove from library','trash',id]])]);
+      ...(page==='progress'||b.absId&&state.absSync?[]:[['remove','Remove from library','trash',id]])]);
     case 'hideProgress':
       if(b===current()){audio.pause();remember();clearSleep();}
       b.progressHidden=true;
@@ -509,7 +512,9 @@ document.addEventListener('click',e=>{
       b.volume=b.series&&data.get('volume')!==''?Number(data.get('volume')):null;
       b.seriesEdited=true;
     });
-    case 'remove':return modal('Remove book?','<p>“'+esc(b.title)+'” and its listening progress will be removed from Pagewave. The audio files will stay on your PC.</p>','Remove',()=>{
+    case 'remove':
+      if(b.absId&&state.absSync)return toast('This book is synced from Audiobookshelf. Use Downloads to remove just the offline copy.');
+      return modal('Remove book?','<p>“'+esc(b.title)+'” and its listening progress will be removed from Pagewave. The audio files will stay on your PC.</p>','Remove',()=>{
       if(b.id===state.current)stopPlayer();
       dequeue(b.id);
       removeCaseBook(b.id);
@@ -540,6 +545,7 @@ document.addEventListener('click',e=>{
       if(b.id===state.current)stopPlayer();
       b.dnf=false;b.done=!b.done;b.pos=b.done?b.duration:0;b.played=b.done?Date.now():0;
       if(b.done){completeBook(b);dequeue(b.id);}else undoCompletion(b);
+      AbsShelf.schedule();
       break;
     case 'close':return dialog.close();
     case 'help':return modal('Keyboard shortcuts','<dl>'+[['Find anything','Ctrl + K'],['Settings','Ctrl + ,'],['Undo seek','Ctrl + Z'],['Play or pause','Space'],['Slower / faster (0.05×)','[ / ]'],['Full screen','F11'],['Mini player','Ctrl + Shift + M'],['Save bookmark','Ctrl + B'],['Reading desk','Ctrl + Shift + B'],['Turn EPUB pages','PgUp / PgDn'],['Turn pages in Pages mode','← / →'],['Chapters and bookmarks','Ctrl + J'],['Skip back / forward','Ctrl + ← / →'],['Previous or next chapter','Shift + ← / →'],['Sync selected word','Ctrl + Shift + S'],['Search shelf or EPUB','Ctrl + F'],['Find earlier mentions of selected text','Ctrl + Shift + F'],['Add files','Ctrl + O'],['Close panel','Esc']].map(([label,key])=>'<dt>'+label+'</dt><dd>'+key+'</dd>').join('')+'</dl>');
@@ -568,6 +574,7 @@ host.addEventListener('message',({data})=>{
     else if(state.startView==='home'&&!state.sidebar?.hidden?.includes('home'))page='home';
     render();setupPlayer();startUpdates(data.updates);
     if(data.background&&ownerActive())resumeSharing();
+    if(ownerActive()&&state.absSync)AbsShelf.boot();
     if(state.scanOnLaunch)scanFolders('startup');
   } else if(data.type==='scanning'){
     setScanning(true);

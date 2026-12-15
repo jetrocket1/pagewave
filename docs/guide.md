@@ -490,6 +490,23 @@ Open **Settings → Connections** and choose **Connect** next to a provider. For
 
 Enter your server, username and password. Alternatively, leave the username blank and enter an existing API token. Pagewave supports [Audiobookshelf’s JWT login and refresh flow](https://github.com/advplyr/audiobookshelf/discussions/4460).
 
+#### Switch an existing Windows library
+
+1. In the owner profile, pause playback and finish imports. [Back up your library](#storage-and-backups) and keep the original audio. Confirm the server has finished scanning.
+2. Open **Settings → Connections → Audiobookshelf → Connect**. Use the address that opens the server in your browser, including the port or base path. After sign-in choose **Preview migration**. If already connected, open **Settings → Connections** and scroll to **Audiobookshelf library**.
+3. Check every page of matches. Pagewave checks the title, author, track filenames and duration. The middle list lets you choose a local recording with a similar duration, a previously streamed copy, or **Add as new book**. If an edition differs, keep it separate. New entries start at the server position.
+4. The right column shows what will happen to each position. If both versions already have different progress, choose **PC**, **Server** or **Decide later**. A selected local position will be sent to your account. Check **Show only Audiobookshelf books** to hide unrelated entries and suspend local folder imports.
+5. Choose **Save and sync**. A snapshot is taken before applying changes. Matched books keep their Pagewave ID, personal artwork, EPUB, notes, bookmarks, ratings and shelf placements. Existing listening history stays in Pagewave. The owner’s position and completion status sync with the server. Other Windows listeners keep separate progress. The choice of visible books applies to the shared library.
+
+![Preview showing a local position that will be sent to Audiobookshelf](images/abs-migration.png)
+
+#### Listen and sync
+
+- On [Android or Fire TV](firetv.md#audiobookshelf-handoff), sign in directly to the **same Audiobookshelf account**. Pause before switching devices. For a single listener use one account across devices. Separate listeners should have their own server accounts.
+- Windows checks the catalogue when the owner opens Pagewave and approximately every ten minutes. Positions sync every 15 seconds and after pausing. **Settings → Connections → Sync now** checks both immediately. **Review positions** shows conflicting times. Pause the book before choosing which time to use. Avoid simultaneous playback of the same book on different devices.
+- For offline use, choose **⋯ → Download for offline use** on a linked book. Reconnect to sync. If a book disappears from the server, its library data is preserved. Clear **Audiobookshelf only** to see hidden books alongside your synced ones. This also re-enables local imports. Keep the original local folder scan setting off if you do not want the originals added again.
+- **Roll back** restores all Windows profiles from the pre-migration snapshot. It leaves server progress and audio files alone. Pagewave also saves a copy of the later Windows state. These private files are named `before-abs-*.json` and `after-abs-*.json` under `%LOCALAPPDATA%\Bookrest`. Keep these files private.
+
 ### Jellyfin
 
 Enter your server, username and password, then pick a library and folder. Your server account needs permission to play audio. Downloading also requires download permission.
@@ -506,7 +523,7 @@ If you already have a synced Drive folder on your PC, use **Add folder**. For di
 
 Choose a title to stream or select **Download** to keep a copy on this PC. Tick multiple files in a folder to combine them in the order displayed. Book details also let you download a previously streamed title. Streaming requires seekable original files in a playable format.
 
-Pagewave keeps listening progress, shelves, bookmarks, ratings and statistics on your PC. Disconnecting a provider removes its saved sign-in here. Offline copies remain available.
+Shelves, bookmarks, ratings and statistics stay on your PC. Only linked Audiobookshelf books sync position and completion with the server. Disconnecting a provider removes its saved sign-in here. Offline copies remain available.
 
 ## Keyboard shortcuts
 

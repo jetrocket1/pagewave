@@ -33,7 +33,7 @@ Pagewave saves your position to the PC about every five seconds and when you pau
 
 In the Android app, open Book tools to bookmark, add a note, jump to a saved bookmark, rate the current book or continue on the PC. For devices paired with the owner alone, open Connect on the PC and use Send book beside a connected app to hand off the current shared book. Keep the receiving app on its shelf or paused. Listening time is counted when statistics tracking is enabled. Select Refresh to reload changes from another device. The browser shares position and completion only. Direct provider sessions are separate. Stop and restart sharing after changing shelf membership or moving files.
 
-For a phone download, reopen the same shared library and refresh to [sync offline progress](firetv.md#offline-listening-on-a-phone). If you sign in to a server directly, your position stays on that device for that account.
+For a phone download, reopen the same shared library and refresh to [sync offline progress](firetv.md#offline-listening-on-a-phone). For [direct Audiobookshelf playback](firetv.md#audiobookshelf-handoff), your place syncs through your server account. Direct Jellyfin playback keeps your place on the device.
 
 ## Manage access
 

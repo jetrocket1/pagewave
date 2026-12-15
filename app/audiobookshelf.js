@@ -1,0 +1,398 @@
+'use strict';
+// The baseline is the last position both libraries acknowledged. A later timestamp
+// alone cannot distinguish a deliberate rewind from two independent listens.
+const AbsShelf=(()=>{
+  const norm=s=>String(s||'').normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+  const same=(a,b)=>!!a&&!!b&&a.done===b.done&&(a.done||Math.abs(a.pos-b.pos)<.25);
+  const started=p=>p.done||p.pos>0;
+  const point=b=>({pos:b.pos||0,done:!!b.done});
+  function server(row,duration){
+    if(!row)return {pos:0,done:false};
+    const pos=Number(row.currentTime??(row.isFinished?duration:NaN));
+    if(!Number.isFinite(pos)||pos<0||!row.lastUpdate||typeof row.isFinished!=='boolean')throw Error('Incomplete Audiobookshelf progress. No changes sent.');
+    return {pos:row.isFinished?duration:Math.min(pos,duration),done:row.isFinished,revision:String(row.lastUpdate),played:Number(row.lastUpdate)};
+  }
+  function decide(local,remote,base){
+    if(same(local,remote))return 'equal';
+    if(!base)return started(local)?started(remote)?'conflict':'push':'pull';
+    if(same(base,remote))return 'push';
+    if(same(base,local)&&(!base.revision||remote.revision))return 'pull';
+    return 'conflict';
+  }
+  function suggest(items,books){
+    const keys=b=>{
+      const title=norm(b.title),author=norm(b.author),files=b.tracks.map(t=>norm(t.name)).join('|');
+      return [title&&author&&'a:'+title+':'+author,title&&files&&'b:'+title+':'+files,
+        files&&author&&'c:'+files+':'+author].filter(Boolean);
+    };
+    const index=new Map(),online=new Map();
+    for(const b of books){
+      if(b.remote){online.set(b.remote,b);continue;}
+      for(const key of keys(b)){
+        if(!index.has(key))index.set(key,[]);
+        index.get(key).push(b);
+      }
+    }
+    const matches=items.map(item=>[...new Set(keys(item).flatMap(k=>index.get(k)||[]))]
+      .filter(b=>Math.abs(b.duration-item.duration)<=Math.max(2,item.tracks.length*.5)));
+    const count=new Map();
+    for(const group of matches)for(const b of group)count.set(b,(count.get(b)||0)+1);
+    return items.map((item,i)=>{
+      const group=matches[i],existing=online.get(item.remote);
+      if(group.length===1&&count.get(group[0])===1&&!existing)return group[0];
+      return existing&&!group.length?existing:null;
+    });
+  }
+  let working=false,pending,dirty=false,lastError='',nextCatalog=0;
+  const active=()=>ownerActive()&&!switchingListener&&state.absSync;
+  const all=()=>state.books.concat(state.absHidden||[]);
+  const bound=b=>b.absId&&b.absKey===state.absSync?.account;
+  const place=p=>p.done?'Finished':clock(p.pos);
+  const conflicts=()=>state.books.filter(b=>bound(b)&&b.absConflict);
+  function applyRemote(b,remote){
+    if(current()===b){recap=null;resetAudio();}
+    Object.assign(b,point(remote));
+    if(started(remote)){b.played=remote.played||Date.now();delete b.progressHidden;delete b.pausedAt;b.dnf=false;}
+    b.absBase=remote;delete b.absConflict;
+  }
+  async function read(config){
+    const result=await call('absRead',{kind:'abs',account:config.account});
+    if(config.user&&result.user!==config.user)throw Error('Sign in to the original Audiobookshelf account.');
+    if(!Array.isArray(result.progress))throw Error('Audiobookshelf did not return progress.');
+    const map=new Map(result.progress.filter(r=>r.libraryItemId&&!r.episodeId).map(r=>[r.libraryItemId,r]));
+    return {map,user:result.user};
+  }
+  async function sync(config){
+    const {map}=await read(config);
+    let changed=false;
+    const before=conflicts().length;
+    try{
+      for(const b of state.books){
+        if(!bound(b)||b.absUnavailable||!active()||config!==state.absSync)continue;
+        const remote=server(map.get(b.absId),b.duration);
+        const local=recap?.book===b&&recap.at>b.pos?{pos:recap.at,done:false}:point(b);
+        const mode=decide(local,remote,b.absBase);
+        if(mode==='equal'){
+          if(!b.absBase||b.absBase.revision!==remote.revision||b.absConflict){
+            b.absBase=remote;delete b.absConflict;changed=true;
+          }
+        }else if(mode==='pull'&&!b.absConflict&&(current()!==b||audio.paused&&!audio.seeking)){
+          applyRemote(b,remote);changed=true;
+        }else if(mode==='push'&&!b.absConflict){
+          const written=await call('absWrite',{kind:'abs',account:config.account,user:config.user,
+            item:b.absId,duration:b.duration,...local,revision:remote.revision||''});
+          if(!written)throw Error('The server position changed during sync. Retrying on the next check.');
+          b.absBase={...local,revision:'sent'};changed=true;
+        }else{
+          if(!same(b.absConflict,remote)){b.absConflict=remote;changed=true;}
+        }
+      }
+    }finally{
+      if(changed&&active()){saved();if(!reading)render();updatePlayer();}
+      if(conflicts().length>before)toast('Two listening positions saved. Choose one in Settings → Connections.',9000);
+    }
+  }
+  function schedule(){
+    if(!active())return;
+    clearTimeout(pending);pending=setTimeout(()=>refresh(false,false),350);
+  }
+  async function catalogue(a,report){
+    const existing=new Map(all().filter(bound).map(b=>[b.absId,b]));
+    const entries=new Map();
+    const libs=await call('browse',{kind:'abs',folder:''});
+    if(!Array.isArray(libs.libraries))throw Error('Cannot read Audiobookshelf libraries.');
+    for(const lib of libs.libraries){
+      if(lib.mediaType&&lib.mediaType!=='book')continue;
+      let offset=0;
+      for(let page=0;page<10000;page++){
+        const data=await call('browse',{kind:'abs',folder:lib.id,next:String(page)});
+        if(!Array.isArray(data.results)||(!data.results.length&&offset<data.total))throw Error('Incomplete library response. Try again.');
+        for(const row of data.results)entries.set(row.id,row);
+        offset+=data.results.length;
+        if(offset>=data.total||data.results.length===0||(!data.total&&data.results.length<100))break;
+      }
+    }
+    if(!entries.size)throw Error('No audiobooks returned. The current library has been kept.');
+    const rows=[...entries.values()],items=[],skipped=[];
+    let index=0,complete=0;
+    async function worker(){
+      while(index<rows.length){
+        const row=rows[index++],meta=row.media?.metadata||{};
+        const item={id:row.id,title:meta.title||row.name||'Untitled',author:meta.authorName||'',stamp:row.updatedAt};
+        const old=existing.get(item.id);
+        if(old&&item.stamp&&old.absStamp===item.stamp){
+          items.push({...item,unchanged:true});
+        }else try{
+          item.tracks=await getTracks(a,item);
+          if(!item.tracks.every(t=>t.seconds>0&&Number.isFinite(t.seconds)))throw Error('Missing track lengths');
+          item.duration=item.tracks.reduce((sum,t)=>sum+t.seconds,0);
+          item.remote=item.tracks.map(t=>t.src).join('|');
+          items.push(item);
+        }catch(e){skipped.push(item.title);}
+        report(++complete,rows.length);
+      }
+    }
+    await Promise.all(Array.from({length:4},worker));
+    if(!items.length)throw Error('No playable audiobooks. Check the server and file formats.');
+    return {items:items.sort((a,b)=>a.title.localeCompare(b.title)),skipped,ids:new Set(entries.keys())};
+  }
+  function attach(item,b,config){
+    if(!b)b={id:uid(),title:item.title,author:item.author,series:item.series,volume:item.volume,narrator:item.narrator,
+      shelves:[],added:Date.now(),played:0,done:false,pos:0,fav:false};
+    else if(!b.remote)b.absOriginals=b.tracks.map(t=>t.src);
+    if(b.remote!==item.remote||!b.offline){
+      b.tracks=item.tracks;b.duration=item.duration;b.remote=item.remote;b.offline=false;
+    }
+    Object.assign(b,{absId:item.id,absKey:config.account,provider:'abs',absStamp:item.stamp});
+    b.narrator||=item.narrator;
+    return b;
+  }
+  function partition(books){
+    const visible=b=>!state.absSync.only||bound(b)&&(!b.absUnavailable||b.offline);
+    state.books=books.filter(visible);state.absHidden=books.filter(b=>!visible(b));
+    if(state.current&&!current())stopPlayer();
+  }
+  function updateCatalog(data,config){
+    const books=all(),byId=new Map(books.filter(bound).map(b=>[b.absId,b]));
+    let added=0;
+    for(const item of data.items){
+      const b=byId.get(item.id);
+      if(b){
+        delete b.absUnavailable;
+        if(item.unchanged||b===current()&&activeTrack||downloading.has(b.id))continue;
+        if(b.offline&&b.remote!==item.remote||Math.abs(b.duration-item.duration)>2){
+          data.skipped.push(item.title);b.absUnavailable=true;continue;
+        }
+        if(b.title===b.absTitle)b.title=item.title;
+        if(b.author===b.absAuthor)b.author=item.author;
+        attach(item,b,config);
+        b.absTitle=item.title;b.absAuthor=item.author;
+      }else{
+        const entry=attach(item,null,config);
+        Library.detectSeries(entry);entry.absTitle=item.title;entry.absAuthor=item.author;
+        books.push(entry);added++;
+      }
+    }
+    for(const b of byId.values())if(!data.ids.has(b.absId)&&b!==current())b.absUnavailable=true;
+    partition(books);
+    config.skipped=data.skipped;
+    saved();render();updatePlayer();
+    return added;
+  }
+  async function refresh(manual=false,catalog=true){
+    const config=active();
+    if(!config)return;
+    if(working){dirty=true;if(manual)toast('Audiobookshelf sync is already running.');return;}
+    working=true;lastError='';
+    if($('absStatus'))$('absStatus').textContent='Syncing with Audiobookshelf…';
+    try{
+      let added=0;
+      if(catalog&&(manual||Date.now()>=nextCatalog)){
+        nextCatalog=Date.now()+600000;
+        const a=(await call('summary')).find(x=>x.kind==='abs'&&x.key===config.account);
+        if(!a)throw Error('Reconnect the original Audiobookshelf account.');
+        await read(config);
+        const data=await catalogue(a,(n,total)=>{if(manual&&$('absStatus'))$('absStatus').textContent='Checking '+n+' of '+total;});
+        if(active()!==config)return;
+        added=updateCatalog(data,config);
+      }
+      await sync(config);
+      config.last=Date.now();
+      if(manual)saved();
+      if(manual)toast('Audiobookshelf synced · '+added+' added · '+conflicts().length+' to review');
+    }catch(e){
+      lastError=e.message;
+      if(manual)toast('Sync paused. '+lastError,7500);
+    }finally{
+      working=false;
+      if(dialog.open&&$('absStatus'))bind();
+      if(dirty){dirty=false;schedule();}
+    }
+  }
+  function controls(){
+    const config=state.absSync;
+    if(!config&&!accounts.some(a=>a.kind==='abs'))return '';
+    return '<section class="absSync"><strong>Audiobookshelf library</strong><p id="absStatus" role="status"></p>'+
+      (config?'<label><input type="checkbox" id="absOnly"> Audiobookshelf only</label>'+
+      '<div class="absActions"><button class="primary" id="absNow">Sync now</button><button class="secondary" id="absReview">Review positions</button><button id="absUndo">Roll back</button></div>':
+      '<button class="primary" id="absSetup">Preview migration</button>')+'</section>';
+  }
+  function bind(){
+    if(!$('absStatus'))return;
+    const config=state.absSync;
+    if(!config){
+      $('absStatus').textContent='Bring your books across, match existing progress and sync with your server. Review before saving.';
+      $('absSetup').onclick=preview;
+      return;
+    }
+    const n=conflicts().length;
+    $('absStatus').textContent=(working?'Syncing…':lastError?'Sync paused · '+lastError:
+      config.last?'Last synced '+new Date(config.last).toLocaleString():'Waiting to sync')+
+      ' · '+state.books.filter(bound).length+' linked · '+(state.absHidden?.length||0)+' hidden'+
+      (config.skipped?.length?' · Check files on server: '+config.skipped.slice(0,5).join(', '):'');
+    $('absOnly').checked=config.only;
+    $('absOnly').onchange=()=>{
+      if(scanning||downloading.size){$('absOnly').checked=config.only;return toast('Finish the current import or download first.');}
+      const books=all();
+      if($('absOnly').checked&&current()&&!bound(current())){remember();stopPlayer();}
+      config.only=$('absOnly').checked;partition(books);saved();navigate('all');updatePlayer();bind();
+    };
+    $('absNow').onclick=()=>refresh(true);
+    $('absReview').hidden=!n;$('absReview').textContent='Review positions ('+n+')';
+    $('absReview').onclick=review;
+    $('absUndo').onclick=()=>modal('Restore pre-migration library?',
+      '<p class="absText">This restores every Windows profile to the snapshot taken before migration. Changes since then will be saved separately in your Pagewave data folder. Your Audiobookshelf server will keep its current progress. Audio files stay in place.</p><p id="absError" role="alert"></p>',
+      'Restore snapshot',()=>{
+        if(working||downloading.size){$('absError').textContent='Wait for sync and downloads to finish.';return false;}
+        audio.pause();remember();endSession();working=true;
+        call('absRollback',{snapshot:config.snapshot,contents:JSON.stringify(profileSnapshot())}).catch(e=>{working=false;toast(e.message);});
+        return false;
+      });
+  }
+  function review(){
+    const list=conflicts().map(b=>({b,remote:b.absConflict,local:point(b)}));
+    modal('Choose your place','<div class="absReview">'+list.map(({b,local,remote},i)=>
+      '<label class="absRow"><strong>'+esc(b.title)+'</strong><select name="choice'+i+'"><option value="">Decide later</option><option value="local">Pagewave · '+place(local)+'</option><option value="server">Audiobookshelf · '+place(remote)+'</option></select></label>').join('')+
+      '</div><p class="absText">Your choice will sync across this Audiobookshelf account. Pause the book before choosing.</p>','Apply choices',form=>{
+        if(working){toast('Wait for sync to finish.');return false;}
+        for(const {b,remote,local} of list){
+          if(!same(b,local)||!same(b.absConflict,remote)||isPlaying(b)){toast('The position changed. Pause and reopen Review positions.');return false;}
+        }
+        list.forEach(({b,remote},i)=>{
+          const choice=form.get('choice'+i);
+          if(choice==='server')applyRemote(b,remote);
+          else if(choice==='local'){b.absBase=remote;delete b.absConflict;}
+        });
+        schedule();
+      });
+  }
+  async function preview(){
+    if(working||scanning||downloading.size||!ownerActive())return toast('Wait for the current operation to finish.');
+    const a=accounts.find(x=>x.kind==='abs');
+    if(!a)return;
+    working=true;
+    modal('Checking Audiobookshelf','<p class="absText" id="absCheck" role="status">Reading your library… No changes have been made.</p>');
+    const label=$('absCheck'),valid=()=>dialog.open&&label.isConnected&&ownerActive();
+    try{
+      const data=await catalogue(a,(n,total)=>{if(valid())label.textContent='Checking book '+n+' of '+total+'…';});
+      if(!valid())return;
+      const {map,user}=await read({account:a.key});
+      if(!valid())return;
+      audio.pause();remember();endSession();
+      const books=state.books.slice();
+      const suggestions=suggest(data.items,books);
+      const rows=data.items.map((item,i)=>({item,match:suggestions[i],remote:server(map.get(item.id),item.duration)}));
+      editor(rows,books,data.skipped,{account:a.key,user,only:true});
+    }catch(e){if(valid())label.textContent=e.message;}
+    finally{working=false;}
+  }
+  function editor(rows,books,skipped,config){
+    const count=16;
+    let page=0;
+    modal('Move to Audiobookshelf',
+      '<div class="absMigration"><p class="absText">Check each pairing. Matched books keep their bookmarks, EPUB, ratings and shelves. Other books are hidden, never deleted. Sync uses the library owner’s progress.</p>'+
+      '<div class="absBar"><strong id="absSummary"></strong><button type="button" id="absPrev">Previous</button><span id="absPage"></span><button type="button" id="absNext">Next</button></div>'+
+      '<div class="absReview" id="absRows"></div>'+
+      (skipped.length?'<p class="absText">Skipped '+skipped.length+' unavailable items including '+esc(skipped.slice(0,3).join(', '))+'.</p>':'')+
+      '<label><input type="checkbox" id="absUseOnly" checked> Show only Audiobookshelf books</label>'+
+      '<p class="absText">Pagewave will save a local rollback snapshot, then sync positions and finished status with your account. Conflicts marked Decide later stay separate.</p><p id="absError" role="alert"></p></div>',
+      'Save and sync',()=>{commit();return false;});
+    const form=dialog.querySelector('form');
+    function summary(){
+      const used=new Set(rows.map(r=>r.match).filter(Boolean));
+      $('absSummary').textContent=used.size+' matched · '+(rows.length-used.size)+' new · '+(books.length-used.size)+' other';
+    }
+    function draw(){
+      summary();
+      $('absPage').textContent=(page+1)+' / '+Math.ceil(rows.length/count);
+      $('absPrev').disabled=!page;$('absNext').disabled=(page+1)*count>=rows.length;
+      $('absRows').replaceChildren();
+      for(const row of rows.slice(page*count,(page+1)*count)){
+        const {item,remote,match}=row;
+        const el=document.createElement('div');el.className='absRow';
+        el.innerHTML='<div><strong>'+esc(item.title)+'</strong><small>'+esc(item.author)+' · '+clock(item.duration)+' · Server '+place(remote)+'</small></div>'+
+          '<select aria-label="Pagewave match for '+esc(item.title)+'"></select><div class="absPosition"></div>';
+        const select=el.querySelector('select'),position=el.lastChild;
+        const label=b=>b.title+' · '+(b.author||'Unknown author')+' · '+clock(b.duration)+(b.remote?' · Online':'');
+        select.add(new Option('Add as new book',''));
+        if(match)select.add(new Option(label(match),String(books.indexOf(match)),true,true));
+        const options=()=>{
+          if(select.dataset.loaded)return;
+          select.dataset.loaded='yes';
+          books.forEach((b,i)=>{
+            if(b!==match&&(!b.remote||b.remote===item.remote)&&Math.abs(item.duration-b.duration)<=Math.max(2,item.tracks.length*.5))
+              select.add(new Option(label(b),String(i)));
+          });
+        };
+        select.onfocus=select.onpointerdown=options;
+        function display(){
+          position.replaceChildren();
+          const b=row.match;
+          if(!b){position.textContent=started(remote)?'Use server':'New';return;}
+          const mode=decide(point(b),remote,null);
+          if(mode==='conflict'){
+            const pick=document.createElement('select');pick.ariaLabel='Position for '+item.title;
+            pick.add(new Option('Decide later',''));pick.add(new Option('PC · '+place(b),'local'));
+            pick.add(new Option('Server · '+place(remote),'server'));
+            pick.value=row.choice||'';pick.onchange=()=>row.choice=pick.value;position.append(pick);
+          }else position.textContent=mode==='push'?'Send '+place(b):mode==='pull'?'Use server':'Same position';
+        }
+        select.onchange=()=>{row.match=books[select.value];row.choice='';display();summary();};
+        display();$('absRows').append(el);
+      }
+      $('absRows').scrollTop=0;
+    }
+    $('absPrev').onclick=()=>{page--;draw();};$('absNext').onclick=()=>{page++;draw();};draw();
+    async function commit(){
+      const err=$('absError');
+      if(working||scanning||downloading.size||!audio.paused||!ownerActive()||!form.isConnected||books.some(b=>!state.books.includes(b))){
+        err.textContent='Pause playback, finish any imports and reopen this preview.';return;
+      }
+      const matches=rows.map(r=>r.match).filter(Boolean);
+      if(new Set(matches).size!==matches.length){err.textContent='Choose each Pagewave book only once.';return;}
+      working=true;form.inert=true;
+      try{
+        const a=(await call('summary')).find(x=>x.kind==='abs');
+        if(a?.key!==config.account)throw Error('Connection changed. Open a new preview.');
+        config.only=$('absUseOnly').checked;config.skipped=skipped;
+        config.snapshot=await call('absSnapshot',{contents:JSON.stringify(profileSnapshot())});
+        if(!dialog.open||!form.isConnected||!ownerActive())return;
+        const currentId=state.current;
+        stopPlayer();
+        const linked=rows.map(({item,match,remote,choice})=>{
+          const b=attach(item,match,config);
+          Library.detectSeries(b);b.absTitle=item.title;b.absAuthor=item.author;
+          b.pos=Math.min(b.pos,b.duration);
+          const mode=decide(point(b),remote,null);
+          if(mode==='pull'||choice==='server')applyRemote(b,remote);
+          else if(mode==='conflict'&&!choice)b.absConflict=remote;
+          else b.absBase=remote;
+          return b;
+        });
+        state.absSync=config;
+        partition(linked.concat(books.filter(b=>!matches.includes(b))));
+        if(book(currentId)){state.current=currentId;queue=Library.chapters(current());}
+        dialog.close();saved();navigate('all');updatePlayer();
+        nextCatalog=Date.now()+600000;
+        boot();if(conflicts().length)toast('Review outstanding positions in Settings → Connections.',8000);
+      }catch(e){err.textContent=e.message;}
+      finally{form.inert=false;working=false;}
+    }
+  }
+  let timer;
+  function boot(){
+    if(timer)return;
+    timer=setInterval(()=>refresh(),15000);
+    window.addEventListener('online',schedule);
+    window.addEventListener('focus',schedule);
+    setTimeout(()=>refresh(),100);
+  }
+  async function flush(){
+    clearTimeout(pending);
+    while(working)await new Promise(resolve=>setTimeout(resolve,60));
+    clearTimeout(pending);
+    await refresh(false,false);
+  }
+  return {controls,bind,preview,refresh,schedule,boot,flush,suggest,decide,server};
+})();
+if(typeof module!=='undefined')module.exports=AbsShelf;

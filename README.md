@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.5.0/Pagewave-5.5.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.6.0/Pagewave-5.6.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.5.0/Pagewave-5.4.2-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.6.0/Pagewave-5.6.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v5.5.0">v5.5.0 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v5.6.0">v5.6.0 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -39,6 +39,10 @@
 Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/latest) over the existing app to keep your downloads.
 
 ## What’s new in Pagewave
+
+**[One Audiobookshelf library across Windows, Android and Fire TV](docs/guide.md#audiobookshelf)** lets you pause on one device and continue on another. Preview your matches on Windows before you switch. Keep your local notes and shelves, choose between conflicting positions and listen offline.
+
+[![Reviewing a match before switching to Audiobookshelf](docs/images/abs-migration.png)](docs/guide.md#audiobookshelf)
 
 **[Seven new listening environments](docs/guide.md#listening-environments-and-focus-mode)** take you from a moonlit wolf pack to the rings of a distant planet. Preview the artwork, change its colour and motion, and give each audiobook its own setting.
 
@@ -76,14 +80,15 @@ Click the **up arrow** beside the current book to [expand the player](docs/guide
 
 [![Expanded player with a cover-inspired background, whole-book progress and an audio waveform](docs/images/expanded.png)](docs/guide.md#expanded-player)
 
-Use Windows v5.5.0 with the browser player or the existing v5.4.2 Android and Fire TV app for matching avatars.
+Install v5.6.0 on Windows and use the matching APK on Android and Fire TV.
 
 ## Pick up where you left off
 
 | Where your books live | How to listen | Where your place is saved |
 | --- | --- | --- |
 | **Windows PC** | Share one shelf or all local books with [Pagewave Connect](docs/connect.md). Pair your phone, Fire TV or TV browser with a six-digit code. | On the PC. The Android app also lets you add bookmarks, notes and ratings. |
-| **Jellyfin or Audiobookshelf** | [Sign in directly](docs/firetv.md#listen) on a phone or Fire TV with the server address and your account. Your PC can stay off. | On that device for that account. Direct playback does not update progress on the server. |
+| **Audiobookshelf** | On Windows choose **Settings → Connections → Audiobookshelf → Connect → Preview migration**. Sign in directly to the same account on Android and Fire TV. | Position and completion sync with your server. Resolve independent edits before overwriting either copy. |
+| **Jellyfin** | [Sign in directly](docs/firetv.md#listen) on a phone or Fire TV with the server address and your account. Your PC can stay off. | On that device for that account. Direct playback does not update progress on the server. |
 | **Google Drive** | Add a synced folder or [connect Drive on Windows](docs/guide.md#google-drive). Download the book to your PC before sharing it. | In your Windows library. |
 
 **Try a handoff with an owner-only pairing.** Open **Settings → Pagewave Connect** on Windows, choose a shelf and start sharing. Pair the Android app and leave it on the library screen. Pause the book on Windows and choose **Send book** beside the device. To switch back, open **Book tools → Continue on PC**.

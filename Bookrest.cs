@@ -15,7 +15,8 @@ sealed partial class Bookrest : Form {
     readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
     readonly string home = AppDomain.CurrentDomain.BaseDirectory;
 #if TEST
-    readonly string data = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "test-data");
+    readonly string data = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,
+        Environment.GetCommandLineArgs().Contains("abs")?"test-abs-"+Guid.NewGuid().ToString("N"):"test-data");
 #else
     readonly string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bookrest");
 #endif
@@ -23,6 +24,7 @@ sealed partial class Bookrest : Form {
     string nextListener;
     bool started;
     bool scanning, ready, closing;
+    TaskCompletionSource<bool> absClosing;
     CoreWebView2 web;
     Sources sources;
     Updates updates;
@@ -181,6 +183,7 @@ sealed partial class Bookrest : Form {
         if (e.Source != page) return;
         string msg = e.TryGetWebMessageAsString();
         try {
+            if(msg=="absFlushed"&&absClosing!=null){absClosing.TrySetResult(true);return;}
             if (msg == "ready") {
                 string contents = File.Exists(library) ? File.ReadAllText(library) : "null";
                 if (contents != "null" && json.Deserialize<Dictionary<string,object>>(contents) == null)
@@ -227,6 +230,23 @@ sealed partial class Bookrest : Form {
                         return;
                     }
                     else if(op=="mediaPriority")result=MediaPriority(Sources.S(args,"enabled")=="True");
+                    else if(op=="absSnapshot"){
+                        var contents=Sources.S(args,"contents");
+                        if(!contents.StartsWith("{")||scanning||closing)throw new InvalidOperationException("Finish scanning before migration.");
+                        var key=Guid.NewGuid().ToString("N");
+                        File.WriteAllText(Path.Combine(data,"before-abs-"+key+".json"),contents);
+                        result=key;
+                    }
+                    else if(op=="absRollback"){
+                        var key=Guid.ParseExact(Sources.S(args,"snapshot"),"N").ToString("N");
+                        if(scanning||closing)throw new InvalidOperationException("Wait for the scan to finish.");
+                        var previous=File.ReadAllText(Path.Combine(data,"before-abs-"+key+".json"));
+                        if(!json.Deserialize<Dictionary<string,object>>(previous).ContainsKey("householdVersion"))
+                            throw new InvalidDataException("Invalid snapshot.");
+                        File.WriteAllText(Path.Combine(data,"after-abs-"+key+".json"),Sources.S(args,"contents"));
+                        Save(previous);
+                        StopSharing();ready=false;web.Reload();return;
+                    }
                     else if(op=="beforeRestore"){
                         if(File.Exists(library))File.Copy(library,Path.Combine(data,"before-restore.json"),true);
                         result=true;
@@ -468,6 +488,12 @@ sealed partial class Bookrest : Form {
         if (closing) return;
         closing = true;
         try {
+            absClosing=new TaskCompletionSource<bool>();
+            if(await web.ExecuteScriptAsync("Boolean(ownerActive() && state.absSync)")=="true"){
+                await web.ExecuteScriptAsync("window.finalState();AbsShelf.flush().finally(()=>host.postMessage('absFlushed'));true");
+                await Task.WhenAny(absClosing.Task,Task.Delay(3200));
+            }
+            absClosing=null;
             var snapshot = await web.ExecuteScriptAsync("window.finalState()");
             if (snapshot.StartsWith("{")) Save(snapshot);
         } catch(Exception ex) {

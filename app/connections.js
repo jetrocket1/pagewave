@@ -18,9 +18,11 @@ async function connections(){
   if(n!==session)return;
   panel('Connections',Object.entries(providers).map(([kind,title])=>{
     const account=accounts.find(a=>a.kind===kind);
+    const browse=state.absSync&&(state.absSync.only||kind==='abs')?'':actionBtn('browse','Browse',null,kind);
     return '<div class="account">'+icon(kind==='drive'?'cloud':kind==='abs'?'shelf':'phones')+'<div><strong>'+title+'</strong><small>'+esc(account?.server||'Not connected')+'</small></div>'+
-      (account?actionBtn('browse','Browse',null,kind)+actionBtn('forget','Disconnect',null,kind):actionBtn('configure','Connect','plus',kind))+'</div>';
-  }).join('')+'<p class="hint">Stream from your library or download a copy to this PC. Listening progress stays on this device.</p>');
+      (account?browse+actionBtn('forget','Disconnect',null,kind):actionBtn('configure','Connect','plus',kind))+'</div>';
+  }).join('')+AbsShelf.controls()+'<p class="hint">Only Audiobookshelf syncs progress with a server. Other connections keep your place on this PC.</p>');
+  AbsShelf.bind();
 }
 function configure(kind){
   const drive=kind==='drive',jelly=kind==='jelly';
@@ -48,7 +50,10 @@ async function connect(kind,fields,file){
   notice(kind==='drive'?'Finish signing in with Google in your browser…':'Connecting…');
   try{
     accounts=await call('connect',{kind,...fields},file);
-    if(n===session&&dialog.open)await browse(kind);
+    if(n===session&&dialog.open){
+      if(state.absSync?.only||kind==='abs'&&state.absSync)await connections();
+      else await browse(kind);
+    }
     else toast(providers[kind]+' connected.');
   }catch(err){if(n===session)notice(err.message);}
   finally{busy=false;}
@@ -100,6 +105,10 @@ async function browse(kind,more=''){
   const node=trail.at(-1);
   if(!more){entries=[];selection.clear();}
   panel(providers[source.kind],'<button data-do="up" class="back">'+icon('prev')+esc(trail.at(-2)?.title||'Connections')+'</button><h3>'+esc(node.title)+'</h3><div id="remoteList"></div><div class="remoteActions" hidden></div>');
+  if(source.kind==='abs'&&!node.id&&!state.absSync){
+    $('remoteList').insertAdjacentHTML('beforebegin',AbsShelf.controls());
+    AbsShelf.bind();
+  }
   notice('Loading…');
   try{
     const data=await call('browse',{kind:source.kind,folder:node.id,next:more});
@@ -193,6 +202,7 @@ async function offline(b) {
   }finally{downloading.delete(b.id);}
 }
 async function addRemote(rows,download){
+  if(state.absSync&&(source.kind==='abs'||state.absSync.only))return notice('Use Connections → Sync now to refresh Audiobookshelf, then open or download books from the library.');
   if(busy)return;
   busy=true;
   const account=source,parent=trail.at(-1),s=shelf();

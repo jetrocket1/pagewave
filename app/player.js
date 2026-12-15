@@ -312,7 +312,7 @@ function start(b,pos,play=true,continuing=false) {
       b.pausedAt=Date.now();
       measurePlayback(true);
       if(page==='stats'&&!reading)refreshStatistics();
-      remember();saved();updatePlayer();
+      remember();saved();updatePlayer();AbsShelf.schedule();
     };
     source.onended=()=>{
       if(source!==audio)return;
@@ -328,6 +328,7 @@ function start(b,pos,play=true,continuing=false) {
       b.pos=b.duration;b.done=true;b.dnf=false;
       endSession();
       completeBook(b);
+      AbsShelf.schedule();
       resetAudio();saved();render();updatePlayer();
       if(continueQueue&&state.upNext.length)playQueued(book(state.upNext[0]));
     };

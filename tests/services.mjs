@@ -8,6 +8,8 @@ const mp3=fs.readFileSync('build/fixtures/Kingfisher.mp3');
 const long=Buffer.concat(Array(17).fill(mp3));
 const m4b=fs.readFileSync('build/fixtures/Glasshouse #1.m4b');
 let counts={};
+const migration=process.argv.includes('--abs');
+let position=null;
 const server=http.createServer((req,res)=>{
   const u=new URL(req.url,'http://localhost');
   const path=u.pathname;
@@ -49,7 +51,7 @@ const server=http.createServer((req,res)=>{
     return res.end(setup);
   }
   if(path==='/abs/login'&&req.headers['x-return-tokens']==='true')
-    return send({user:{id:'reader',accessToken:'old.eyJleHAiOjF9.test',refreshToken:'renew'}});
+    return send({user:{id:'reader',accessToken:migration?'test':'old.eyJleHAiOjF9.test',refreshToken:'renew'}});
   if(path==='/abs/auth/refresh'&&req.headers['x-refresh-token']==='renew')
     return send({user:{id:'reader',accessToken:'test',refreshToken:'renewed'}});
   if(path==='/jelly/Users/AuthenticateByName'&&req.method==='POST'&&auth.includes('Pagewave'))
@@ -57,8 +59,24 @@ const server=http.createServer((req,res)=>{
   const good=path.startsWith('/jelly/')?auth.includes('Token="jellytest"'):auth==='Bearer test';
   if(!good)return error(401);
   counts[path]=(counts[path]||0)+1;
+  if(path==='/abs/api/me')return send({id:'reader',mediaProgress:position?[position]:[]});
+  if(path==='/abs/api/me/progress/book'){
+    if(req.method==='GET')return position?send(position):error(404);
+    if(req.method!=='PATCH')return error(405);
+    let text='';req.on('data',chunk=>text+=chunk);req.on('end',()=>{
+      const p=JSON.parse(text);
+      if(p.duration!==42||Math.abs(p.currentTime/42-p.progress)>.0001)return error(400);
+      position={...p,libraryItemId:'book',lastUpdate:Date.now()};
+      res.end();
+    });return;
+  }
   if(path==='/abs/api/libraries')return send({libraries:[{id:'lib',name:'Local test',mediaType:'book'}]});
-  if(path==='/abs/api/libraries/lib/items')return send({total:1,results:[{id:'book',media:{metadata:{title:'ABS demo',authorName:'A. Writer'}}}]});
+  if(path==='/abs/api/libraries/lib/items'){
+    const results=[{id:'book',media:{duration:42,metadata:{title:'ABS demo',authorName:'A. Writer'}}}];
+    if(migration&&position?.currentTime===22)results.push({id:'new',media:{duration:42,metadata:{title:'New book'}}});
+    return send({total:results.length,results});
+  }
+  if(path==='/abs/api/items/new')return send({media:{audioFiles:[{index:1,ino:'550',duration:42,metadata:{filename:'new.m4b'}}]}});
   if(path==='/abs/api/items/book')return send({media:{metadata:{narrators:['Wren Scott','C. Banks']},audioFiles:[{index:1,ino:'123',duration:42,metadata:{filename:'book.m4b'}}],chapters:[{title:'Beginning',start:0},{title:'After',start:12}]}});
   if(path==='/jelly/UserViews')return send({TotalRecordCount:1,Items:[{Type:'CollectionFolder',IsFolder:true,Id:'books',Name:'Books'}]});
   if(path==='/jelly/Items')return send({TotalRecordCount:1,Items:[{Type:'AudioBook',Id:'item',Name:'Jelly demo',RunTimeTicks:200000000,Container:'mp3'}]});
@@ -81,7 +99,7 @@ const server=http.createServer((req,res)=>{
   }else res.end(file);
 });
 server.listen(0,'127.0.0.1',()=>{
-  const app=spawn('build/preview/Pagewave.exe',[],{windowsHide:true,env:{...process.env,TEST_PORT:String(server.address().port)}});
+  const app=spawn('build/preview/Pagewave.exe',migration?['abs']:[],{windowsHide:true,env:{...process.env,TEST_PORT:String(server.address().port)}});
   // The Windows UI suite captures screenshots at several sizes and exercises real-time playback.
   const timeout=setTimeout(()=>{app.kill();console.log('Timed out');},240000);
   app.on('exit',code=>{
@@ -89,6 +107,6 @@ server.listen(0,'127.0.0.1',()=>{
     console.log(counts);
     console.log(fs.readFileSync('build/preview/results.txt','utf8').trim().split('\n').slice(-12).join('\n'));
     if(code!==0&&fs.existsSync('build/preview/failure.txt'))console.log(fs.readFileSync('build/preview/failure.txt','utf8'));
-    process.exit(code===0&&counts.search!==3?1:code??1);
+    process.exit(code===0&&(migration?!(counts['/abs/api/me/progress/book']>=4):counts.search!==3)?1:code??1);
   });
 });

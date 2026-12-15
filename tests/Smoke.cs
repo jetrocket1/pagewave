@@ -30,6 +30,7 @@ sealed partial class Bookrest {
     }
     async Task ServiceTest(string kind,string address) {
         if(kind=="drive") sources.DemoDrive(address);
+        else await sources.Call(new System.Collections.Generic.Dictionary<string,object>{{"op","disconnect"},{"kind",kind}},null);
         await Js("connections()");
         if(kind=="drive"){
             await WaitJs("document.querySelector('[data-do=browse][data-id=drive]')");
@@ -1053,6 +1054,52 @@ sealed partial class Bookrest {
         }
     }
     async Task RunTests() {
+        if(Environment.GetCommandLineArgs().Contains("abs")){
+            await Task.Delay(450);
+            await Js("window.errors=[];window.onerror=m=>errors.push(m);window.sample={id:'original',title:'ABS demo',author:'A. Writer',tracks:[{src:'file:///book.m4b',name:'book.m4b',seconds:42}],duration:42,played:123,pos:13,done:false,rating:6,shelves:[],bookmarks:[{at:3,note:'Keep'}]};state.books=[sample,{...sample,id:'other',author:'Someone',title:'Other',tracks:[{name:'other.mp3',seconds:42,src:'file:///other.mp3'}]}];state.current=sample.id;render();saved();connections()");
+            await WaitJs("accounts&&dialog.open&&$('notice')");
+            await Js("connect('abs',{server:'http://127.0.0.1:"+Environment.GetEnvironmentVariable("TEST_PORT")+"/abs',user:'guest',pass:'test'})");
+            await WaitJs("dialog.querySelector('[data-do=enter]')");
+            await WaitJs("$('absSetup')");
+            await Js("sample.reader={epub:'test-epub',section:2,word:23};sample.shelves=['saved-shelf'];state.shelves=[{id:'saved-shelf',name:'Reading'}];sample.speed=1.5;$('absSetup').click()");
+            await WaitJs("$('absRows') && $('absRows').children.length");
+            await Check("state.books.length===2 && !sample.remote && $('absSummary').textContent.startsWith('1 matched')");
+            await Shot("abs-migration");
+            await Js("dialog.querySelector('form').requestSubmit()");
+            await WaitJs("state.absSync?.last && sample.absBase?.revision");
+            await Check("state.books.length===1 && sample.pos===13 && sample.remote && current()===sample && sample.rating===6 && sample.bookmarks[0].note==='Keep'");
+            await Check("sample.reader.word===23 && sample.shelves[0]==='saved-shelf' && sample.speed===1.5 && sample.absOriginals[0]==='file:///book.m4b'");
+            await Js("window.readPos=async()=>{const c=state.absSync;window.row=(await call('absRead',{kind:'abs',account:c.account})).progress[0]};readPos()");
+            await WaitJs("window.row?.currentTime===13");
+            await Js("window.changeRemote=async pos=>{await readPos();const {user,account}=state.absSync;await call('absWrite',{kind:'abs',user,account,item:'book',pos,duration:42,done:false,revision:String(row.lastUpdate)})}");
+            string java=Environment.GetEnvironmentVariable("PAGEWAVE_TEST_JAVA");
+            if(String.IsNullOrEmpty(java))await Js("changeRemote(18).then(()=>AbsShelf.refresh())");
+            else{
+                string dir=Path.GetFullPath(Path.Combine(home,"..","android"));
+                var info=new System.Diagnostics.ProcessStartInfo(java,"-cp \""+dir+"\\test;"+dir+"\\json.jar\" app.pagewave.tv.ProviderTest "+Environment.GetEnvironmentVariable("TEST_PORT")){
+                    UseShellExecute=false,CreateNoWindow=true};
+                using(var proc=System.Diagnostics.Process.Start(info)){
+                    if(!await Task.Run(()=>proc.WaitForExit(15000))||proc.ExitCode!=0)throw new Exception("Direct handoff failed");
+                }
+                await Js("AbsShelf.refresh()");
+            }
+            await WaitJs("sample.pos===18");
+            await Js("sample.pos=22;changeRemote(25).then(()=>AbsShelf.refresh()).then(connections)");
+            await WaitJs("sample.absConflict?.pos===25 && $('absReview')");
+            await Js("$('absReview').click();dialog.querySelector('select').value='local';dialog.querySelector('form').requestSubmit()");
+            await WaitJs("sample.absBase?.pos===22 && !sample.absConflict");
+            await Js("readPos();connections()");
+            await WaitJs("row.currentTime===22 && $('absOnly')");
+            await Js("$('absNow').click()");
+            await WaitJs("state.books.length===2 && state.books.some(b=>b.absId==='new') && sample.pos===22 && $('absStatus').textContent.includes('linked')");
+            await Js("$('absOnly').click()");
+            await Check("state.books.length===3 && !errors.length");
+            await Js("$('absUndo').click();dialog.querySelector('form').requestSubmit()");
+            await Task.Delay(950);
+            await WaitJs("!state.absSync && state.books.length===2 && current().pos===13 && !current().remote && current().rating===6");
+            File.AppendAllText(Path.Combine(home,"results.txt"),"ABS PASS\n");
+            Close();return;
+        }
         web.IsMuted=true;
         if(Environment.GetCommandLineArgs().Contains("people")){await ProfilesTest();Close();return;}
         if(Environment.GetCommandLineArgs().Length>1&&Environment.GetCommandLineArgs()[1]=="nav6"){

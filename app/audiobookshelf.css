@@ -1,0 +1,20 @@
+.absSync{border-top:1px solid var(--track);padding-top:18px;margin-top:18px}
+.absActions,.absBar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.absActions{margin-top:14px}
+.absSync label,.absMigration label{display:flex;align-items:center;gap:8px;font-weight:600}
+.absSync{padding-bottom:16px}
+.absActions #absUndo,.absBar button{color:var(--green);padding:7px}
+.absActions #absUndo{margin-left:auto}
+.absBar button:disabled{opacity:.48}
+.absBar strong{margin-right:auto}
+.absText,#absStatus{line-height:1.5;color:var(--muted);margin:10px 0 15px}
+dialog:has(.absReview){width:min(890px,95vw)}
+.absReview{max-height:44vh;overflow:auto;margin:9px 0 16px;border-block:1px solid var(--track)}
+.absRow{display:grid;gap:15px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;padding:14px 5px;overflow-wrap:anywhere}
+.absRow+.absRow{border-top:1px solid var(--track)}
+.absMigration .absRow{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(148px,.6fr)}
+.absRow small{display:block;color:var(--muted);line-height:1.6}
+.absRow select{background:var(--hover);padding:10px;border-radius:7px;width:100%;min-width:0;text-overflow:ellipsis}
+.absPosition{font-size:.94em;color:var(--green);font-weight:600}
+#absError{color:var(--ink);font-weight:600}
+@media(max-height:650px){.absReview{max-height:32vh}}

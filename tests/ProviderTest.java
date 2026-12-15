@@ -3,9 +3,40 @@ import com.sun.net.httpserver.HttpServer;
 import java.net.*;
 import java.util.*;
 import java.nio.charset.StandardCharsets;
+import java.net.http.*;
+import org.json.JSONObject;
 public class ProviderTest {
+    private static Provider client(boolean jelly,String url,Map<String,String> places,String bearer)throws Exception{
+        return new Provider(jelly,url,true,"reader","sample","device",new Provider.Places(){
+            public String get(String k){return places.get(k);}
+            public void put(String k,String v){places.put(k,v);}
+        }){
+            // Desktop HttpURLConnection rejects PATCH. Use the JDK client for the test transport.
+            @Override void patch(String path,JSONObject data)throws java.io.IOException{
+                try{
+                    HttpRequest req=HttpRequest.newBuilder(URI.create(base+path)).header("Authorization","Bearer "+bearer)
+                        .method("PATCH",HttpRequest.BodyPublishers.ofString(data.toString())).build();
+                    FireTest.check(HttpClient.newHttpClient().send(req,HttpResponse.BodyHandlers.discarding()).statusCode()==200);
+                }catch(InterruptedException e){throw new java.io.IOException(e);}
+            }
+        };
+    }
     public static void main(String[] args)throws Exception{
+        if(args.length==1){
+            String url="http://127.0.0.1:"+Integer.parseInt(args[0])+"/abs";
+            Provider phone=client(false,url,new HashMap<>(),"test");
+            Connect.Book first=phone.prepare(phone.books().get(0));
+            FireTest.check(first.pos==13000);
+            phone.save(first,16000,false);
+            Provider tv=client(false,url,new HashMap<>(),"test");
+            Connect.Book second=tv.prepare(tv.books().get(0));
+            FireTest.check(second.pos==16000);
+            tv.save(second,18000,false);
+            FireTest.check(phone.books().get(0).pos==18000);
+            return;
+        }
         HttpServer server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
+        JSONObject[] progress={null};
         server.createContext("/",e->{
             String p=e.getRequestURI().getPath();
             String auth=e.getRequestHeaders().getFirst("Authorization");
@@ -14,6 +45,14 @@ public class ProviderTest {
             if(p.equals("/login")&&body.contains("\"password\":\"sample\""))data="{user:{id:'1',accessToken:'abs-test'}}";
             if(p.equals("/Users/AuthenticateByName")&&body.contains("\"Pw\":\"sample\""))data="{User:{Id:'2'},AccessToken:'jelly-test'}";
             if("Bearer abs-test".equals(auth)){
+                if(p.equals("/api/me"))data="{id:'1',mediaProgress:["+(progress[0]==null?"":progress[0])+"]}";
+                if(p.equals("/api/me/progress/abc")){
+                    if("PATCH".equals(e.getRequestMethod())){
+                        progress[0]=new JSONObject(body).put("lastUpdate",System.currentTimeMillis()).put("libraryItemId","abc");
+                        data="{}";
+                    }else if(progress[0]!=null)data=progress[0].toString();
+                    else{e.sendResponseHeaders(404,-1);e.close();return;}
+                }
                 if(p.equals("/api/libraries"))data="{libraries:[{id:'lib'}]}";
                 if(p.equals("/api/libraries/lib/items"))data="{results:[{id:'abc',media:{duration:30,metadata:{title:'Test'}}}]}";
                 if(p.equals("/api/items/abc"))data="{media:{audioFiles:[{index:2,ino:123,duration:20},{index:1,ino:122,duration:10}]}}";
@@ -37,10 +76,7 @@ public class ProviderTest {
         Map<String,String> places=new HashMap<>();
         try{
             for(boolean jelly:new boolean[]{true,false}){
-                Provider c=new Provider(jelly,"http://127.0.0.1:"+server.getAddress().getPort(),true,"reader","sample","device",new Provider.Places(){
-                    public String get(String k){return places.get(k);}
-                    public void put(String k,String v){places.put(k,v);}
-                });
+                Provider c=client(jelly,"http://127.0.0.1:"+server.getAddress().getPort(),places,"abs-test");
                 Connect.Book b=c.prepare(c.books().get(0));
                 FireTest.check(b.pos==0&&b.duration==30000&&(jelly||b.tracks[1]==10000));
                 HttpURLConnection conn=c.connection(c.asset("audio/"+b.id+"/0"));
@@ -56,6 +92,26 @@ public class ProviderTest {
                 shelf.save(copy,14200,false);
                 List<Connect.Book> online=c.books();
                 FireTest.check(shelf.reconcile(c,online)==0&&c.prepare(online.get(0)).pos==14200);
+                if(!jelly){
+                    FireTest.check(progress[0].getDouble("currentTime")==14.2&&progress[0].getDouble("duration")==30);
+                    progress[0].put("currentTime",8.2);
+                    online=c.books();
+                    FireTest.check(online.get(0).pos==8200);
+                    shelf.save(shelf.books().get(0),16900,false);
+                    FireTest.check(shelf.reconcile(c,online)==1&&c.choices.get(b.id).download);
+                    Provider.Difference diff=c.choices.get(b.id);
+                    c.resolve(diff,true);shelf.accept(diff.book);
+                    FireTest.check(c.books().get(0).pos==16900&&shelf.books().get(0).pos==16900);
+                    progress[0].put("currentTime",20);
+                    try{c.save(b,18500,false);throw new AssertionError("Stale save");}catch(java.io.IOException expected){}
+                    FireTest.check(progress[0].getDouble("currentTime")==20);
+                    c.books();c.resolve(c.choices.get(b.id),false);
+                    FireTest.check(c.books().get(0).pos==20000);
+                    c.save(b,30000,true);
+                    FireTest.check(c.books().get(0).done&&progress[0].getBoolean("isFinished"));
+                    places.put(b.id,"24000,false,1000");
+                    c.books();FireTest.check(c.choices.containsKey(b.id));
+                }
                 shelf.remove(copy);FireTest.check(folder.delete());
             }
             System.out.println("Direct provider tests passed");

@@ -16,7 +16,7 @@ The same APK runs on phones and Android-based Fire TV devices. Phones use a touc
   <img src="images/android-profile-picker.png" alt="Phone picker with four illustrated profiles and a check beside River" width="21%">
 </p>
 
-Install v5.4.2 on Windows and on your Android phone or Android-based Fire TV. [Choose listeners on Windows](connect.md#choose-listeners) before pairing. Existing authorised profiles keep their access. To add or remove listeners for a device, forget the device on Windows and issue a new code.
+Install v5.6.0 on Windows and on your Android phone or Android-based Fire TV. [Choose listeners on Windows](connect.md#choose-listeners) before pairing. Existing authorised profiles keep their access. To add or remove listeners for a device, forget the device on Windows and issue a new code.
 
 With multiple listeners, **Who’s listening?** shows the profiles shared with this device. Tap a portrait on a phone or use the remote’s arrows and centre button on a TV. To switch later, select your portrait above the books. The check mark identifies the active listener. Back returns to that listener’s shelf. A single listener opens directly.
 
@@ -30,13 +30,21 @@ On Android 7.1 or later, open the [latest release](https://github.com/jetrocket1
 
 Choose your PC, Jellyfin or Audiobookshelf. The **Listen** section below covers pairing and direct sign-in. Tap a cover to play. Tap the timeline to seek, use **Library** to stop, or leave the player open to listen with the screen locked.
 
+## Audiobookshelf handoff
+
+1. [Migrate the Windows library](guide.md#audiobookshelf) first if it contains your existing positions. Install the APK over the previous version so your device retains its local progress and downloads.
+2. Select **Audiobookshelf** on the phone or TV connection screen. Sign in to the same server and account. The app remembers the server and username for the next sign-in. Select **Disconnect** to return to choosing a source.
+3. Pause playback before switching devices. Return to **Library** or choose **Refresh** on the second device. The player checks the server again when you open the book. The PC can stay off.
+4. If an older local position and a server position differ, compare the times and choose **Device** or **Server**. **Later** keeps both. For an offline copy, use **Download** or **Server**. Choose a book again to reopen its pending choice.
+5. On Fire TV, choose **Download** in the direct player, then open **Downloads** from the connection screen or library. Return to the same server account to sync afterwards. Anyone on the device can access downloads from the connection screen, even after sign-out. Removing a download discards any position still waiting to sync.
+
 ## Offline listening on a phone
 
 1. Open a book and tap **Download**. Confirm and keep Pagewave open. Downloads use the original audio files, which can be large. Wait until the book appears in **Downloads**.
 2. Open **Downloads** from the connection screen or library, even when the PC is off. Tap a book to listen. The total size appears below the covers. For a single book's size, open it and tap **Remove**. Confirming also discards any unsynced position.
 3. Return to the same online library and refresh to sync your position. If the PC and phone both moved, Pagewave keeps both positions. To choose the phone's position, note its time and seek there on the PC. Once you have the position you want online, remove and download again to reset the offline copy.
 
-Downloads stay in private app storage until removed or the app is uninstalled. Anyone using the phone can play them, even after a server logout or PC disconnect. Offline listening does not send minutes or notes to the PC. Direct server progress stays on the device for that account.
+Downloads stay in private app storage until removed or the app is uninstalled. Anyone using the phone can play them, even after a server logout or PC disconnect. Offline listening does not send minutes or notes to the PC. Direct Audiobookshelf downloads on phones and Fire TV sync position and finished status when you return to the same online account. If both copies changed, choose **Download** or **Server** when prompted. Use **Later** to keep both. Direct Jellyfin progress stays on the device.
 
 ## Fire TV
 
@@ -61,7 +69,7 @@ Open a book to see a slowly shifting background based on its cover. Cycle Ambien
 
 ## Listen
 
-For standalone streaming, choose Jellyfin or Audiobookshelf from the PC address or pairing screen. Disconnect from a shelf to change source. Enter your server URL, user name and password. Use HTTPS where available. HTTP sends credentials in clear text and is restricted to private IPv4 addresses with explicit confirmation. Use a password account, not a browser-based single sign-on. Sessions live in memory and direct listening progress stays on this device per account. Servers must support byte ranges and a compatible audio codec.
+For standalone streaming, choose Jellyfin or Audiobookshelf from the PC address or pairing screen. Disconnect from a shelf to change source. Enter your server URL, user name and password. Use HTTPS where available. HTTP sends credentials in clear text and is restricted to private IPv4 addresses with explicit confirmation. Use a password account, not a browser-based single sign-on. Sessions live in memory. Jellyfin positions stay on this device. Audiobookshelf positions and finished status sync with the signed-in account. Servers must support byte ranges and a compatible audio codec.
 
 With a PC library, Book tools saves ratings and bookmarks with notes, lists earlier bookmarks and hands a book back to your PC. Use Send book on the PC to switch to a paired device while the receiving app is open and paused. Refresh the shelf when switching manually.
 

@@ -133,16 +133,22 @@ final class Offline extends Connect {
         }catch(JSONException e){throw new IOException(e);}
     }
     int reconcile(Connect online,List<Book> shared){
+        Provider abs=online instanceof Provider&&!((Provider)online).jelly?(Provider)online:null;
         Map<String,Book> map=new HashMap<>();
         for(Book b:shared)map.put(b.id,b);
         int conflicts=0;
         for(Book local:books()){
             Book remote=map.get(local.id);
             if(remote==null||local.source.optBoolean("direct")!=(online instanceof Provider))continue;
+            if(abs!=null&&abs.choices.containsKey(remote.id))continue;
             try{
                 boolean differs=remote.pos!=local.pos||remote.done!=local.done;
                 if(local.source.optBoolean("changed")&&differs){
-                    if(remote.pos!=local.source.optLong("lastSynced")||remote.done!=local.source.optBoolean("lastDone")){conflicts++;continue;}
+                    if(remote.pos!=local.source.optLong("lastSynced")||remote.done!=local.source.optBoolean("lastDone")){
+                        if(abs!=null)abs.choices.put(remote.id,new Provider.Difference(remote,
+                            new Provider.Spot(local.pos,local.done),new Provider.Spot(remote.pos,remote.done),true));
+                        conflicts++;continue;
+                    }
                     online.save(remote,local.pos,local.done);
                 }
                 if(differs||local.source.optBoolean("changed"))
@@ -151,5 +157,11 @@ final class Offline extends Connect {
             }catch(Exception e){conflicts++;}
         }
         return conflicts;
+    }
+    void accept(Book b)throws Exception{
+        for(Book copy:books())if(copy.id.equals(b.id)){
+            write(dir(copy.id),copy.source.put("lastSynced",b.pos).put("lastDone",b.done).put("changed",false)
+                .put("pos",b.pos).put("done",b.done));
+        }
     }
 }

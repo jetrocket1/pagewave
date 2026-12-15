@@ -217,6 +217,7 @@ function restorePlan(data){
   return {books,shelves,bookcase,changed,sidebar};
 }
 function restorePreview(data){
+  if(state.absSync?.only)return toast('Show all sources in Connections before restoring a backup.');
   const plan=restorePlan(data);
   const existing=state.books.filter(b=>plan.changed.has(b.id)).length;
   modal('Restore library?',`<div class="libraryTools"><p>${plan.books.length} books · ${plan.shelves.length} shelves</p>

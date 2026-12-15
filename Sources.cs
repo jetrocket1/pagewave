@@ -400,6 +400,42 @@ sealed class Sources {
         foreach(string temp in moved.Values)File.Delete(temp);
         return true;
     }
+    // Never pass the full /me object (which can contain tokens) into the WebView.
+    async Task<object> AbsProgress(Account a,Map p){
+        if(a.key!=S(p,"account"))throw new InvalidOperationException("Reconnect the original Audiobookshelf account.");
+        if(S(p,"op")=="absRead"){
+            var me=await Json(await Request(a,"api/me"));
+            string user=Segment(S(me,"id"));
+            if(!String.IsNullOrEmpty(a.user)&&user!=a.user)throw new InvalidDataException("Audiobookshelf account changed.");
+            if(!(me["mediaProgress"] is IList))throw new InvalidDataException("Missing Audiobookshelf progress.");
+            return new {user,progress=me["mediaProgress"]};
+        }
+        if(String.IsNullOrEmpty(a.user)){
+            var me=await Json(await Request(a,"api/me"));
+            if(S(me,"id")!=Segment(S(p,"user")))throw new InvalidOperationException("Audiobookshelf account changed.");
+        }else if(a.user!=S(p,"user"))throw new InvalidOperationException("Audiobookshelf account changed.");
+        var path="api/me/progress/"+Segment(S(p,"item"));
+        double duration=Convert.ToDouble(p["duration"]),currentTime=Convert.ToDouble(p["pos"]);
+        bool isFinished=Convert.ToBoolean(p["done"]);
+        if(!(duration>0&&currentTime>=0&&currentTime<=duration))throw new InvalidDataException("Invalid position.");
+        // Recheck immediately before a write in case another device advanced since the last poll.
+        using(var get=await Request(a,path))
+        using(var res=await http.SendAsync(get)){
+            if(res.StatusCode==HttpStatusCode.NotFound){
+                if(S(p,"revision")!="")return false;
+            }else{
+                Success(res);
+                var row=json.Deserialize<Map>(await res.Content.ReadAsStringAsync());
+                if(S(row,"lastUpdate")==""||S(row,"lastUpdate")!=S(p,"revision"))return false;
+            }
+        }
+        var payload=new {duration,currentTime,isFinished,progress=isFinished?1:currentTime/duration};
+        using(var req=await Request(a,path,new StringContent(json.Serialize(payload),Encoding.UTF8,"application/json"))){
+            req.Method=new HttpMethod("PATCH");
+            using(var res=await http.SendAsync(req))Success(res);
+        }
+        return true;
+    }
     public async Task<object> Call(Map p,string file) {
         string op=S(p,"op"),kind=S(p,"kind");
         if(op=="summary")return Summary();
@@ -418,6 +454,7 @@ sealed class Sources {
         }
         if(!accounts.ContainsKey(kind))throw new InvalidOperationException("Reconnect this service first.");
         var a=accounts[kind];
+        if(kind=="abs"&&(op=="absRead"||op=="absWrite"))return await AbsProgress(a,p);
         if(op=="browse")return await Browse(a,p);
         if(op=="item"&&kind=="abs")return await Json(await Request(a,"api/items/"+Segment(S(p,"item"))+"?expanded=1"));
         throw new InvalidOperationException("Unknown request.");

@@ -17,9 +17,11 @@ Listen in the [Android app](firetv.md) on a phone or Fire TV, or in your TV brow
 
 The Windows owner hosts Connect. The first code grants access to the owner alone. For another listener, tick the profiles you want, untick **Owner** if appropriate and select **New code**. Check the names above the code before sharing it. Each code grants access to every listed listener without their Windows PIN. PINs stay on the PC.
 
-On a device paired with several listeners, choose a name at **Who’s listening?** Use **Switch profile** in a browser or select your portrait above the books on Android and Fire TV. Authorised apps can see the selected profiles’ illustrations and cropped photo thumbnails. With one listener, the shelf opens directly. Only books on the shared shelf that the listener can access are available. A child must be paired alone. Guests and children with daily time limits stay on Windows.
+On a device paired with several listeners, choose a portrait at **Who’s listening?** Select your portrait above the books to change listeners. Authorised browsers and apps can see the selected profiles’ illustrations and cropped photo thumbnails. With one listener, the shelf opens directly. Only books on the shared shelf that the listener can access are available. A child must be paired alone. Guests and children with daily time limits stay on Windows.
 
 Pause and let your place save before changing screens. To continue in Windows, switch to the same listener. Switching profiles on Windows stops sharing. Return to the owner and restart sharing before using Connect again. To change a device’s access, disconnect it or select **Forget**, then pair again. Existing devices retain owner access until revoked. Automatic sharing at sign-in requires an unlocked owner at startup.
+
+For the browser picker, update Windows to v5.4.3 or later, start sharing and reload the Connect address. Click or tap a portrait, or use the remote’s arrows and centre button. The mint check shows who is listening. The gold outline shows where the remote is pointing. **Back to books** keeps your current shelf and filter. After editing a name, illustration or photo on Windows, select **Refresh** above the books to see the change.
 
 ![Choose a listener in the TV browser](images/tv-profiles.png)
 

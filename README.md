@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.4.2/Pagewave-5.4.2-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.4.3/Pagewave-5.4.3-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.4.2/Pagewave-5.4.2-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v5.4.3/Pagewave-5.4.2-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v5.4.2">v5.4.2 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v5.4.3">v5.4.3 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -39,6 +39,8 @@
 Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/latest) over the existing app to keep your downloads.
 
 ## What’s new in Pagewave
+
+**[Illustrated profiles in your browser](docs/connect.md#choose-listeners)** bring the same eight avatars and personal photos to Pagewave Connect. Select the portrait above your books to switch listeners. The mint check marks the active listener while the gold outline follows the remote.
 
 **[Illustrated profiles on Android and Fire TV](docs/firetv.md#connect-profiles)** bring your Windows avatar or photo to the big screen and your phone. Tap your portrait above the books or select it with the remote to change listeners.
 
@@ -72,7 +74,7 @@ Click the **up arrow** beside the current book to [expand the player](docs/guide
 
 [![Expanded player with a cover-inspired background, whole-book progress and an audio waveform](docs/images/expanded.png)](docs/guide.md#expanded-player)
 
-Install v5.4.2 on Windows and on your phone or Fire TV to see matching avatars.
+Use Windows v5.4.3 with the browser player or the existing v5.4.2 Android and Fire TV app for matching avatars.
 
 ## Pick up where you left off
 

@@ -211,7 +211,9 @@ sealed partial class Bookrest {
     }
     async Task WorldTest(){
         var size=ClientSize;
+        WindowState=System.Windows.Forms.FormWindowState.Normal;
         ClientSize=new Size(1260,820);
+        await WaitJs("innerWidth===1260");
         await Js("window.worldAudio=audio;window.soundBefore=state.scene;window.errors??=[];setExpanded(true);$('worldButton').click()");
         await Check("dialog.querySelectorAll('[data-world]').length===4");
         await Js("dialog.querySelector('[data-world=aurora]').click()");
@@ -414,7 +416,9 @@ sealed partial class Bookrest {
         var coords=json.Deserialize<int[]>(await Js("['"+from+"','"+to+"'].flatMap((s,i)=>{const r=document.querySelector(s).getBoundingClientRect();return [Math.round(r.left+14),Math.round(r.top+r.height*(i?.22:.5))]})"));
         await web.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",json.Serialize(new {type="mousePressed",button="left",buttons=1,clickCount=1,x=coords[0],y=coords[1]}));
         await web.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",json.Serialize(new {type="mouseMoved",button="left",buttons=1,x=coords[0],y=coords[1]-10}));
+        await WaitJs("document.querySelector('.sideMoving')");
         await web.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",json.Serialize(new {type="mouseMoved",button="left",buttons=1,x=coords[2],y=coords[3]}));
+        await WaitJs("document.querySelector('.insertBefore,.insertAfter')");
         await web.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",json.Serialize(new {type="mouseReleased",button="left",buttons=0,clickCount=1,x=coords[2],y=coords[3]}));
     }
     async Task Navigation6(){

@@ -364,9 +364,9 @@ sealed class ConnectServer : IDisposable {
                 }else if((post||origin!="")&&origin!="http://"+authority){
                     await res.Reply("403 Forbidden");return;
                 }
-                if(!post&&(path=="/"||path=="/tv.js"||path=="/tv.css"||path=="/pagewave.svg")){
+                if(!post&&(path=="/"||path=="/tv.js"||path=="/portraits.js"||path=="/tv.css"||path=="/pagewave.svg")){
                     string file=path=="/"?"tv.html":path.Substring(1);
-                    string type=path=="/"?"text/html; charset=utf-8":path=="/tv.js"?"application/javascript; charset=utf-8":
+                    string type=path=="/"?"text/html; charset=utf-8":path.EndsWith(".js",StringComparison.Ordinal)?"application/javascript; charset=utf-8":
                         path=="/tv.css"?"text/css; charset=utf-8":"image/svg+xml";
                     var bytes=File.ReadAllBytes(Path.Combine(root,file));
                     await res.Header("200 OK",type,bytes.Length);
@@ -402,8 +402,10 @@ sealed class ConnectServer : IDisposable {
                 }
                 if(device==null){await res.Reply("401 Unauthorized");return;}
                 var grants=new JavaScriptSerializer().Serialize(device.profiles);
-                if(tv&&post&&path.StartsWith("/portrait/",StringComparison.Ordinal)){
+                // Browser images use the paired cookie. App requests use the native session token.
+                if(((tv&&post)||(!tv&&!post))&&path.StartsWith("/portrait/",StringComparison.Ordinal)){
                     string person=path.Substring(10);
+                    if(!tv)person=Regex.Replace(person,@"\?v=[0-9]{1,16}\z","");
                     if(!device.profiles.Contains(person)){await res.Reply("403 Forbidden");return;}
                     var result=await desktop(this,"window.connectPortrait('"+person+"',"+grants+")");
                     var image=Portrait(new JavaScriptSerializer().Deserialize<string>(result));
@@ -411,7 +413,7 @@ sealed class ConnectServer : IDisposable {
                     await res.Header("200 OK","image/jpeg",image.Length,"",image);return;
                 }
                 if(!post&&path=="/profiles"){
-                    var names=await desktop(this,"window.connectProfiles("+grants+","+(tv?"true":"false")+")");
+                    var names=await desktop(this,"window.connectProfiles("+grants+",true)");
                     if(!names.StartsWith("["))throw new InvalidOperationException();
                     await res.Reply("200 OK",names);return;
                 }

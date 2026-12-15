@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const audio=$('audio'),timeline=$('timeline');
 let books=[],selected=null,part=-1,offset=0,speed=1,code='',busy=false,screen='',filter=false;
 let pending=Promise.resolve(),conflict=false,lastSent=0,checking=false;
-let profiles=[],profile=null,loadNumber=0;
+let profiles=[],profile=null,loadNumber=0,artRevision=0;
 function clock(seconds){
   const t=Math.floor(seconds);
   return [Math.floor(t/3600),Math.floor(t/60)%60,t%60].slice(t>=3600?0:1).map(x=>String(x).padStart(2,'0')).join(':');
@@ -11,7 +11,7 @@ function clock(seconds){
 function notice(message){$('notice').textContent=message;}
 function show(id){
   screen=id;
-  for(const name of ['pairing','library','playing'])$(name).hidden=name!==id;
+  for(const name of ['pairing','picker','library','playing'])$(name).hidden=name!==id;
   $('leave').hidden=id==='pairing';
   window.scrollTo(0,0);
   notice('');
@@ -21,6 +21,10 @@ function request(path,body){
 }
 function lock(message){
   profiles=[];profile=null;filter=false;loadNumber++;
+  if(screen==='picker')closePicker();
+  $('singleProfile').textContent=$('switchProfile').textContent='';
+  $('switchProfile').removeAttribute('aria-label');
+  $('switchProfile').title=$('singleProfile').title='';
   selected=null;books=[];code='';busy=false;
   audio.pause();audio.removeAttribute('src');audio.load();
   $('art').textContent=$('shelf').textContent=$('title').textContent=$('author').textContent=$('chapter').textContent='';
@@ -76,50 +80,106 @@ function list(focus){
   if(!shelf.children.length)shelf.textContent=filter?'No books in progress.':'No books available. Check sharing on the PC.';
   (target||shelf.firstElementChild||$('filter')).focus();
 }
-function pickProfile(){
-  loadNumber++;profile=null;books=[];filter=false;
-  show('library');
-  $('shelfTitle').textContent='Who’s listening?';
-  $('switchProfile').hidden=$('filter').hidden=$('reload').hidden=true;
-  const shelf=$('shelf');shelf.textContent='';
-  for(const p of profiles){
-    const btn=document.createElement('button');
-    btn.className='profileChoice';btn.textContent=p.name;
-    btn.onclick=()=>{profile=p;library();};
-    shelf.appendChild(btn);
+function portrait(p){
+  const face=document.createElement('span');
+  face.className='portrait';
+  face.setAttribute('aria-hidden','true');
+  // The markup comes only from the packaged illustrations. A missing photo
+  // leaves the selected illustration visible, even on an interrupted stream.
+  face.innerHTML=Object.prototype.hasOwnProperty.call(portraitArt,p.avatar)?portraitArt[p.avatar]:portraitArt.library;
+  if(p.photo){
+    const img=document.createElement('img');
+    img.alt='';img.onload=()=>{face.textContent='';face.appendChild(img);};
+    // Some TV browsers reuse in-memory images despite no-store.
+    img.src='/portrait/'+encodeURIComponent(p.id)+'?v='+artRevision;
   }
-  shelf.firstElementChild.focus();
+  return face;
 }
-$('switchProfile').onclick=pickProfile;
-async function library(focus){
+function profileBadge(){
+  const canSwitch=profiles.length>1;
+  $('switchProfile').hidden=!canSwitch;
+  $('singleProfile').hidden=canSwitch;
+  const badge=$(canSwitch?'switchProfile':'singleProfile');
+  const name=document.createElement('span');
+  name.textContent=profile.name;
+  badge.textContent='';badge.append(portrait(profile),name);
+  badge.title=profile.name;
+  if(canSwitch)badge.setAttribute('aria-label',profile.name+' · Switch profile');
+}
+function pickProfile(){
+  loadNumber++;
+  show('picker');
+  $('cancelPicker').hidden=!profile;
+  const choices=$('profileChoices');
+  choices.textContent='';
+  let target;
+  for(const p of profiles){
+    const active=!!profile&&profile.id===p.id;
+    const btn=document.createElement('button'),name=document.createElement('b'),role=document.createElement('small');
+    btn.className='profileChoice';btn.setAttribute('aria-pressed',String(active));
+    name.textContent=p.name;
+    role.textContent=active?'Listening now':p.id==='owner'?'Library owner':p.child?'Child':'Listener';
+    btn.append(portrait(p),name,role);
+    btn.onclick=()=>active?cancelPicker():library(null,p);
+    choices.appendChild(btn);
+    if(active)target=btn;
+  }
+  (target||choices.firstChild).focus();
+}
+function closePicker(){
+  $('profileChoices').textContent='';
+  if(history.state&&history.state.picker)history.back();
+}
+function cancelPicker(){
+  if(!profile||screen!=='picker')return;
+  loadNumber++;
+  show('library');closePicker();
+  $('switchProfile').focus();
+}
+$('cancelPicker').onclick=cancelPicker;
+$('switchProfile').onclick=()=>{
+  if(!history.state||!history.state.picker)history.pushState({picker:true},'');
+  pickProfile();
+};
+window.addEventListener('popstate',()=>{
+  if(screen==='picker'&&profile)cancelPicker();
+  else if(screen==='library'&&history.state&&history.state.picker&&profiles.length>1)pickProfile();
+});
+async function library(focus,chosen=profile){
   const load=++loadNumber;
   try{
-    if(!profile){
+    if(!chosen){
       const access=await request('/profiles');
+      if(load!==loadNumber)return;
       if(access.status===401)return lock('');
       if(!access.ok)throw Error();
-      profiles=await access.json();
+      const authorised=await access.json();
       if(load!==loadNumber)return;
+      profiles=authorised;
+      artRevision=Date.now();
       if(!profiles.length)return lock('Ask the owner to pair this device again.');
-      if(profiles.length>1)return pickProfile();
-      profile=profiles[0];
+      if(profile){
+        chosen=profiles.find(p=>p.id===profile.id);
+        if(!chosen)return lock('This profile is no longer shared. Pair again on the PC.');
+      }else if(profiles.length>1)return pickProfile();
+      else chosen=profiles[0];
     }
-    const r=await request('/books/'+profile.id);
+    const r=await request('/books/'+encodeURIComponent(chosen.id));
     if(load!==loadNumber)return;
     if(r.status===401)return lock('');
     if(!r.ok)throw Error();
     const next=await r.json();
     if(load!==loadNumber)return;
-    books=next;
-    $('shelfTitle').textContent=profile.name+' · Books';
-    $('filter').hidden=$('reload').hidden=false;
-    $('switchProfile').hidden=profiles.length<2;
+    if(!profile||profile.id!==chosen.id)filter=false;
+    profile=chosen;books=next;
+    if(screen==='picker')closePicker();
+    profileBadge();
     books.sort((a,b)=>(!b.done&&b.played||0)-(!a.done&&a.played||0));
     show('library');list(focus);
   }catch(e){if(load===loadNumber)lock('Could not load the shelf. Check the PC and reload this page.');}
 }
 $('filter').onclick=()=>{filter=!filter;list();};
-$('reload').onclick=()=>library();
+$('reload').onclick=()=>library(null,null);
 function position(){return Math.min(selected.duration,offset+(audio.currentTime||0));}
 function chapterIndex(t){
   let n=0;
@@ -236,11 +296,19 @@ setInterval(async()=>{
   finally{checking=false;}
 },10000);
 
+function clearRemoteFocus(){
+  const previous=$('profileChoices').querySelector('.remoteFocus');
+  if(previous)previous.classList.remove('remoteFocus');
+}
+document.addEventListener('pointerdown',clearRemoteFocus);
+document.addEventListener('focusin',clearRemoteFocus);
 document.addEventListener('keydown',e=>{
   const k=e.key,active=document.activeElement;
   if(screen==='pairing'&&(/^[0-9]$/.test(k)||k==='Backspace')){e.preventDefault();key(k==='Backspace'?'⌫':k);return;}
+  const back=['Escape','Backspace','GoBack','BrowserBack'].includes(k)||e.keyCode===10009;
+  if(screen==='picker'&&profile&&back){e.preventDefault();cancelPicker();return;}
   if(screen==='playing'){
-    if(['Escape','Backspace','GoBack','BrowserBack'].includes(k)||e.keyCode===10009){e.preventDefault();leaveBook();return;}
+    if(back){e.preventDefault();leaveBook();return;}
     if(['MediaPlayPause',' ','MediaPlay','MediaPause'].includes(k)){
       e.preventDefault();
       if(!e.repeat&&!(k==='MediaPlay'&&!audio.paused)&&!(k==='MediaPause'&&audio.paused))$('play').click();
@@ -258,9 +326,16 @@ document.addEventListener('keydown',e=>{
     const r=el.getBoundingClientRect();
     const x=r.left+r.width/2-rect.left-rect.width/2,y=r.top+r.height/2-rect.top-rect.height/2;
     if(x*dx+y*dy<3)continue;
+    if(screen==='picker'&&dx&&Math.abs(y)>rect.height/2)continue;
     const value=Math.abs(x*dx+y*dy)+2*Math.abs(x*dy+y*dx);
     if(value<score){score=value;best=el;}
   }
-  if(best)best.focus();
+  if(best){
+    best.focus();
+    if(screen==='picker'){
+      clearRemoteFocus();
+      if(best.classList.contains('profileChoice'))best.classList.add('remoteFocus');
+    }
+  }
 });
 digits();library();

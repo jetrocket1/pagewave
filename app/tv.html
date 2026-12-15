@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pagewave Connect</title>
 <link rel="stylesheet" href="tv.css">
+<script src="portraits.js" defer></script>
 <script src="tv.js" defer></script>
 </head>
 <body>
@@ -18,8 +19,17 @@
   </div>
   <div id="keypad" aria-label="Enter pairing code"></div>
 </section>
+<section hidden id="picker" aria-labelledby="pickerTitle">
+  <h1 id="pickerTitle">Who’s listening?</h1>
+  <div id="profileChoices"></div>
+  <button id="cancelPicker" hidden>‹ &nbsp; Back to books</button>
+</section>
 <section hidden id="library">
-  <div class="row"><h1 id="shelfTitle">Your books</h1><button id="switchProfile" hidden>Switch profile</button><button id="filter" aria-pressed="false">In progress</button><button id="reload">Refresh</button></div>
+  <div class="row"><h1 id="shelfTitle">Your books</h1>
+    <button id="switchProfile" class="profileBadge" hidden aria-controls="picker"></button>
+    <span id="singleProfile" class="profileBadge" hidden></span>
+    <button id="filter" aria-pressed="false">In progress</button><button id="reload">Refresh</button>
+  </div>
   <div id="shelf"></div>
 </section>
 <section hidden id="playing">

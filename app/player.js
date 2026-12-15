@@ -41,10 +41,12 @@ $('undoSeek').onclick=()=>{
   start(b,from,!audio.paused);
 };
 function measurePlayback(stop=false){
-  if(state.trackingPaused){listeningSample=null;return;}
+  if(state.trackingPaused&&!listener?.minutes){listeningSample=null;return;}
   const time=Date.now(),position=audio.currentTime;
   if(!audio.seeking&&listeningSample){
-    Library.addListening(state.activity.days,Library.listeningDelta(listeningSample,position,time),time);
+    const delta=Library.listeningDelta(listeningSample,position,time);
+    if(!state.trackingPaused)Library.addListening(state.activity.days,delta,time);
+    countChildTime(delta,time);
   }
   listeningSample=stop||audio.paused||audio.seeking||audio.ended?null:{time,position,rate:audio.playbackRate};
 }
@@ -249,6 +251,7 @@ function stopPlayer(){
 }
 function start(b,pos,play=true,continuing=false) {
   if(!b)return;
+  if(play&&timeUp())return toast('Listening time is up for today.');
   measurePlayback(true);
   remember();
   const change=current()!==b;

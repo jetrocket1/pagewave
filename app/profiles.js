@@ -13,7 +13,7 @@ const Profiles=(()=>{
       const info=Object.fromEntries(Object.entries(b).filter(([key])=>shared.has(key)));
       const entry=person.items?.[b.id];
       const copy={pos:0,played:0,shelves:[],fav:false,done:false,...structuredClone(info),...structuredClone(entry)};
-      const epub=b.reader?.epub;
+      const epub=!person.audioOnly&&b.reader?.epub;
       if(!epub)delete copy.reader;
       else if(copy.reader?.epub!==epub)copy.reader={epub,section:0,offset:0,follow:false};
       return copy;
@@ -24,7 +24,7 @@ const Profiles=(()=>{
       upNext:(prefs.upNext||[]).filter(id=>ids.has(id)),scanOnLaunch:false};
   }
   function commit(root,person,snapshot){
-    if(!person)return root;
+    if(!person||person.guest)return root;
     if(person===root.owner){root.library=snapshot;return root;}
     const {books,...prefs}=snapshot;
     person.prefs=prefs;
@@ -32,7 +32,10 @@ const Profiles=(()=>{
     for(const b of books)person.items[b.id]=Object.fromEntries(Object.entries(b).filter(([key])=>!shared.has(key)));
     return root;
   }
-  function allowed(person,b){return !person.allowed||person.allowed.includes(b.id);}
+  function allowed(person,b){
+    if((person.child||person.guest)&&(!person.allowed||b.remote&&!b.offline))return false;
+    return !person.allowed||person.allowed.includes(b.id);
+  }
   return {open,project,commit,allowed};
 })();
 if(typeof module!=='undefined')module.exports=Profiles;
@@ -46,11 +49,11 @@ function allowedAction(action){
 function profileSnapshot(){
   return Profiles.commit(household,listener,listener?librarySnapshot():null);
 }
-function people(){return [household.owner,...household.members];}
+function people(){return [household.owner,...household.members,...(household.guest?.enabled?[household.guest]:[])];}
 function loadHousehold(data){
   household=Profiles.open(JSON.parse(data.contents));
   const target=people().find(p=>p.id===data.listener);
-  listener=target||(!data.listener&&!household.ask&&people().find(p=>!p.pin&&p.id===(household.start||'owner')));
+  listener=target||(!data.listener&&!household.ask&&people().find(p=>!guardian(p).pin&&p.id===(household.start||'owner')));
   document.body.classList.toggle('awaitProfile',!listener);
   if(!listener){
     state.look=normaliseLook();applyLook();chooseListener();return false;
@@ -88,12 +91,14 @@ function listenerDialog(title,body){
 }
 function chooseListener(){
   const cards=people().map(p=>'<div><button class="listenerCard" data-listen="'+p.id+'" aria-pressed="'+(p===listener)+'">'+avatar(p)+
-    '<b>'+esc(p.name)+'</b><small>'+(p===household.owner?'Library owner':'Listener')+(p.pin?' · PIN':'')+'</small></button>'+
-    (ownerActive()||p===listener?'<button class="editListener" data-person="'+p.id+'" aria-label="Edit '+esc(p.name)+'">Edit</button>':'')+'</div>').join('');
+    '<b>'+esc(p.name)+'</b><small>'+(p===household.owner?'Library owner':p.child?'Child':p.guest?'Temporary':'Listener')+(guardian(p).pin?' · PIN':'')+'</small></button>'+
+    (ownerActive()||p===listener&&!p.guest&&!p.child?'<button class="editListener" data-person="'+p.id+'" aria-label="Edit '+esc(p.name)+'">Edit</button>':'')+'</div>').join('');
   const admin=ownerActive()?'<div class="listenerActions"><button class="secondary" id="newListener">'+icon('plus')+'Add profile</button>'+
     '<label>At startup<select id="listenerStart"><option value="">Ask who’s listening</option>'+people().map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')+'</select></label></div>':'';
   listenerDialog('Who’s listening?','<div class="listeners">'+cards+'</div>'+admin+
-    (listener?'<button id="lockListeners" class="secondary">Lock and switch</button>':''));
+    (ownerActive()&&!household.guest?.enabled?'<button id="setupGuest" class="secondary">Set up guest</button>':'')+
+    (listener?'<button id="lockListeners" class="secondary">'+(listener.guest?'End guest session':'Lock and switch')+'</button>':''));
+  if($('setupGuest'))$('setupGuest').onclick=()=>editListener(guestPerson());
   if(listener)$('lockListeners').onclick=()=>switchListener('locked');
   const panel=$('listenerPanel');
   for(const el of panel.querySelectorAll('[data-listen]'))el.onclick=()=>selectListener(people().find(p=>p.id===el.dataset.listen));
@@ -106,7 +111,7 @@ function chooseListener(){
   if(shareSet)listenerMessage('Switching listeners stops the current Connect session.');
 }
 function editListener(person){
-  if(!ownerActive()&&listener!==person)return;
+  if(!ownerActive()&&(listener!==person||person.guest||person.child))return;
   const draft=person||{id:uid(),name:'',avatar:'phones'};
   listenerDialog(person?'Edit profile':'Add profile','<form id="personForm"><label class="field">Name<input name="name" required maxlength="32" value="'+esc(draft.name)+'"></label>'+
     '<fieldset><legend>Avatar</legend>'+Object.keys(avatarChoices).map(key=>'<label title="'+avatarChoices[key]+'"><input type="radio" name="avatar" aria-label="'+avatarChoices[key]+'" value="'+key+'" '+(draft.avatar===key?'checked':'')+'>'+avatar({avatar:key})+'</label>').join('')+
@@ -114,6 +119,7 @@ function editListener(person){
     '<div class="actions"><button type="button" id="cancelProfile">Back</button><button class="primary">Save profile</button></div></form>');
   $('cancelProfile').onclick=chooseListener;
   wirePersonOptions($('personForm'));
+  wireParentOptions($('personForm'),draft);
   $('personForm').onsubmit=async e=>{
     e.preventDefault();
     const form=new FormData(e.target),name=form.get('name').trim();
@@ -123,7 +129,9 @@ function editListener(person){
     try{await savePersonOptions(draft,form);}
     catch(error){listenerMessage(error.message);return;}
     finally{formNode.inert=false;}
+    familySettings(draft,form);
     draft.name=name;draft.avatar=form.get('avatar');
+    if(draft.guest)household.guest=draft;
     if(!person){household.members.push(draft);household.ask=true;}
     paintListener();saved();chooseListener();
   };
@@ -131,7 +139,7 @@ function editListener(person){
 async function selectListener(person){
   if(!person||switchingListener)return;
   if(person===listener){$('listenerPanel').close();return;}
-  if(person.pin)return requestPin(person);
+  if(guardian(person).pin)return requestPin(person);
   return switchListener(person.id);
 }
 async function switchListener(id){
@@ -171,7 +179,7 @@ async function pinMatches(person,pin){
   return valid;
 }
 function requestPin(person){
-  listenerDialog('Unlock '+esc(person.name),'<form id="unlockForm"><label class="field">Profile PIN<input type="password" autocomplete="off" required inputmode="numeric" maxlength="8" pattern="[0-9]{4,8}"></label>'+
+  listenerDialog('Unlock '+esc(person.name),'<form id="unlockForm"><label class="field">'+(guardian(person)===person?'Profile':'Owner')+' PIN<input type="password" autocomplete="off" required inputmode="numeric" maxlength="8" pattern="[0-9]{4,8}"></label>'+
     '<div class="actions"><button type="button" id="backToNames">Back</button><button class="primary">Unlock</button></div></form>');
   $('backToNames').onclick=chooseListener;
   const form=$('unlockForm');
@@ -181,11 +189,11 @@ function requestPin(person){
     if(submit.disabled)return;
     submit.disabled=true;
     try{
-      const valid=await pinMatches(person,input.value);
+      const valid=await pinMatches(guardian(person),input.value);
       if(!form.isConnected||!$('listenerPanel').open)return;
       if(valid)return switchListener(person.id);
       input.value='';input.focus();
-      listenerMessage(person.pin.retry>Date.now()?'Too many tries. Wait a minute.':'Incorrect PIN. Try again.');
+      listenerMessage(guardian(person).pin.retry>Date.now()?'Too many tries. Wait a minute.':'Incorrect PIN. Try again.');
     }finally{submit.disabled=false;}
   };
 }
@@ -193,11 +201,11 @@ function personOptions(draft){
   const access=ownerActive()&&draft!==household.owner;
   return '<div class="profilePicture"><label>Profile photo<input type="file" name="photo" accept="image/jpeg,image/png" id="portraitFile"></label>'+
     (draft.photo?'<label><input type="checkbox" name="noPhoto"> Remove photo</label>':'')+'</div>'+
-    '<details id="pinOptions"><summary>'+(draft.pin?'Change profile PIN':'Set a profile PIN')+'</summary>'+
+    parentOptions(draft)+(draft.guest?'':'<details id="pinOptions"><summary>'+(draft.pin?'Change profile PIN':'Set a profile PIN')+'</summary>'+
     '<p>Use 4 to 8 digits. This locks the profile inside Pagewave. Anyone with access to the Windows files can still read local data.</p>'+
     (draft.pin&&draft===listener?pinField('oldPin','Current PIN'):'')+
     pinField('newPin','New PIN')+pinField('confirmPin','Repeat PIN')+
-    (draft.pin?'<label><input name="clearPin" type="checkbox"> Remove PIN</label>':'')+'</details>'+
+    (draft.pin?'<label><input name="clearPin" type="checkbox"> Remove PIN</label>':'')+'</details>')+
     (access?'<details id="accessOptions"><summary>Library access</summary>'+
       '<label class="field">Available books<select name="access"><option value="all">All books, including new ones</option><option value="selected" '+(draft.allowed?'selected':'')+'>Only selected books</option></select></label>'+
       '<div id="accessList"><input type="search" placeholder="Find a title or author" aria-label="Find a title or author">'+
@@ -219,6 +227,8 @@ function wirePersonOptions(form){
   }
 }
 async function savePersonOptions(draft,values){
+  if((values.has('child')||values.has('guestEnabled'))&&!household.owner.pin)throw Error('Set a PIN on the owner profile first to protect the full library.');
+  if(draft===household.owner&&familyMode()&&values.has('clearPin'))throw Error('Keep the owner PIN while child or guest profiles are enabled.');
   const pin=values.get('newPin'),remove=values.has('clearPin');
   if(pin||remove||values.get('confirmPin')){
     if(draft===listener&&draft.pin&&!await pinMatches(draft,values.get('oldPin')))throw Error('Check your current PIN and try again.');
@@ -233,5 +243,70 @@ async function savePersonOptions(draft,values){
   if(ownerActive()&&values.has('access')){
     if(values.get('access')==='selected')draft.allowed=values.getAll('allow');
     else delete draft.allowed;
+  }
+}
+
+function familyMode(){
+  return !!household.guest?.enabled||household.members.some(p=>p.child);
+}
+function guestPerson(){
+  return household.guest||{id:'guest',guest:true,name:'Guest',avatar:'waves',allowed:[],enabled:false};
+}
+function guardian(person){
+  if(person.pin||!familyMode())return person;
+  const children=household.members.filter(p=>p.child).length;
+  if(person.child&&children===1||person.guest&&!children)return person;
+  return household.owner;
+}
+function parentOptions(draft){
+  if(!ownerActive()||draft===household.owner)return '';
+  if(draft.guest)return '<label class="familyChoice"><input type="checkbox" name="guestEnabled" '+(draft.enabled?'checked':'')+'> Allow guest listening</label><p>Guest listening history and changes are discarded at sign-out or close. Select the books to share below.</p>';
+  return '<label class="familyChoice"><input type="checkbox" name="child" '+(draft.child?'checked':'')+'> Child profile</label>'+
+    '<div id="parentRules"><small>Only selected local or downloaded books. New books stay hidden until you add them.</small>'+
+    '<label><input type="checkbox" name="allowReading" '+(draft.audioOnly?'':'checked')+'> Allow attached EPUBs</label>'+
+    '<label>Listening minutes per day<input name="minutes" type="number" min="0" max="1440" value="'+(draft.minutes||0)+'"></label><small>Use 0 for unlimited listening. Timed profiles listen on this PC only.</small></div>';
+}
+function wireParentOptions(form,draft){
+  if(!ownerActive()||draft===household.owner)return;
+  function sync(){
+    const limited=draft.guest||form.elements.child.checked;
+    if($('parentRules'))$('parentRules').hidden=!limited;
+    const choice=form.elements.access;
+    choice.options[0].disabled=limited;
+    if(limited){
+      choice.value='selected';
+      $('accessOptions').open=true;
+    }
+    for(const row of $('accessList').querySelectorAll('label')){
+      const b=book(row.querySelector('input').value);
+      row.classList.toggle('noStream',!!(limited&&b?.remote&&!b.offline));
+    }
+    choice.onchange();
+  }
+  if(form.elements.child)form.elements.child.onchange=sync;
+  sync();
+}
+function familySettings(draft,values){
+  if(!ownerActive())return;
+  if(draft.guest)draft.enabled=values.has('guestEnabled');
+  else if(draft!==household.owner){
+    draft.child=values.has('child');
+    draft.audioOnly=draft.child&&!values.has('allowReading');
+    draft.minutes=draft.child?Number(values.get('minutes')):0;
+  }
+  if(draft.child||draft.guest)draft.allowed=values.getAll('allow');
+  if(familyMode()||draft.child||draft.enabled)household.ask=true;
+}
+function minutesUsed(person,now){
+  return person.usage?.day===Library.dayKey(new Date(now))?person.usage.seconds:0;
+}
+function timeUp(){
+  return !!listener?.minutes&&minutesUsed(listener,Date.now())>=listener.minutes*60;
+}
+function countChildTime(delta,now){
+  if(!listener?.minutes||!delta)return;
+  listener.usage={day:Library.dayKey(new Date(now)),seconds:minutesUsed(listener,now)+delta};
+  if(timeUp()&&!audio.paused){
+    audio.pause();toast('Listening time is up for today.',6500);
   }
 }

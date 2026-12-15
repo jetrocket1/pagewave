@@ -978,6 +978,27 @@ sealed partial class Bookrest {
         await WaitJs("listener?.name==='River' && state.books.length===1");
         await Check("state.books[0].pos===4 && !allowedAction('remove') && !allowedAction('scan')");
         await SwitchTest("owner");
+        await Js("chooseListener();editListener(household.members[0]);window.f=$('personForm');f.elements.child.click();f.elements.minutes.value=15;f.elements.allowReading.checked=false;f.elements.clearPin.checked=true;f.requestSubmit()");
+        await WaitJs("$('listenerMessage').textContent.includes('owner profile')");
+        await Js("setListenerPin(household.owner,'4242').then(()=>f.requestSubmit())");
+        await WaitJs("household.members[0].child && $('setupGuest')");
+        await Js("$('setupGuest').click();f=$('personForm');f.elements.guestEnabled.checked=true;f.querySelector('[name=allow][value='+CSS.escape(state.books.find(b=>!b.remote).id)+']').checked=true;f.requestSubmit()");
+        await WaitJs("household.guest?.enabled && $('lockListeners')");
+        await Check("guardian(household.guest)===household.owner && guardian(household.members[0])===household.members[0]");
+        await Shot("family");
+        await SwitchTest("River");
+        await Check("listener.child && listener.audioOnly && listener.minutes===15 && state.books.length===1 && !state.books[0].reader");
+        await Js("state.trackingPaused=true;countChildTime(900,Date.now());start(state.books[0],1);chooseListener()");
+        await Check("audio.paused && timeUp() && !$('newListener') && !$('listenerPanel').querySelector('[data-person]')");
+        for(int round=0;round<2;round++){
+            await Js("chooseListener();$('listenerPanel').querySelector('[data-listen=guest]').click();$('unlockForm').querySelector('input').value='4242';$('unlockForm').requestSubmit()");
+            await Task.Delay(850);
+            await WaitJs("listener?.guest && state.books.length===1");
+            await Check("!state.books[0].pos && !state.books[0].rating && !household.guest.items");
+            await Js("state.books[0].pos=3;state.books[0].rating=5;saved()");
+            await SwitchTest("River");
+            await Check("timeUp() && state.books[0].pos===4");
+        }
     }
     async Task RunTests() {
         web.IsMuted=true;

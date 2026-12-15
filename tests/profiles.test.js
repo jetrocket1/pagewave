@@ -53,3 +53,19 @@ test('a selected library hides future additions, queue entries and bookcase refe
   person.allowed=['a'];
   assert.deepEqual(P.project(root,person).books.map(b=>b.pos),[5]);
 });
+
+test('family rules exclude streams and hide attached EPUBs, guests leave no history',()=>{
+  const {owner,person,root}=fixture();
+  owner.books.push({id:'stream',remote:true},{id:'local',remote:true,offline:true});
+  Object.assign(person,{child:true,audioOnly:true});
+  assert.deepEqual(P.project(root,person).books,[]);
+  person.allowed=['a','stream','local'];
+  const child=P.project(root,person);
+  assert.deepEqual(child.books.map(b=>b.id),['a','local']);
+  assert.equal(child.books[0].reader,undefined);
+  const guest={guest:true,allowed:['a']},session=P.project(root,guest);
+  session.books[0].pos=42;
+  P.commit(root,guest,session);
+  assert.equal(P.project(root,guest).books[0].pos,0);
+  assert.equal(owner.books[0].pos,13);
+});

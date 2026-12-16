@@ -13,9 +13,17 @@ function clock(seconds){
   const t=Math.floor(seconds);
   return [Math.floor(t/3600),Math.floor(t/60)%60,t%60].slice(t>=3600?0:1).map(x=>String(x).padStart(2,'0')).join(':');
 }
+function savedMark(visible){
+  const mark=$('savedMark');
+  const label=direct?'Synced to Audiobookshelf':'Saved on PC';
+  mark.hidden=!visible;
+  mark.title=label;
+  mark.setAttribute('aria-label',label);
+}
 function notice(message){$('notice').textContent=message;}
 function show(id){
   screen=id;
+  savedMark(false);
   for(const name of ['pairing','picker','library','playing'])$(name).hidden=name!==id;
   $('leave').hidden=id==='pairing';
   window.scrollTo(0,0);
@@ -238,9 +246,17 @@ function update(){
   label('elapsed',clock(t));
   label('total',clock(selected.duration));
   timeline.value=t;
-  label('play',audio.paused?'Play':'Pause');
+  const playLabel=audio.paused?'Play':'Pause';
+  if($('play').getAttribute('aria-label')!==playLabel){
+    $('play').setAttribute('aria-label',playLabel);
+    $('play').classList.toggle('playing',!audio.paused);
+  }
+  const time=clock(t)+' of '+clock(selected.duration);
+  if(timeline.getAttribute('aria-valuetext')!==time)timeline.setAttribute('aria-valuetext',time);
   $('next').disabled=index+1>=selected.chapters.length;
   label('rate',speed+'×');
+  const rateLabel='Playback speed, '+speed+'×';
+  if($('rate').getAttribute('aria-label')!==rateLabel)$('rate').setAttribute('aria-label',rateLabel);
 }
 // Serialise writes. A pause, rewind or late TV update must never overwrite
 // playback that has already moved to a different position on another screen.
@@ -257,7 +273,7 @@ function save(finished=false){
       if(b!==selected)return;
       if(r.status===401)return lock(expired);
       if(r.status===409){
-        conflict=true;audio.pause();
+        conflict=true;savedMark(false);$('sync').textContent='';audio.pause();
         unsaved=false;
         notice(direct?'Your place changed on another device. Nothing was overwritten. Return to Library to reload.':'This book changed or is playing on the PC. Return to Library to reload your place.');return;
       }
@@ -271,9 +287,10 @@ function save(finished=false){
         const next=b.series&&books.slice(books.indexOf(b)+1).find(x=>!x.done&&x.series===b.series);
         notice(next?'Book finished · Next in the series: '+next.title:'Book finished. Take a moment to savour the ending.');
       }
-      $('sync').textContent=finished?'Book completed':(direct?'Saved to Audiobookshelf · ':'Saved on PC · ')+clock(ms/1000);
+      savedMark(true);
+      $('sync').textContent=finished&&profile?.tone==='Minimal'?'Book completed':'';
     }catch(e){if(b===selected){
-      unsaved=true;$('sync').textContent='Position not saved. Check the connection and pause to retry.';
+      unsaved=true;savedMark(false);$('sync').textContent='Position not saved. Check the connection and pause to retry.';
     }}
   });
   return pending;
@@ -368,7 +385,10 @@ $('play').onclick=()=>{
 $('skip').onclick=()=>seek(position()+15,!audio.paused);
 $('rewind').onclick=()=>seek(position()-15,!audio.paused);
 $('prev').onclick=()=>seek(selected.chapters[Math.max(0,chapterIndex(position())-1)].at,!audio.paused);
-$('next').onclick=()=>seek(selected.chapters[chapterIndex(position())+1].at,!audio.paused);
+$('next').onclick=()=>{
+  const next=selected?.chapters[chapterIndex(position())+1];
+  if(next)seek(next.at,!audio.paused);
+};
 $('rate').onclick=()=>{
   speed=[.5,.75,1,1.25,1.5,1.75,2].find(n=>n>speed)||.5;
   audio.playbackRate=speed;update();
@@ -387,7 +407,7 @@ audio.onended=()=>{
   if(part+1<selected.tracks.length)seek(offset+selected.tracks[part],true);
   else {update();save(true);}
 };
-audio.onerror=()=>{if(selected)notice('Cannot play this track. Check that the file is available and the TV supports its format.');};
+audio.onerror=()=>{if(selected)notice('Cannot play this track. Check that the file is available and this device supports its format.');};
 window.addEventListener('pagehide',()=>{if(selected)save();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&selected){if(!mobileApple&&!compact.matches)audio.pause();save();}});
 setInterval(async()=>{

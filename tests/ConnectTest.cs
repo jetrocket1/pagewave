@@ -65,7 +65,7 @@ sealed partial class Bookrest {
             await tv.ExecuteScriptAsync("$('handoff').click()");
             await TvWait(tv,"screen==='playing' && !audio.paused && position()>15 && position()<22");
             await tv.ExecuteScriptAsync("audio.pause();seek(48,false)");
-            await TvWait(tv,"selected.pos===48000 && part===1 && $('sync').textContent.includes('Audiobookshelf')");
+            await TvWait(tv,"selected.pos===48000 && part===1 && !$('savedMark').hidden && $('savedMark').title.includes('Audiobookshelf') && !$('sync').textContent");
             await TvShot(tv,"pi-player");
             await tv.ExecuteScriptAsync("leaveBook()");
             await TvWait(tv,"screen==='library' && books[0].pos===48000");
@@ -230,12 +230,12 @@ sealed partial class Bookrest {
             await TvWait(tv,"document.documentElement.scrollWidth<=innerWidth && $('play').offsetWidth>=44");
             screen.Dock=DockStyle.Fill;
             await tv.ExecuteScriptAsync("audio.pause();seek(19,false)");
-            await TvWait(tv,"Math.abs(sample.pos-19000)<50 && !conflict");
+            await TvWait(tv,"Math.abs(sample.pos-19000)<50 && !conflict && !$('savedMark').hidden && $('savedMark').title==='Saved on PC' && !$('sync').textContent && $('play').getAttribute('aria-label')==='Play'");
             await WaitJs("Math.abs(sharedSample.pos-19)<.05 && audio.paused && !errors.length");
             await Check("Welcome.handoff(sharedSample)==='browser' && connectBooks(false,'owner',['owner'],sharedSample.handoff.device).find(b=>b.id===sharedSample.id).from==='' && !JSON.stringify(connectBooks()).includes(sharedSample.handoff.device)");
             await Js("sharedSample.pos=24;saved()");
             await tv.ExecuteScriptAsync("seek(22,false)");
-            await TvWait(tv,"conflict && audio.paused");
+            await TvWait(tv,"conflict && audio.paused && $('savedMark').hidden && $('notice').textContent");
             await Check("sharedSample.pos===24");
             await tv.ExecuteScriptAsync("leaveBook()");
             await TvWait(tv,"screen==='library' && books.find(b=>b.id===sample.id).pos===24000");
@@ -321,7 +321,7 @@ sealed partial class Bookrest {
             await TvWait(tv,"books.length===8 && profile.id==='owner'");
             await TvWait(tv,"!filter && $('switchProfile').textContent==='Owner' && !history.state");
             await tv.ExecuteScriptAsync("$('leave').click()");
-            await TvWait(tv,"screen==='pairing' && !books.length && !$('sync').textContent");
+            await TvWait(tv,"screen==='pairing' && !books.length && $('savedMark').hidden && !$('sync').textContent");
             await tv.ExecuteScriptAsync("request('/session').then(r=>window.loggedOut=r.status)");
             await TvWait(tv,"window.loggedOut===401");
             await TvWait(tv,"!profile && !$('profileChoices').children.length && !$('switchProfile').textContent");

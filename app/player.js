@@ -174,6 +174,28 @@ timeMode.onclick=()=>{
   if(!playerInfo.hidden)showPlayingProgress(current(),displayedRange.index);
   saved();
 };
+const saveDescriptions={
+  synced:'Position synced to Audiobookshelf',
+  pending:'Listening since the last Audiobookshelf save',
+  conflict:'Two saved positions. Review them in Settings → Connections.',
+  unavailable:'This book is unavailable on Audiobookshelf.',
+  paused:'Audiobookshelf sync paused. Check Settings → Connections.'
+};
+function updateSaveMark(b){
+  const full=$('fullSave'),dock=$('dockSave');
+  const mode=AbsShelf.playerState(b);
+  if(full.dataset.mode===mode&&(!dock||dock.dataset.mode===mode))return;
+  for(const el of [full,dock]){
+    if(!el)continue;
+    el.dataset.mode=mode;
+    el.hidden=!mode;
+    if(!mode)continue;
+    const label=saveDescriptions[mode];
+    el.title=label;
+    el.setAttribute('aria-label',label);
+    el.innerHTML=icon(mode==='synced'?'cloudSaved':mode==='pending'?'cloudOutline':'cloudWarning');
+  }
+}
 function reportPosition() {
   const b=current();
   if(!b)return;
@@ -189,6 +211,13 @@ function reportPosition() {
   followPosition(b);
   if(page==='home')refreshHome(b);
   const chapter=showTimeline(b);
+  updateSaveMark(b);
+  const next=$('nextChapter'),last=displayedRange.index>=queue.length-1;
+  if(next.disabled!==last){
+    if(last&&document.activeElement===next)$('toggle').focus({preventScroll:true});
+    next.disabled=last;
+    next.title=last?'Last chapter':'Next chapter';
+  }
   if(!playerInfo.hidden)showPlayingProgress(b,displayedRange.index);
   $('now').querySelector('.meta span').textContent=queue.length>1?chapter?.title||b.title:b.author||'Unknown author';
   const info=document.querySelector('article[data-id="'+b.id+'"] .progress');
@@ -208,15 +237,13 @@ function updatePlayer(){
   if(!b||reading||mini)setExpanded(false);
   if(!playerInfo.hidden)showPlayingBook(b);
   if(!b)return;
-  $('now').innerHTML=cover(b)+'<div class="meta"><strong>'+esc(b.title)+'</strong><span></span></div>';
+  $('now').innerHTML=cover(b)+'<div class="meta"><div class="nowLabel"><strong>'+esc(b.title)+'</strong><i id="dockSave" class="saveMark" role="img" hidden></i></div><span></span></div>';
   refreshPlayerArt(b);
   $('now').title=mini?'Return to library':b.title+' · View chapters';
   $('toggle').innerHTML=icon(isPlaying(b)?'pause':'play');
   $('toggle').title=isPlaying(b)?'Pause':'Play';
-  $('volume').value=state.volume;
-  $('mute').innerHTML=icon(state.volume?'sound':'mute');
-  $('mute').title=state.volume?'Mute':'Unmute';
-  fill($('volume'));
+  $('toggle').setAttribute('aria-label',$('toggle').title);
+  showVolume(state.volume);
   const buttons=document.querySelectorAll('article .quick,.seriesList article [data-do=play]');
   const index=buttons.length>1?new Map(state.books.map(item=>[item.id,item])):null;
   buttons.forEach(btn=>{
@@ -375,10 +402,16 @@ function seek(t) {
 }
 function setVolume(n) {
   state.volume=n;studioVolume();mixScene();
+  showVolume(n);
+}
+function showVolume(n){
   $('volume').value=n;
+  $('volume').title=Math.round(n*100)+'%';
+  $('volume').setAttribute('aria-valuetext',$('volume').title);
   fill($('volume'));
   $('mute').innerHTML=icon(n?'sound':'mute');
   $('mute').title=n?'Mute':'Unmute';
+  $('mute').setAttribute('aria-label',$('mute').title);
 }
 const speedRange=$('speedRange');
 function showListeningTime(){

@@ -237,7 +237,7 @@
     <div id="playerInfo" hidden>
       <h2 id="playingTitle"></h2>
       <p id="playingByline"></p>
-      <div class="playState"><i aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><span id="playState"></span><span id="playingSeries"></span></div>
+      <div class="playState"><i aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><span id="playState"></span><span id="fullSave" class="saveMark" role="img" hidden></span><span id="playingSeries"></span></div>
       <div class="chapterLine">
         <button id="playingChapter" title="Search chapters and bookmarks (Ctrl+J)"></button>
         <small id="playingProgress"></small>
@@ -254,7 +254,7 @@
       <button class="icon" data-do="back" data-icon="back" title="Back 15 seconds"></button>
       <button id="toggle" class="round" data-do="toggle" title="Play"></button>
       <button class="icon" data-do="forward" data-icon="forward" title="Forward 15 seconds"></button>
-      <button class="icon" data-do="next" data-icon="next" title="Next chapter"></button>
+      <button id="nextChapter" class="icon" data-do="next" data-icon="next" title="Next chapter"></button>
       <button class="icon" id="compact" data-do="compact" data-icon="compact" title="Mini player (Ctrl+Shift+M)"></button>
     </div>
     <div class="timeline">

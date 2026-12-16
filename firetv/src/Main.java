@@ -39,6 +39,7 @@ public final class Main extends Activity {
     private TextView value, hint, chapter, elapsed, end, status, play, speed, sleep, eta;
     private View fill;
     private TVArt.Synced synced;
+    private TextView nextChapter;
     private static final String SYNC_RETRY="Saved here. Refresh Library to retry sync.";
     private View curtain;
     private android.animation.ValueAnimator dawn;
@@ -217,7 +218,7 @@ public final class Main extends Activity {
             place(new ImageView(this),18,15,36,36).setImageResource(R.drawable.icon);
             if(s==Screen.SHELF&&pc!=offline)welcomeButton(60,10,125,46);
             else title("Pagewave",24,61,11,135,42);
-            if(!listenerButton(s))text(label,11,GOLD,195,14,176,38).setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+            if(s!=Screen.PLAYER&&!listenerButton(s))text(label,11,GOLD,195,14,176,38).setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
             return;
         }
         stage.setBackground(new TVArt.Backdrop(roomColour(),s==Screen.ADDRESS||s==Screen.CODE?736:525,false));
@@ -411,11 +412,12 @@ public final class Main extends Activity {
         if(page<last)button("Next page",784,464,128,42,()->{page++;shelf(0);});
     }
     private TextView transport(int id,String label,int center,int size,Runnable action){
-        TVArt.Transport v=place(new TVArt.Transport(this,id,label),center-size/2,355-size/2,size,size);
+        TVArt.Transport v=place(new TVArt.Transport(this,id,label,phone),center-size/2,(phone?497:355)-size/2,size,size);
         if(Build.VERSION.SDK_INT>=26)v.setDefaultFocusHighlightEnabled(false);
         v.setOnClickListener(btn->action.run());
         v.setOnFocusChangeListener((btn,on)->{
-            btn.animate().scaleX(on?1.12f:1).scaleY(on?1.12f:1).setDuration(135).start();btn.invalidate();
+            if(!phone)btn.animate().scaleX(on?1.12f:1).scaleY(on?1.12f:1).setDuration(135).start();
+            btn.invalidate();
         });
         return v;
     }
@@ -1413,9 +1415,10 @@ public final class Main extends Activity {
     private void openBook(Book b){openBook(b,false);}
     private void openBook(Book b,boolean silent){
         begin(Screen.PLAYER,b.source.optBoolean("hasEpub")?"AUDIO + EPUB":"NOW LISTENING");
-        heardHere=0;selected=b;returnBook=b.id;
-        synced=!phone&&pc instanceof Provider&&!((Provider)pc).jelly
-            ?place(new TVArt.Synced(this),217,30,24,24):null;
+        heardHere=0;selected=b;returnBook=b.id;saveWarning=false;
+        int destination=pc==offline?TVArt.Synced.DEVICE:!(pc instanceof Provider)?TVArt.Synced.PC:
+            ((Provider)pc).jelly?TVArt.Synced.DEVICE:TVArt.Synced.CLOUD;
+        synced=place(new TVArt.Synced(this,destination),phone?198:217,phone?21:30,24,24);
         cinema(b,cache.get(b.id));
         TextView mix,eqButton;
         Runnable bedtime=()->{
@@ -1439,12 +1442,11 @@ public final class Main extends Activity {
             elapsed=text("",13,CREAM,20,433,77,27);
             eta=text("",13,SAGE,96,433,198,27);eta.setGravity(Gravity.CENTER);
             end=text(clock(b.duration),13,CREAM,295,433,75,27);end.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
-            button("Prev",20,470,57,54,()->player.chapter(-1));
-            button("−15 s",82,470,61,54,()->player.skip(-15000));
-            play=button("Play",149,470,92,54,()->player.toggle());
-            play.setBackground(tile(GOLD,14,0));play.setTextColor(INK);
-            button("+15 s",247,470,61,54,()->player.skip(15000));
-            button("Next",313,470,57,54,()->player.chapter(1));
+            transport(-2,"Previous chapter",49,52,()->player.chapter(-1));
+            transport(-1,"Back 15 seconds",118,60,()->player.skip(-15000));
+            play=transport(0,"Play",195,70,()->player.toggle());
+            transport(1,"Forward 15 seconds",272,60,()->player.skip(15000));
+            nextChapter=transport(2,"Next chapter",341,52,()->player.chapter(1));
             speed=button("",20,536,119,46,()->player.rate());
             sleep=button("Sleep timer",146,536,129,46,this::timer);
             button("Bedtime",282,536,88,46,bedtime);
@@ -1478,7 +1480,7 @@ public final class Main extends Activity {
             transport(-1,"Back 15 seconds",556,58,()->player.skip(-15000));
             play=transport(0,"Play",652,76,()->player.toggle());
             transport(1,"Forward 15 seconds",748,58,()->player.skip(15000));
-            transport(2,"Next chapter",833,52,()->player.chapter(1));
+            nextChapter=transport(2,"Next chapter",833,52,()->player.chapter(1));
             speed=button("",392,418,120,43,()->player.rate());
             sleep=button("Sleep timer",522,418,154,43,this::timer);
             mix=button("Ambience",686,418,121,43,()->{});
@@ -1577,7 +1579,12 @@ public final class Main extends Activity {
         if(p.width!=width){p.width=width;fill.setLayoutParams(p);}
         showText(speed,"Speed  "+player.speed+"×");
         showText(play,player.wantsPlay?"Pause":"Play");
-        if(!phone)play.setContentDescription(play.getText());
+        if(!TextUtils.equals(play.getContentDescription(),play.getText()))play.setContentDescription(play.getText());
+        boolean hasNext=i+1<b.chapters.length;
+        if(nextChapter.isEnabled()!=hasNext){
+            if(!hasNext&&nextChapter.hasFocus())play.requestFocus();
+            nextChapter.setEnabled(hasNext);nextChapter.setFocusable(hasNext);nextChapter.setAlpha(hasNext?1f:.4f);
+        }
         stage.setKeepScreenOn(!phone&&player.wantsPlay);
         showText(sleep,sleepAt==0?"Sleep timer":"Sleep  "+clock(sleepAt-SystemClock.elapsedRealtime()));
     }
@@ -1592,32 +1599,29 @@ public final class Main extends Activity {
             ui.postDelayed(this,player==null?2000:500);
         }
     };
-    void message(String s){status.setText(s);}
+    private boolean saveWarning;
+    void message(String s){saveWarning=false;status.setText(s);}
     void sync(long pos,boolean done){
         Book b=selected;Connect client=pc;
         if(b==null||b.stale||client==null)return;
         jobs.execute(()->{
             try{
                 client.save(b,pos,done);
-                String where=client instanceof Provider&&!((Provider)client).jelly?"Synced to Audiobookshelf":client instanceof Provider||client==offline?"Saved on device":"Saved on PC";
                 ui.post(()->{
                     if(selected!=b||b.stale||pc!=client)return;
-                    if(synced!=null){
-                        synced.setVisibility(View.VISIBLE);
-                        // An audio or EPUB error may have arrived while the save was in flight.
-                        if(SYNC_RETRY.contentEquals(status.getText()))message("");
-                        if(!done)return;
-                    }
-                    message(done?"Book completed":where+"  ·  "+clock(pos));
+                    synced.setVisibility(View.VISIBLE);
+                    if(done)message("Book completed");
+                    else if(saveWarning)message("");
                 });
             }catch(Exception e){
                 ui.post(()->{
                     if(selected!=b||pc!=client)return;
-                    if(synced!=null)synced.setVisibility(View.INVISIBLE);
+                    synced.setVisibility(View.INVISIBLE);
                     if(e instanceof Connect.Failure&&((Connect.Failure)e).status==401){unavailable(e);return;}
                     if(b.stale){player.pause();message("Two positions saved. Return to Library to choose.");}
                     else if(client instanceof Provider&&!((Provider)client).jelly)message(SYNC_RETRY);
                     else message(client==offline?"Could not save. Check device storage.":"Could not save. Check the connection.");
+                    saveWarning=true;
                 });
             }
         });

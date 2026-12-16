@@ -16,7 +16,7 @@
 <script src="tv.js" defer></script>
 </head>
 <body>
-<header><div class="brand"><img src="pagewave.svg" alt="">Pagewave</div><span class="overline">Connect</span>
+<header><div class="brand"><img src="pagewave.svg" alt="">Pagewave<span hidden id="savedMark" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="cloud" d="M6 19C.2 19-.6 11 5 9.6C6.7 2 17 2.6 18.5 10C24.5 10.3 24.5 19 18 19Z"/><path class="pc" d="M2 4h20v14H2zM12 18v3M8 21h8"/><path class="tick" d="M8.7 12l2.3 2.3 4.4-4.4"/></svg></span></div><span class="overline">Connect</span>
 <button hidden id="leave">Disconnect</button></header>
 <main>
 <section id="pairing" hidden>
@@ -51,16 +51,15 @@
     <p id="chapter"></p>
     <select class="phoneOnly" id="parts" aria-label="Jump to chapter"></select>
     <input type="range" id="timeline" aria-label="Playback position" min="0" step="1" value="0">
-    <div class="row times"><span id="elapsed"></span><span id="total"></span></div>
+    <div class="row times"><span id="elapsed"></span><small id="chapterLeft"></small><span id="total"></span></div>
     <div class="row controls">
-      <button id="prev" aria-label="Previous chapter">|‹</button>
-      <button id="rewind" aria-label="Back 15 seconds">−15</button>
-      <button id="play">Play</button>
-      <button id="skip" aria-label="Forward 15 seconds">+15</button>
-      <button id="next" aria-label="Next chapter">›|</button>
+      <button id="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M5 4h2v16H5zM20 4v16L8 12z"/></svg></button>
+      <button id="rewind" aria-label="Back 15 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a9 9 0 1 0 5 0M6 2l4 2-3 3"/><text x="12" y="16" text-anchor="middle">15</text></svg></button>
+      <button id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="start" d="M6 3v18l15-9z"/><path class="pause" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg></button>
+      <button id="skip" aria-label="Forward 15 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a9 9 0 1 0 5 0M6 2l4 2-3 3"/><text x="12" y="16" text-anchor="middle">15</text></svg></button>
+      <button id="next" aria-label="Next chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M5 4h2v16H5zM20 4v16L8 12z"/></svg></button>
       <button id="rate" aria-label="Playback speed">1×</button>
     </div>
-    <small class="phoneOnly" id="chapterLeft"></small>
     <small id="sync" role="status"></small>
     </div>
   </div>

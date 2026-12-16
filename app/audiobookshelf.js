@@ -24,6 +24,16 @@ const AbsShelf=(()=>{
     if(same(base,local)&&(!base.revision||remote.revision))return 'pull';
     return 'conflict';
   }
+  function saveState(b,error){
+    if(b.absConflict)return 'conflict';
+    if(b.absUnavailable)return 'unavailable';
+    if(error)return 'paused';
+    if(!b.absBase?.revision)return '';
+    return same(point(b),b.absBase)?'synced':'pending';
+  }
+  function playerState(b){
+    return b&&active()&&bound(b)?saveState(b,lastError):'';
+  }
   function suggest(items,books){
     const keys=b=>{
       const title=norm(b.title),author=norm(b.author),files=b.tracks.map(t=>norm(t.name)).join('|');
@@ -329,6 +339,7 @@ const AbsShelf=(()=>{
       if(manual)toast('Sync paused. '+lastError,7500);
     }finally{
       working=false;
+      updateSaveMark(current());
       if(dialog.open&&$('absStatus'))bind();
       if(dirty){dirty=false;schedule();}
     }
@@ -518,6 +529,6 @@ const AbsShelf=(()=>{
     clearTimeout(pending);
     await refresh(false,false);
   }
-  return {resumeText,saveText,primaryEpub,controls,bind,preview,refresh,schedule,boot,flush,suggest,decide,server,importedCover};
+  return {playerState,saveState,resumeText,saveText,primaryEpub,controls,bind,preview,refresh,schedule,boot,flush,suggest,decide,server,importedCover};
 })();
 if(typeof module!=='undefined')module.exports=AbsShelf;

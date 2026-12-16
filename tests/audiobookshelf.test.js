@@ -9,6 +9,20 @@ test('Only a primary EPUB with a safe file identifier can be imported',()=>{
   assert.equal(primaryEpub({ebookFile:{ino:22,ebookFormat:'pdf'}}),'');
   assert.equal(primaryEpub({ebookFileFormat:'epub'}),'');
 });
+test('Player save mark only confirms an acknowledged matching position',()=>{
+  const {saveState}=require('../app/audiobookshelf');
+  const b={pos:23,done:false};
+  assert.equal(saveState(b),'');
+  b.absBase={...b,revision:'sent'};
+  assert.equal(saveState(b),'synced');
+  b.pos=29;
+  assert.equal(saveState(b),'pending');
+  assert.equal(saveState(b,'network'),'paused');
+  b.absConflict={pos:11};
+  assert.equal(saveState(b,'network'),'conflict');
+  delete b.absConflict;b.absUnavailable=true;
+  assert.equal(saveState(b),'unavailable');
+});
 const at=(pos,done=false)=>({pos,done});
 const title={title:'An Island',author:'R. Jones',tracks:[{name:'Chapter 1.m4b'}],duration:900};
 test('Audiobookshelf migration suggests only unambiguous recording matches',()=>{

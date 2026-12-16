@@ -28,6 +28,10 @@ header,.brand,.row{display:flex;align-items:center;gap:1em}
 header{padding:1vh 0 2vh;border-bottom:1px solid #ffffff25}
 .brand{font:1.75rem Georgia,serif;letter-spacing:-.04em;gap:.3em}
 .brand img{width:1.35em}
+#savedMark{display:flex;width:.85em;color:#cadcd2}
+#savedMark svg,.controls svg{width:100%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#savedMark .tick{stroke:#ffce86}
+body.direct #savedMark .pc,body:not(.direct) #savedMark .cloud{display:none}
 .overline{color:#ffce86;font-weight:600;font-size:.82rem;letter-spacing:.13em;text-transform:uppercase}
 #leave{margin-left:auto;font-size:.88em}
 h1{font:3rem/1.1 Georgia,serif;margin:.35em 0;letter-spacing:-.032em;overflow-wrap:anywhere}
@@ -63,7 +67,14 @@ p{line-height:1.55;max-width:32em}
 #timeline{width:100%;margin:0;accent-color:#ffce86}
 .times{font-size:.9em;justify-content:space-between;font-variant-numeric:tabular-nums}
 .controls{margin:1.7em 0 1em;gap:.8em}
-.controls button{height:3.35em;padding:0;min-width:3.4em;flex:1}
+.controls button{height:3.35em;padding:0;min-width:3.4em;flex:1;display:grid;place-items:center;border-radius:2em}
+.controls svg{width:1.8em;height:1.8em;pointer-events:none}
+.controls svg text{fill:currentColor;stroke:none;font:bold 9px Arial,sans-serif}
+#next svg,#skip path{transform:scaleX(-1);transform-origin:center}
+#play svg{fill:currentColor;stroke:none}
+#play.playing .start,#play:not(.playing) .pause{display:none}
+#chapterLeft{text-align:center;color:#ffda9e;font-size:.95em}
+#sync:not(:empty){display:block;margin:.7em auto;line-height:1.4}
 #play{min-width:5em;flex:1.5;background:#f6cb89;color:#122d2a}
 #rate{min-width:4.3em}
 #notice:not(:empty){position:fixed;bottom:3vh;left:10%;width:80%;text-align:center;color:#1e2b26;background:#ffe6c2;border-radius:.55em;padding:.75em}
@@ -158,8 +169,18 @@ p{line-height:1.55;max-width:32em}
   .controls{display:grid;grid-template-columns:1fr 1fr 58px 1fr 1fr;gap:6px;margin:.85rem 0 .4rem;align-items:center}
   .controls button,#play,#rate{min-width:0;min-height:46px;height:48px;font-size:.96rem}
   #play{height:58px;border-radius:50%;width:58px;justify-self:center}
-  #rate{grid-column:1/3;height:44px;margin-top:6px}
-  #chapterLeft{margin:-2.8rem 0 1rem 42%;min-height:32px;text-align:right;font-variant-numeric:tabular-nums}
+  #rate{grid-column:2/5;height:44px;margin-top:6px;min-width:6.5em;justify-self:center}
+  #rate:before{content:"Speed";font-weight:400}
+  #rate{display:flex;justify-content:center;gap:.5em}
+  .times{gap:.35rem;font-size:clamp(.75rem,3.65vw,.93rem)}
+  #chapterLeft{line-height:1.15}
+  .controls button:not(#rate){border:0;border-radius:50%;width:48px;justify-self:center}
+  .controls button#play{width:58px}
+  .controls button:focus-visible{outline-offset:1px}
+  @media(max-width:340px){
+    .controls{gap:4px}
+    .controls button:not(#rate):not(#play){width:44px;height:44px;min-height:44px}
+  }
   #sync{display:block;text-align:center}
   #notice:not(:empty){bottom:max(1rem,env(safe-area-inset-bottom))}
 }

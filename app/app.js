@@ -2,7 +2,9 @@
 const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cloudOutline='M6 19C.2 19-.6 11 5 9.6C6.7 2 17 2.6 18.5 10C24.5 10.3 24.5 19 18 19Z';
 const icons={
+  cloudOutline,cloudSaved:cloudOutline+'M9 12l2 2 4-4',cloudWarning:cloudOutline+'M12 8.5v3.5M12 15v.1',
   storage:'M3 13l3-9h12l3 9v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 13h18M6 16.5h.2M10 16.5h.2',
   listener:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2',
   pin:'M9 3h6v2l-1 1 1 6 3 2v2H6v-2l3-2 1-6-1-1zM12 16v6',

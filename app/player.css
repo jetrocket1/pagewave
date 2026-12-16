@@ -1,3 +1,9 @@
+#now .nowLabel{display:flex;align-items:center;gap:6px;min-width:0}
+#now .nowLabel strong{overflow:hidden;text-overflow:ellipsis}
+#player .saveMark{color:var(--green);flex:none;line-height:0}
+#player .saveMark svg{width:18px;height:18px}
+#player .saveMark[data-mode=pending]{color:var(--muted)}
+#player .saveMark:is([data-mode=paused],[data-mode=conflict],[data-mode=unavailable]){color:var(--danger,var(--ink))}
 .nowDock{display:flex;align-items:center;gap:6px;min-width:0}
 #expandPlayer{color:var(--muted);border-radius:50%}
 #expandPlayer:hover{color:var(--green)}

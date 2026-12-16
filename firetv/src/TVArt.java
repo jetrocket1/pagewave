@@ -120,15 +120,22 @@ final class TVArt {
     static final class Synced extends android.view.View {
         private final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path cloud=new Path(),check=new Path();
-        Synced(Context context){
+        static final int CLOUD=0,PC=1,DEVICE=2;
+        Synced(Context context,int destination){
             super(context);
             setVisibility(INVISIBLE);
-            setContentDescription("Synced to Audiobookshelf");
+            setContentDescription(destination==CLOUD?"Synced to Audiobookshelf":destination==PC?"Saved on PC":"Saved on device");
             pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(1.65f);
             pen.setStrokeCap(Paint.Cap.ROUND);pen.setStrokeJoin(Paint.Join.ROUND);
-            cloud.moveTo(6,19);cloud.cubicTo(.2f,19,-.6f,10.8f,5.1f,9.6f);
-            cloud.cubicTo(6.7f,2.1f,17.1f,2.6f,18.5f,10);
-            cloud.cubicTo(24.5f,10.3f,24.5f,19,18,19);cloud.close();
+            if(destination==CLOUD){
+                cloud.moveTo(6,19);cloud.cubicTo(.2f,19,-.6f,10.8f,5.1f,9.6f);
+                cloud.cubicTo(6.7f,2.1f,17.1f,2.6f,18.5f,10);
+                cloud.cubicTo(24.5f,10.3f,24.5f,19,18,19);cloud.close();
+            }else if(destination==PC){
+                cloud.addRoundRect(2,4,22,18,2,2,Path.Direction.CW);
+                cloud.moveTo(12,18);cloud.lineTo(12,21);
+                cloud.moveTo(8,21);cloud.lineTo(16,21);
+            }else cloud.addCircle(12,12,9.5f,Path.Direction.CW);
             check.moveTo(8.7f,12.4f);check.lineTo(11,14.7f);check.lineTo(15.4f,10.3f);
         }
         @Override protected void onDraw(Canvas c){
@@ -142,26 +149,32 @@ final class TVArt {
         final int command;
         final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
         final Path path=new Path();
-        Transport(Context c,int command,String label){
-            super(c);this.command=command;
-            setContentDescription(label);setFocusable(true);setFocusableInTouchMode(true);
+        final boolean touch;
+        Transport(Context c,int command,String label,boolean touch){
+            super(c);this.command=command;this.touch=touch;
+            setContentDescription(label);setFocusable(true);setFocusableInTouchMode(!touch);
+            setAccessibilityDelegate(new AccessibilityDelegate(){
+                @Override public void onInitializeAccessibilityNodeInfo(android.view.View host,android.view.accessibility.AccessibilityNodeInfo info){
+                    super.onInitializeAccessibilityNodeInfo(host,info);info.setClassName("android.widget.Button");
+                }
+            });
             setGravity(android.view.Gravity.CENTER);
         }
         @Override protected void onDraw(Canvas c){
             float s=Math.min(getWidth(),getHeight())/72f;
             c.save();c.translate(getWidth()/2f,getHeight()/2f);c.scale(s,s);
             pen.setStyle(Paint.Style.FILL);
-            pen.setColor(isFocused()?GOLD:command==0?TEXT:0x16ffffff);
+            pen.setColor(isFocused()||isPressed()||touch&&command==0?GOLD:command==0?TEXT:0x16ffffff);
             c.drawCircle(0,0,32,pen);
             if(isFocused()){
                 pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(1.45f);c.drawCircle(0,0,35,pen);
             }
-            pen.setColor(isFocused()||command==0?INK:TEXT);
+            pen.setColor(isFocused()||isPressed()||command==0?INK:TEXT);
             pen.setStyle(Paint.Style.FILL);
             if(Math.abs(command)==1){
                 pen.setStrokeWidth(2.4f);pen.setStrokeCap(Paint.Cap.ROUND);pen.setStyle(Paint.Style.STROKE);
                 c.drawArc(-16,-15,16,17,-90+command*9,command*293,false,pen);
-                pen.setStyle(Paint.Style.FILL);pen.setTextAlign(Paint.Align.CENTER);pen.setTextSize(16);
+                pen.setStyle(Paint.Style.FILL);pen.setTextAlign(Paint.Align.CENTER);pen.setTextSize(touch?18:16);
                 pen.setTypeface(Typeface.DEFAULT_BOLD);c.drawText("15",0,7,pen);
                 c.scale(command,1);triangle(c,-5,-15,5,6);
             }else if(command==0&&"Pause".contentEquals(getText())){

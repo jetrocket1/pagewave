@@ -1,0 +1,134 @@
+"""Loopback Audiobookshelf and Pagewave integration tests. Use --ui after build.ps1 -Test."""
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import http.client
+import json
+import ipaddress
+import os
+import re
+import subprocess
+import sys
+import threading
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, os.environ.get("PAGEWAVE_PI_PACKAGE", str(ROOT / "pi")))
+import pagewave
+
+
+class Shelf(BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def send(self, obj, code=200):
+        data = json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        if self.path == "/login":
+            login = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            if login != {"username": "reader", "password": "fixture"}:
+                return self.send({}, 401)
+            return self.send({"user": {"id":"user", "username":"reader", "accessToken":"expired",
+                                       "refreshToken":"privateRefresh"}})
+        if self.path == "/auth/refresh" and self.headers.get("x-refresh-token") == "privateRefresh":
+            return self.send({"user":{"id":"user", "username":"reader", "accessToken":"privateAccess"}})
+        if self.headers.get("Authorization") != "Bearer privateAccess":
+            return self.send({}, 401)
+        if self.path == "/api/me":
+            return self.send({"id":"user","mediaProgress":[self.server.row]})
+        if self.path == "/api/me/progress/story":
+            if self.command == "PATCH":
+                data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                self.server.row = dict(data, libraryItemId="story", lastUpdate=self.server.row["lastUpdate"]+1)
+            return self.send(self.server.row)
+        if self.path == "/api/libraries":
+            return self.send({"libraries":[{"id":"a","mediaType":"book"},{"id":"b","mediaType":"podcast"}]})
+        if self.path.startswith("/api/libraries/a/items?"):
+            return self.send({"total":1,"results":[{"id":"story","media":{"coverPath":None,"duration":84,"metadata":{
+                "title":"The Glasshouse","authorName":"A Writer","narratorName":"L Banks"}}}]})
+        if self.path == "/api/items/story?expanded=1":
+            return self.send({"media":{"audioFiles":[{"ino":"second","index":2,"duration":42},
+                                                       {"ino":"first","index":1,"duration":42}],
+                                       "chapters":[{"title":"Beginning","start":0},{"title":"Return","start":42}]}})
+        if self.path in ("/api/items/story/file/first","/api/items/story/file/second"):
+            data = self.server.audio
+            span = self.headers.get("Range")
+            self.send_response(206 if span else 200)
+            self.send_header("Content-Type","audio/mp4")
+            self.send_header("Accept-Ranges","bytes")
+            if span:
+                a,b = span[6:].split("-")
+                start,end = int(a or 0), min(len(data)-1,int(b or len(data)-1))
+                self.send_header("Content-Range",f"bytes {start}-{end}/{len(data)}")
+                data = data[start:end+1]
+            self.send_header("Content-Length",str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        self.send({},404)
+
+    do_POST = do_PATCH = do_GET
+
+
+def main():
+    upstream = ThreadingHTTPServer(("127.0.0.1",0),Shelf)
+    upstream.audio = (ROOT/"build/fixtures/Glasshouse #1.m4b").read_bytes() if "--ui" in sys.argv else b"0123456789"
+    upstream.row = dict(libraryItemId="story",currentTime=15,isFinished=False,lastUpdate=1764100000000)
+    server = pagewave.HomeServer(("127.0.0.1",0),upstream.server_port,ipaddress.ip_network("127.0.0.0/8"))
+    for s in (server,upstream):
+        threading.Thread(target=s.serve_forever,daemon=True).start()
+    cookie = ""
+    origin = "http://"+server.authority
+
+    def call(path, body=None, expect=200, **extra):
+        nonlocal cookie
+        c = http.client.HTTPConnection(*server.server_address,timeout=6)
+        c.request("POST" if body is not None else "GET",path,body,{"Origin":origin,"Cookie":cookie,**extra})
+        res = c.getresponse()
+        data = res.read()
+        assert res.status == expect,(path,res.status,expect)
+        if res.getheader("Set-Cookie"):
+            cookie = res.getheader("Set-Cookie").split(";")[0]
+        if not path.startswith("/audio/"):
+            assert b"privateAccess" not in data and b"privateRefresh" not in data
+        c.close()
+        return data
+
+    call("/books/owner",expect=401)
+    call("/",Host="wrong.test",expect=403)
+    call("/login","{}",403,Origin="http://wrong.test")
+    call("/login",'{"username":"reader","password":"incorrect"}',401)
+    call("/login",'{"username":"reader","password":"fixture"}')
+    alias = json.loads(call("/books/owner"))[0]["id"]
+    assert json.loads(call("/book/"+alias))["pos"] == 15000
+    call("/audio/"+alias+"/2",expect=404)
+    assert call("/audio/"+alias+"/1",expect=206,Range="bytes=0-1") == upstream.audio[:2]
+    call("/audio/"+alias+"/0",expect=416,Range="bytes=0-1,2-3")
+    endpoint = "/position/"+alias
+    call(endpoint,"15000,19000,0,1764100000000,0")
+    assert upstream.row["currentTime"] == 19
+    call(endpoint,"15000,10000,0,1764100000000,0",409)
+    assert upstream.row["currentTime"] == 19
+    call(endpoint,"19000,84000,1,1764100000001,0")
+    assert upstream.row["isFinished"] and upstream.row["progress"] == 1
+    call(endpoint,"84000,15000,0,1764100000002,1")
+    assert not upstream.row["isFinished"]
+    old = cookie
+    call("/leave","")
+    call("/session",expect=401,Cookie=old)
+    print("Pi API, session renewal, media, rewinds, stale writes, finishes and logout passed")
+    if "--ui" in sys.argv:
+        p = subprocess.run([str(ROOT/"build/preview/Pagewave.exe"),"pi"],
+                           env=dict(os.environ,TEST_PORT=str(server.server_port)),timeout=60)
+        if p.returncode:
+            print((ROOT/"build/preview/failure.txt").read_text()[:1200])
+            sys.exit(1)
+        assert upstream.row["currentTime"] == 48
+        print("Companion mobile playback and shared progress passed")
+
+
+if __name__ == "__main__":
+    main()

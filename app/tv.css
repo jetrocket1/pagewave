@@ -1,4 +1,15 @@
 *{box-sizing:border-box}
+body.direct #pairing{display:block;max-width:26rem;margin:clamp(1rem,5vh,4rem) auto}
+body.direct #pairing>:not(#absLogin){display:none}
+#absLogin h1{font-size:clamp(2rem,7vw,3rem)}
+#absLogin label{display:block;margin:1.05rem 0;font-weight:600}
+#absLogin input:not([type=checkbox]){display:block;width:100%;min-height:48px;background:#061d2066;border:1px solid #82afa6;border-radius:.55rem;margin-top:.45rem;padding:.66rem;cursor:text}
+#absLogin .consent{display:flex;gap:.8rem;align-items:start;font-size:.96rem;font-weight:400;color:#d3e7dc}
+#absLogin input[type=checkbox]{accent-color:#ffce86;min-height:22px;width:22px;flex:none;margin:0}
+#absLogin button{width:100%;background:#f6cb89;color:#122d2a;min-height:48px}
+#absLogin small{display:block;margin-top:1.2rem;line-height:1.55}
+#loginError{color:#ffd2b7}
+@media(display-mode:standalone){#absLogin small{display:none}}
 .phoneOnly{display:none}
 [hidden]{display:none!important}
 :root{font:clamp(16px,1.45vw,34px)/1.4 "Segoe UI",Arial,sans-serif;background:#0c2424;color:#fff8e9}

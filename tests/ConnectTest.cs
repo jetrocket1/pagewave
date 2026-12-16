@@ -51,6 +51,28 @@ sealed partial class Bookrest {
             }
         }
     }
+    async Task PiTest(){
+        using(var screen=new WebView2{Size=new Size(390,806)}){
+            Controls.Add(screen);screen.BringToFront();
+            await screen.EnsureCoreWebView2Async(web.Environment);
+            var tv=screen.CoreWebView2;
+            tv.IsMuted=true;tv.Navigate("http://127.0.0.1:"+Int32.Parse(Environment.GetEnvironmentVariable("TEST_PORT")));
+            await TvWait(tv,"screen==='pairing' && direct && !$('keypad').offsetWidth && direct.offsetWidth && document.documentElement.scrollWidth<=innerWidth");
+            await TvShot(tv,"pi-login");
+            await tv.ExecuteScriptAsync("$('user').value='reader';$('pass').value='fixture';direct.querySelector('[type=checkbox]').click();direct.requestSubmit()");
+            await TvWait(tv,"screen==='library' && books[0].pos===15000 && !$('handoff').hidden");
+            await TvShot(tv,"pi-library");
+            await tv.ExecuteScriptAsync("$('handoff').click()");
+            await TvWait(tv,"screen==='playing' && !audio.paused && position()>15 && position()<22");
+            await tv.ExecuteScriptAsync("audio.pause();seek(48,false)");
+            await TvWait(tv,"selected.pos===48000 && part===1 && $('sync').textContent.includes('Audiobookshelf')");
+            await TvShot(tv,"pi-player");
+            await tv.ExecuteScriptAsync("leaveBook()");
+            await TvWait(tv,"screen==='library' && books[0].pos===48000");
+            await tv.ExecuteScriptAsync("$('leave').click()");
+            await TvWait(tv,"screen==='pairing' && books.length===0 && !$('pass').value");
+        }
+    }
     async Task CompanionTest(){
         await Js("showConnect()");
         await WaitJs("$('shareStart') && $('shareStart').disabled && !$('shareAbs').checked");

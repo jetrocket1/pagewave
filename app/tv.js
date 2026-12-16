@@ -1,10 +1,12 @@
 'use strict';
 const $=id=>document.getElementById(id);
+const direct=$('absLogin');
+const expired=direct?'Session ended. Sign in again.':'Session ended. Pair again on the PC.';
 const audio=$('audio'),timeline=$('timeline');
 let books=[],selected=null,part=-1,offset=0,speed=1,code='',busy=false,screen='',filter=false;
 const compact=matchMedia('(max-width: 860px)');
 const mobileApple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-let initialSeek=null;
+let initialSeek=null,opening=0,unsaved=false;
 let pending=Promise.resolve(),conflict=false,lastSent=0,checking=false;
 let profiles=[],profile=null,loadNumber=0,artRevision=0;
 function clock(seconds){
@@ -25,6 +27,7 @@ function request(path,body){
   return fetch(path,options);
 }
 function lock(message){
+  opening++;unsaved=false;
   clearMedia();$('findBook').value='';$('parts').textContent='';initialSeek=null;
   profiles=[];profile=null;filter=false;loadNumber++;
   document.body.removeAttribute('data-room');document.body.classList.remove('dimRoom');
@@ -40,7 +43,7 @@ function lock(message){
   timeline.value=0;
   $('art').textContent=$('shelf').textContent=$('title').textContent=$('author').textContent=$('chapter').textContent='';
   show('pairing');digits();notice(message);
-  $('keypad').firstChild.focus();
+  if(!direct)$('keypad').firstChild.focus();
 }
 function digits(){
   $('digits').textContent=code.padEnd(6,'·');
@@ -92,7 +95,7 @@ function list(focus){
     fragment.appendChild(btn);if(focus===b.id)target=btn;
   }
   shelf.textContent='';shelf.appendChild(fragment);
-  if(!shelf.children.length)shelf.textContent=query?'No matching books.':filter?'No books in progress.':'No books available. Check sharing on the PC.';
+  if(!shelf.children.length)shelf.textContent=query?'No matching books.':filter?'No books in progress.':direct?'No audiobooks found for this account.':'No books available. Check sharing on the PC.';
   if(!compact.matches)(target||(!$('handoff').hidden&&$('handoff'))||shelf.firstElementChild||$('filter')).focus();
 }
 function portrait(p){
@@ -191,7 +194,7 @@ async function library(focus,chosen=profile){
     profileBadge();
     books.sort((a,b)=>(!b.done&&b.played||0)-(!a.done&&a.played||0));
     greet();show('library');list(focus);
-  }catch(e){if(load===loadNumber)lock('Could not load the shelf. Check the PC and reload this page.');}
+  }catch(e){if(load===loadNumber)lock(direct?'Cannot load your shelf. Check Audiobookshelf and reload.':'Could not load the shelf. Check the PC and reload this page.');}
 }
 function greet(){
   if(!profile)return;
@@ -250,23 +253,28 @@ function save(finished=false){
   pending=pending.then(async()=>{
     if(conflict||b!==selected||(b.pos===ms&&(!finished||b.done)))return;
     try{
-      const r=await request('/position/'+b.id,[b.pos,ms,finished?1:0].join(','));
+      const r=await request('/position/'+b.id,[b.pos,ms,finished?1:0,...(direct?[b.played,b.done?1:0]:[])].join(','));
       if(b!==selected)return;
-      if(r.status===401)return lock('Session ended. Pair again on the PC.');
+      if(r.status===401)return lock(expired);
       if(r.status===409){
         conflict=true;audio.pause();
-        notice('This book changed or is playing on the PC. Return to Library to reload your place.');return;
+        unsaved=false;
+        notice(direct?'Your place changed on another device. Nothing was overwritten. Return to Library to reload.':'This book changed or is playing on the PC. Return to Library to reload your place.');return;
       }
       if(!r.ok)throw Error();
       const saved=await r.json();
       if(b!==selected)return;
-      b.pos=saved;b.done=finished;
+      unsaved=false;
+      if(direct)Object.assign(b,saved);
+      else {b.pos=saved;b.done=finished;}
       if(finished&&profile?.tone!=='Minimal'){
         const next=b.series&&books.slice(books.indexOf(b)+1).find(x=>!x.done&&x.series===b.series);
         notice(next?'Book finished · Next in the series: '+next.title:'Book finished. Take a moment to savour the ending.');
       }
-      $('sync').textContent=finished?'Book completed':'Saved on PC · '+clock(ms/1000);
-    }catch(e){if(b===selected)$('sync').textContent='Position not saved. Check the connection.';}
+      $('sync').textContent=finished?'Book completed':(direct?'Saved to Audiobookshelf · ':'Saved on PC · ')+clock(ms/1000);
+    }catch(e){if(b===selected){
+      unsaved=true;$('sync').textContent='Position not saved. Check the connection and pause to retry.';
+    }}
   });
   return pending;
 }
@@ -306,7 +314,24 @@ function mobileMedia(b){
     }
   }catch{}
 }
-function openBook(b){
+async function openBook(b){
+  if(direct){
+    const ticket=++opening,load=loadNumber;
+    notice('Loading your place…');
+    try{
+      const response=await request('/book/'+b.id);
+      if(ticket!==opening||load!==loadNumber||screen!=='library')return;
+      if(response.status===401)return lock(expired);
+      if(!response.ok)throw Error();
+      const latest=await response.json();
+      if(ticket!==opening||load!==loadNumber||screen!=='library')return;
+      Object.assign(b,latest);
+    }catch{
+      if(ticket===opening&&load===loadNumber)notice('Could not open this audiobook. Check your server and try again.');
+      return;
+    }
+  }
+  unsaved=false;
   $('parts').textContent='';
   for(const [index,c] of b.chapters.entries())$('parts').add(new Option(c.title+' · '+clock(c.at),index));
   mobileMedia(b);
@@ -320,13 +345,19 @@ async function leaveBook(){
   const id=selected.id;
   audio.pause();await save();
   if(!selected)return;
+  if(unsaved&&!confirm('Your latest position has not synced. Leave without saving it?'))return;
   clearMedia();initialSeek=null;selected=null;audio.removeAttribute('src');audio.load();
   await library(id);
 }
 $('back').onclick=leaveBook;
 $('leave').onclick=async()=>{
   audio.pause();await save();
-  try{await request('/leave','');}finally{lock('Disconnected.');}
+  if(unsaved&&!confirm('Your latest position has not synced. Sign out without saving it?'))return;
+  try{
+    const r=await request('/leave','');
+    if(!r.ok&&r.status!==401)throw Error();
+    lock(direct?'Signed out.':'Disconnected.');
+  }catch{notice('Could not disconnect. Check the network and retry.');}
 };
 $('play').onclick=()=>{
   if(conflict)return;
@@ -365,8 +396,8 @@ setInterval(async()=>{
   checking=true;
   try{
     const r=await request('/session');
-    if(load===loadNumber&&r.status===401)lock('Session ended. Pair again on the PC.');
-  }catch(e){if(load===loadNumber)lock('Pagewave is unavailable. Check the PC and reopen this address.');}
+    if(load===loadNumber&&r.status===401)lock(expired);
+  }catch(e){if(load===loadNumber&&!direct)lock('Pagewave is unavailable. Check the PC and reopen this address.');}
   finally{checking=false;}
 },10000);
 
@@ -378,6 +409,7 @@ document.addEventListener('pointerdown',clearRemoteFocus);
 document.addEventListener('focusin',clearRemoteFocus);
 document.addEventListener('keydown',e=>{
   const k=e.key,active=document.activeElement;
+  if(direct&&screen==='pairing')return;
   if(active===$('parts')||active===$('findBook'))return;
   if(screen==='pairing'&&(/^[0-9]$/.test(k)||k==='Backspace')){e.preventDefault();key(k==='Backspace'?'⌫':k);return;}
   const back=['Escape','Backspace','GoBack','BrowserBack'].includes(k)||e.keyCode===10009;
@@ -414,4 +446,26 @@ document.addEventListener('keydown',e=>{
   }
 });
 compact.addEventListener?.('change',()=>{if(screen==='library')list();});
+if(direct){
+  document.body.classList.add('direct');
+  $('leave').textContent='Sign out';
+  direct.onsubmit=async event=>{
+    event.preventDefault();
+    if(busy)return;
+    const button=direct.querySelector('button');
+    busy=button.disabled=true;
+    notice('');$('loginError').textContent='';button.textContent='Opening your shelf…';
+    try{
+      const res=await request('/login',JSON.stringify({username:$('user').value.trim(),password:$('pass').value}));
+      if(!res.ok){
+        $('loginError').textContent=res.status===429?'Wait a minute before trying again.':
+          [400,401,403].includes(res.status)?'Check your Audiobookshelf username and password.':'Audiobookshelf is unavailable. Try again.';
+        return;
+      }
+      direct.reset();await library(null,null);
+    }catch{$('loginError').textContent='Check your Wi-Fi and try again.';}
+    finally{$('pass').value='';button.textContent='Sign in';button.disabled=busy=false;}
+  };
+  window.addEventListener('pageshow',e=>{if(e.persisted&&screen==='library')library(null,null);});
+}
 digits();library();

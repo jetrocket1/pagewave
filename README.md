@@ -40,6 +40,8 @@ Already installed? On Windows, open **Settings → Pagewave → Updates → Chec
 
 ## What’s new in Pagewave
 
+**[v6.6.0 · Pagewave Companion for Raspberry Pi](pi/README.md)** · Play audiobooks on your iPhone with the PC switched off. The Pi hosts the player and Audiobookshelf syncs your place with Windows, Android and Fire TV. [Download the Pi service](https://github.com/jetrocket1/pagewave/releases/tag/v6.6.0).
+
 **[v6.5.0 · Pagewave Companion](docs/connect.md)** · Add Pagewave to your iPhone Home Screen. Search your shared books, continue listening, change chapters or speed and skip 15 seconds in either direction.
 
 **[v6.4.0 · Seamless handoff](docs/connect.md)** · Pause on one device and choose Continue here from Home on another. Pagewave highlights the latest unfinished book from the last seven days.

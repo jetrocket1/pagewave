@@ -4,6 +4,10 @@
 
 Listen in the [Android app](firetv.md) on a phone or Fire TV, or in your TV browser while Pagewave runs on your PC. Sharing is off by default.
 
+## Listen without Windows
+
+If your Raspberry Pi runs Audiobookshelf, [install Pagewave Companion on the Pi](../pi/README.md). Open the Pi address on your iPhone and sign in to Audiobookshelf. The Windows pairing code and PC-hosted shortcut below are only for Windows sharing.
+
 ## Seamless handoff · v6.4.0
 
 Pause on one device and choose Continue here from Home on another. Pagewave highlights the latest unfinished book from the last seven days.

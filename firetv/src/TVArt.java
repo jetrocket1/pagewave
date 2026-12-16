@@ -117,6 +117,26 @@ final class TVArt {
         public void setAlpha(int a){paint.setAlpha(a);}
         public void setColorFilter(ColorFilter f){paint.setColorFilter(f);}
     }
+    static final class Synced extends android.view.View {
+        private final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path cloud=new Path(),check=new Path();
+        Synced(Context context){
+            super(context);
+            setVisibility(INVISIBLE);
+            setContentDescription("Synced to Audiobookshelf");
+            pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(1.65f);
+            pen.setStrokeCap(Paint.Cap.ROUND);pen.setStrokeJoin(Paint.Join.ROUND);
+            cloud.moveTo(6,19);cloud.cubicTo(.2f,19,-.6f,10.8f,5.1f,9.6f);
+            cloud.cubicTo(6.7f,2.1f,17.1f,2.6f,18.5f,10);
+            cloud.cubicTo(24.5f,10.3f,24.5f,19,18,19);cloud.close();
+            check.moveTo(8.7f,12.4f);check.lineTo(11,14.7f);check.lineTo(15.4f,10.3f);
+        }
+        @Override protected void onDraw(Canvas c){
+            c.save();c.scale(getWidth()/24f,getHeight()/24f);
+            pen.setColor(MUTED);c.drawPath(cloud,pen);
+            pen.setColor(GOLD);c.drawPath(check,pen);c.restore();
+        }
+    }
     // Icons are drawn explicitly instead of relying on a particular Fire OS font.
     static final class Transport extends TextView {
         final int command;

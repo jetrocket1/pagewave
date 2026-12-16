@@ -38,6 +38,8 @@ public final class Main extends Activity {
     private String returnBook;
     private TextView value, hint, chapter, elapsed, end, status, play, speed, sleep, eta;
     private View fill;
+    private TVArt.Synced synced;
+    private static final String SYNC_RETRY="Saved here. Refresh Library to retry sync.";
     private View curtain;
     private android.animation.ValueAnimator dawn;
     private boolean night;
@@ -1412,6 +1414,8 @@ public final class Main extends Activity {
     private void openBook(Book b,boolean silent){
         begin(Screen.PLAYER,b.source.optBoolean("hasEpub")?"AUDIO + EPUB":"NOW LISTENING");
         heardHere=0;selected=b;returnBook=b.id;
+        synced=!phone&&pc instanceof Provider&&!((Provider)pc).jelly
+            ?place(new TVArt.Synced(this),217,30,24,24):null;
         cinema(b,cache.get(b.id));
         TextView mix,eqButton;
         Runnable bedtime=()->{
@@ -1596,13 +1600,23 @@ public final class Main extends Activity {
             try{
                 client.save(b,pos,done);
                 String where=client instanceof Provider&&!((Provider)client).jelly?"Synced to Audiobookshelf":client instanceof Provider||client==offline?"Saved on device":"Saved on PC";
-                ui.post(()->{if(selected==b&&!b.stale)message(done?"Book completed":where+"  ·  "+clock(pos));});
+                ui.post(()->{
+                    if(selected!=b||b.stale||pc!=client)return;
+                    if(synced!=null){
+                        synced.setVisibility(View.VISIBLE);
+                        // An audio or EPUB error may have arrived while the save was in flight.
+                        if(SYNC_RETRY.contentEquals(status.getText()))message("");
+                        if(!done)return;
+                    }
+                    message(done?"Book completed":where+"  ·  "+clock(pos));
+                });
             }catch(Exception e){
                 ui.post(()->{
-                    if(selected!=b)return;
+                    if(selected!=b||pc!=client)return;
+                    if(synced!=null)synced.setVisibility(View.INVISIBLE);
                     if(e instanceof Connect.Failure&&((Connect.Failure)e).status==401){unavailable(e);return;}
                     if(b.stale){player.pause();message("Two positions saved. Return to Library to choose.");}
-                    else if(client instanceof Provider&&!((Provider)client).jelly)message("Saved here. Refresh Library to retry sync.");
+                    else if(client instanceof Provider&&!((Provider)client).jelly)message(SYNC_RETRY);
                     else message(client==offline?"Could not save. Check device storage.":"Could not save. Check the connection.");
                 });
             }

@@ -10,11 +10,11 @@
 <p align="center">
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.1.0/Pagewave-7.1.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.3.0/Pagewave-7.3.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.3.1/Pagewave-7.3.1-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases/tag/v7.1.0">Windows v7.1.0 notes &amp; checksums</a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v7.3.0">Android &amp; Fire TV v7.3.0 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v7.3.1">Android &amp; Fire TV v7.3.1 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -38,9 +38,11 @@
 
 **Fire TV** · Install the same APK on an Android-based Fire TV running Fire OS 6 or later. Use the remote to browse, skip chapters and set a sleep timer. For Vega OS or a TV without Android, try the [browser player](docs/connect.md#pair-your-phone-or-tv) on your home network. [Fire TV installation](docs/firetv.md#fire-tv).
 
-Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v7.3.0) over the existing app to keep your downloads.
+Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v7.3.1) over the existing app to keep your downloads.
 
 ## What’s new in Pagewave
+
+**[v7.3.1 · Quieter sync on Fire TV](docs/firetv.md#cinema-and-bedtime)** · A small cloud with a gold tick beside Pagewave replaces the repeating Audiobookshelf save message. If a save fails, the player still tells you what to do.
 
 **[v7.3.0 · Open book on Fire TV](docs/read-along.md#fire-tv)** · Read on two facing pages with a ribbon marker, a shaded fold and your choice of paper. Follow the narration across both pages or turn the spread with the remote.
 

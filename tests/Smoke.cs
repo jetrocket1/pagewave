@@ -56,6 +56,11 @@ sealed partial class Bookrest {
             await Js("delete state.studio;configureStudio(current())");
         }
         if(kind=="abs")await Check("current().narrator==='Wren Scott, C. Banks'");
+        await Js("storageSettings()");
+        string amount=kind=="abs"?"23400000000":kind=="drive"?"5000000000":"600000000";
+        await WaitJs("dialog.querySelector('[data-storage="+kind+"]')?.textContent.includes(diskSize("+amount+"))");
+        await Check("!audio.paused && dialog.scrollWidth<=dialog.clientWidth");
+        await Js("dialog.close()");
         await Js("seek("+(kind=="drive"?"290":"6")+")");
         await WaitJs("!audio.seeking&&!audio.paused&&audio.currentTime>"+(kind=="drive"?"290":"6"));
         await Js("audio.pause();offline(current()).then(()=>call('disconnect',{kind:'"+kind+"'})).then(()=>start(current())).catch(e=>errors.push(e.message))");
@@ -763,7 +768,7 @@ sealed partial class Bookrest {
         ClientSize=new Size(840,580);
         await Task.Delay(180);
         await Js("window.errors=[];window.onerror=(m,s,l)=>errors.push(m+' '+l);window.previousLook=state.look.scheme;window.tabPrefs=action=>settingsPanel.querySelector('[data-do='+action+']').click();window.toSettings=()=>dialog.querySelector('.settingsBack').click();$('status').hidden=true;navigate('all');$('settings').click()");
-        await Check("settingsPanel.open && settingsPanel.querySelectorAll('[data-do]').length===18 && settingsPanel.scrollWidth<=settingsPanel.clientWidth");
+        await Check("settingsPanel.open && settingsPanel.querySelectorAll('[data-do]').length===19 && settingsPanel.querySelector('[data-do=storage]') && settingsPanel.scrollWidth<=settingsPanel.clientWidth");
         await Shot("settings-small");
         await Js("$('trueBlack').click()");
         await Check("state.look.scheme==='Black' && getComputedStyle(document.documentElement).backgroundColor==='rgb(0, 0, 0)' && getComputedStyle($('player')).backgroundColor==='rgb(0, 0, 0)' && getComputedStyle(document.querySelector('aside')).backgroundColor==='rgb(0, 0, 0)'");
@@ -1073,6 +1078,15 @@ sealed partial class Bookrest {
             await Js("dialog.querySelector('form').requestSubmit()");
             await WaitJs("state.absSync?.last && sample.absBase?.revision");
             await WaitJs("sample.cover?.startsWith('file:') && sample.absArt?.hash && sample.absArt.etag");
+            await Js("showSettings('storage');settingsPanel.querySelector('[data-do=storage]').click()");
+            await WaitJs("$('storageReport')?.textContent.includes(diskSize(23400000000)) && dialog.querySelector('[data-storage=local] meter')");
+            await Check("dialog.scrollWidth<=dialog.clientWidth && $('storageReport').textContent.includes('25 items')");
+            await Shot("storage");
+            await Js("$('refreshStorage').click()");
+            await WaitJs("$('storageReport')?.textContent.includes('Unavailable') && dialog.querySelector('[data-storage=local] meter')");
+            await Js("dialog.querySelector('[data-do=settingsHome]').click()");
+            await Check("settingsPanel.open&&!settingsPanel.querySelector('[data-do=storage]').hidden");
+            await Js("$('dismissSettings').click()");
             await Js("window.initialCover=sample.cover;window.testImage=new Image();testImage.src=initialCover;sample.customCover='file:///personal.jpg'");
             await WaitJs("testImage.naturalWidth>=32");
             await Js("window.checkArt=async()=>{const request=(item,extra={})=>call('absCover',{kind:'abs',account:sample.absKey,item,...extra});window.unchanged=await request('book',sample.absArt);window.missing=await request('missing');try{await request('corrupt')}catch{window.invalid=true}};checkArt()");

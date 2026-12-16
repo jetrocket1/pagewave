@@ -538,9 +538,100 @@ sealed class Sources {
         }
         return true;
     }
+    // Only inspect the Pagewave data directory and local audio referenced by the
+    // library. Don't traverse junctions or follow network paths from imports.
+    static long DiskBytes(FileSystemInfo entry,ref bool partial){
+        try{
+            if((entry.Attributes&FileAttributes.ReparsePoint)!=0)return 0;
+            var file=entry as FileInfo;
+            if(file!=null)return file.Length;
+            long size=0;
+            foreach(var child in ((DirectoryInfo)entry).EnumerateFileSystemInfos())
+                size+=DiskBytes(child,ref partial);
+            return size;
+        }catch(IOException){partial=true;}
+        catch(UnauthorizedAccessException){partial=true;}
+        return 0;
+    }
+    static object Volume(DriveInfo drive,string name){
+        return new {name,total=drive.TotalSize,free=drive.AvailableFreeSpace};
+    }
+    object LocalStorage(string[] tracks){
+        var dir=new DirectoryInfo(Path.GetDirectoryName(root));
+        long downloads=0,art=0,other=0,imported=0;
+        bool partial=false;
+        foreach(var entry in dir.EnumerateFileSystemInfos()){
+            long size=DiskBytes(entry,ref partial);
+            switch(entry.Name){
+                case "Downloads":downloads+=size;break;
+                case "Covers":case "Reader":case "Waveforms":case "Frames":art+=size;break;
+                default:other+=size;break;
+            }
+        }
+        var local=new HashSet<string>(DriveInfo.GetDrives().Where(d=>d.DriveType==DriveType.Fixed||d.DriveType==DriveType.Removable)
+            .Select(d=>d.Name),StringComparer.OrdinalIgnoreCase);
+        var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        int unavailable=0;
+        foreach(var src in tracks){
+            Uri uri;
+            if(!Uri.TryCreate(src,UriKind.Absolute,out uri)||!uri.IsFile||uri.IsUnc||uri.Host!=""){unavailable++;continue;}
+            string path=uri.LocalPath;
+            if(!seen.Add(path))continue;
+            try{
+                if(!local.Contains(Path.GetPathRoot(path))||!types.ContainsKey(Path.GetExtension(path).TrimStart('.').ToLowerInvariant())||
+                    path.StartsWith(dir.FullName+"\\",StringComparison.OrdinalIgnoreCase)){unavailable++;continue;}
+                imported+=new FileInfo(path).Length;
+            }catch(IOException){unavailable++;}
+            catch(UnauthorizedAccessException){unavailable++;}
+            catch(ArgumentException){unavailable++;}
+            catch(NotSupportedException){unavailable++;}
+        }
+        var drive=new DriveInfo(dir.Root.FullName);
+        return new {downloads,art,other,imported,partial,unavailable,volume=Volume(drive,drive.Name.TrimEnd('\\'))};
+    }
+    // A volume can contain files outside a library. Only show active drive
+    // mappings to this server and report their capacity independently.
+    [System.Runtime.InteropServices.DllImport("mpr.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)]
+    static extern int WNetGetConnection(string drive,StringBuilder remote,ref int length);
+    static object NetworkStorage(string host){
+        var result=new List<object>();
+        foreach(var drive in DriveInfo.GetDrives()){
+            string letter=drive.Name.TrimEnd('\\');
+            var remote=new StringBuilder(1024);
+            int length=remote.Capacity;
+            if(WNetGetConnection(letter,remote,ref length)!=0)continue;
+            var unc=remote.ToString();
+            if(!unc.StartsWith(@"\\"+host+@"\",StringComparison.OrdinalIgnoreCase))continue;
+            string name=unc.Split('\\')[3]+" ("+letter+")";
+            try{result.Add(Volume(drive,name));}
+            catch(IOException){result.Add(new {name});}
+            catch(UnauthorizedAccessException){result.Add(new {name});}
+        }
+        return result;
+    }
+    async Task<object> JellyStorage(Account a,string[] ids){
+        var sizes=new Dictionary<string,long>();
+        var unique=ids.Select(Segment).Distinct().ToArray();
+        for(int i=0;i<unique.Length;i+=40){
+            var batch=unique.Skip(i).Take(40).ToArray();
+            var data=await Json(await Request(a,"Items?UserId="+Segment(a.user)+"&Ids="+String.Join(",",batch)+"&Fields=MediaSources"));
+            foreach(Map row in (IList)data["Items"]){
+                string id=S(row,"Id");
+                if(!batch.Contains(id)||!row.ContainsKey("MediaSources"))continue;
+                var sources=row["MediaSources"] as IList;
+                long bytes;
+                if(sources!=null&&sources.Count>0&&Int64.TryParse(S(sources[0] as Map,"Size"),out bytes)&&bytes>=0)sizes[id]=bytes;
+            }
+        }
+        return new {bytes=sizes.Values.Sum(),count=sizes.Count,missing=unique.Length-sizes.Count};
+    }
     public async Task<object> Call(Map p,string file) {
         string op=S(p,"op"),kind=S(p,"kind");
         if(op=="summary")return Summary();
+        if(op=="localStorage"){
+            var tracks=json.ConvertToType<string[]>(p["tracks"]);
+            return await Task.Run(()=>LocalStorage(tracks));
+        }
         if(op=="downloadSizes"||op=="removeDownloads")
             return ManageDownloads(new JavaScriptSerializer().ConvertToType<string[]>(p["addresses"]),op=="removeDownloads");
         if(op=="download")return await Download(S(p,"src"));
@@ -556,6 +647,17 @@ sealed class Sources {
         }
         if(!accounts.ContainsKey(kind))throw new InvalidOperationException("Reconnect this service first.");
         var a=accounts[kind];
+        if(op=="mappedStorage"&&(kind=="abs"||kind=="jelly"))
+            return await Task.Run(()=>NetworkStorage(new Uri(a.server).Host));
+        if(op=="storage"){
+            if(a.key!=S(p,"account"))throw new InvalidOperationException("Connection changed. Refresh storage.");
+            if(kind=="abs"){
+                var stats=await Json(await Request(a,"api/libraries/"+Segment(S(p,"library"))+"/stats"));
+                return new {size=S(stats,"totalSize"),count=S(stats,"totalItems")};
+            }
+            if(kind=="drive")return Obj(await Json(await Request(a,"about?fields=storageQuota")),"storageQuota");
+            if(kind=="jelly")return await JellyStorage(a,json.ConvertToType<string[]>(p["items"]));
+        }
         if(kind=="abs"&&op=="absEpub")return await AbsEpub(a,p);
         if(kind=="abs"&&op=="absCover")return await AbsCover(a,p);
         if(kind=="abs"&&(op=="absRead"||op=="absWrite"||op=="absReading"))return await AbsProgress(a,p);

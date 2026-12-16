@@ -564,6 +564,16 @@ Open **Settings**. Use the back arrow in a panel to return to Settings. You can 
 
 - **Smart resume** replays ten seconds when you press Play after at least five minutes away. Your saved position stays intact until you catch up. An explicit seek chooses a new position. Turn the switch off to resume exactly where you paused.
 
+### Storage
+
+Open **Settings → Library & files → Storage** or choose **View storage** in Connections. Select **Refresh** to check again. Only the library owner can open this view.
+
+- **This PC** shows Pagewave’s data folder, including downloads, artwork, reader files, backups and cache. Imported audio on local drives is counted separately, once per file.
+- **Audiobookshelf** shows the size of each accessible library reported by the server. A mapped drive on the same server shows its own capacity and free space. Its used space includes other files on that drive.
+- **Google Drive** shows file usage and the account quota when available. **Jellyfin** shows the primary audio files for linked items that report a size.
+
+Sizes use decimal units (1 GB = 1,000,000,000 bytes). A downloaded book can use space on both the server and the PC.
+
 ### Offline downloads
 
 **Settings → Offline downloads** shows the space used by each downloaded book. Choose **Remove** and confirm to remove the managed local audio. Pagewave keeps the library entry, ratings, bookmarks and position. Reconnect to the original service to stream or download it again.

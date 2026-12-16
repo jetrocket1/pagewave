@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 const host=window.chrome.webview;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+  storage:'M3 13l3-9h12l3 9v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 13h18M6 16.5h.2M10 16.5h.2',
   listener:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2',
   pin:'M9 3h6v2l-1 1 1 6 3 2v2H6v-2l3-2 1-6-1-1zM12 16v6',
   home:'M3 10l9-7 9 7v11h-6v-7H9v7H3z',
@@ -459,6 +460,7 @@ document.addEventListener('click',e=>{
     case 'libraryTools':return libraryTools();
     case 'relink':return relinkFolder(b);
     case 'downloads':return downloadsManager();
+    case 'storage':return storageSettings();
     case 'scan':case 'folder':return scanFolders(action);
     case 'files':case 'combine':case 'separate':
       if(scanning)return;

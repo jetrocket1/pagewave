@@ -113,11 +113,12 @@ function casePreferences(){
 const preferenceGroups=[
   ['Personalisation','paint',['profiles','navigation','customise','sidebar','homePrefs','appearance','casePrefs']],
   ['Listening','phones',['playbackPrefs','studio','ambience','tracking']],
-  ['Library & files','library',['folders','libraryTools','downloads']],
+  ['Library & files','library',['folders','libraryTools','storage','downloads']],
   ['Connections','cloud',['connections','sharePanel']],
   ['Pagewave','settings',['updates','help']]
 ];
 const settingsKeywords={customise:'theme dark mode true black fonts colours',appearance:'read text pages margins font',sidebar:'navigation shortcuts pin hide',homePrefs:'dashboard widgets greeting startup name',casePrefs:'decorations shelf wood',playbackPrefs:'skip rewind volume timer controls chapters speed smart resume headset waveform',tracking:'reset annual goals pause statistics',libraryTools:'relink restore backup moved',connections:'google drive audiobookshelf jellyfin',sharePanel:'fire tv android sharing sync',studio:'equaliser equalizer normalisation voice enhancement',ambience:'soundscapes background rain waves fire'};
+settingsKeywords.storage='disk usage capacity space available free size network drive files downloads audiobookshelf jellyfin google';
 const prefEntries=Array.from(settingsPanel.querySelectorAll('[data-do]'));
 let prefSection=0;
 function filterSettings(group=prefSection){

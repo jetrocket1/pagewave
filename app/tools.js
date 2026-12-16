@@ -29,7 +29,112 @@ function libraryTools(){
 }
 
 const downloadKeys=b=>b.tracks.map(t=>t.remoteSrc);
-const diskSize=n=>n>=1073741824?(n/1073741824).toFixed(2)+' GB':n>=1048576?(n/1048576).toFixed(1)+' MB':Math.ceil(n/1024)+' KB';
+function diskSize(bytes){
+  const units=['B','KB','MB','GB','TB','PB'];
+  let n=bytes,i=0;
+  while(n>=1000&&i<units.length-1){n/=1000;i++;}
+  return n.toLocaleString(undefined,{maximumFractionDigits:n<10?2:1})+' '+units[i];
+}
+function storageRow(label,value){
+  return '<div class="spaceRow"><span>'+esc(label)+'</span><b>'+esc(value)+'</b></div>';
+}
+function volumeMeter({name,total,free,account}){
+  if(!Number.isFinite(total)||total<=0||!Number.isFinite(free))return storageRow(name,'Unavailable');
+  const used=Math.max(0,total-free);
+  return '<div class="volumeMeter">'+storageRow(name,diskSize(free)+' free')+
+    '<meter min="0" max="'+total+'" value="'+used+'" aria-label="'+esc(name)+' used"></meter>'+
+    '<small>'+diskSize(used)+' used of '+diskSize(total)+' · '+(account?'All Google services':'All files on this drive')+'</small></div>';
+}
+function localReport(data){
+  const {downloads,art,other,imported,partial,unavailable,volume}=data;
+  return storageRow('Pagewave data',(partial?'At least ':'')+diskSize(downloads+art+other))+
+    '<div class="spaceDetails">'+storageRow('Offline downloads',diskSize(downloads))+
+    storageRow('Covers, reading files and previews',diskSize(art))+storageRow('Other app data and cache',diskSize(other))+'</div>'+
+    (imported?storageRow('Original audio files on this PC',diskSize(imported)):'')+
+    (unavailable?'<small>Skipped '+unavailable+' unavailable or non-local '+(unavailable===1?'track':'tracks')+'.</small>':'')+
+    volumeMeter({...volume,name:'Pagewave drive ('+volume.name+')'});
+}
+function storageNumber(value){
+  if(typeof value!=='number'&&(typeof value!=='string'||!value.trim()))return null;
+  const n=Number(value);
+  return Number.isFinite(n)&&n>=0?n:null;
+}
+async function providerReport(a,books){
+  const stats=options=>call('storage',{kind:a.kind,account:a.key,...options});
+  if(a.kind==='abs'){
+    const {libraries}=await call('browse',{kind:'abs',folder:''});
+    if(!libraries.length)return '<small>No accessible libraries.</small>';
+    let sum=0,known=0;
+    const rows=[];
+    for(const library of libraries){
+      let size=null,count=null;
+      try{
+        const result=await stats({library:library.id});
+        size=storageNumber(result.size);count=storageNumber(result.count);
+      }catch{/* A restricted library must not hide the others. */}
+      if(size!==null){known++;sum+=size;}
+      const label=library.name+(count===null?'':' · '+count+' item'+(count===1?'':'s'));
+      rows.push(storageRow(label,size===null?'Unavailable':diskSize(size)));
+    }
+    return (libraries.length>1&&known?storageRow(known===libraries.length?'Library total':'Reported subtotal',diskSize(sum)):'')+
+      rows.join('')+(known<libraries.length?'<small>Some library statistics are unavailable. Check server access.</small>':'');
+  }
+  if(a.kind==='drive'){
+    const quota=await stats(),used=storageNumber(quota?.usage),limit=storageNumber(quota?.limit);
+    const files=storageNumber(quota?.usageInDrive);
+    return storageRow('Files in Google Drive',files===null?'Unavailable':diskSize(files))+
+      (used!==null&&limit?volumeMeter({name:'Google account',total:limit,free:Math.max(0,limit-used),account:true}):
+       used!==null?storageRow('Google account usage',diskSize(used)):'');
+  }
+  const prefix=mediaRoot+a.key+'/';
+  const items=[...new Set(books.filter(b=>b.provider==='jelly').flatMap(b=>b.tracks)
+    .map(t=>t.remoteSrc||t.src).filter(src=>src?.startsWith(prefix)).map(src=>src.slice(prefix.length).split('/')[0]))];
+  if(!items.length)return '<small>No Jellyfin audio linked to this library.</small>';
+  const result=await stats({items});
+  const files=n=>n+(n===1?' file':' files');
+  return storageRow('Linked audio · '+files(result.count),result.count?diskSize(result.bytes):'Unavailable')+
+    (result.missing?'<small>Size unavailable for '+files(result.missing)+'.</small>':'');
+}
+async function storageSettings(){
+  if(!ownerActive())return;
+  modal('Storage','<div id="storageReport" aria-live="polite"></div>'+
+    '<div class="actions"><button type="button" data-do="downloads">Manage downloads</button>'+
+    '<button type="button" class="secondary" id="refreshStorage">'+icon('updates')+'Refresh</button></div>');
+  const report=$('storageReport'),refresh=$('refreshStorage');
+  const active=()=>report.isConnected&&dialog.open&&ownerActive()&&!switchingListener;
+  const books=state.books.concat(state.absHidden||[]);
+  async function section(name,symbol,key,read){
+    const el=document.createElement('section');
+    el.dataset.storage=key;
+    el.innerHTML='<h3>'+icon(symbol)+esc(name)+'</h3><div><small>Checking storage…</small></div>';
+    report.append(el);
+    const target=el.lastElementChild;
+    try{
+      const html=await read();
+      if(active())target.innerHTML=html;
+    }catch{
+      if(active())target.textContent='Storage unavailable. Check access and refresh.';
+    }
+  }
+  refresh.onclick=()=>{if(active())storageSettings();};
+  const tracks=books.filter(b=>!b.remote).flatMap(b=>b.tracks).map(t=>t.src).filter(Boolean);
+  section('This PC','storage','local',async()=>localReport(await call('localStorage',{tracks})));
+  try{
+    const linked=await call('summary');
+    if(!active())return;
+    if(!linked.length)report.insertAdjacentHTML('beforeend','<small>Connect a library to see its storage here.</small>');
+    for(const a of linked){
+      section(providers[a.kind],'cloud',a.kind,()=>providerReport(a,books));
+      if(a.kind!=='drive'){
+        const slot=document.createElement('div');
+        report.append(slot);
+        call('mappedStorage',{kind:a.kind}).then(volumes=>{
+          if(active()&&volumes.length)slot.innerHTML=volumes.map(volumeMeter).join('');
+        }).catch(()=>{if(active())slot.textContent='Mapped drive information unavailable.';});
+      }
+    }
+  }catch{if(active())report.insertAdjacentHTML('beforeend','<small>Connections unavailable.</small>');}
+}
 async function downloadsManager(){
   modal('Offline downloads','<div class="libraryTools" id="downloadList">Checking storage…</div>');
   const panel=$('downloadList');

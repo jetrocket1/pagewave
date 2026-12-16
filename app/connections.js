@@ -22,6 +22,7 @@ async function connections(){
     return '<div class="account">'+icon(kind==='drive'?'cloud':kind==='abs'?'shelf':'phones')+'<div><strong>'+title+'</strong><small>'+esc(account?.server||'Not connected')+'</small></div>'+
       (account?browse+actionBtn('forget','Disconnect',null,kind):actionBtn('configure','Connect','plus',kind))+'</div>';
   }).join('')+AbsShelf.controls()+'<p class="hint">Only Audiobookshelf syncs progress with a server. Other connections keep your place on this PC.</p>');
+  dialog.querySelector('.services').insertAdjacentHTML('beforeend',actionBtn('storage','View storage','storage'));
   AbsShelf.bind();
 }
 function configure(kind){

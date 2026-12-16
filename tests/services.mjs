@@ -76,6 +76,14 @@ const server=http.createServer((req,res)=>{
     });return;
   }
   if(path==='/abs/api/libraries')return send({libraries:[{id:'lib',name:'Local test',mediaType:'book'}]});
+  if(path==='/abs/api/libraries/lib/stats'){
+    if(migration&&counts[path]===2)return error(403);
+    return send({totalItems:25,totalSize:23400000000});
+  }
+  if(path==='/drive/about'&&u.searchParams.get('fields')==='storageQuota')
+    return send({storageQuota:{usageInDrive:'5000000000',usage:'8000000000',limit:'15000000000'}});
+  if(path==='/jelly/Items'&&u.searchParams.get('Ids')==='item'&&u.searchParams.get('Fields')==='MediaSources')
+    return send({Items:[{Id:'item',MediaSources:[{Size:600000000}]}]});
   if(path==='/abs/api/libraries/lib/items'){
     const results=[{id:'book',updatedAt:123,media:{duration:42,metadata:{title:'ABS demo',authorName:'A. Writer'}}}];
     if(migration&&position?.currentTime===22)results.push({id:'new',media:{duration:42,metadata:{title:'New book'}}});

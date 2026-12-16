@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.0.0/Pagewave-7.0.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.1.0/Pagewave-7.1.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.0.0/Pagewave-7.0.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.1.0/Pagewave-7.0.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v7.0.0">v7.0.0 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v7.1.0">v7.1.0 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -39,6 +39,8 @@
 Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/latest) over the existing app to keep your downloads.
 
 ## What’s new in Pagewave
+
+**[v7.1.0 · Storage on Windows](docs/guide.md#storage)** · Open **Settings → Library & files → Storage** to see how much space your books and downloads use. Compare Audiobookshelf library sizes with free space on mapped drives. Connected Google Drive and Jellyfin accounts show usage too.
 
 **[v6.7.0 · Audiobookshelf EPUB discovery](docs/read-along.md)** · Find companion EPUBs on mobile and TV. Open the server copy in the Windows reader.
 

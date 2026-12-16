@@ -422,6 +422,28 @@ sealed class Sources {
         foreach(string temp in moved.Values)File.Delete(temp);
         return true;
     }
+    async Task<object> AbsEpub(Account a,Map p){
+        if(a.key!=S(p,"account"))throw new InvalidOperationException("Reconnect Audiobookshelf.");
+        string path="api/items/"+Segment(S(p,"item"))+"/file/"+Segment(S(p,"ino"));
+        string tmp=Path.Combine(root,Guid.NewGuid().ToString("N")+".epub");
+        try{
+            using(var req=await Request(a,path))
+            using(var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(45)))
+            using(var res=await http.SendAsync(req,HttpCompletionOption.ResponseHeadersRead,timeout.Token)){
+                Success(res);
+                using(var stream=await res.Content.ReadAsStreamAsync())
+                using(var file=File.Create(tmp)){
+                    var chunk=new byte[32768];
+                    int n;
+                    while((n=await stream.ReadAsync(chunk,0,chunk.Length,timeout.Token))>0){
+                        if(file.Length+n>48*1024*1024)throw new InvalidDataException("EPUB exceeds 48 MiB.");
+                        file.Write(chunk,0,n);
+                    }
+                }
+            }
+            return await Task.Run(()=>Epub.Parse(tmp,Path.GetDirectoryName(root)));
+        }finally{File.Delete(tmp);}
+    }
     async Task<object> AbsCover(Account a,Map p){
         if(a.key!=S(p,"account"))throw new InvalidOperationException("Audiobookshelf account changed.");
         string path="api/items/"+Segment(S(p,"item"))+"/cover?width=800&format=jpeg";
@@ -509,6 +531,7 @@ sealed class Sources {
         }
         if(!accounts.ContainsKey(kind))throw new InvalidOperationException("Reconnect this service first.");
         var a=accounts[kind];
+        if(kind=="abs"&&op=="absEpub")return await AbsEpub(a,p);
         if(kind=="abs"&&op=="absCover")return await AbsCover(a,p);
         if(kind=="abs"&&(op=="absRead"||op=="absWrite"))return await AbsProgress(a,p);
         if(op=="browse")return await Browse(a,p);

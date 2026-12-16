@@ -1,0 +1,7 @@
+# Reading with Audiobookshelf
+
+Put a DRM-free, text-based EPUB in the audiobook's own folder, then rescan Audiobookshelf. In the item's file list, check the EPUB is primary. An “Audiobooks only” library treats e-books as supplementary. See [Audiobookshelf's e-book guide](https://audiobookshelf.org/docs/documentation/libraries/book-library/ebooks/).
+
+Sign directly into the same Audiobookshelf account. The desktop library owner can choose **Sync now** and **Read from Audiobookshelf** in a synced book's menu. Pagewave imports the text on demand (up to 48 MiB) and leaves manually attached books alone. To change editions use Replace EPUB with a local file. Windows listener restrictions still apply.
+
+On Android and Fire TV, look for **EPUB** in the library or open the player to check the full item record. Pagewave uses the primary file on that audiobook. A standalone e-book, a PDF or a supplementary file won't work.

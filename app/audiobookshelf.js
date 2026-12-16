@@ -2,6 +2,11 @@
 // The baseline is the last position both libraries acknowledged. A later timestamp
 // alone cannot distinguish a deliberate rewind from two independent listens.
 const AbsShelf=(()=>{
+  function primaryEpub(media){
+    const f=media?.ebookFile;
+    const format=f?.ebookFormat||f?.metadata?.ext||f?.metadata?.filename?.split('.').pop();
+    return /^\.?epub$/i.test(format)&&/^[\w-]{1,255}$/.test(String(f?.ino??''))?String(f.ino):'';
+  }
   const norm=s=>String(s||'').normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
   const same=(a,b)=>!!a&&!!b&&a.done===b.done&&(a.done||Math.abs(a.pos-b.pos)<.25);
   const started=p=>p.done||p.pos>0;
@@ -180,7 +185,7 @@ const AbsShelf=(()=>{
         const row=rows[index++],meta=row.media?.metadata||{};
         const item={id:row.id,title:meta.title||row.name||'Untitled',author:meta.authorName||'',stamp:row.updatedAt};
         const old=existing.get(item.id);
-        if(old&&item.stamp&&old.absStamp===item.stamp){
+        if(old&&old.absEpub!==undefined&&item.stamp&&old.absStamp===item.stamp){
           items.push({...item,unchanged:true});
         }else try{
           item.tracks=await getTracks(a,item);
@@ -203,7 +208,7 @@ const AbsShelf=(()=>{
     if(b.remote!==item.remote||!b.offline){
       b.tracks=item.tracks;b.duration=item.duration;b.remote=item.remote;b.offline=false;
     }
-    Object.assign(b,{absId:item.id,absKey:config.account,provider:'abs',absStamp:item.stamp});
+    Object.assign(b,{absEpub:item.epub||'',absId:item.id,absKey:config.account,provider:'abs',absStamp:item.stamp});
     b.narrator||=item.narrator;b.genre||=item.genre;
     return b;
   }
@@ -219,6 +224,7 @@ const AbsShelf=(()=>{
       const b=byId.get(item.id);
       if(b){
         delete b.absUnavailable;
+        if(!item.unchanged)b.absEpub=item.epub||'';
         if(item.unchanged||b===current()&&activeTrack||downloading.has(b.id))continue;
         if(b.offline&&b.remote!==item.remote||Math.abs(b.duration-item.duration)>2){
           data.skipped.push(item.title);b.absUnavailable=true;continue;
@@ -459,6 +465,6 @@ const AbsShelf=(()=>{
     clearTimeout(pending);
     await refresh(false,false);
   }
-  return {controls,bind,preview,refresh,schedule,boot,flush,suggest,decide,server,importedCover};
+  return {primaryEpub,controls,bind,preview,refresh,schedule,boot,flush,suggest,decide,server,importedCover};
 })();
 if(typeof module!=='undefined')module.exports=AbsShelf;

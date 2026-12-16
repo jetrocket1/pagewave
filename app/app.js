@@ -487,6 +487,7 @@ document.addEventListener('click',e=>{
       [onCase(id)?'caseUnpin':'casePin',onCase(id)?'Take off bookcase':'Display on bookcase','bookcase',id],
       isPlaying(b)?['upNext','Play queue','queue']:[state.upNext.includes(id)?'unqueue':'enqueue',state.upNext.includes(id)?'Remove from queue':'Add to queue','queue',id],
       [b.reader?'read':'attach',b.reader?'Read & listen':'Attach EPUB','chapters',id],
+      ...(b.absEpub&&!b.reader&&ownerActive()?[['serverEpub','Read from Audiobookshelf','chapters',id]]:[]),
       ...(b.reader?[['attach','Replace EPUB','file',id]]:[]),
       ...(b.remote&&!b.offline?[['offline','Download for offline use','download',id]]:[]),
       ...(!b.remote?[['relink','Relink moved files','folder',id]]:b.offline?[['downloads','Manage downloads','download',id]]:[]),

@@ -2,6 +2,13 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {decide,suggest,server}=require('../app/audiobookshelf');
+test('Only a primary EPUB with a safe file identifier can be imported',()=>{
+  const {primaryEpub}=require('../app/audiobookshelf');
+  assert.equal(primaryEpub({ebookFile:{ino:22,metadata:{ext:'.EPUB'}}}),'22');
+  assert.equal(primaryEpub({ebookFile:{ino:'../foo',ebookFormat:'epub'}}),'');
+  assert.equal(primaryEpub({ebookFile:{ino:22,ebookFormat:'pdf'}}),'');
+  assert.equal(primaryEpub({ebookFileFormat:'epub'}),'');
+});
 const at=(pos,done=false)=>({pos,done});
 const title={title:'An Island',author:'R. Jones',tracks:[{name:'Chapter 1.m4b'}],duration:900};
 test('Audiobookshelf migration suggests only unambiguous recording matches',()=>{

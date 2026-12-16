@@ -1078,6 +1078,9 @@ sealed partial class Bookrest {
             await Js("window.checkArt=async()=>{const request=(item,extra={})=>call('absCover',{kind:'abs',account:sample.absKey,item,...extra});window.unchanged=await request('book',sample.absArt);window.missing=await request('missing');try{await request('corrupt')}catch{window.invalid=true}};checkArt()");
             await WaitJs("window.unchanged?.unchanged && unchanged.src===initialCover && window.missing===null && window.invalid");
             await Check("state.books.length===1 && sample.pos===13 && sample.remote && current()===sample && sample.rating===6 && sample.bookmarks[0].note==='Keep'");
+            await Check("sample.absEpub==='456' && sample.reader.epub==='test-epub'");
+            await Js("call('absEpub',{kind:'abs',item:sample.absId,account:sample.absKey,ino:sample.absEpub}).then(readDocument).then(doc=>window.epubTest=doc)");
+            await WaitJs("window.epubTest?.sections.length===2 && epubTest.words>45");
             await Check("sample.reader.word===23 && sample.shelves[0]==='saved-shelf' && sample.speed===1.5 && sample.absOriginals[0]==='file:///book.m4b'");
             await Js("window.readPos=async()=>{const c=state.absSync;window.row=(await call('absRead',{kind:'abs',account:c.account})).progress[0]};readPos()");
             await WaitJs("window.row?.currentTime===13");

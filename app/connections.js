@@ -142,6 +142,7 @@ async function getTracks(a,row){
   if(a.kind!=='abs')return [media(a,row.id,null,row.ext,row.title,row.seconds,row.chapters)];
   const info=await call('item',{kind:a.kind,item:row.id});
   const m=info.media||{};
+  row.epub=AbsShelf.primaryEpub(m);
   const series=m.metadata?.series?.[0];
   if(series?.name){row.series=series.name;row.volume=series.sequence;}
   row.author=m.metadata?.authors?.map(a=>a.name).join(', ')||row.author;

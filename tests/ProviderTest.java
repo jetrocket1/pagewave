@@ -67,8 +67,8 @@ public class ProviderTest {
                     else{e.sendResponseHeaders(404,-1);e.close();return;}
                 }
                 if(p.equals("/api/libraries"))data="{libraries:[{id:'lib'}]}";
-                if(p.equals("/api/libraries/lib/items"))data="{results:[{id:'abc',media:{duration:30,metadata:{title:'Test'}}}]}";
-                if(p.equals("/api/items/abc"))data="{media:{audioFiles:[{index:2,ino:123,duration:20},{index:1,ino:122,duration:10}]}}";
+                if(p.equals("/api/libraries/lib/items"))data="{results:[{id:'abc',media:{duration:30,ebookFileFormat:'epub',metadata:{title:'Test'}}}]}";
+                if(p.equals("/api/items/abc"))data="{media:{ebookFile:{ino:124,metadata:{ext:'.EPUB'}},audioFiles:[{index:2,ino:123,duration:20},{index:1,ino:122,duration:10}]}}";
                 if(p.equals("/api/items/abc/file/122"))data="audio";
                 if(p.equals("/api/items/abc/file/123")){
                     String[] range=e.getRequestHeaders().getFirst("Range").substring(6).split("-");
@@ -104,6 +104,9 @@ public class ProviderTest {
             for(boolean jelly:new boolean[]{true,false}){
                 Provider c=client(jelly,"http://127.0.0.1:"+server.getAddress().getPort(),places,"abs-test");
                 Connect.Book b=c.prepare(c.books().get(0));
+                FireTest.check(b.source.optString("epub","").equals(jelly?"":"124"));
+                FireTest.check(Provider.primaryEpub(new JSONObject("{ebookFile:{ino:'../x',ebookFormat:'epub'}}")).isEmpty());
+                FireTest.check(Provider.primaryEpub(new JSONObject("{ebookFile:{ino:23,ebookFormat:'pdf'}}")).isEmpty());
                 FireTest.check(Connect.lead(List.of(b))==b);
                 FireTest.check(Connect.nextVolume(List.of(b),b)==null);
                 FireTest.check(Connect.fitTime(b,2f)==(jelly?15000:5000));

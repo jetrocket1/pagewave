@@ -22,6 +22,7 @@ host.addEventListener('message',({data:m})=>{
 function bookTools(b) {
   return '<div class="bookTools" data-id="'+b.id+'"><button class="secondary" type="button" data-do="'+(b.reader?'read':'attach')+'">'+
     icon('chapters')+(b.reader?'Read & listen':'Attach EPUB')+'</button>'+
+    (b.absEpub&&!b.reader&&ownerActive()?'<button type="button" class="secondary" data-do="serverEpub">Read from Audiobookshelf</button>':'')+
     (b.remote?(b.offline?'<small>Available offline</small>':'<button type="button" class="secondary" data-do="offline">'+icon('download')+'Download</button>'):'')+
     (!b.done?'<button type="button" class="secondary" data-do="plan">'+icon('calendar')+(b.plan?'My plan':'Plan')+'</button>':'')+
     '<button type="button" data-do="marks" class="secondary">'+icon('bookmark')+'Bookmarks ('+(b.bookmarks?.length||0)+')</button></div>';
@@ -372,6 +373,18 @@ prose.onclick=e=>{
   popup({getBoundingClientRect:()=>({right:e.clientX+70,top:e.clientY,bottom:e.clientY})},
     [['syncHere','Sync here · '+clock(b.pos),'phones'],['listenHere','Listen from here','play']]);
 };
+async function importServerEpub(b){
+  if(!ownerActive()||!b.absEpub||b.reader)return;
+  const {absId:item,absKey:account,absEpub:ino}=b;
+  dialog.close();
+  try{
+    const epub=await call('absEpub',{kind:'abs',item,account,ino});
+    if(!ownerActive()||book(b.id)!==b||b.reader||b.absEpub!==ino||b.absKey!==account)return;
+    b.reader={epub,ino,section:0,offset:0,follow:false};
+    saved();
+    await openReader(b);
+  }catch(e){toast('Cannot open the server EPUB. Check the connection and edition. '+e.message,7000);}
+}
 function readerAction(action,el,b) {
   switch(action){
     case 'codex':codexDirectory(reading,readerCutoff());break;
@@ -384,6 +397,7 @@ function readerAction(action,el,b) {
       syncPoint({audio,section,word});
       break;
     }
+    case 'serverEpub':importServerEpub(b);break;
     case 'attach':attachTo=b;$('epub').click();break;
     case 'read':openReader(b).catch(()=>{dialog.close();toast('Cannot open the reader file. Use Replace EPUB to attach it again.',7000);});break;
     case 'leave':leaveReader();break;

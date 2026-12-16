@@ -1023,7 +1023,7 @@ public final class Main extends Activity {
             cover(b,x,y,138);
             text(b.title,15,CREAM,x,y+145,157,20).setTypeface(Typeface.DEFAULT_BOLD);
             String detail=b.done?"Finished":b.pos>0?(100*b.pos/b.duration)+"%  ·  "+clock(b.duration-b.pos)+" left":b.author;
-            text(detail.isEmpty()?clock(b.duration):detail,13,SAGE,x,y+166,160,17);
+            text((b.source.optBoolean("hasEpub")?"EPUB · ":"")+(detail.isEmpty()?clock(b.duration):detail),13,SAGE,x,y+166,160,17);
             if(b.pos>0&&!b.done)place(new View(this),x,y+135,Math.max(1,(int)(138*b.pos/b.duration)),3).setBackgroundColor(GOLD);
             View card=place(new View(this),x-5,y-5,phone?164:148,phone?197:148);
             card.setFocusable(true);card.setFocusableInTouchMode(!phone);card.setContentDescription(b.title+"  "+b.author);
@@ -1095,7 +1095,7 @@ public final class Main extends Activity {
         });
     }
     private void openBook(Book b){
-        begin(Screen.PLAYER,"NOW LISTENING");
+        begin(Screen.PLAYER,b.source.optBoolean("hasEpub")?"NOW LISTENING  ·  EPUB":"NOW LISTENING");
         heardHere=0;selected=b;returnBook=b.id;
         cinema(b,cache.get(b.id));
         TextView mix,eqButton;

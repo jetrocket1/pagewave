@@ -257,6 +257,16 @@ class Provider extends Connect {
         }
         Collections.sort(result,(a,b)->Long.compare(b.done?0:b.played,a.done?0:a.played));return result;
     }
+    static String primaryEpub(JSONObject media){
+        JSONObject f=media.optJSONObject("ebookFile");
+        if(f==null)return "";
+        JSONObject meta=f.optJSONObject("metadata");
+        String format=f.optString("ebookFormat","");
+        if(format.isEmpty()&&meta!=null)format=meta.optString("ext",meta.optString("filename",""));
+        String ino=f.isNull("ino")?"":f.optString("ino","");
+        return (format.equalsIgnoreCase("epub")||format.toLowerCase(Locale.ROOT).endsWith(".epub"))
+            &&ino.matches("[a-zA-Z0-9_-]{1,255}")?ino:"";
+    }
     private Book summary(JSONObject item)throws Exception{
         String id=segment(item.getString(jelly?"Id":"id")),key=stable(id);
         JSONObject media=jelly?item:item.getJSONObject("media");
@@ -269,6 +279,7 @@ class Provider extends Connect {
             .put("narrator",meta.optString("narratorName",""))
             .put("series",meta.optString(jelly?"Album":"seriesName","").replaceFirst("\\s*#[0-9.]+$",""))
             .put("cover",true).put("tracks",new JSONArray().put(seconds)).put("chapters",new JSONArray());
+        if(!jelly)row.put("hasEpub",!primaryEpub(media).isEmpty()||"epub".equalsIgnoreCase(media.optString("ebookFileFormat","")));
         JSONArray genres=meta.optJSONArray(jelly?"Genres":"genres");
         if(genres!=null&&genres.length()>0)row.put("genre",genres.optString(0,""));
         String series=meta.optString("seriesName","");
@@ -319,7 +330,8 @@ class Provider extends Connect {
             urls.put("audio/"+b.id+"/"+durations.length(),"api/items/"+id+"/file/"+segment(String.valueOf(f.get("ino"))));
             double duration=f.getDouble("duration");durations.put(duration);sum+=duration;
         }
-        Book ready=new Book(rows.get(b.id).put("pos",b.pos).put("done",b.done).put("duration",sum)
+        String epub=primaryEpub(media);
+        Book ready=new Book(rows.get(b.id).put("epub",epub).put("hasEpub",!epub.isEmpty()).put("pos",b.pos).put("done",b.done).put("duration",sum)
             .put("tracks",durations).put("chapters",chapters(media.optJSONArray("chapters"))));
         merge(ready,latest(ready),true);
         return ready;

@@ -348,6 +348,7 @@ function playerCommands(){
         ['sync','EPUB timing','mixer',timingPanel]
       ]:[
         ...(ownerActive()||b?.reader?.epub?[['reader',b?.reader?.epub?'Read & listen':'Attach EPUB','library',()=>readerAction(b.reader?.epub?'read':'attach',null,b)]]:[]),
+        ...(ownerActive()&&b?.absEpub&&!b.reader?[['serverEpub','Read from Audiobookshelf','chapters',()=>importServerEpub(b)]]:[]),
         ...(b?.reader?.epub?[['cc',state.captions?'Hide captions':'Show captions','chapters',()=>{setExpanded(true);$('captionToggle').click();}]]:[]),
         ...(captionSource?.limit?[['cast','Characters','bookmark',click('captionCharacters')],['miss','What did I miss?','history',click('captionRecap')]]:[])
       ])

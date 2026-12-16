@@ -141,6 +141,7 @@ public final class Main extends Activity {
         else if(screen==Screen.PLAYER)check();
     }
     @Override protected void onPause(){
+        if(reader!=null)reader.flush();
         foreground=false;
         if(!service){
             ui.removeCallbacks(tick);
@@ -593,6 +594,22 @@ public final class Main extends Activity {
                 }
                 List<Book> next=client.books();
                 if(client==offline&&visible!=null)next.removeIf(b->!visible.contains(b.id));
+                if(client instanceof Provider&&!((Provider)client).jelly){
+                    Provider server=(Provider)client;
+                    for(Book copy:offline.books()){
+                        if(!copy.source.optBoolean("hasEpub"))continue;
+                        String key="leaf:"+copy.id+":"+copy.source.optString("epub","");
+                        if(!prefs.getBoolean(key+"pending",false))continue;
+                        for(Book online:next)if(copy.id.equals(online.id))try{
+                            Book ready=server.prepare(online);
+                            if(!copy.source.optString("epub","").equals(ready.source.optString("epub","")))break;
+                            int value=prefs.getInt(key+"value",-1);
+                            if(value>=0&&server.saveReading(online,prefs.getInt(key+"base",0),value)){
+                                prefs.edit().putInt(key+"base",value).putBoolean(key+"pending",false).apply();
+                            }else ui.post(()->Toast.makeText(this,"Open the online EPUB to review your reading position.",Toast.LENGTH_LONG).show());
+                        }catch(Exception ignored){ /* Retain the offline change for the next refresh. */ }
+                    }
+                }
                 int conflicts=client!=offline&&(phone||client instanceof Provider)?offline.reconcile(client,next):0;
                 ui.post(()->{
                     if(g!=generation)return;
@@ -1096,7 +1113,8 @@ public final class Main extends Activity {
     }
     private Reader reader;
     private boolean loadingText;
-    private void readBook(Book b){
+    private void readBook(Book b){readBook(b,player.wantsPlay);}
+    private void readBook(Book b,boolean follow){
         if(reader!=null||loadingText||selected!=b)return;
         Connect client=pc;
         loadingText=true;message("Preparing the EPUB…");
@@ -1112,11 +1130,14 @@ public final class Main extends Activity {
                         doc=new Epub(tmp);
                     }
                 }finally{if(tmp!=null)tmp.delete();}
+                int progress=-1;
+                if(client instanceof Provider)try{progress=((Provider)client).readingPlace(b);}catch(Exception unavailable){}
+                int remote=progress;
                 ui.post(()->{
                     loadingText=false;
                     if(selected!=b||!foreground||player==null)return;
                     message("");
-                    reader=new Reader(this,prefs,b,doc,player);
+                    reader=new Reader(this,prefs,b,doc,player,follow,remote,client,jobs);
                     reader.setOnDismissListener(d->{if(reader==d)reader=null;});
                     reader.show();
                 });
@@ -1130,7 +1151,7 @@ public final class Main extends Activity {
         new android.app.AlertDialog.Builder(this).setTitle(b.title)
             .setItems(new String[]{"Listen","Read","Read and listen"},(d,i)->{
                 openBook(b,i==1);
-                if(i>0)readBook(b);
+                if(i>0)readBook(b,i==2);
             }).setOnCancelListener(d->shelf(0)).show();
     }
     private void openBook(Book b){openBook(b,false);}
@@ -1224,7 +1245,7 @@ public final class Main extends Activity {
         });
         eqButton.setOnClickListener(v->{boolean enabled=player.voice(!eqButton.isSelected());eqButton.setSelected(enabled);eqButton.setText(enabled?"Voice ✓":"Voice");});
         if(prefs.getInt(setting,series.isEmpty()?0:prefs.getInt(seriesKey,0))!=0)change.run();
-        if(silent)player.seek(b.pos);else player.start();
+        if(silent)player.prime();else player.start();
     }
     private void tools(){
         Book b=selected;

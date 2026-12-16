@@ -123,6 +123,46 @@ const AbsShelf=(()=>{
     const map=new Map(result.progress.filter(r=>r.libraryItemId&&!r.episodeId).map(r=>[r.libraryItemId,r]));
     return {map,user:result.user};
   }
+  const edition=b=>bound(b)&&b.reader?.ino&&b.reader.ino===b.absEpub;
+  function fraction(row){
+    const value=Number(row?.ebookProgress??0);
+    if(!(value>=0&&value<=1))throw Error('Invalid EPUB progress');
+    return Math.round(value*1e6);
+  }
+  async function resumeText(b,doc){
+    const config=active(),r=b.reader;
+    if(!config||!edition(b))return;
+    let remote;
+    try{remote=fraction((await read(config)).map.get(b.absId));}
+    catch{toast('Reading locally. Audiobookshelf is unavailable.');return;}
+    if(config!==active()||r!==b.reader||!edition(b))return;
+    if(r.pendingPage!=null){
+      if(Math.abs(remote-(r.pageBase??0))<=1){schedule();return;}
+      if(Math.abs(remote-r.pendingPage)>1&&confirm('Another device moved to '+Math.round(remote/10000)+'%. Keep this PC’s reading position instead? Cancel uses the server position.')){
+        r.pageBase=remote;schedule();return;
+      }
+      delete r.pendingPage;
+    }
+    if(remote!==r.pageBase&&(remote||r.pageBase!=null)){
+      const pos=Math.min(doc.chars-1,Math.round(remote*doc.chars/1e6));
+      r.section=Math.max(0,doc.sections.findLastIndex(s=>s.blocks[0].charAt<=pos));
+      const p=doc.sections[r.section].blocks.findLast(p=>p.charAt<=pos);
+      r.word=p.at+Math.max(0,Array.from(p.text.matchAll(/\S+/g),m=>m.index).findLastIndex(i=>p.charAt+i<=pos));
+      r.offset=null;r.follow=false;
+    }
+    r.pageBase=remote;
+  }
+  function saveText(doc){
+    if(!doc||!active()||!edition(doc.b))return;
+    const r=doc.b.reader,s=doc.sections[r.section];
+    if(r.word===doc.savedWord)return;
+    doc.savedWord=r.word;
+    const word=r.word??s.start,p=s.blocks.findLast(p=>p.at<=word)||s.blocks[0];
+    p.starts??=Array.from(p.text.matchAll(/\S+/g),m=>m.index);
+    const next=Math.round((p.charAt+(p.starts[word-p.at]||0))*1e6/doc.chars);
+    if(next===(r.pendingPage??r.pageBase??0))return;
+    r.pendingPage=next;schedule();
+  }
   async function sync(config){
     const {map}=await read(config);
     let changed=false,visible=false;
@@ -148,6 +188,19 @@ const AbsShelf=(()=>{
         }else{
           if(!same(b.absConflict,remote)){b.absConflict=remote;changed=visible=true;}
         }
+      }
+      for(const b of state.books){
+        if(!edition(b)||b.absUnavailable||b.reader.pendingPage==null||config!==active())continue;
+        const r=b.reader,value=r.pendingPage;
+        if(Math.abs(fraction(map.get(b.absId))-(r.pageBase??0))>1&&Math.abs(fraction(map.get(b.absId))-value)>1){
+          if(!r.pageConflict)toast('Reading position changed elsewhere. Reopen the EPUB to choose your place.',7000);
+          r.pageConflict=true;continue;
+        }
+        const ok=await call('absReading',{kind:'abs',account:config.account,user:config.user,item:b.absId,value,expected:r.pageBase??0});
+        if(!ok||config!==active())continue;
+        r.pageBase=value;delete r.pageConflict;
+        if(value===r.pendingPage)delete r.pendingPage;
+        changed=true;
       }
     }finally{
       if(changed&&active()){
@@ -465,6 +518,6 @@ const AbsShelf=(()=>{
     clearTimeout(pending);
     await refresh(false,false);
   }
-  return {primaryEpub,controls,bind,preview,refresh,schedule,boot,flush,suggest,decide,server,importedCover};
+  return {resumeText,saveText,primaryEpub,controls,bind,preview,refresh,schedule,boot,flush,suggest,decide,server,importedCover};
 })();
 if(typeof module!=='undefined')module.exports=AbsShelf;

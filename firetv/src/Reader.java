@@ -11,6 +11,96 @@ import android.widget.*;
 import java.util.*;
 
 final class Reader extends Dialog {
+    private final Connect source;
+    private final java.util.concurrent.ExecutorService jobs;
+    private boolean follow,blocked;
+    private int shift,lastAt=-1;
+    private boolean moved;
+    private long lastSent;
+    private TextView followButton;
+
+    private void reconcile(int remote){
+        boolean dirty=prefs.getBoolean(key+"pending",false);
+        int base=prefs.getInt(key+"base",0);
+        if(remote<0)return;
+        if((dirty&&Math.abs(base-remote)>1&&Math.abs(doc.fraction(at)-remote)>1)
+                ||(!prefs.contains(key+"base")&&at>0&&remote>0&&Math.abs(doc.fraction(at)-remote)>1)){
+            blocked=true;follow=false;
+            int local=at;
+            panel.post(()->{
+                if(!isShowing())return;
+                new AlertDialog.Builder(host).setTitle("Two reading positions")
+                    .setMessage("This device is at "+Math.round(doc.fraction(local)/10000f)+"%. Audiobookshelf is at "+Math.round(remote/10000f)+"%. Your audio stays in place.")
+                    .setPositiveButton("Use server",(d,i)->{
+                        blocked=false;at=doc.position(remote);layoutPage();
+                        prefs.edit().putInt(key,at).putInt(key+"base",remote).putBoolean(key+"pending",false).apply();
+                    }).setNegativeButton("Keep device",(d,i)->{
+                        blocked=false;prefs.edit().putInt(key+"base",remote).apply();mark();flush();
+                    }).setOnCancelListener(d->dismiss()).show();
+            });
+            return;
+        }
+        if(!dirty&&(remote!=0||prefs.contains(key+"base"))){
+            at=doc.position(remote);
+            prefs.edit().putInt(key,at).apply();
+        }
+        prefs.edit().putInt(key+"base",remote).apply();
+        if(!dirty&&at>0&&remote==0)mark();
+        flush();
+    }
+    private void mark(){
+        if(blocked)return;
+        prefs.edit().putInt(key,at).putInt(key+"value",doc.fraction(at)).putBoolean(key+"pending",true).apply();
+    }
+    void flush(){
+        if(moved){mark();moved=false;}
+        if(blocked||!(source instanceof Provider)||!prefs.getBoolean(key+"pending",false)||jobs.isShutdown())return;
+        lastSent=android.os.SystemClock.elapsedRealtime();
+        int pos=prefs.getInt(key,at),value=doc.fraction(pos);
+        jobs.execute(()->{
+            try{
+                if(!((Provider)source).saveReading(book,prefs.getInt(key+"base",0),value)){
+                    host.runOnUiThread(()->{
+                        if(!isShowing()||blocked)return;
+                        blocked=true;follow=false;player.pause();
+                        Toast.makeText(host,"Another device moved. Reopen the EPUB to choose your place.",Toast.LENGTH_LONG).show();
+                        dismiss();
+                    });
+                    return;
+                }
+                SharedPreferences.Editor edit=prefs.edit().putInt(key+"base",value);
+                if(prefs.getInt(key,-1)==pos)edit.putBoolean(key+"pending",false);
+                edit.apply();
+            }catch(Exception unavailable){
+                host.runOnUiThread(()->{if(isShowing())info.setText("Saved here · retry when online");});
+            }
+        });
+    }
+    private int estimated(){return doc.passage(player.position(),book.duration,book.chapters);}
+    private void options(){
+        new AlertDialog.Builder(host).setTitle("Read along · estimated timing")
+            .setItems(new String[]{follow?"Stop following":"Follow narration","Sync here · first line of this page","Reset text correction"},(d,i)->{
+                if(i==0)follow=!follow;
+                else{
+                    shift=i==1?doc.sections.get(index).start+starts.get(number)-estimated():0;
+                    prefs.edit().putInt(key+"shift",shift).apply();follow=true;
+                }
+                if(!follow)flush();
+                tick();render();
+            }).show();
+    }
+    private void trace(){
+        int pos=Math.max(0,Math.min(doc.length-1,estimated()+shift));
+        if(at==pos&&lastAt==pos)return;
+        lastAt=at=pos;moved=true;
+        if(index!=doc.section(pos))layoutPage();
+        else{
+            int target=Collections.binarySearch(starts,pos-doc.sections.get(index).start);
+            number=target>=0?target:Math.max(0,-target-2);
+            render();
+        }
+        if(android.os.SystemClock.elapsedRealtime()-lastSent>8000)flush();
+    }
     private final Main host;
     private final SharedPreferences prefs;
     private final Connect.Book book;
@@ -38,7 +128,7 @@ final class Reader extends Dialog {
         panel.removeCallbacks(quiet);
         if(tv&&player.wantsPlay)panel.postDelayed(quiet,6500);
     }
-    @Override protected void onStop(){panel.removeCallbacks(quiet);super.onStop();}
+    @Override protected void onStop(){flush();panel.removeCallbacks(quiet);super.onStop();}
     @Override public boolean onKeyDown(int code,KeyEvent event){
         if(tv){
             boolean hidden=head.getVisibility()!=View.VISIBLE;
@@ -73,12 +163,14 @@ final class Reader extends Dialog {
     private static final int[] PAPER={0xfff4ebd7,0xff102824,0xff000000,0xfffafafa};
     private static final int[] INK={0xff342719,0xfff3ead6,0xffe7e7e7,0xff1b2424};
 
-    Reader(Main host,SharedPreferences prefs,Connect.Book book,Epub doc,Player player){
+    Reader(Main host,SharedPreferences prefs,Connect.Book book,Epub doc,Player player,boolean follow,int remote,Connect source,java.util.concurrent.ExecutorService jobs){
         super(host,android.R.style.Theme_Material_NoActionBar_Fullscreen);
         this.host=host;this.prefs=prefs;this.book=book;this.doc=doc;this.player=player;
         tv=!host.phone;subtitles=tv&&prefs.getBoolean("subtitles",false);
         key="leaf:"+book.id+":"+book.source.optString("epub","");
         at=Math.max(0,Math.min(doc.length-1,prefs.getInt(key,0)));
+        this.follow=follow;this.source=source;this.jobs=jobs;
+        shift=prefs.getInt(key+"shift",0);
         paper=prefs.getInt("paper",1);size=prefs.getInt("textSize",tv?24:20);
         leading=prefs.getInt("lineGap",1);sans=prefs.getBoolean("sans",false);
         panel=new LinearLayout(host);panel.setOrientation(LinearLayout.VERTICAL);
@@ -111,13 +203,16 @@ final class Reader extends Dialog {
         button(foot,"‹  Prev",1,()->turn(-1));
         play=button(foot,"Play",1,()->{player.toggle();tick();});
         button(foot,"Next  ›",1,()->turn(1));
+        followButton=button(foot,"Follow",1,this::options);
         setContentView(panel);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         page.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
             if(r-l!=or-ol||b-t!=ob-ot)layoutPage();
         });
+        reconcile(remote);
         apply();
         if(tv){play.requestFocus();controls();}
+        if(follow)panel.post(()->{if(isShowing())tick();});
     }
     private int dp(int v){return Math.round(v*host.getResources().getDisplayMetrics().density);}
     private LinearLayout row(){
@@ -199,7 +294,15 @@ final class Reader extends Dialog {
         Epub.Section s=doc.sections.get(index);
         int end=number+1==starts.size()?s.text.length():starts.get(number+1);
         section.setText(s.title+"  ▾");
-        page.setText(s.text.substring(starts.get(number),end));
+        int begin=starts.get(number);
+        String text=s.text.substring(begin,end);
+        if(follow){
+            int offset=Math.max(0,Math.min(text.length()-1,at-s.start-begin));
+            int from=text.lastIndexOf('\n',Math.max(0,offset-1))+1,to=text.indexOf('\n',offset);
+            android.text.SpannableString marked=new android.text.SpannableString(text);
+            if(from<(to<0?text.length():to))marked.setSpan(new android.text.style.BackgroundColorSpan(0x55cc9636),from,to<0?text.length():to,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            page.setText(marked);
+        }else page.setText(text);
         info.setText((number+1)+" / "+starts.size()+"  ·  Section "+(index+1)+" of "+doc.sections.size()+"  ·  "+Math.round(100d*(s.start+end)/doc.length)+"%");
     }
     private void turn(int direction){
@@ -210,6 +313,7 @@ final class Reader extends Dialog {
         else if(next>=starts.size()&&index+1<doc.sections.size())go(doc.sections.get(index+1).start);
     }
     private void go(int pos){
+        follow=false;followButton.setText("Follow");
         at=pos;
         if(index!=doc.section(pos))layoutPage();
         else{
@@ -218,9 +322,13 @@ final class Reader extends Dialog {
             render();
         }
         at=doc.sections.get(index).start+starts.get(number);
-        prefs.edit().putInt(key,at).apply();
+        moved=false;mark();flush();
     }
     void tick(){
+        String modeLabel=follow?"Auto ✓":"Follow";
+        if(!modeLabel.contentEquals(followButton.getText()))followButton.setText(modeLabel);
+        if(follow&&!blocked&&!starts.isEmpty())trace();
+        if(!player.wantsPlay&&"Pause".contentEquals(play.getText()))flush();
         String label=player.wantsPlay?"Pause":"Play";
         if(!label.contentEquals(play.getText())){play.setText(label);controls();}
     }

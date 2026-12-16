@@ -14,4 +14,14 @@ Choose **Download** in the player to save both files. Use **Downloads** to open 
 
 ## Fire TV
 
-Choose **Read** or **Read and listen**, or select **Read EPUB** in the player. Choose **Subtitles** for a few lines at a time and **Full page** for a longer passage. **Style** changes the paper and type. Select the title to open the contents. Use the remote to focus a control and press Select. During playback the controls fade from view after a few seconds. Left and Right then turn pages, Up or Down brings controls back. Back returns to the player.
+Choose **Read** or **Read and listen**, or select **Read EPUB** in the player. Choose **Subtitles** for a few lines at a time and **Full page** for a longer passage. **Style** changes the paper and type. Select the title to open the contents. Use the remote to focus a control and press Select. During playback the controls disappear after a few seconds. Left and Right then turn pages, Up or Down brings controls back. Back returns to the player.
+
+## Read along and switch devices
+
+**Read and listen** follows playback. **Follow** in the reader can start tracking from your current listening position. **Auto ✓** opens the same menu to stop following, align the first line on screen with the current audio, or reset that correction. The active paragraph is highlighted. Manual page turns let you read independently. Corrections stay on this device for this edition.
+
+Timing is estimated from the playback clock and the text in the corresponding section when chapter counts match. Otherwise Pagewave estimates from the entire book. Extra title pages, different editions or abridged narration can cause drift. Automatic turns and subtitles are not speech recognition.
+
+For the same primary EPUB, Pagewave shares a fraction of extracted text through Audiobookshelf. Page breaks can differ by screen or edition. It leaves the Audiobookshelf web reader's own location marker alone. **Read** resumes the text and **Read and listen** uses the audiobook clock. Silent reading does not seek or finish audio. On Windows use **Read from Audiobookshelf** as the owner. Existing manual attachments stay local. Windows has its own **Follow audio** and **Sync here** tools.
+
+Pause, close the reader and let it save before switching. Refresh the receiving library and reopen the title. After offline reading, reconnect to the original account and refresh. If two devices changed the reading position independently, reopen the online EPUB to choose a position. Avoid concurrent playback. Audiobookshelf has no atomic conflict lock. The Pi Companion on iPhone remains audio-only.

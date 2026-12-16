@@ -570,7 +570,7 @@ if(navigator.mediaSession){
     try{navigator.mediaSession.setActionHandler(key,()=>mediaControl(action));}catch{/* Unsupported Windows media action. */}
   }
 }
-window.finalState=()=>{measurePlayback(true);rememberReading();remember();endSession();audio.pause();return profileSnapshot();};
+window.finalState=()=>{measurePlayback(true);rememberReading();AbsShelf.saveText(reading);remember();endSession();audio.pause();return profileSnapshot();};
 host.postMessage('ready');
 
 // The existing audio element and scrubber remain mounted in all three layouts.

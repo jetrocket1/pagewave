@@ -56,6 +56,7 @@ function leaveReader(){
   CSS.highlights.delete('narration');
   nameFinder.hidden=true;
   rememberReading();
+  AbsShelf.saveText(reading);
   reading=null;
   paintPins();
   CSS.highlights.delete('found');
@@ -67,19 +68,23 @@ function leaveReader(){
 }
 async function readDocument(epub){
   const sections=JSON.parse(await call('read',{epub}));
-  let words=0;
+  let words=0,chars=0;
   sections.forEach(s=>{
     s.start=words;
     for(const p of s.blocks){
-      p.at=words;
+      p.at=words;p.charAt=chars;
+      chars+=p.text.length+1;
       words+=Math.max(1,p.text.split(/\s+/).length);
     }
-    s.end=words;
+    s.end=words;chars--;
   });
-  return {sections,words};
+  return {sections,words,chars};
 }
 async function openReader(b){
-  const doc=await readDocument(b.reader.epub);
+  const original=b.reader;
+  const doc=await readDocument(original.epub);
+  await AbsShelf.resumeText(b,doc);
+  if(book(b.id)!==b||original!==b.reader)return;
   if(b.reader.points&&!Timing.valid(b.reader.points,b.duration,doc.words))delete b.reader.points;
   dialog.close();
   if(current()!==b){
@@ -95,6 +100,7 @@ async function openReader(b){
   $('readingMode').value=paged()?'pages':'scroll';
   $('reader').style.setProperty('--size',(state.fontSize||21)+'px');
   showSection(b.reader.section,b.reader.word,b.reader.offset);
+  reading.savedWord=b.reader.word;
   updatePlayer();followPosition(b);saved();
   pages.focus({preventScroll:true});
 }
@@ -202,7 +208,7 @@ function turnPage(step){
     showSection(section,step<0&&paged()?sections[section].end-1:undefined);
   }else return;
   animateTurn(step);
-  rememberReading();saved();
+  rememberReading();AbsShelf.saveText(reading);saved();
 }
 new ResizeObserver(()=>{
   if(reading&&!mini&&!resizing&&paged())reflow(reading.b.reader.word);
@@ -265,13 +271,16 @@ function followPosition(b){
     if(next!==reading.page)displayPage(next,word);
     else b.reader.word=word;
   }
+  if(Date.now()-(reading.lastTextSave||0)>9000||audio.paused){
+    AbsShelf.saveText(reading);reading.lastTextSave=Date.now();
+  }
   if(i!==previous||reading.page!==previousPage)animateTurn((i-previous)||(reading.page-previousPage));
 }
 pages.onscroll=()=>{
   nameFinder.hidden=true;
   if(!reading||paged())return;
   clearTimeout(readSave);
-  readSave=setTimeout(()=>{rememberReading();saved();},250);
+  readSave=setTimeout(()=>{rememberReading();AbsShelf.saveText(reading);saved();},250);
 };
 function manual(){if(reading?.b.reader.follow)toggleFollow(false);}
 let lastTurn=0;
@@ -283,7 +292,7 @@ pages.addEventListener('wheel',e=>{
 },{passive:false});
 pages.addEventListener('pointerdown',()=>{if(!paged())manual();});
 pages.addEventListener('keydown',e=>{if(!paged()&&['PageUp','PageDown','ArrowUp','ArrowDown','Home','End'].includes(e.key))manual();});
-$('sectionSelect').onchange=e=>{manual();showSection(+e.target.value);rememberReading();saved();};
+$('sectionSelect').onchange=e=>{manual();showSection(+e.target.value);rememberReading();AbsShelf.saveText(reading);saved();};
 const nameFinder=$('nameFinder');
 function selectedName(){
   const selection=getSelection();

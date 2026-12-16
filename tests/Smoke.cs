@@ -1085,6 +1085,8 @@ sealed partial class Bookrest {
             await Js("window.readPos=async()=>{const c=state.absSync;window.row=(await call('absRead',{kind:'abs',account:c.account})).progress[0]};readPos()");
             await WaitJs("window.row?.currentTime===13");
             await Js("window.changeRemote=async pos=>{await readPos();const {user,account}=state.absSync;await call('absWrite',{kind:'abs',user,account,item:'book',pos,duration:42,done:false,revision:String(row.lastUpdate)})}");
+            await Js("window.writeText=(expected,value)=>call('absReading',{kind:'abs',account:sample.absKey,user:state.absSync.user,item:'book',expected,value});writeText(0,210000).then(readPos)");
+            await WaitJs("row.ebookProgress===.21 && row.currentTime===13");
             string java=Environment.GetEnvironmentVariable("PAGEWAVE_TEST_JAVA");
             if(String.IsNullOrEmpty(java))await Js("changeRemote(18).then(()=>AbsShelf.refresh())");
             else{
@@ -1094,6 +1096,10 @@ sealed partial class Bookrest {
                 using(var proc=System.Diagnostics.Process.Start(info)){
                     if(!await Task.Run(()=>proc.WaitForExit(15000))||proc.ExitCode!=0)throw new Exception("Direct handoff failed");
                 }
+                await Js("readPos()");
+                await WaitJs("row.ebookProgress===.54 && row.currentTime===18");
+                await Js("writeText(210000,800000).then(ok=>window.staleText=!ok)");
+                await WaitJs("window.staleText");
                 await Js("AbsShelf.refresh()");
             }
             await WaitJs("sample.pos===18");
@@ -1111,6 +1117,12 @@ sealed partial class Bookrest {
             await WaitJs("state.books.length===2 && state.books.some(b=>b.absId==='new') && sample.pos===22 && $('absStatus').textContent.includes('linked')");
             await WaitJs("sample.cover!==initialCover && sample.cover.includes('/abs-') && state.books.find(b=>b.absId==='new').cover===sample.cover");
             await Check("sample.customCover==='file:///personal.jpg' && sample.pos===22 && sample.rating===6 && sample.bookmarks[0].note==='Keep'");
+            await Js("dialog.close();window.localReader=sample.reader;delete sample.reader;importServerEpub(sample)");
+            await WaitJs("reading?.b===sample && sample.reader.ino==='456' && sample.reader.section===1");
+            await Js("turnPage(-1);$('sectionSelect').value='0';$('sectionSelect').dispatchEvent(new Event('change'));leaveReader();AbsShelf.flush().then(readPos)");
+            await WaitJs("row.ebookProgress===0 && row.currentTime===22");
+            await Js("sample.reader=localReader;connections()");
+            await WaitJs("$('absOnly')");
             await Js("$('absOnly').click()");
             await Check("state.books.length===3 && !errors.length");
             await Js("$('absUndo').click();dialog.querySelector('form').requestSubmit()");

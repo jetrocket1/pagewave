@@ -492,6 +492,31 @@ sealed class Sources {
             if(S(me,"id")!=Segment(S(p,"user")))throw new InvalidOperationException("Audiobookshelf account changed.");
         }else if(a.user!=S(p,"user"))throw new InvalidOperationException("Audiobookshelf account changed.");
         var path="api/me/progress/"+Segment(S(p,"item"));
+        if(S(p,"op")=="absReading"){
+            int value=Convert.ToInt32(p["value"]),expected=Convert.ToInt32(p["expected"]);
+            if(value<0||value>1000000)throw new InvalidDataException("Invalid reading progress.");
+            for(int attempt=0;attempt<2;attempt++){
+                double fraction=0;
+                using(var get=await Request(a,path))
+                using(var res=await http.SendAsync(get)){
+                    if(res.StatusCode!=HttpStatusCode.NotFound){
+                        Success(res);
+                        var row=json.Deserialize<Map>(await res.Content.ReadAsStringAsync());
+                        if(row.ContainsKey("ebookProgress"))fraction=Convert.ToDouble(row["ebookProgress"]);
+                    }
+                }
+                if(!(fraction>=0&&fraction<=1))throw new InvalidDataException("Invalid reading position.");
+                var current=Math.Round(fraction*1000000);
+                if(Math.Abs(current-value)<=1)return true;
+                if(attempt>0||Math.Abs(current-expected)>1)return false;
+                var page=new {ebookProgress=value/1000000.0};
+                using(var req=await Request(a,path,new StringContent(json.Serialize(page),Encoding.UTF8,"application/json"))){
+                    req.Method=new HttpMethod("PATCH");
+                    using(var res=await http.SendAsync(req))Success(res);
+                }
+            }
+            return false;
+        }
         double duration=Convert.ToDouble(p["duration"]),currentTime=Convert.ToDouble(p["pos"]);
         bool isFinished=Convert.ToBoolean(p["done"]);
         if(!(duration>0&&currentTime>=0&&currentTime<=duration))throw new InvalidDataException("Invalid position.");
@@ -533,7 +558,7 @@ sealed class Sources {
         var a=accounts[kind];
         if(kind=="abs"&&op=="absEpub")return await AbsEpub(a,p);
         if(kind=="abs"&&op=="absCover")return await AbsCover(a,p);
-        if(kind=="abs"&&(op=="absRead"||op=="absWrite"))return await AbsProgress(a,p);
+        if(kind=="abs"&&(op=="absRead"||op=="absWrite"||op=="absReading"))return await AbsProgress(a,p);
         if(op=="browse")return await Browse(a,p);
         if(op=="item"&&kind=="abs")return await Json(await Request(a,"api/items/"+Segment(S(p,"item"))+"?expanded=1"));
         throw new InvalidOperationException("Unknown request.");

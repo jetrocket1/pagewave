@@ -9,6 +9,10 @@ The same APK runs on phones and Android-based Fire TV devices. Phones use a touc
   <img src="images/android-player.png" alt="Phone player with Download and Book tools" width="23.4%">
 </p>
 
+## Read along with an EPUB
+
+Sign in directly to Audiobookshelf and choose a book with a primary EPUB. Choose **Read**, **Listen** or **Read and listen**. Manual page turns pause automatic following without pausing playback. Select **Follow** to rejoin the narration. On TV, **Subtitles** shows a short passage. On a phone, a new download includes the text for offline reading. [Setup, controls and reading progress](read-along.md).
+
 ## Connect profiles
 
 Version 5.7.1 moves existing PC pairings into encrypted device storage on launch. If the device cannot open a saved pairing, use a fresh code from Windows. When you return from the player, recently checked artwork is reused for up to five minutes. Choose **Refresh** to check for changes immediately.
@@ -18,7 +22,7 @@ Version 5.7.1 moves existing PC pairings into encrypted device storage on launch
   <img src="images/android-profile-picker.png" alt="Phone picker with four illustrated profiles and a check beside River" width="21%">
 </p>
 
-Install v6.5.0 on Windows and on your Android phone or Android-based Fire TV. [Choose listeners on Windows](connect.md#choose-listeners) before pairing. Existing authorised profiles keep their access. To add or remove listeners for a device, forget the device on Windows and issue a new code.
+Install v7.0.0 on Windows and on your Android phone or Android-based Fire TV. [Choose listeners on Windows](connect.md#choose-listeners) before pairing. Existing authorised profiles keep their access. To add or remove listeners for a device, forget the device on Windows and issue a new code.
 
 With multiple listeners, **Who’s listening?** shows the profiles shared with this device. Tap a portrait on a phone or use the remote’s arrows and centre button on a TV. To switch later, select your portrait above the books. The check mark identifies the active listener. Back returns to that listener’s shelf. A single listener opens directly.
 

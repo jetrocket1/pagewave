@@ -26,11 +26,13 @@ public class ProviderTest {
             String url="http://127.0.0.1:"+Integer.parseInt(args[0])+"/abs";
             Provider phone=client(false,url,new HashMap<>(),"test");
             Connect.Book first=phone.prepare(phone.books().get(0));
-            FireTest.check(first.pos==13000);
+            FireTest.check(first.pos==13000&&phone.readingPlace(first)==210000);
+            FireTest.check(phone.saveReading(first,210000,340000));
             phone.save(first,16000,false);
             Provider tv=client(false,url,new HashMap<>(),"test");
             Connect.Book second=tv.prepare(tv.books().get(0));
-            FireTest.check(second.pos==16000);
+            FireTest.check(second.pos==16000&&tv.readingPlace(second)==340000);
+            FireTest.check(tv.saveReading(second,340000,540000));
             tv.save(second,18000,false);
             Connect.Book resumed=phone.books().get(0);
             FireTest.check(resumed.pos==18000&&resumed.from.equals("Audiobookshelf"));
@@ -62,7 +64,11 @@ public class ProviderTest {
                 if(p.equals("/api/me"))data="{id:'1',mediaProgress:["+(progress[0]==null?"":progress[0])+"]}";
                 if(p.equals("/api/me/progress/abc")){
                     if("PATCH".equals(e.getRequestMethod())){
-                        progress[0]=new JSONObject(body).put("lastUpdate",System.currentTimeMillis()).put("libraryItemId","abc");
+                        JSONObject change=new JSONObject(body);
+                        if(change.has("ebookProgress")){
+                            if(change.length()!=1)throw new AssertionError("Reading changed audio");
+                            progress[0].put("ebookProgress",change.getDouble("ebookProgress"));
+                        }else progress[0]=change.put("lastUpdate",System.currentTimeMillis()).put("libraryItemId","abc");
                         data="{}";
                     }else if(progress[0]!=null)data=progress[0].toString();
                     else{e.sendResponseHeaders(404,-1);e.close();return;}
@@ -137,6 +143,16 @@ public class ProviderTest {
                     Epub doc=new Epub(shelf.ebook(copy));
                     FireTest.check(doc.sections.size()==2&&doc.section(doc.length-1)==1);
                     FireTest.check(doc.sections.get(0).title.equals("The invitation")&&!doc.sections.get(0).text.contains("testLeak"));
+                    long[] starts={0,12000};
+                    FireTest.check(doc.passage(0,42000,starts)==0&&doc.passage(12000,42000,starts)==doc.sections.get(1).start);
+                    FireTest.check(doc.passage(42000,42000,starts)==doc.length-1&&doc.passage(21000,42000,new long[0])==doc.length/2);
+                    FireTest.check(doc.position(doc.fraction(88))==88);
+                    FireTest.check(c.saveReading(b,0,456789));
+                    Provider another=client(false,"http://127.0.0.1:"+server.getAddress().getPort(),new HashMap<>(),"abs-test");
+                    Connect.Book resumed=another.prepare(another.books().get(0));
+                    FireTest.check(another.readingPlace(resumed)==456789&&resumed.pos==7300);
+                    FireTest.check(another.saveReading(resumed,456789,234567));
+                    FireTest.check(!c.saveReading(b,456789,771234)&&c.readingPlace(b)==234567);
                     FireTest.check(requests.get()==4);
                     FireTest.check(Arrays.equals(sample,java.nio.file.Files.readAllBytes(shelf.audio(copy,1).toPath())));
                     FireTest.check(copy.cover&&Arrays.equals(shelf.cover(copy),"first-cover".getBytes(StandardCharsets.UTF_8)));

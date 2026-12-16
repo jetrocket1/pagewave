@@ -68,6 +68,7 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
             public void onSeekTo(long millis){seek(millis);}
         });
     }
+    void prime(){target=book.done?0:book.pos;ui.message("");ui.update();}
     void start(){wantsPlay=true;seek(book.done?0:book.pos);}
     private void playbackState(boolean playing){
         if(closed)return;

@@ -174,6 +174,23 @@ class Provider extends Connect {
         try{return spot(b,json("api/me/progress/"+segment(ids.get(b.id)),null));}
         catch(Failure error){if(error.status==404)return new Spot(0,false);throw error;}
     }
+    int readingPlace(Book b)throws Exception{
+        try{
+            JSONObject row=json("api/me/progress/"+segment(ids.get(b.id)),null);
+            double value=row.isNull("ebookProgress")?0:row.getDouble("ebookProgress");
+            if(!(value>=0&&value<=1))throw new IOException("Invalid reading progress");
+            return (int)Math.round(value*1000000);
+        }catch(Failure error){if(error.status==404)return 0;throw error;}
+    }
+    // Partial PATCH. Keep audio and any location used by the server's own reader intact.
+    boolean saveReading(Book b,int expected,int value)throws Exception{
+        if(jelly||value<0||value>1000000)throw new IOException("Invalid bookmark");
+        int current=readingPlace(b);
+        if(Math.abs(current-value)<=1)return true;
+        if(Math.abs(current-expected)>1)return false;
+        patch("api/me/progress/"+segment(ids.get(b.id)),new JSONObject().put("ebookProgress",value/1000000d));
+        return Math.abs(readingPlace(b)-value)<=1;
+    }
     void patch(String path,JSONObject data)throws IOException{
         HttpURLConnection c=connection(base+path);
         try{

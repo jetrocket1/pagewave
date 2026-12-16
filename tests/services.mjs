@@ -66,8 +66,12 @@ const server=http.createServer((req,res)=>{
     if(req.method!=='PATCH')return error(405);
     let text='';req.on('data',chunk=>text+=chunk);req.on('end',()=>{
       const p=JSON.parse(text);
+      if('ebookProgress' in p){
+        if(!position||Object.keys(p).length!==1||!(p.ebookProgress>=0&&p.ebookProgress<=1))return error(400);
+        position.ebookProgress=p.ebookProgress;position.lastUpdate=Date.now();res.end();return;
+      }
       if(p.duration!==42||Math.abs(p.currentTime/42-p.progress)>.0001)return error(400);
-      position={...p,libraryItemId:'book',lastUpdate:Date.now()};
+      position={...position,...p,libraryItemId:'book',lastUpdate:Date.now()};
       res.end();
     });return;
   }

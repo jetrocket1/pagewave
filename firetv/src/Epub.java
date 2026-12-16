@@ -25,6 +25,20 @@ final class Epub {
         while(i+1<sections.size()&&sections.get(i+1).start<=pos)i++;
         return i;
     }
+    // Follow media time, including seeks and speed changes. Never run a second clock.
+    int passage(long time,long duration,long[] chapters){
+        long start=0,end=duration;
+        int offset=0,span=length;
+        if(chapters.length==sections.size()&&chapters.length>0){
+            int i=Connect.Book.at(chapters,time);
+            Section s=sections.get(i);
+            offset=s.start;span=s.text.length();
+            start=chapters[i];end=i+1==chapters.length?duration:chapters[i+1];
+        }
+        return offset+(int)Math.min(span-1,Math.max(0,(time-start)*(double)span/Math.max(1,end-start)));
+    }
+    int fraction(int at){return (int)Math.round(at*1000000d/length);}
+    int position(int fraction){return Math.max(0,Math.min(length-1,(int)Math.round(fraction*(double)length/1000000d)));}
     private static final class Handler extends DefaultHandler {
         final Map<String,String> items=new HashMap<>();
         final List<String> spine=new ArrayList<>();

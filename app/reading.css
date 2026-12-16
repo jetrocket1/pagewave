@@ -43,6 +43,14 @@ dialog:has(#namePanel){width:600px}
 .paged .runningTitle{display:none}
 #pageNumber{font-variant-numeric:tabular-nums;text-align:center;min-width:15em}
 dialog:has(.services){width:610px}
+.serviceLine{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 14px;padding:15px 0;border-bottom:1px solid var(--line)}
+.serviceLine small{display:block;margin-top:3px;color:var(--muted)}
+.serviceLine .serviceAddress{grid-column:1/-1;user-select:all;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.serviceResult{font-weight:600;font-size:14px}
+.serviceResult[data-ready=true]{color:var(--green)}
+.serviceResult:before{content:"";display:inline-block;width:7px;height:7px;margin:0 7px 1px 0;border:1px solid currentColor;border-radius:50%}
+.serviceResult[data-ready=true]:before{background:currentColor}
+.serviceFooter{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;color:var(--muted)}
 .services{padding:26px}
 .services h3{font-size:21px;overflow-wrap:anywhere;margin:10px 0}
 .services form{padding:0}

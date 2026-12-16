@@ -8,13 +8,13 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.4.0/Pagewave-7.4.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.5.0/Pagewave-7.5.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.4.0/Pagewave-7.4.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.5.0/Pagewave-7.5.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases/download/v7.4.0/Pagewave-7.4.0-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v7.4.0">v7.4.0 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v7.5.0">v7.5.0 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -38,9 +38,11 @@
 
 **Fire TV** · Install the same APK on an Android-based Fire TV running Fire OS 6 or later. Use the remote to browse, skip chapters and set a sleep timer. For Vega OS or a TV without Android, try the [browser player](docs/connect.md#pair-your-phone-or-tv) on your home network. [Fire TV installation](docs/firetv.md#fire-tv).
 
-Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v7.4.0) over the existing app to keep your downloads.
+Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v7.5.0) over the existing app to keep your downloads.
 
 ## What’s new in Pagewave
+
+**[v7.5.0 · Server dashboard](docs/automatic-downloads-plan.md#server-dashboard)** · Check Audiobookshelf, Pi Companion and Wizarrd from Windows, Android or Fire TV. See which service needs attention before reaching for the server. Companion on the Pi stays at v7.4.0.
 
 **[v7.4.0 · Quieter players](docs/firetv.md#cinema-and-bedtime)** · See where your progress was saved without a repeating timestamp. On Windows, hover over the cloud beside your book to check Audiobookshelf sync. Android and Companion now have circular 15-second controls and a clearer chapter countdown. Install the [Pi update](pi/README.md) separately if your iPhone connects through the Pi.
 

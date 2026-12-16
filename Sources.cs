@@ -62,8 +62,51 @@ sealed class Sources {
         File.WriteAllBytes(Path.Combine(root,a.kind+".bin"),ProtectedData.Protect(Utf(json.Serialize(a)),null,DataProtectionScope.CurrentUser));
         accounts[a.kind]=a;
     }
+    // Only check services on the already trusted, direct Audiobookshelf host.
+    // Do not reuse authenticated library requests, cookies or system proxies.
+    static readonly HttpClient health=new HttpClient(new HttpClientHandler{
+        UseCookies=false,UseProxy=false,AllowAutoRedirect=false
+    }){Timeout=TimeSpan.FromSeconds(4),MaxResponseContentBufferSize=16384};
+    internal static string DashboardHost(string server) {
+        Uri uri;
+        if(!Uri.TryCreate(server,UriKind.Absolute,out uri)||uri.Scheme!="http"||uri.Port!=13378||
+            uri.AbsolutePath!="/"||uri.UserInfo!=""||uri.Query!=""||uri.Fragment!=""||
+            uri.HostNameType!=UriHostNameType.IPv4)return null;
+        var b=IPAddress.Parse(uri.Host).GetAddressBytes();
+        return b[0]==10||b[0]==192&&b[1]==168||b[0]==172&&b[1]>=16&&b[1]<=31?uri.Host:null;
+    }
+    internal static string ServiceState(int port,Map data) {
+        object value;
+        if(data==null)return "unknown";
+        if(port==13378&&data.TryGetValue("isInit",out value)&&value is bool)
+            return (bool)value?"ready":"setup";
+        if(port==46328&&Regex.IsMatch(S(data,"pagewave"),@"^\d{1,4}\.\d{1,4}\.\d{1,4}\z"))
+            return "v"+S(data,"pagewave");
+        if(port==8790&&data.TryGetValue("enabled",out value)&&value is bool&&
+            data.ContainsKey("authenticated")&&data["authenticated"] is bool)
+            return (bool)value?"protected":"open";
+        return "unknown";
+    }
+    static async Task<string> Probe(string host,int port,string path) {
+        try {
+            using(var r=await health.GetAsync("http://"+host+":"+port+path)){
+                if(r.StatusCode!=HttpStatusCode.OK)return "unknown";
+                var body=await r.Content.ReadAsStringAsync();
+                try{return ServiceState(port,new JavaScriptSerializer{RecursionLimit=12}.Deserialize<Map>(body));}
+                catch(Exception){return "unknown";}
+            }
+        } catch(TaskCanceledException){return "offline";}
+          catch(HttpRequestException){return "offline";}
+    }
+    async Task<object> Dashboard() {
+        Account account;
+        string host=accounts.TryGetValue("abs",out account)?DashboardHost(account.server):null;
+        if(host==null)throw new InvalidOperationException("Use a direct home network connection to Audiobookshelf on port 13378.");
+        var results=await Task.WhenAll(Probe(host,13378,"/status"),Probe(host,46328,"/health"),Probe(host,8790,"/api/auth/state"));
+        return new {host,abs=results[0],companion=results[1],wizarrd=results[2]};
+    }
     public object Summary(){
-        return accounts.Values.Select(a=>new {a.kind,a.key,server=a.kind=="drive"?"Google Drive":a.server}).ToArray();
+        return accounts.Values.Select(a=>new {a.kind,a.key,dashboard=a.kind=="abs"&&DashboardHost(a.server)!=null,server=a.kind=="drive"?"Google Drive":a.server}).ToArray();
     }
 #if TEST
     public void DemoDrive(string url) {
@@ -628,6 +671,7 @@ sealed class Sources {
     public async Task<object> Call(Map p,string file) {
         string op=S(p,"op"),kind=S(p,"kind");
         if(op=="summary")return Summary();
+        if(op=="serverDashboard")return await Dashboard();
         if(op=="localStorage"){
             var tracks=json.ConvertToType<string[]>(p["tracks"]);
             return await Task.Run(()=>LocalStorage(tracks));

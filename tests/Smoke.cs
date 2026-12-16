@@ -1078,6 +1078,20 @@ sealed partial class Bookrest {
             await Js("dialog.querySelector('form').requestSubmit()");
             await WaitJs("state.absSync?.last && sample.absBase?.revision");
             await WaitJs("sample.cover?.startsWith('file:') && sample.absArt?.hash && sample.absArt.etag");
+            if(Sources.DashboardHost("http://192.168.1.20:13378/")!="192.168.1.20")throw new Exception("Missing home server");
+            foreach(var invalid in new[]{"http://127.0.0.1:13378/","http://example.com:13378/","http://192.168.1.1:9000/","http://192.168.1.1:13378/abs","https://10.0.0.1:13378/"})
+                if(Sources.DashboardHost(invalid)!=null)throw new Exception("Invalid dashboard host");
+            var data=new System.Collections.Generic.Dictionary<string,object>{{"enabled",true},{"authenticated",false},{"pagewave","7.4.0"},{"isInit",true}};
+            if(Sources.ServiceState(8790,data)!="protected"||Sources.ServiceState(46328,data)!="v7.4.0"||Sources.ServiceState(13378,data)!="ready")throw new Exception("Service detection");
+            data["enabled"]="true";data["pagewave"]="invalid";
+            if(Sources.ServiceState(8790,data)!="unknown"||Sources.ServiceState(46328,data)!="unknown")throw new Exception("Malformed response");
+            await Js("serverDashboard()");
+            await WaitJs("$('serviceReport')?.textContent.includes('direct home network')");
+            await Js("$('serviceReport').innerHTML=dashboardReport({host:'192.168.1.20',abs:'ready',companion:'v7.4.0',wizarrd:'protected'})");
+            await Check("dialog.querySelectorAll('[data-ready=true]').length===3 && dialog.scrollWidth<=dialog.clientWidth");
+            await Shot("server-dashboard");
+            await Js("dialog.querySelector('[data-do=serverDashboard]').click()");
+            await WaitJs("$('serviceReport')?.textContent.includes('direct home network')");
             await Js("showSettings('storage');settingsPanel.querySelector('[data-do=storage]').click()");
             await WaitJs("$('storageReport')?.textContent.includes(diskSize(23400000000)) && dialog.querySelector('[data-storage=local] meter')");
             await Check("dialog.scrollWidth<=dialog.clientWidth && $('storageReport').textContent.includes('25 items')");

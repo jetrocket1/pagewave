@@ -13,6 +13,17 @@ public final class FireTest {
         catch(Connect.Failure e){check(e.status==status);}
     }
     public static void main(String[] args) throws Exception {
+        check("192.168.1.20".equals(ServerHealth.host("http://192.168.1.20:13378/")));
+        for(String url:new String[]{"http://localhost:13378/","http://127.0.0.1:13378/","http://10.1.2.3:13377/",
+                "https://10.1.2.3:13378/","http://10.1.2.3:13378/abs/","http://user@10.1.2.3:13378/"})
+            check(ServerHealth.host(url)==null);
+        org.json.JSONObject response=new org.json.JSONObject().put("enabled",true).put("authenticated",false)
+            .put("pagewave","7.4.0").put("isInit",true);
+        check("Sign-in enabled".equals(ServerHealth.state(8790,response)));
+        check("Ready".equals(ServerHealth.state(13378,response)));
+        check("v7.4.0".equals(ServerHealth.state(46328,response)));
+        check("Unexpected reply".equals(ServerHealth.state(8790,response.put("enabled","true"))));
+        check("Unexpected reply".equals(ServerHealth.state(46328,response.put("pagewave","invalid"))));
         ReadingPages pages=new ReadingPages();
         pages.addAll(Arrays.asList(0,110,235,300,417));
         check(pages.locate(109)==0&&pages.locate(110)==1&&pages.locate(490)==4);

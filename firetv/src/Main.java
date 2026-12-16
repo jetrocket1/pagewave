@@ -254,13 +254,64 @@ public final class Main extends Activity {
             v.setTextColor(on?TVArt.INK:current?TVArt.GOLD:TVArt.MUTED);
         });
     }
+    private String dashboardHost(){
+        return pc instanceof Provider&&!((Provider)pc).jelly?ServerHealth.host(pc.base):null;
+    }
+    private void serverDashboard(){
+        String ip=dashboardHost();
+        if(ip==null)return;
+        Connect client=pc;
+        LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(px(22),px(8),px(22),px(8));
+        ScrollView scroll=new ScrollView(this);scroll.addView(list);
+        String[] names={"Audiobookshelf","Pagewave Companion","Wizarrd"};
+        int[] ports={13378,46328,8790};
+        TextView[] labels=new TextView[3];
+        for(int i=0;i<3;i++){
+            TextView title=new TextView(this);title.setText(names[i]);
+            title.setTypeface(Typeface.DEFAULT_BOLD);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(phone?18:17));
+            title.setPadding(0,px(9),0,px(3));list.addView(title);
+            TextView label=labels[i]=new TextView(this);
+            label.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(phone?16:15));
+            if(!phone){title.setTextColor(TVArt.TEXT);label.setTextColor(TVArt.GOLD);}
+            list.addView(label);
+        }
+        TextView hint=new TextView(this);hint.setPadding(0,px(14),0,0);
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(phone?15:14));
+        list.addView(hint);
+        android.app.AlertDialog dialog=dialogBuilder().setTitle("Server dashboard").setView(scroll)
+            .setNegativeButton("Close",null).setPositiveButton("Check again",null).show();
+        Button refresh=dialog.getButton(-1);
+        refresh.setOnClickListener(v->{
+            refresh.setEnabled(false);
+            for(TextView label:labels)label.setText("Checking…");
+            hint.setText("Read-only check on your home network");
+            jobs.execute(()->{
+                String[] status=ServerHealth.check(ip);
+                runOnUiThread(()->{
+                    if(!dialog.isShowing()||isFinishing()||isDestroyed())return;
+                    if(pc!=client){dialog.dismiss();return;}
+                    for(int i=0;i<3;i++)labels[i].setText(status[i]+"  ·  http://"+ip+":"+ports[i]);
+                    hint.setText(status[2].equals("Sign-in disabled")?"Set a Wizarrd administrator password before linking a library.":
+                        Arrays.asList(status).contains("Unreachable")||Arrays.asList(status).contains("Unexpected reply")?
+                        "Check Wi-Fi and service ports. Companion and Wizarrd are optional.":
+                        "Sign in to Wizarrd in a browser to check the library link and monitoring settings.");
+                    refresh.setEnabled(true);
+                });
+            });
+        });
+        refresh.performClick();
+    }
     private void tvSettings(){
         List<String> actions=new ArrayList<>(Arrays.asList("Personalise","My passport","Refresh library"));
+        if(dashboardHost()!=null)actions.add("Server dashboard");
         if(pc.listeners.size()>1)actions.add("Switch profile");
         actions.add("Disconnect");
         tvMenu("Settings",actions.toArray(new String[0]),i->{
             switch(actions.get(i)){
                 case "Personalise":preferences();break;
+                case "Server dashboard":serverDashboard();break;
                 case "My passport":passport();break;
                 case "Refresh library":coverCheckAt=0;load();break;
                 case "Switch profile":pickListener(pc);break;
@@ -514,6 +565,10 @@ public final class Main extends Activity {
             android.content.res.ColorStateList gold=android.content.res.ColorStateList.valueOf(TVArt.GOLD);
             for(CheckBox box:new CheckBox[]{dim,tracking,byVoice})box.setButtonTintList(gold);
             name.setBackgroundTintList(gold);
+        }
+        if(phone&&dashboardHost()!=null){
+            Button check=new Button(this);check.setText("Server dashboard");
+            check.setOnClickListener(v->serverDashboard());form.addView(check);
         }
         ScrollView scroll=new ScrollView(this);scroll.addView(form);
         dialogBuilder().setTitle("Personalise Pagewave").setView(scroll)

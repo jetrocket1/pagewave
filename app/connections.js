@@ -12,6 +12,40 @@ function notice(message){
   if(dialog.open&&$('notice'))$('notice').textContent=message;
   else toast(message,7000);
 }
+function dashboardReport({host,abs,companion,wizarrd}){
+  const services=[
+    ['Audiobookshelf',13378,abs,'Library and listening progress'],
+    ['Pagewave Companion',46328,companion,'iPhone web player'],
+    ['Wizarrd',8790,wizarrd,'Series and author monitoring']
+  ];
+  const labels={ready:'Ready',setup:'Setup needed',protected:'Sign-in enabled',open:'Sign-in disabled',offline:'Unreachable',unknown:'Unexpected reply'};
+  const rows=services.map(([name,port,status,role])=>{
+    const ok=status==='ready'||status==='protected'||status.startsWith('v');
+    return '<div class="serviceLine"><div><strong>'+name+'</strong><small>'+role+'</small></div>'+
+      '<span class="serviceResult" data-ready="'+ok+'">'+esc(labels[status]||status)+'</span>'+
+      '<small class="serviceAddress">http://'+esc(host)+':'+port+'</small></div>';
+  }).join('');
+  const help=[];
+  if(services.some(([, ,s])=>s==='offline'||s==='unknown'))help.push('Check your Wi-Fi and the listed ports. Companion and Wizarrd are optional.');
+  if(wizarrd==='open')help.push('Set an administrator password in Wizarrd before connecting a library.');
+  if(wizarrd==='protected')help.push('Sign in to Wizarrd in your browser to check the library link and monitoring settings.');
+  return rows+'<p class="hint">'+help.join(' ')+'</p>';
+}
+async function serverDashboard(){
+  const ticket=++session;
+  panel('Server dashboard','<button class="back" data-do="connections">'+icon('prev')+'All connections</button>'+
+    '<div id="serviceReport" aria-live="polite">Checking your home server…</div>'+
+    '<div class="serviceFooter"><small id="checkedAt">Read-only check</small><button type="button" data-do="serverDashboard" disabled>Check again</button></div>');
+  const report=$('serviceReport');
+  const current=()=>ticket===session&&dialog.open&&report===$('serviceReport');
+  try{
+    const result=await call('serverDashboard');
+    if(!current())return;
+    report.innerHTML=dashboardReport(result);
+    $('checkedAt').textContent='Checked at '+new Date().toLocaleTimeString();
+  }catch(e){if(current())report.textContent=e.message;}
+  if(current())dialog.querySelector('[data-do=serverDashboard]').disabled=false;
+}
 async function connections(){
   const n=++session;
   accounts=await call('summary');
@@ -22,7 +56,8 @@ async function connections(){
     return '<div class="account">'+icon(kind==='drive'?'cloud':kind==='abs'?'shelf':'phones')+'<div><strong>'+title+'</strong><small>'+esc(account?.server||'Not connected')+'</small></div>'+
       (account?browse+actionBtn('forget','Disconnect',null,kind):actionBtn('configure','Connect','plus',kind))+'</div>';
   }).join('')+AbsShelf.controls()+'<p class="hint">Only Audiobookshelf syncs progress with a server. Other connections keep your place on this PC.</p>');
-  dialog.querySelector('.services').insertAdjacentHTML('beforeend',actionBtn('storage','View storage','storage'));
+  dialog.querySelector('.services').insertAdjacentHTML('beforeend',actionBtn('storage','View storage','storage')+
+    (accounts.some(a=>a.dashboard)?actionBtn('serverDashboard','Server dashboard','cloud'):''));
   AbsShelf.bind();
 }
 function configure(kind){
@@ -242,6 +277,7 @@ async function addRemote(rows,download){
 function connectionAction(action,el,b){
   const id=el.dataset.id;
   switch(action){
+    case 'serverDashboard':serverDashboard();break;
     case 'connections':connections().catch(e=>toast(e.message));break;
     case 'configure':configure(id);break;
     case 'google':$('google').click();break;

@@ -44,6 +44,7 @@ public class ProviderTest {
         byte[] sample=new byte[3*1024*1024+17];
         new Random(17).nextBytes(sample);
         var requests=new java.util.concurrent.atomic.AtomicInteger();
+        var invalidBook=new java.util.concurrent.atomic.AtomicBoolean();
         server.createContext("/",e->{
             String p=e.getRequestURI().getPath();
             String auth=e.getRequestHeaders().getFirst("Authorization");
@@ -69,6 +70,10 @@ public class ProviderTest {
                 if(p.equals("/api/libraries"))data="{libraries:[{id:'lib'}]}";
                 if(p.equals("/api/libraries/lib/items"))data="{results:[{id:'abc',media:{duration:30,ebookFileFormat:'epub',metadata:{title:'Test'}}}]}";
                 if(p.equals("/api/items/abc"))data="{media:{ebookFile:{ino:124,metadata:{ext:'.EPUB'}},audioFiles:[{index:2,ino:123,duration:20},{index:1,ino:122,duration:10}]}}";
+                if(p.equals("/api/items/abc/file/124")){
+                    byte[] file=invalidBook.get()?new byte[]{1,2,3}:java.nio.file.Files.readAllBytes(java.nio.file.Path.of("build/fixtures/read.epub"));
+                    e.sendResponseHeaders(200,file.length);e.getResponseBody().write(file);e.close();return;
+                }
                 if(p.equals("/api/items/abc/file/122"))data="audio";
                 if(p.equals("/api/items/abc/file/123")){
                     String[] range=e.getRequestHeaders().getFirst("Range").substring(6).split("-");
@@ -129,6 +134,9 @@ public class ProviderTest {
                 Connect.Book copy=shelf.books().get(0);
                 FireTest.check(copy.pos==7300&&shelf.audio(copy,0).length()==5);
                 if(!jelly){
+                    Epub doc=new Epub(shelf.ebook(copy));
+                    FireTest.check(doc.sections.size()==2&&doc.section(doc.length-1)==1);
+                    FireTest.check(doc.sections.get(0).title.equals("The invitation")&&!doc.sections.get(0).text.contains("testLeak"));
                     FireTest.check(requests.get()==4);
                     FireTest.check(Arrays.equals(sample,java.nio.file.Files.readAllBytes(shelf.audio(copy,1).toPath())));
                     FireTest.check(copy.cover&&Arrays.equals(shelf.cover(copy),"first-cover".getBytes(StandardCharsets.UTF_8)));
@@ -165,7 +173,16 @@ public class ProviderTest {
                     places.put(b.id,"24000,false,1000");
                     c.books();FireTest.check(c.choices.containsKey(b.id));
                 }
-                shelf.remove(copy);FireTest.check(folder.delete());
+                shelf.remove(copy);
+                if(!jelly){
+                    invalidBook.set(true);
+                    shelf.download(c,b,n->true);
+                    Connect.Book audioOnly=shelf.books().get(0);
+                    FireTest.check(!audioOnly.source.optBoolean("hasEpub")&&!shelf.ebook(audioOnly).exists());
+                    FireTest.check(shelf.audio(audioOnly,0).length()==5);
+                    shelf.remove(audioOnly);
+                }
+                FireTest.check(folder.delete());
             }
             System.out.println("Direct provider tests passed");
         }finally{server.stop(0);}

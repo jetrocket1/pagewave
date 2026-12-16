@@ -48,6 +48,7 @@ final class Offline extends Connect {
     }
     boolean has(String id){return new File(dir(id),"meta.json").isFile();}
     File audio(Book b,int part){return new File(dir(b.id),part+".audio");}
+    File ebook(Book b){return new File(dir(b.id),"primary.epub");}
     long size(Book b){
         File[] files=dir(b.id).listFiles();long bytes=0;
         if(files!=null)for(File f:files)bytes+=f.length();
@@ -106,6 +107,15 @@ final class Offline extends Connect {
             }
             JSONObject meta=new JSONObject(b.source.toString()).put("pos",b.pos).put("done",b.done)
                     .put("lastSynced",b.pos).put("lastDone",b.done).put("direct",c instanceof Provider);
+            if(c instanceof Provider&&b.source.optBoolean("hasEpub")){
+                File file=new File(tmp,"primary.epub");
+                try{
+                    ((Provider)c).downloadEpub(b,file);
+                    new Epub(file);
+                }catch(Exception bad){
+                    file.delete();meta.remove("epub");meta.put("hasEpub",false);
+                }
+            }
             meta.remove("marks");meta.remove("rating");
             if(b.cover)try{writeCover(tmp,c.cover(b));}
             catch(IOException ex){meta.put("cover",false);}

@@ -799,7 +799,7 @@ public final class Main extends Activity {
                             }
                             return !cancelled;
                         });
-                        result=remove?"Download removed":"Saved in Downloads";
+                        result=remove?"Download removed":b.source.optBoolean("hasEpub")&&!offline.ebook(b).exists()?"Audio saved. EPUB unavailable.":"Saved in Downloads";
                     }catch(Exception e){result=cancelled?"Download cancelled":"Could not finish. Check your connection and available space.";}
                     String message=result;
                     ui.post(()->{
@@ -1079,7 +1079,7 @@ public final class Main extends Activity {
         });
     }
     private void choose(Book b){
-        if(!(pc instanceof Provider)){openBook(b);return;}
+        if(!(pc instanceof Provider)){offerBook(b);return;}
         Provider direct=(Provider)pc;
         if(direct.choices.containsKey(b.id)){review(direct,direct.choices.get(b.id));return;}
         Connect c=pc;waitForPC();int g=generation;
@@ -1089,12 +1089,52 @@ public final class Main extends Activity {
                 ui.post(()->{
                     if(g!=generation)return;
                     if(direct.choices.containsKey(b.id)){shelf(0);review(direct,direct.choices.get(b.id));}
-                    else if(foreground)openBook(ready);else shelf(0);
+                    else if(foreground)offerBook(ready);else shelf(0);
                 });
             }catch(Exception e){ui.post(()->{if(g==generation){shelf(0);Toast.makeText(this,"Could not load this book",Toast.LENGTH_LONG).show();}});}
         });
     }
-    private void openBook(Book b){
+    private Reader reader;
+    private boolean loadingText;
+    private void readBook(Book b){
+        if(reader!=null||loadingText||selected!=b)return;
+        Connect client=pc;
+        loadingText=true;message("Preparing the EPUB…");
+        jobs.execute(()->{
+            try{
+                java.io.File tmp=null;
+                Epub doc;
+                try{
+                    if(client==offline)doc=new Epub(offline.ebook(b));
+                    else{
+                        tmp=java.io.File.createTempFile("reader",".epub",getCacheDir());
+                        ((Provider)client).downloadEpub(b,tmp);
+                        doc=new Epub(tmp);
+                    }
+                }finally{if(tmp!=null)tmp.delete();}
+                ui.post(()->{
+                    loadingText=false;
+                    if(selected!=b||!foreground||player==null)return;
+                    message("");
+                    reader=new Reader(this,prefs,b,doc,player);
+                    reader.setOnDismissListener(d->{if(reader==d)reader=null;});
+                    reader.show();
+                });
+            }catch(Exception error){
+                ui.post(()->{loadingText=false;if(selected==b)message("Cannot read EPUB. Check your connection or try a smaller, unencrypted edition.");});
+            }
+        });
+    }
+    private void offerBook(Book b){
+        if(!phone||!b.source.optBoolean("hasEpub")){openBook(b);return;}
+        new android.app.AlertDialog.Builder(this).setTitle(b.title)
+            .setItems(new String[]{"Listen","Read","Read and listen"},(d,i)->{
+                openBook(b,i==1);
+                if(i>0)readBook(b);
+            }).setOnCancelListener(d->shelf(0)).show();
+    }
+    private void openBook(Book b){openBook(b,false);}
+    private void openBook(Book b,boolean silent){
         begin(Screen.PLAYER,b.source.optBoolean("hasEpub")?"NOW LISTENING  ·  EPUB":"NOW LISTENING");
         heardHere=0;selected=b;returnBook=b.id;
         cinema(b,cache.get(b.id));
@@ -1134,8 +1174,10 @@ public final class Main extends Activity {
             button(pc==offline?"Remove":offline.has(b.id)?"Downloads":"Download",246,590,124,46,()->transfer(b));
             button("Library",20,646,96,46,this::backToBooks);
             boolean paired=pc!=offline&&!(pc instanceof Provider);
+            boolean readable=b.source.optBoolean("hasEpub");
+            if(readable)button("Read",124,646,100,46,()->readBook(b));
             if(paired)button("Book tools",124,646,100,46,this::tools);
-            status=text("Opening audio…",12,GOLD,paired?234:126,645,paired?136:243,49);status.setMaxLines(3);
+            status=text("Opening audio…",12,GOLD,paired||readable?234:126,645,paired||readable?136:243,49);status.setMaxLines(3);
         }else{
             button("Clock",381,26,118,38,()->ambient(true));
             button("Library",793,26,122,38,this::backToBooks);
@@ -1181,7 +1223,7 @@ public final class Main extends Activity {
         });
         eqButton.setOnClickListener(v->{boolean enabled=player.voice(!eqButton.isSelected());eqButton.setSelected(enabled);eqButton.setText(enabled?"Voice ✓":"Voice");});
         if(prefs.getInt(setting,series.isEmpty()?0:prefs.getInt(seriesKey,0))!=0)change.run();
-        player.start();
+        if(silent)player.seek(b.pos);else player.start();
     }
     private void tools(){
         Book b=selected;
@@ -1262,7 +1304,7 @@ public final class Main extends Activity {
             if(!foreground&&!service)return;
             if(player!=null){
                 if(sleepAt!=0&&sleepAt<=SystemClock.elapsedRealtime()){night=false;sleepAt=0;player.pause();dark(false);}
-                player.tick();update();if(saver!=null)updateSaver();
+                player.tick();update();if(reader!=null&&foreground)reader.tick();if(saver!=null)updateSaver();
             }
             if((screen==Screen.PLAYER||screen==Screen.SHELF)&&SystemClock.elapsedRealtime()-lastCheck>3000)check();
             ui.postDelayed(this,player==null?2000:500);
@@ -1290,6 +1332,7 @@ public final class Main extends Activity {
     }
     private void closeBook(boolean save){
         if(player==null)return;
+        if(reader!=null){reader.dismiss();reader=null;}
         if(save)player.pause();
         ambient(false);
         player.close();player=null;selected=null;sleepAt=0;stage.setKeepScreenOn(false);

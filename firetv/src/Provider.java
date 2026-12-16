@@ -337,6 +337,25 @@ class Provider extends Connect {
         return ready;
     }
     @Override String asset(String path){return base+urls.get(path);}
+    void downloadEpub(Book b,File target)throws IOException{
+        String id=ids.get(b.id);
+        if(jelly||id==null)throw new IOException("No server book");
+        String path="api/items/"+segment(id)+"/file/"+segment(b.source.optString("epub",""));
+        HttpURLConnection c=connection(base+path);
+        try{
+            int code=c.getResponseCode();
+            if(code!=200)throw new Failure(code);
+            if(c.getContentLengthLong()>Epub.MAX_FILE)throw new IOException("Large EPUB");
+            try(InputStream in=c.getInputStream();OutputStream out=new FileOutputStream(target)){
+                int count=0,n;
+                byte[] buf=new byte[32768];
+                while((n=in.read(buf))!=-1){
+                    if((count+=n)>Epub.MAX_FILE)throw new IOException("Large EPUB");
+                    out.write(buf,0,n);
+                }
+            }
+        }finally{c.disconnect();}
+    }
     @Override byte[] cover(Book b)throws IOException{
         String id=ids.get(b.id);
         if(id==null)throw new IOException("Unknown book");

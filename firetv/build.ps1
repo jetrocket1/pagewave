@@ -16,10 +16,14 @@ function Invoke-BuildStep {
 }
 $java="$Jdk\bin\java.exe"
 if($Test){
+    if(!(Test-Path build/fixtures/read.epub)){
+        New-Item -ItemType Directory -Force build/fixtures | Out-Null
+        & .\tests\epub.ps1
+    }
     $json="$work\json.jar"
     if((Get-FileHash $json).Hash -ne '3EA61B2A06E31EDF1C91134FE9106B0EBB16628BE169F3DB75BC7A2B06B45796'){throw 'Expected org.json 20250517 for JVM test.'}
     New-Item -ItemType Directory -Force "$work\test" | Out-Null
-    Invoke-BuildStep "$Jdk\bin\javac.exe" -encoding UTF-8 -cp $json -d "$work\test" firetv/src/Connect.java firetv/src/ProfileGrid.java firetv/src/Provider.java firetv/src/Offline.java firetv/src/AacHeader.java tests/FireTest.java tests/ProviderTest.java tests/AacHeaderTest.java tests/ProviderSessionTest.java
+    Invoke-BuildStep "$Jdk\bin\javac.exe" -encoding UTF-8 -cp $json -d "$work\test" firetv/src/Connect.java firetv/src/Epub.java firetv/src/ProfileGrid.java firetv/src/Provider.java firetv/src/Offline.java firetv/src/AacHeader.java tests/FireTest.java tests/ProviderTest.java tests/AacHeaderTest.java tests/ProviderSessionTest.java
     Invoke-BuildStep $java -cp "$work\test;$json" app.pagewave.tv.ProviderSessionTest
     Invoke-BuildStep $java -cp "$work\test;$json" app.pagewave.tv.AacHeaderTest
     Invoke-BuildStep $java -cp "$work\test;$json" app.pagewave.tv.ProviderTest

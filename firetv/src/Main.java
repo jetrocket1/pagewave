@@ -1126,7 +1126,7 @@ public final class Main extends Activity {
         });
     }
     private void offerBook(Book b){
-        if(!phone||!b.source.optBoolean("hasEpub")){openBook(b);return;}
+        if(!b.source.optBoolean("hasEpub")){openBook(b);return;}
         new android.app.AlertDialog.Builder(this).setTitle(b.title)
             .setItems(new String[]{"Listen","Read","Read and listen"},(d,i)->{
                 openBook(b,i==1);
@@ -1135,7 +1135,7 @@ public final class Main extends Activity {
     }
     private void openBook(Book b){openBook(b,false);}
     private void openBook(Book b,boolean silent){
-        begin(Screen.PLAYER,b.source.optBoolean("hasEpub")?"NOW LISTENING  ·  EPUB":"NOW LISTENING");
+        begin(Screen.PLAYER,b.source.optBoolean("hasEpub")?"AUDIO + EPUB":"NOW LISTENING");
         heardHere=0;selected=b;returnBook=b.id;
         cinema(b,cache.get(b.id));
         TextView mix,eqButton;
@@ -1185,6 +1185,7 @@ public final class Main extends Activity {
                 button(pc==offline?"Remove":offline.has(b.id)?"Downloads":"Download",514,26,130,38,()->transfer(b));
             else button("Book tools",514,26,130,38,this::tools);
             cover(b,54,124,284);
+            if(b.source.optBoolean("hasEpub"))button("Read EPUB",54,414,284,41,()->readBook(b));
             text(b.author,17,GOLD,385,100,521,33);
             title(b.title,32,384,137,520,82).setMaxLines(2);
             chapter=text("",17,SAGE,385,230,520,36);

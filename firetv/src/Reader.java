@@ -22,23 +22,76 @@ final class Reader extends Dialog {
     private final ArrayList<Integer> starts=new ArrayList<>();
     private final List<TextView> buttons=new ArrayList<>();
     private int at,index,number,paper,size,leading;
-    private boolean sans;
+    private boolean sans,subtitles;
+    private final boolean tv;
+    private final LinearLayout head,foot;
+    private View space;
+    private TextView mode;
+    private final Runnable quiet=this::hideControls;
+    private void hideControls(){
+        if(isShowing()&&tv&&player.wantsPlay){
+            head.setVisibility(View.INVISIBLE);foot.setVisibility(View.INVISIBLE);info.setVisibility(View.INVISIBLE);
+        }
+    }
+    private void controls(){
+        head.setVisibility(View.VISIBLE);foot.setVisibility(View.VISIBLE);info.setVisibility(View.VISIBLE);
+        panel.removeCallbacks(quiet);
+        if(tv&&player.wantsPlay)panel.postDelayed(quiet,6500);
+    }
+    @Override protected void onStop(){panel.removeCallbacks(quiet);super.onStop();}
+    @Override public boolean onKeyDown(int code,KeyEvent event){
+        if(tv){
+            boolean hidden=head.getVisibility()!=View.VISIBLE;
+            controls();
+            switch(code){
+                case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:if(event.getRepeatCount()==0)player.toggle();return true;
+                case KeyEvent.KEYCODE_MEDIA_PLAY:player.resume();return true;
+                case KeyEvent.KEYCODE_MEDIA_PAUSE:player.pause();return true;
+                case KeyEvent.KEYCODE_MEDIA_REWIND:player.skip(-15000);return true;
+                case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:player.skip(15000);return true;
+                case KeyEvent.KEYCODE_DPAD_CENTER:case KeyEvent.KEYCODE_ENTER:
+                    if(hidden){play.requestFocus();return true;}break;
+            }
+        }
+        return super.onKeyDown(code,event);
+    }
+    @Override public boolean dispatchKeyEvent(KeyEvent event){
+        if(tv&&event.getAction()==KeyEvent.ACTION_DOWN){
+            int k=event.getKeyCode();
+            if(k>=KeyEvent.KEYCODE_DPAD_UP&&k<=KeyEvent.KEYCODE_DPAD_RIGHT){
+                boolean hidden=head.getVisibility()!=View.VISIBLE;
+                controls();
+                if(hidden){
+                    play.requestFocus();
+                    if(k==KeyEvent.KEYCODE_DPAD_LEFT||k==KeyEvent.KEYCODE_DPAD_RIGHT)turn(k==KeyEvent.KEYCODE_DPAD_LEFT?-1:1);
+                    return true;
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event);
+    }
     private static final int[] PAPER={0xfff4ebd7,0xff102824,0xff000000,0xfffafafa};
     private static final int[] INK={0xff342719,0xfff3ead6,0xffe7e7e7,0xff1b2424};
 
     Reader(Main host,SharedPreferences prefs,Connect.Book book,Epub doc,Player player){
         super(host,android.R.style.Theme_Material_NoActionBar_Fullscreen);
         this.host=host;this.prefs=prefs;this.book=book;this.doc=doc;this.player=player;
+        tv=!host.phone;subtitles=tv&&prefs.getBoolean("subtitles",false);
         key="leaf:"+book.id+":"+book.source.optString("epub","");
         at=Math.max(0,Math.min(doc.length-1,prefs.getInt(key,0)));
-        paper=prefs.getInt("paper",1);size=prefs.getInt("textSize",20);
+        paper=prefs.getInt("paper",1);size=prefs.getInt("textSize",tv?24:20);
         leading=prefs.getInt("lineGap",1);sans=prefs.getBoolean("sans",false);
         panel=new LinearLayout(host);panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(14),dp(8),dp(14),dp(12));
-        LinearLayout head=row();
+        int margin=tv?dp(64):dp(14);
+        panel.setPadding(margin,dp(tv?20:8),margin,dp(tv?20:12));
+        head=row();
         section=button(head,"Sections",2,this::sections);
+        if(tv)mode=button(head,"Subtitles",1,()->{
+            subtitles=!subtitles;prefs.edit().putBoolean("subtitles",subtitles).apply();apply();
+        });
         button(head,"Style",1,this::style);
         button(head,"Close",1,this::dismiss);
+        space=new View(host);panel.addView(space,new LinearLayout.LayoutParams(-1,0,1));
         page=new TextView(host);page.setGravity(Gravity.TOP);
         page.setIncludeFontPadding(false);
         page.setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE);
@@ -54,7 +107,7 @@ final class Reader extends Dialog {
         });
         info=new TextView(host);info.setGravity(Gravity.CENTER);info.setTextSize(13);
         panel.addView(info,-1,dp(38));
-        LinearLayout foot=row();
+        foot=row();
         button(foot,"‹  Prev",1,()->turn(-1));
         play=button(foot,"Play",1,()->{player.toggle();tick();});
         button(foot,"Next  ›",1,()->turn(1));
@@ -64,6 +117,7 @@ final class Reader extends Dialog {
             if(r-l!=or-ol||b-t!=ob-ot)layoutPage();
         });
         apply();
+        if(tv){play.requestFocus();controls();}
     }
     private int dp(int v){return Math.round(v*host.getResources().getDisplayMetrics().density);}
     private LinearLayout row(){
@@ -73,7 +127,7 @@ final class Reader extends Dialog {
     private TextView button(LinearLayout row,String name,int weight,Runnable action){
         TextView v=new TextView(host);v.setText(name);v.setSingleLine();v.setEllipsize(TextUtils.TruncateAt.END);
         v.setGravity(Gravity.CENTER);v.setTextSize(15);v.setTypeface(Typeface.DEFAULT_BOLD);
-        v.setFocusable(true);v.setOnClickListener(w->action.run());
+        v.setFocusable(true);v.setOnClickListener(w->{controls();action.run();});
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,weight);
         p.setMargins(dp(2),dp(3),dp(2),dp(3));row.addView(v,p);buttons.add(v);return v;
     }
@@ -99,15 +153,28 @@ final class Reader extends Dialog {
     }
     private void apply(){
         panel.setBackgroundColor(PAPER[paper]);
+        if(tv&&paper==1)panel.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[]{0xff234944,0xff102729,0xff050e13}));
+        if(tv)mode.setText(subtitles?"Full page":"Subtitles");
+        space.setVisibility(subtitles?View.VISIBLE:View.GONE);
+        page.setGravity(subtitles?Gravity.CENTER:Gravity.TOP);
         page.setTextColor(INK[paper]);info.setTextColor(INK[paper]);
         page.setTypeface(sans?Typeface.SANS_SERIF:Typeface.SERIF);
         page.setTextSize(TypedValue.COMPLEX_UNIT_DIP,size);
         page.setLineSpacing(0,1.04f+leading*.17f);
+        page.setLayoutParams(new LinearLayout.LayoutParams(-1,subtitles?(int)Math.ceil(page.getLineHeight()*2.6):0,subtitles?0:1));
         for(TextView b:buttons){
             b.setTextColor(INK[paper]);
             GradientDrawable shape=new GradientDrawable();
             shape.setCornerRadius(dp(12));shape.setColor((INK[paper]&0xffffff)|0x15000000);
-            b.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x44d5af6a),shape,null));
+            if(tv){
+                b.setOnFocusChangeListener((v,focus)->{
+                    b.setTextColor(focus?0xff132623:INK[paper]);
+                    shape.setColor(focus?0xffffda91:((INK[paper]&0xffffff)|0x15000000));
+                });
+                b.setBackground(shape);
+                b.getOnFocusChangeListener().onFocusChange(b,b.hasFocus());
+            }else b.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x44d5af6a),shape,null));
         }
         layoutPage();tick();
     }
@@ -155,6 +222,6 @@ final class Reader extends Dialog {
     }
     void tick(){
         String label=player.wantsPlay?"Pause":"Play";
-        if(!label.contentEquals(play.getText()))play.setText(label);
+        if(!label.contentEquals(play.getText())){play.setText(label);controls();}
     }
 }

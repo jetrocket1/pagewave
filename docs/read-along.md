@@ -11,3 +11,7 @@ On Android and Fire TV, look for **EPUB** in the library or open the player to c
 Choose **Read** for silent reading, **Read and listen** for playback or **Read** inside the player. Swipe or use the page arrows. Tap the section title to skip to a different section. Use **Style** for size, type, spacing and paper. Reader text is extracted from the EPUB, so layout, illustrations and interactive content are omitted.
 
 Choose **Download** in the player to save both files. Use **Downloads** to open the local copy. If only the audio succeeds, Pagewave tells you. To add text to an old download, sync your position first, then remove and download the book again. Removing a download removes the EPUB with it.
+
+## Fire TV
+
+Choose **Read** or **Read and listen**, or select **Read EPUB** in the player. Choose **Subtitles** for a few lines at a time and **Full page** for a longer passage. **Style** changes the paper and type. Select the title to open the contents. Use the remote to focus a control and press Select. During playback the controls fade from view after a few seconds. Left and Right then turn pages, Up or Down brings controls back. Back returns to the player.

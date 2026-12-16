@@ -89,7 +89,11 @@ class Connect {
             return out.toByteArray();
         }
     }
+    String deviceKind="Pagewave Connect";
     static byte[] fetch(String url, String body, int limit) throws IOException {
+        return fetch(url,body,limit,null);
+    }
+    private static byte[] fetch(String url,String body,int limit,String device)throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection(Proxy.NO_PROXY);
         c.setConnectTimeout(4500);
         c.setReadTimeout(6500);
@@ -99,6 +103,7 @@ class Connect {
             if (body != null) {
                 byte[] data = body.getBytes(StandardCharsets.UTF_8);
                 c.setRequestProperty("Content-Type", "text/plain");
+                if(device!=null)c.setRequestProperty("X-Pagewave-Device",device);
                 c.setDoOutput(true);
                 c.setFixedLengthStreamingMode(data.length);
                 try (OutputStream out = c.getOutputStream()) { out.write(data); }
@@ -114,7 +119,7 @@ class Connect {
     }
 
     String post(String path, String data) throws IOException {
-        return new String(fetch(base + path, token + ":" + data, 8388608), StandardCharsets.UTF_8);
+        return new String(fetch(base + path, token + ":" + data, 8388608,deviceKind), StandardCharsets.UTF_8);
     }
 
     volatile String listener="";
@@ -144,7 +149,11 @@ class Connect {
         for(Book b:books)if(!b.done)return b;
         return books.get(0);
     }
+    static boolean offer(Book b,long now){
+        return b.pos>0&&b.pos<b.duration&&!b.done&&!b.stale&&!b.from.isEmpty()&&now-b.played>=-300000&&now-b.played<=604800000;
+    }
     static String prompt(String tone,Book b,long now){
+        if(offer(b,now))return "Last heard on "+b.from;
         long days=(now-b.played)/86400000;
         if("Minimal".equals(tone))return b.author;
         if(b.played>0&&days>=2&&b.pos>0&&!b.done)return "Welcome back after "+days+" days away.";
@@ -206,7 +215,7 @@ class Connect {
         if (book.pos == position && (!finished || book.done)) return;
         try {
             String result = post("position/"+book.id, book.pos+","+position+","+(finished ? 1 : 0));
-            book.pos = Long.parseLong(result);
+            book.pos = Long.parseLong(result);book.from="";book.played=System.currentTimeMillis();
             book.done = finished;
         } catch (Failure e) {
             if (e.status == 409) book.stale = true;
@@ -330,7 +339,9 @@ class Connect {
         final JSONObject source;
         final String id, title, author;
         final boolean cover;
-        final long duration, played;
+        final long duration;
+        long played;
+        String from;
         final long[] tracks, chapters;
         final String[] names;
         final float speed;
@@ -348,6 +359,7 @@ class Connect {
             cover = row.optBoolean("cover");
             done = row.optBoolean("done");
             played = row.optLong("played");
+            from=row.optString("from","");
             duration = Math.round(row.getDouble("duration")*1000);
             pos = row.optLong("pos");
             speed = (float)Math.max(.5, Math.min(2,row.optDouble("speed",1)));

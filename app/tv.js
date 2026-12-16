@@ -24,6 +24,7 @@ function request(path,body){
 function lock(message){
   profiles=[];profile=null;filter=false;loadNumber++;
   document.body.removeAttribute('data-room');document.body.classList.remove('dimRoom');
+  $('handoff').hidden=true;$('handoff').textContent='';$('handoff').onclick=null;
   $('shelfTitle').textContent='Your books';$('welcome').textContent='';
   if(screen==='picker')closePicker();
   $('singleProfile').textContent=$('switchProfile').textContent='';
@@ -192,6 +193,11 @@ function greet(){
   document.body.classList.toggle('dimRoom',profile.night&&(hour>=21||hour<6));
   $('shelfTitle').textContent=Welcome.greeting(profile.nickname||profile.name);
   const lead=books.find(b=>b.pos&&!b.done);
+  const jump=$('handoff');
+  jump.hidden=!lead?.from;
+  jump.textContent=jump.hidden?'':'Continue here · '+lead.title+' · '+clock(lead.pos/1000);
+  jump.onclick=()=>{if(lead&&books.includes(lead))openBook(lead);};
+  if(!jump.hidden){$('welcome').textContent='Last heard on '+lead.from;return;}
   const next=lead&&(lead.chapters.find(c=>c.at>lead.pos/1000)?.at||lead.duration);
   const tail=lead?'  ·  '+clock((next-lead.pos/1000)/(lead.speed||1))+' to the next break in '+lead.title:'';
   $('welcome').textContent=profile.tone==='Minimal'?'':Welcome.line(profile.tone,lead&&{...lead,pos:lead.pos/1000})+tail;

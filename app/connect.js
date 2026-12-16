@@ -81,7 +81,7 @@ function sharedEntry(id,granted,media=false){
   }
   return {};
 }
-function connectBooks(native=false,id='owner',granted=['owner']){
+function connectBooks(native=false,id='owner',granted=['owner'],device=''){
   if(!connectProfiles(granted).some(p=>p.id===id))return [];
   const person=people().find(p=>p.id===id);
   // Check the owner's shelf before projecting private listener data. This also
@@ -101,7 +101,7 @@ function connectBooks(native=false,id='owner',granted=['owner']){
   return books.map(b=>({
     id:person===listener?b.id:person.remoteIds[b.id],title:b.title,author:b.author||'',series:b.series||'',volume:b.volume,genre:b.genre||'',
     narrator:b.narrator||'',duration:b.duration,pos:Math.round(b.pos*1000),done:b.done,played:b.played||0,
-    speed:b.speed||catalog.defaultRate||1,cover:!!(b.customCover||b.cover),
+    from:Welcome.handoff(b,device),speed:b.speed||catalog.defaultRate||1,cover:!!(b.customCover||b.cover),
     ...(native?{rating:b.rating||0,marks:(b.bookmarks||[]).map(m=>({at:Math.round(m.at*1000),note:m.note||'',chapter:m.chapter||''}))}:{}),
     tracks:b.tracks.map(t=>t.seconds),chapters:Library.chapters(b).map(c=>({title:c.title,at:c.at}))
   }));
@@ -134,7 +134,7 @@ function connectFile(id,index,granted=['owner']){
   if(!b)return null;
   return index<0?(b.customCover||b.cover||null):b.tracks[index]?.src||null;
 }
-function connectPosition(id,expected,position,finished,granted=['owner']){
+function connectPosition(id,expected,position,finished,granted=['owner'],device='',from='Pagewave Connect'){
   const {b,library,save}=sharedEntry(id,granted);
   if(!b||Math.round(b.pos*1000)!==expected||position>b.duration*1000+1000||
       (finished&&position<b.duration*1000-1000))return null;
@@ -144,6 +144,7 @@ function connectPosition(id,expected,position,finished,granted=['owner']){
   }
   b.pos=finished?b.duration:Math.min(position/1000,b.duration);
   b.played=Date.now();b.pausedAt=b.played;
+  if(position&&!finished)b.handoff={device,from};else delete b.handoff;
   b.done=!!finished;b.dnf=false;b.progressHidden=false;
   if(library===state){
     if(finished){completeBook(b);dequeue(b.id);}
@@ -160,6 +161,7 @@ function connectPosition(id,expected,position,finished,granted=['owner']){
     }
   }
   save();
+  if(library===state&&b.absId)AbsShelf.schedule();
   return Math.round(b.pos*1000);
 }
 async function showConnect(){

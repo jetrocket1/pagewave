@@ -1091,6 +1091,9 @@ sealed partial class Bookrest {
                 await Js("AbsShelf.refresh()");
             }
             await WaitJs("sample.pos===18");
+            await Js("navigate('home')");
+            await Check("document.querySelector('.homeLead').textContent.includes('Audiobookshelf') && document.querySelector('.homeLead [data-do=play]').textContent.includes('Continue here') && audio.paused");
+            await Shot("handoff");
             await Js("sample.pos=22;changeRemote(25).then(()=>AbsShelf.refresh()).then(connections)");
             await WaitJs("sample.absConflict?.pos===25 && $('absReview')");
             await Js("$('absReview').click();dialog.querySelector('select').value='local';dialog.querySelector('form').requestSubmit()");

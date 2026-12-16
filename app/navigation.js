@@ -118,7 +118,8 @@ function renderHome(){
   $('heading').title=$('heading').textContent;
   const listening=books.filter(Library.inProgress).sort((a,b)=>b.played-a.played);
   const recent=books.slice().sort((a,b)=>b.added-a.added);
-  const lead=(current()&&(isPlaying(current())||Library.inProgress(current()))?current():listening[0])||recent.find(b=>!b.done&&!b.dnf);
+  const transfer=audio.paused&&Welcome.handoff(listening[0]);
+  const lead=(transfer?listening[0]:current()&&(isPlaying(current())||Library.inProgress(current()))?current():listening[0])||recent.find(b=>!b.done&&!b.dnf);
   const enabled=k=>!pref.hidden.includes(k);
   const upcoming=Library.seriesGroups(books).filter(g=>g.next&&g.books.some(b=>b.done)&&!Library.inProgress(g.next)).map(g=>g.next);
   const groups={progress:listening.filter(b=>!enabled('current')||lead!==b),series:upcoming,added:recent,fav:books.filter(b=>b.fav),queue:state.upNext.map(book).filter(Boolean)};
@@ -132,7 +133,7 @@ function renderHome(){
   area.className='dashboard';
   area.innerHTML=pref.order.filter(enabled).map(key=>{
     if(key==='current')return !lead?'':'<section class="homeLead" data-id="'+esc(lead.id)+'">'+jacket(lead)+
-      '<div><h2>'+esc(lead.title)+'</h2><small>'+esc(Welcome.line(pref.tone,lead))+'</small><span>'+esc([lead.author,lead.narrator&&'Narrated by '+lead.narrator].filter(Boolean).join(' · '))+
+      '<div><h2>'+esc(lead.title)+'</h2><small>'+esc(transfer?'Last heard on '+transfer+' · '+clock(lead.pos):Welcome.line(pref.tone,lead))+'</small><span>'+esc([lead.author,lead.narrator&&'Narrated by '+lead.narrator].filter(Boolean).join(' · '))+
       '</span><div class="homeTrack"><progress max="100" aria-label="Book progress" value="'+percent(lead)+'"></progress><small>'+left(lead)+'</small></div>'+
       '<button class="primary" data-do="play">'+homePlayLabel(lead)+'</button></div></section>';
     if(key==='journey')return '<section class="homeJourney"><div class="homeHead"><h2>Reading journey</h2>'+link('stats','Statistics')+'</div><div><b>'+finished.length+'</b> books this year <b>'+Math.floor(seconds/3600)+'h '+Math.floor(seconds/60)%60+'m</b> listened <b>'+Library.streaks(state.activity.days).current+'</b> day streak</div></section>';
@@ -143,7 +144,7 @@ function renderHome(){
   if(!books.length||!area.childElementCount)area.innerHTML='<div class="welcome"><img src="shelf.svg" alt=""><h2>'+(books.length?'Choose your next listen':'Build your bookshelf')+'</h2><p>'+(books.length?'Browse your library or customise Home.':'Add your first audiobook to get started.')+'</p>'+link('all','Open library')+'</div>';
 }
 function homePlayLabel(b){
-  return icon(isPlaying(b)?'pause':'play')+(isPlaying(b)?'Pause':b.pos?'Resume':'Play');
+  return icon(isPlaying(b)?'pause':'play')+(isPlaying(b)?'Pause':Welcome.handoff(b)?'Continue here':b.pos?'Resume':'Play');
 }
 function refreshHome(b){
   const lead=document.querySelector('.homeLead');
@@ -156,6 +157,7 @@ function refreshHome(b){
   const btn=lead.querySelector('[data-do=play]');
   if(btn.dataset.playing!==String(isPlaying(b))){
     btn.dataset.playing=String(isPlaying(b));btn.innerHTML=homePlayLabel(b);
+    if(isPlaying(b))lead.querySelector('div>small').textContent=Welcome.line(homeLayout().tone,b);
   }
 }
 $('homeEdit').onclick=homePreferences;

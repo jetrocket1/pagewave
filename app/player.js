@@ -282,7 +282,7 @@ function start(b,pos,play=true,continuing=false) {
   else if(pos!=null)b.pausedAt=Date.now();
   b.pos=target;
   b.done=false;
-  b.played=Date.now();
+  b.played=Date.now();delete b.handoff;
   if(change||part.i!==activeTrack?.i||audio.error) {
     resetAudio();
     const source=audio;

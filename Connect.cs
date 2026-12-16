@@ -426,7 +426,7 @@ sealed class ConnectServer : IDisposable {
                 if(!post&&(path=="/books"||path.StartsWith("/books/",StringComparison.Ordinal))){
                     var profile=path=="/books"?device.profiles[0]:path.Substring(7);
                     if(!device.profiles.Contains(profile)){await res.Reply("403 Forbidden");return;}
-                    var books=await desktop(this,"window.connectBooks("+(tv?"true":"false")+",'"+profile+"',"+grants+")");
+                    var books=await desktop(this,"window.connectBooks("+(tv?"true":"false")+",'"+profile+"',"+grants+",'"+device.id+"')");
                     if(!books.StartsWith("["))throw new InvalidOperationException();
                     await res.Reply("200 OK",books);return;
                 }
@@ -455,7 +455,9 @@ sealed class ConnectServer : IDisposable {
                     var fields=Regex.Match(req.body,@"\A([0-9]{1,13}),([0-9]{1,13}),([01])\z");
                     if(!fields.Success){await res.Reply("400 Bad Request");return;}
                     string arguments=String.Join(",",fields.Groups.Cast<Group>().Skip(1).Select(g=>Int64.Parse(g.Value).ToString()));
-                    string result=await desktop(this,"window.connectPosition('"+id+"',"+arguments+","+grants+")");
+                    string source=tv?(req.Get("X-Pagewave-Device")=="Fire TV"?"Fire TV":req.Get("X-Pagewave-Device")=="Android"?"Android":"Pagewave Connect"):
+                        req.Get("User-Agent").Contains("iPhone")?"iPhone":"browser";
+                    string result=await desktop(this,"window.connectPosition('"+id+"',"+arguments+","+grants+",'"+device.id+"','"+source+"')");
                     if(result=="null"||result=="false"){await res.Reply("409 Conflict");return;}
                     await res.Reply("200 OK",result);return;
                 }

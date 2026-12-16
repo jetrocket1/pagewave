@@ -32,7 +32,10 @@ public class ProviderTest {
             Connect.Book second=tv.prepare(tv.books().get(0));
             FireTest.check(second.pos==16000);
             tv.save(second,18000,false);
-            FireTest.check(phone.books().get(0).pos==18000);
+            Connect.Book resumed=phone.books().get(0);
+            FireTest.check(resumed.pos==18000&&resumed.from.equals("Audiobookshelf"));
+            FireTest.check(phone.books().get(0).from.equals("Audiobookshelf"));
+            FireTest.check(!Connect.offer(resumed,resumed.played+8*86400000L));
             return;
         }
         HttpServer server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);

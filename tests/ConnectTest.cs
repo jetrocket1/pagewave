@@ -158,6 +158,7 @@ sealed partial class Bookrest {
             await tv.ExecuteScriptAsync("audio.pause();seek(19,false)");
             await TvWait(tv,"Math.abs(sample.pos-19000)<50 && !conflict");
             await WaitJs("Math.abs(sharedSample.pos-19)<.05 && audio.paused && !errors.length");
+            await Check("Welcome.handoff(sharedSample)==='browser' && connectBooks(false,'owner',['owner'],sharedSample.handoff.device).find(b=>b.id===sharedSample.id).from==='' && !JSON.stringify(connectBooks()).includes(sharedSample.handoff.device)");
             await Js("sharedSample.pos=24;saved()");
             await tv.ExecuteScriptAsync("seek(22,false)");
             await TvWait(tv,"conflict && audio.paused");

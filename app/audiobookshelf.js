@@ -107,6 +107,7 @@ const AbsShelf=(()=>{
   function applyRemote(b,remote){
     if(current()===b){recap=null;resetAudio();}
     Object.assign(b,point(remote));
+    if(remote.pos>0&&!remote.done)b.handoff={from:'Audiobookshelf'};else delete b.handoff;
     if(started(remote)){b.played=remote.played||Date.now();delete b.progressHidden;delete b.pausedAt;b.dnf=false;}
     b.absBase=remote;delete b.absConflict;
   }

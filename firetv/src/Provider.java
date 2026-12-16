@@ -190,8 +190,8 @@ class Provider extends Connect {
             .put("progress",local.done?1.0:(double)local.pos/b.duration).put("isFinished",local.done));
     }
     private void cache(Book b,Spot local,Spot base,long played){
-        b.pos=local.pos;b.done=local.done;
-        String value=local.encode()+","+played+(base==null?"":","+base.encode());
+        b.pos=local.pos;b.done=local.done;b.played=played;
+        String value=local.encode()+","+played+(base==null?"":","+base.encode()+("Audiobookshelf".equals(b.from)?",remote":""));
         if(!value.equals(places.get(b.id)))places.put(b.id,value);
     }
     private Spot baseline(String key){
@@ -204,6 +204,11 @@ class Provider extends Connect {
         Spot local=new Spot(b.pos,b.done),base=baseline(b.id);
         if(local.matches(remote)||places.get(b.id)==null||base==null&&local.empty()||
             local.matches(base)&&!remote.empty()){
+            if(!local.matches(remote)){
+                JSONObject item=progress.get(ids.get(b.id));
+                b.from="Audiobookshelf";
+                b.played=item==null?0:item.optLong("lastUpdate",0);
+            }
             cache(b,remote,remote,b.played);choices.remove(b.id);
         }else if(remote.matches(base)||base==null&&remote.empty()){
             if(!fresh){merge(b,latest(b),true);return;}
@@ -216,7 +221,7 @@ class Provider extends Connect {
         if(!remote.matches(diff.there))throw new IOException("Position changed. Refresh and review again.");
         Spot choice=keepDevice?diff.here:remote;
         if(keepDevice)publish(b,choice);
-        cache(b,choice,choice,System.currentTimeMillis());choices.remove(b.id);
+        b.from="";cache(b,choice,choice,System.currentTimeMillis());choices.remove(b.id);
     }
     @Override List<Book> books()throws Exception{
         if(!jelly)progressList();
@@ -274,6 +279,7 @@ class Provider extends Connect {
         String local=places.get(key);
         if(local!=null){
             String[] fields=local.split(",");
+            if(fields.length>5&&fields[5].equals("remote"))row.put("from","Audiobookshelf");
             row.put("pos",Long.parseLong(fields[0])).put("done",Boolean.parseBoolean(fields[1])).put("played",Long.parseLong(fields[2]));
         }
         ids.put(key,id);rows.put(key,row);
@@ -331,7 +337,7 @@ class Provider extends Connect {
         }
         Spot local=new Spot(Math.max(0,Math.min(pos,b.duration)),done),base=baseline(b.id);
         long now=System.currentTimeMillis();
-        cache(b,local,base,now);
+        b.from="";cache(b,local,base,now);
         try{
             Spot remote=latest(b);
             if(!local.matches(remote)){

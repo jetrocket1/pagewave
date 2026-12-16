@@ -19,6 +19,13 @@ test('passport counts distinct volumes and genres and skips a finished sequel',(
   assert.ok(c.badges(activity,books).every(a=>a[2]>=1));
   assert.ok(c.badges({},books).every(a=>a[2]===0));
 });
+test('handoff is recent, private to other devices and never offered over a conflict',()=>{
+  const b={played:Date.now(),pos:20,duration:50,handoff:{from:'Fire TV',device:'a'}};
+  assert.equal(w.handoff(b),'Fire TV');assert.equal(w.handoff(b,'a'),'');
+  assert.equal(w.handoff(b,'b'),'Fire TV');assert.equal(w.handoff({...b,handoff:null},'a'),'Windows');
+  for(const change of [{played:1},{done:true},{dnf:true},{absConflict:{}},{progressHidden:true},{pos:0}])
+    assert.equal(w.handoff({...b,...change}),'');
+});
 const h=require('../app/habits');
 test('routines use measured listening time and speed-adjusted chapter boundaries',()=>{
   const b={id:'a',pos:0,duration:3600,tracks:[{seconds:3600,chapters:[{start:600}]}]};

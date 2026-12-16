@@ -4,6 +4,14 @@
 
 Listen in the [Android app](firetv.md) on a phone or Fire TV, or in your TV browser while Pagewave runs on your PC. Sharing is off by default.
 
+## Seamless handoff · v6.4.0
+
+Pause on one device and choose Continue here from Home on another. Pagewave highlights the latest unfinished book from the last seven days.
+
+With Pagewave Connect, a paired Fire TV, Android phone, iPhone, browser or Windows PC can hand off a saved position within the same listener profile. Wait for the position to save, then open or refresh the destination library. Nothing plays automatically.
+
+When signed directly into Audiobookshelf, use the same account and refresh on the receiving device. The server shares playback progress without a reliable source device name, so the label reads Audiobookshelf. If both copies changed independently, review the positions before continuing.
+
 ## Pair your phone or TV
 
 1. Open the matching Windows version of Pagewave.

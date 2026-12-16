@@ -587,6 +587,7 @@ public final class Main extends Activity {
         Set<String> visible=downloadScope;
         jobs.execute(()->{
             try{
+                if(client!=offline&&!(client instanceof Provider))client.deviceKind=phone?"Android":getPackageManager().hasSystemFeature("amazon.hardware.fire_tv")?"Fire TV":"Pagewave Connect";
                 if(client!=offline&&!(client instanceof Provider)&&client.chooseListener()){
                     ui.post(()->{if(g==generation)pickListener(client);});return;
                 }
@@ -947,7 +948,7 @@ public final class Main extends Activity {
         String time=b.done?"Finished":b.pos>0?progress+"%   ·   "+clock(b.duration-b.pos)+" left":clock(b.duration);
         text(time,14,GOLD,x,track+10,phone?138:wide,28);
         int y=phone?532:385;
-        TextView resume=button(b.done?"Listen again":b.pos>0?"Continue listening":"Start listening",x,y,phone?207:230,54,()->choose(b));
+        TextView resume=button(Connect.offer(b,System.currentTimeMillis())?"Continue here":b.done?"Listen again":b.pos>0?"Continue listening":"Start listening",x,y,phone?207:230,54,()->choose(b));
         button("Library  ·  "+books.size(),x+(phone?218:247),y,phone?124:180,54,this::browse);
         button("Find a listen",phone?24:351,phone?595:468,phone?153:152,44,this::suggestions);
         button("My passport",phone?188:521,phone?595:468,phone?178:185,44,this::passport);

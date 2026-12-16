@@ -17,6 +17,14 @@ const Welcome=(()=>{
   function profile(p,name){
     return {nickname:String(p?.name||name||'').slice(0,48),tone:tones.includes(p?.tone)?p.tone:tones[0],night:!!p?.night,room:['season','aurora','rain','fire','cover','plain'].includes(p?.room)?p.room:'day'};
   }
-  return {tones,greeting,line,profile,period};
+  function handoff(b,device='',now=Date.now()){
+    if(!b||b.done||b.dnf||b.progressHidden||b.absConflict||b.absUnavailable||!b.played||b.pos<=0||b.pos>=b.duration)return '';
+    const age=now-b.played;
+    if(age< -300000||age>7*86400000)return '';
+    if(!b.handoff)return device?'Windows':'';
+    if(b.handoff.device===device&&device)return '';
+    return ['Fire TV','Android','iPhone','browser','Audiobookshelf','Pagewave Connect'].includes(b.handoff.from)?b.handoff.from:'';
+  }
+  return {tones,greeting,line,profile,period,handoff};
 })();
 if(typeof module!=='undefined')module.exports=Welcome;

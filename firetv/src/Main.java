@@ -27,7 +27,7 @@ public final class Main extends Activity {
     private SharedPreferences prefs;
     private Connect pc;
     private FrameLayout stage;
-    private float scale;
+    float scale;
     private String host="", entry="";
     private int generation, page;
     private boolean foreground, filtered, checking;

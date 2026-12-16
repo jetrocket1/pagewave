@@ -1,6 +1,6 @@
 # Pagewave for Android phones and Fire TV
 
-[Overview](../README.md) · [Latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v7.2.0) · [Pair with Windows](connect.md) · [Direct sign-in](#listen)
+[Overview](../README.md) · [Latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v7.3.0) · [Pair with Windows](connect.md) · [Direct sign-in](#listen)
 
 The same APK runs on phones and Android-based Fire TV devices. Phones use a touch layout with offline downloads. Fire TV uses a landscape player with remote controls. The screenshots below show a sample book in the Android emulator.
 
@@ -25,7 +25,7 @@ The same APK runs on phones and Android-based Fire TV devices. Phones use a touc
 
 ## Read along with an EPUB
 
-Sign in directly to Audiobookshelf and choose a book with a primary EPUB. Choose **Read**, **Listen** or **Read and listen**. Manual page turns pause automatic following without pausing playback. Select **Follow** to rejoin the narration. On TV, **Subtitles** shows a short passage. On a phone, a new download includes the text for offline reading. [Setup, controls and reading progress](read-along.md).
+Sign in directly to Audiobookshelf and choose a book with a primary EPUB. Choose **Read**, **Listen** or **Read and listen**. Manual page turns pause automatic following without pausing playback. Select **Follow** to rejoin the narration. On TV, the EPUB opens as a two-page book. Choose **Style** for a single page or **Subtitles** for a short passage. On a phone, a new download includes the text for offline reading. [Setup, controls and reading progress](read-along.md).
 
 ## Connect profiles
 
@@ -36,7 +36,7 @@ Version 5.7.1 moves existing PC pairings into encrypted device storage on launch
   <img src="images/android-profile-picker.png" alt="Phone picker with four illustrated profiles and a check beside River" width="21%">
 </p>
 
-Install v7.1.0 on Windows and v7.2.0 on your Android phone or Android-based Fire TV. [Choose listeners on Windows](connect.md#choose-listeners) before pairing. Existing authorised profiles keep their access. To add or remove listeners for a device, forget the device on Windows and issue a new code.
+Install v7.1.0 on Windows and v7.3.0 on your Android phone or Android-based Fire TV. [Choose listeners on Windows](connect.md#choose-listeners) before pairing. Existing authorised profiles keep their access. To add or remove listeners for a device, forget the device on Windows and issue a new code.
 
 With multiple listeners, **Who’s listening?** shows the profiles shared with this device. Tap a portrait on a phone or use the remote’s arrows and centre button on a TV. To switch later, select your portrait on a phone or **Settings → Switch profile** on Fire TV. The check mark identifies the active listener. Back returns to that listener’s shelf. A single listener opens directly.
 
@@ -46,7 +46,7 @@ When you open Downloads from a connected listener’s shelf, the phone filters t
 
 ## Install on a phone
 
-On Android 7.1 or later, open the [latest release](https://github.com/jetrocket1/pagewave/releases/tag/v7.2.0) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again. Install new releases over the existing app to keep your downloads.
+On Android 7.1 or later, open the [latest release](https://github.com/jetrocket1/pagewave/releases/tag/v7.3.0) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again. Install new releases over the existing app to keep your downloads.
 
 Choose your PC, Jellyfin or Audiobookshelf. The **Listen** section below covers pairing and direct sign-in. Tap a cover to play. Tap the timeline to seek, use **Library** to stop, or leave the player open to listen with the screen locked.
 

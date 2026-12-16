@@ -13,6 +13,18 @@ public final class FireTest {
         catch(Connect.Failure e){check(e.status==status);}
     }
     public static void main(String[] args) throws Exception {
+        ReadingPages pages=new ReadingPages();
+        pages.addAll(Arrays.asList(0,110,235,300,417));
+        check(pages.locate(109)==0&&pages.locate(110)==1&&pages.locate(490)==4);
+        for(int i=0;i<pages.size();i++){
+            int left=ReadingPages.first(i,true);
+            check(left%2==0&&(i==left||i==left+1));
+            check(ReadingPages.step(i,1,true)==left+2&&ReadingPages.step(i,-1,true)==left-2);
+            check(ReadingPages.step(i,1,false)==i+1&&ReadingPages.step(i,-1,false)==i-1);
+        }
+        check(ReadingPages.step(pages.locate(312),1,true)==4);
+        check(ReadingPages.step(4,1,true)>=pages.size()&&ReadingPages.step(1,-1,true)<0);
+        System.out.println("EPUB spread, right-page position and odd section boundary checks passed");
         List<Book> shelf=new ArrayList<>();
         for(int n=0;n<24;n++){
             Book sample=new Book(new org.json.JSONObject().put("id",UUID.randomUUID().toString())

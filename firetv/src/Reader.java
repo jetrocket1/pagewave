@@ -78,11 +78,21 @@ final class Reader extends Dialog {
     }
     private int estimated(){return doc.passage(player.position(),book.duration,book.chapters);}
     private void options(){
+        if(starts.isEmpty())return;
+        int first=ReadingPages.first(number,spread());
+        boolean pair=spread()&&first+1<starts.size();
+        int leftStart=doc.sections.get(index).start+starts.get(first);
+        int rightStart=pair?doc.sections.get(index).start+starts.get(first+1):leftStart;
+        List<String> items=new ArrayList<>();
+        items.add(follow?"Stop following":"Follow narration");
+        items.add(pair?"Sync here · first line on left":"Sync here · first line of this page");
+        if(pair)items.add("Sync here · first line on right");
+        items.add("Reset text correction");
         host.dialogBuilder().setTitle("Read along · estimated timing")
-            .setItems(new String[]{follow?"Stop following":"Follow narration","Sync here · first line of this page","Reset text correction"},(d,i)->{
+            .setItems(items.toArray(new String[0]),(d,i)->{
                 if(i==0)follow=!follow;
                 else{
-                    shift=i==1?doc.sections.get(index).start+starts.get(number)-estimated():0;
+                    shift=i==items.size()-1?0:(i==1?leftStart:rightStart)-estimated();
                     prefs.edit().putInt(key+"shift",shift).apply();follow=true;
                 }
                 if(!follow)flush();
@@ -95,8 +105,7 @@ final class Reader extends Dialog {
         lastAt=at=pos;moved=true;
         if(index!=doc.section(pos))layoutPage();
         else{
-            int target=Collections.binarySearch(starts,pos-doc.sections.get(index).start);
-            number=target>=0?target:Math.max(0,-target-2);
+            number=starts.locate(pos-doc.sections.get(index).start);
             render();
         }
         if(android.os.SystemClock.elapsedRealtime()-lastSent>8000)flush();
@@ -109,7 +118,11 @@ final class Reader extends Dialog {
     private final String key;
     private final LinearLayout panel;
     private final TextView page,section,info,play;
-    private final ArrayList<Integer> starts=new ArrayList<>();
+    private final ReadingPages starts=new ReadingPages();
+    private OpenBook binding;
+    private TextView facing;
+    private boolean twoPages;
+    private boolean spread(){return tv&&twoPages&&!subtitles;}
     private final List<TextView> buttons=new ArrayList<>();
     private int at,index,number,paper,size,leading;
     private boolean sans,subtitles;
@@ -171,11 +184,12 @@ final class Reader extends Dialog {
         at=Math.max(0,Math.min(doc.length-1,prefs.getInt(key,0)));
         this.follow=follow;this.source=source;this.jobs=jobs;
         shift=prefs.getInt(key+"shift",0);
-        paper=prefs.getInt("paper",1);size=prefs.getInt("textSize",tv?24:20);
+        twoPages=tv&&prefs.getBoolean("twoPages",true);
+        paper=prefs.getInt("paper",tv?0:1);size=prefs.getInt("textSize",tv?19:20);
         leading=prefs.getInt("lineGap",1);sans=prefs.getBoolean("sans",false);
         panel=new LinearLayout(host);panel.setOrientation(LinearLayout.VERTICAL);
-        int margin=tv?dp(64):dp(14);
-        panel.setPadding(margin,dp(tv?20:8),margin,dp(tv?20:12));
+        int margin=tv?dp(46):dp(14);
+        panel.setPadding(margin,dp(tv?13:8),margin,dp(tv?13:12));
         head=row();
         section=button(head,"Sections",2,this::sections);
         if(tv)mode=button(head,"Subtitles",1,()->{
@@ -188,7 +202,13 @@ final class Reader extends Dialog {
         page.setIncludeFontPadding(false);
         page.setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE);
         page.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
-        panel.addView(page,new LinearLayout.LayoutParams(-1,0,1));
+        if(tv){
+            facing=new TextView(host);facing.setIncludeFontPadding(false);
+            facing.setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE);
+            facing.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
+            binding=new OpenBook(host,page,facing);
+            panel.addView(binding,new LinearLayout.LayoutParams(-1,0,1));
+        }else panel.addView(page,new LinearLayout.LayoutParams(-1,0,1));
         page.setOnTouchListener(new View.OnTouchListener(){
             float down;
             public boolean onTouch(View v,MotionEvent e){
@@ -198,7 +218,7 @@ final class Reader extends Dialog {
             }
         });
         info=new TextView(host);info.setGravity(Gravity.CENTER);info.setTextSize(13);
-        panel.addView(info,-1,dp(38));
+        panel.addView(info,-1,dp(tv?24:38));
         foot=row();
         button(foot,"‹  Prev",1,()->turn(-1));
         play=button(foot,"Play",1,()->{player.toggle();tick();});
@@ -211,17 +231,18 @@ final class Reader extends Dialog {
         });
         reconcile(remote);
         apply();
-        if(tv){play.requestFocus();controls();}
+        if(tv){panel.post(play::requestFocus);controls();}
         if(follow)panel.post(()->{if(isShowing())tick();});
     }
-    private int dp(int v){return Math.round(v*host.getResources().getDisplayMetrics().density);}
+    private int dp(int v){return Math.round(v*(tv?host.scale:host.getResources().getDisplayMetrics().density));}
     private LinearLayout row(){
         LinearLayout row=new LinearLayout(host);
-        panel.addView(row,-1,dp(54));return row;
+        panel.addView(row,-1,dp(tv?43:54));return row;
     }
     private TextView button(LinearLayout row,String name,int weight,Runnable action){
         TextView v=new TextView(host);v.setText(name);v.setSingleLine();v.setEllipsize(TextUtils.TruncateAt.END);
         v.setGravity(Gravity.CENTER);v.setTextSize(15);v.setTypeface(Typeface.DEFAULT_BOLD);
+        if(tv)v.setTextSize(TypedValue.COMPLEX_UNIT_PX,dp(16));
         v.setFocusable(true);v.setOnClickListener(w->{controls();action.run();});
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-1,weight);
         p.setMargins(dp(2),dp(3),dp(2),dp(3));row.addView(v,p);buttons.add(v);return v;
@@ -236,36 +257,52 @@ final class Reader extends Dialog {
     private void style(){
         String[] opts={"Larger type","Smaller type",sans?"Switch to serif":"Switch to sans serif",
             "Line spacing · "+new String[]{"Close","Regular","Airy"}[leading],"Parchment","Forest","True black","White"};
+        if(tv){
+            opts=Arrays.copyOf(opts,opts.length+1);
+            opts[8]=twoPages?"Switch to a single page":"Switch to an open book";
+        }
         host.dialogBuilder().setTitle("Reading style").setItems(opts,(d,i)->{
             if(i==0)size=Math.min(34,size+2);
             else if(i==1)size=Math.max(14,size-2);
             else if(i==2)sans=!sans;
             else if(i==3)leading=(leading+1)%3;
-            else paper=i-4;
+            else if(i==8){
+                twoPages=!twoPages;subtitles=false;
+                prefs.edit().putBoolean("twoPages",twoPages).putBoolean("subtitles",false).apply();
+            }else paper=i-4;
             prefs.edit().putInt("paper",paper).putInt("textSize",size).putInt("lineGap",leading).putBoolean("sans",sans).apply();
             apply();
         }).show();
     }
     private void apply(){
         panel.setBackgroundColor(PAPER[paper]);
-        if(tv&&paper==1)panel.setBackground(new TVArt.Backdrop(0xff385555,245,false));
-        if(tv)mode.setText(subtitles?"Full page":"Subtitles");
+        if(tv){
+            if(spread()||paper==1)panel.setBackground(new TVArt.Backdrop(spread()?0xff533825:0xff385555,450,false));
+            binding.style(spread(),PAPER[paper],INK[paper],host.scale);
+            mode.setText(subtitles?(twoPages?"Open book":"Full page"):"Subtitles");
+            info.setTextSize(TypedValue.COMPLEX_UNIT_PX,dp(14));
+        }
         space.setVisibility(subtitles?View.VISIBLE:View.GONE);
         page.setGravity(subtitles?Gravity.CENTER:Gravity.TOP);
-        page.setTextColor(INK[paper]);info.setTextColor(INK[paper]);
-        page.setTypeface(sans?Typeface.SANS_SERIF:Typeface.SERIF);
-        page.setTextSize(TypedValue.COMPLEX_UNIT_DIP,size);
-        page.setLineSpacing(0,1.04f+leading*.17f);
-        page.setLayoutParams(new LinearLayout.LayoutParams(-1,subtitles?(int)Math.ceil(page.getLineHeight()*2.6):0,subtitles?0:1));
+        int controlInk=spread()?TVArt.TEXT:INK[paper];
+        info.setTextColor(controlInk);
+        for(TextView leaf:tv?new TextView[]{page,facing}:new TextView[]{page}){
+            leaf.setTextColor(INK[paper]);
+            leaf.setTypeface(sans?Typeface.SANS_SERIF:Typeface.SERIF);
+            leaf.setTextSize(tv?TypedValue.COMPLEX_UNIT_PX:TypedValue.COMPLEX_UNIT_DIP,tv?dp(size):size);
+            leaf.setLineSpacing(0,1.04f+leading*.17f);
+        }
+        View body=tv?binding:page;
+        body.setLayoutParams(new LinearLayout.LayoutParams(-1,subtitles?(int)Math.ceil(page.getLineHeight()*2.6):0,subtitles?0:1));
         for(TextView b:buttons){
             b.setTextColor(INK[paper]);
             GradientDrawable shape=new GradientDrawable();
-            shape.setCornerRadius(dp(12));shape.setColor((INK[paper]&0xffffff)|0x15000000);
+            shape.setCornerRadius(dp(tv?20:12));shape.setColor((INK[paper]&0xffffff)|0x15000000);
             if(tv){
                 if(android.os.Build.VERSION.SDK_INT>=26)b.setDefaultFocusHighlightEnabled(false);
                 b.setOnFocusChangeListener((v,focus)->{
-                    b.setTextColor(focus?0xff132623:INK[paper]);
-                    shape.setColor(focus?0xffffda91:((INK[paper]&0xffffff)|0x15000000));
+                    b.setTextColor(focus?TVArt.INK:controlInk);
+                    shape.setColor(focus?TVArt.GOLD:((controlInk&0xffffff)|0x15000000));
                 });
                 b.setBackground(shape);
                 b.getOnFocusChangeListener().onFocusChange(b,b.hasFocus());
@@ -292,22 +329,40 @@ final class Reader extends Dialog {
     }
     private void render(){
         Epub.Section s=doc.sections.get(index);
+        int first=ReadingPages.first(number,spread());
+        boolean pair=spread()&&first+1<starts.size();
+        int last=pair?first+1:first;
+        int end=last+1==starts.size()?s.text.length():starts.get(last+1);
+        section.setText(spread()?"Contents":s.title+"  ▾");
+        renderLeaf(page,s,first);
+        if(spread()){
+            if(pair)renderLeaf(facing,s,last);else facing.setText("");
+            binding.headers(book.title,s.title,first+1,!pair);
+        }
+        String range=(first+1)+(pair?"–"+(last+1):"");
+        info.setText(range+" / "+starts.size()+"  ·  Section "+(index+1)+" of "+doc.sections.size()+"  ·  "+Math.round(100d*(s.start+end)/doc.length)+"%");
+    }
+    private void renderLeaf(TextView page,Epub.Section s,int number){
         int end=number+1==starts.size()?s.text.length():starts.get(number+1);
-        section.setText(s.title+"  ▾");
         int begin=starts.get(number);
         String text=s.text.substring(begin,end);
-        if(follow){
+        boolean heading=spread()&&begin==0&&text.startsWith(s.title+"\n");
+        if(!heading&&(!follow||number!=this.number)){page.setText(text);return;}
+        SpannableString marked=new SpannableString(text);
+        if(heading){
+            marked.setSpan(new android.text.style.AlignmentSpan.Standard(Layout.Alignment.ALIGN_CENTER),0,s.title.length()+1,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            marked.setSpan(new android.text.style.ForegroundColorSpan(paper==0||paper==3?0xff803821:TVArt.GOLD),0,s.title.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        if(follow&&number==this.number){
             int offset=Math.max(0,Math.min(text.length()-1,at-s.start-begin));
             int from=text.lastIndexOf('\n',Math.max(0,offset-1))+1,to=text.indexOf('\n',offset);
-            android.text.SpannableString marked=new android.text.SpannableString(text);
             if(from<(to<0?text.length():to))marked.setSpan(new android.text.style.BackgroundColorSpan(0x55cc9636),from,to<0?text.length():to,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            page.setText(marked);
-        }else page.setText(text);
-        info.setText((number+1)+" / "+starts.size()+"  ·  Section "+(index+1)+" of "+doc.sections.size()+"  ·  "+Math.round(100d*(s.start+end)/doc.length)+"%");
+        }
+        page.setText(marked);
     }
     private void turn(int direction){
         if(starts.isEmpty())return;
-        int next=number+direction;
+        int next=ReadingPages.step(number,direction,spread());
         if(next>=0&&next<starts.size())go(doc.sections.get(index).start+starts.get(next));
         else if(next<0&&index>0)go(doc.sections.get(index).start-1);
         else if(next>=starts.size()&&index+1<doc.sections.size())go(doc.sections.get(index+1).start);
@@ -317,11 +372,10 @@ final class Reader extends Dialog {
         at=pos;
         if(index!=doc.section(pos))layoutPage();
         else{
-            number=0;
-            while(number+1<starts.size()&&doc.sections.get(index).start+starts.get(number+1)<=pos)number++;
+            number=starts.locate(pos-doc.sections.get(index).start);
             render();
         }
-        at=doc.sections.get(index).start+starts.get(number);
+        at=doc.sections.get(index).start+starts.get(ReadingPages.first(number,spread()));
         moved=false;mark();flush();
     }
     void tick(){

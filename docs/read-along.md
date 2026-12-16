@@ -14,7 +14,13 @@ Choose **Download** in the player to save both files. Use **Downloads** to open 
 
 ## Fire TV
 
-Choose **Read** or **Read and listen**, or select **Read EPUB** in the player. Choose **Subtitles** for a few lines at a time and **Full page** for a longer passage. **Style** changes the paper and type. Select the title to open the contents. Use the remote to focus a control and press Select. During playback the controls disappear after a few seconds. Left and Right then turn pages, Up or Down brings controls back. Back returns to the player.
+Choose **Read** or **Read and listen**, or select **Read EPUB** in the player. The default book layout shows two facing pages. Choose **Contents** to jump to a section. Page numbers start over in each section and change with your type size. A short section can end with an empty facing page.
+
+![Open book with two parchment pages and a ribbon, showing sample text in the Android emulator](images/tv-reader.png)
+
+- Choose **Style** to switch between an open book and a single page, or change the paper, typeface, size and line spacing. **Subtitles** shows a short passage. Return with **Open book** or **Full page**.
+- Select **Next** or **Prev** to move a whole spread. During playback the controls disappear after a few seconds. Left or Right then turns the spread. Up or Down brings the controls back. Back returns to the player.
+- Choose **Follow** to highlight the passage on the active page and turn the spread automatically. To correct the timing, open **Auto ✓** and sync to the first line on the left or right page.
 
 ## Read along and switch devices
 

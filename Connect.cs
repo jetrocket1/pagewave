@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Net.NetworkInformation;
 using System.Net.Http.Headers;
+using System.Net.Http;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -47,7 +48,18 @@ sealed partial class Bookrest {
     object Sharing(string op,Dictionary<string,object> args){
         if(op=="shareStart"){
             if(connect!=null)throw new InvalidOperationException("Already sharing.");
-            var host=new ConnectServer(home,DesktopQuery,data,Sources.S(args,"scope"));
+            bool relay=Sources.S(args,"relay")=="True";
+            var host=new ConnectServer(home,DesktopQuery,data,(relay?"abs:":"")+Sources.S(args,"scope"));
+            if(relay)host.openStream=(src,range)=>{
+                var next=new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+                BeginInvoke((Action)(async ()=>{
+                    try{
+                        if(connect!=host||closing||!ready)throw new InvalidOperationException();
+                        next.SetResult(await sources.OpenSharedAudio(src,range));
+                    }catch(Exception e){next.SetException(e);}
+                }));
+                return next.Task;
+            };
             host.Start(Sources.S(args,"address"));
             connect=host;
             try{TrayIcon();}catch{StopSharing();throw;}
@@ -162,6 +174,7 @@ sealed class ConnectServer : IDisposable {
         }
     }
 #endif
+    internal Func<string,RangeHeaderValue,Task<HttpResponseMessage>> openStream;
     readonly Func<ConnectServer,string,Task<string>> desktop;
     TcpListener listener;
     Adapter adapter;
@@ -370,9 +383,10 @@ sealed class ConnectServer : IDisposable {
                 }else if(req.Get("Sec-Fetch-Site")=="cross-site"||((post||origin!="")&&origin!="http://"+authority)){
                     await res.Reply("403 Forbidden");return;
                 }
-                if(!post&&(path=="/"||path=="/tv.js"||path=="/welcome.js"||path=="/portraits.js"||path=="/tv.css"||path=="/pagewave.svg")){
+                if(!post&&(path=="/"||path=="/tv.js"||path=="/welcome.js"||path=="/portraits.js"||path=="/tv.css"||path=="/pagewave.svg"||path=="/companion.png"||path=="/companion.webmanifest")){
                     string file=path=="/"?"tv.html":path.Substring(1);
                     string type=path=="/"?"text/html; charset=utf-8":path.EndsWith(".js",StringComparison.Ordinal)?"application/javascript; charset=utf-8":
+                        path=="/companion.webmanifest"?"application/manifest+json":path=="/companion.png"?"image/png":
                         path=="/tv.css"?"text/css; charset=utf-8":"image/svg+xml";
                     var bytes=File.ReadAllBytes(Path.Combine(root,file));
                     await res.Header("200 OK",type,bytes.Length);
@@ -465,6 +479,10 @@ sealed class ConnectServer : IDisposable {
                 int track=index==""?-1:Int32.Parse(index);
                 var raw=await desktop(this,"window.connectFile('"+id+"',"+track+","+grants+")");
                 var src=new JavaScriptSerializer().Deserialize<string>(raw);
+                if(track>=0&&openStream!=null&&src!=null&&src.StartsWith(Sources.Origin,StringComparison.Ordinal)){
+                    await Relay(src,req.Get("Range"),res,timeout,device);
+                    return;
+                }
                 Uri uri;
                 if(!Uri.TryCreate(src,UriKind.Absolute,out uri)||!uri.IsFile||uri.IsUnc||uri.Host!=""||
                     !Regex.IsMatch(uri.LocalPath,@"^[A-Za-z]:\\[^:]+$")){await res.Reply("404 Not Found");return;}
@@ -515,6 +533,54 @@ sealed class ConnectServer : IDisposable {
             }
             thumb.Save(output,System.Drawing.Imaging.ImageFormat.Jpeg);
             return output.ToArray();
+        }
+    }
+    async Task Relay(string src,string range,Response response,System.Threading.Timer timeout,Device device){
+        RangeHeaderValue request=null;
+        if(range!=""&&(!RangeHeaderValue.TryParse(range,out request)||request.Unit!="bytes"||request.Ranges.Count!=1)){
+            await response.Reply("416 Range Not Satisfiable");return;
+        }
+        using(var upstream=await openStream(src,request)){
+            if(upstream.StatusCode==HttpStatusCode.RequestedRangeNotSatisfiable){
+                await response.Reply("416 Range Not Satisfiable");return;
+            }
+            var headers=upstream.Content.Headers;
+            var span=headers.ContentRange;
+            long left=headers.ContentLength??-1;
+            string extra="Accept-Ranges: bytes\r\n";
+            if(request!=null){
+                var r=request.Ranges.First();
+                if(upstream.StatusCode!=HttpStatusCode.PartialContent||span==null||span.Unit!="bytes"||
+                    !span.Length.HasValue||!span.From.HasValue||!span.To.HasValue||
+                    span.From.Value!=(r.From??Math.Max(0,span.Length.Value-r.To.Value))||
+                    span.To.Value!=(r.From.HasValue&&r.To.HasValue?Math.Min(r.To.Value,span.Length.Value-1):span.Length.Value-1))
+                    throw new InvalidDataException();
+                left=span.To.Value-span.From.Value+1;
+                extra+="Content-Range: bytes "+span.From+"-"+span.To+"/"+span.Length+"\r\n";
+            }else if(upstream.StatusCode!=HttpStatusCode.OK)throw new InvalidDataException();
+            if(left<=0||DateTime.UtcNow>=device.until)throw new InvalidDataException();
+            using(var stream=await upstream.Content.ReadAsStreamAsync()){
+                if(device.media!=null&&request!=null&&left<=65536&&!response.head){
+                    byte[] block=new byte[(int)left];
+                    for(int offset=0;offset<block.Length;){
+                        int got=await stream.ReadAsync(block,offset,block.Length-offset);
+                        if(got==0)throw new EndOfStreamException();
+                        offset+=got;
+                    }
+                    using(var hash=SHA256.Create())extra+="X-Pagewave-Hash: "+Convert.ToBase64String(hash.ComputeHash(block))+"\r\n";
+                    await response.Header("206 Partial Content","application/octet-stream",left,extra,block);return;
+                }
+                await response.Header(request==null?"200 OK":"206 Partial Content",headers.ContentType.MediaType,left,extra);
+                if(response.head)return;
+                var buffer=new byte[65536];
+                while(left>0&&DateTime.UtcNow<device.until){
+                    timeout.Change(60000,Timeout.Infinite);
+                    int n=await stream.ReadAsync(buffer,0,(int)Math.Min(left,buffer.Length));
+                    if(n==0)throw new EndOfStreamException();
+                    await response.stream.WriteAsync(buffer,0,n);
+                    left-=n;
+                }
+            }
         }
     }
     static async Task Transfer(string path,string mime,string range,Response response,System.Threading.Timer timeout,Device device){

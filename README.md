@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v6.4.0/Pagewave-6.4.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v6.5.0/Pagewave-6.5.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v6.4.0/Pagewave-6.4.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v6.5.0/Pagewave-6.5.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v6.4.0">v6.4.0 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v6.5.0">v6.5.0 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -39,6 +39,8 @@
 Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/latest) over the existing app to keep your downloads.
 
 ## What’s new in Pagewave
+
+**[v6.5.0 · Pagewave Companion](docs/connect.md)** · Add Pagewave to your iPhone Home Screen. Search your shared books, continue listening, change chapters or speed and skip 15 seconds in either direction.
 
 **[v6.4.0 · Seamless handoff](docs/connect.md)** · Pause on one device and choose Continue here from Home on another. Pagewave highlights the latest unfinished book from the last seven days.
 

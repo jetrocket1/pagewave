@@ -1,4 +1,5 @@
 *{box-sizing:border-box}
+.phoneOnly{display:none}
 [hidden]{display:none!important}
 :root{font:clamp(16px,1.45vw,34px)/1.4 "Segoe UI",Arial,sans-serif;background:#0c2424;color:#fff8e9}
 body{min-height:100vh;margin:0;padding:3vh 5vw 6vh;background:radial-gradient(ellipse at 16% 0,#204f49,transparent 68%),linear-gradient(145deg,#102e2e,#08191d);background-attachment:fixed}
@@ -29,6 +30,8 @@ p{line-height:1.55;max-width:32em}
 #library .row{margin:2vh 0 1vh}
 #welcome{margin:0 0 3vh;color:#c4e2d7}
 #welcome:empty{display:none}
+#handoff{display:block;margin:0 0 1.5em;text-align:left;color:#132f2e;background:#ffe0a0;overflow-wrap:anywhere}
+::selection{background:#ffe0a0;color:#132f2e}
 #library h1{font-size:2.1rem;margin-right:auto}
 #shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(155px,15vw),1fr));gap:2.5rem 1.7rem}
 #shelf button{display:block;text-align:left;padding:0;background:none;color:inherit;border:0;min-width:0}
@@ -104,4 +107,53 @@ p{line-height:1.55;max-width:32em}
 @media(prefers-reduced-motion:no-preference){
   .profileChoice .portrait{transition:transform .16s ease-out}
   .profileChoice:hover .portrait,.profileChoice:focus .portrait,.profileChoice.remoteFocus .portrait{transform:translateY(-.2em)}
+}
+@media(max-width:860px){
+  :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color-scheme:dark}
+  body{padding:max(10px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));min-height:100svh}
+  header{min-height:54px;padding:4px 0 10px}
+  button,select,input{min-height:44px;touch-action:manipulation}
+  button:focus:not(:focus-visible){outline:0;background:#ffffff12;color:inherit}
+  .phoneOnly{display:block}
+  #pairing{grid-template-columns:minmax(0,1fr);margin:1.8vh auto;gap:14px}
+  #pairing p{margin:.6rem 0}
+  #digits{font:2.2rem/1.35 Georgia,serif;letter-spacing:.23em;text-align:center}
+  #keypad{gap:.55rem}
+  #keypad button{height:clamp(48px,8.4svh,76px);min-height:46px}
+  #keypad button:last-child:enabled{background:#ffe0a0;color:#132f2e}
+  #addHome{font-size:.92rem}
+  #library #shelfTitle{font:1.65rem/1.12 Georgia,serif;letter-spacing:-.035em}
+  #library .row{grid-template-columns:1fr auto}
+  #library .profileBadge{max-width:34vw}
+  #welcome{margin:.85rem 0;font-size:.95rem;overflow-wrap:anywhere}
+  #findBook,#parts{width:100%;min-width:0;max-width:100%;font:inherit;color:#fff8e9;background:#0002;border:1px solid #ffffff55;border-radius:.6rem;padding:0 .75rem;caret-color:#ffce86}
+  #findBook{margin:.3rem 0 1.45rem}
+  #findBook::placeholder{color:#d3e1db}
+  #parts:focus-visible{outline:2px solid #ffce86}
+  #parts option{background:#102e2e}
+  #handoff{margin-bottom:.6em;width:100%}
+  #shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6rem 1rem}
+  #shelf b{display:-webkit-box;white-space:normal;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+  #shelf button{align-self:start}
+  #back{margin-top:10px}
+  .player{margin:10px auto;gap:16px;grid-template-columns:minmax(0,1fr)}
+  .player>div{min-width:0}
+  #art{width:min(63vw,29svh);font-size:1.12rem}
+  #title{font-size:clamp(1.45rem,6.4vw,2rem);-webkit-line-clamp:2}
+  #author{letter-spacing:.075em}
+  #chapter{display:none}
+  #timeline{height:44px;display:block}
+  .times{margin-top:-.5rem}
+  .controls{display:grid;grid-template-columns:1fr 1fr 58px 1fr 1fr;gap:6px;margin:.85rem 0 .4rem;align-items:center}
+  .controls button,#play,#rate{min-width:0;min-height:46px;height:48px;font-size:.96rem}
+  #play{height:58px;border-radius:50%;width:58px;justify-self:center}
+  #rate{grid-column:1/3;height:44px;margin-top:6px}
+  #chapterLeft{margin:-2.8rem 0 1rem 42%;min-height:32px;text-align:right;font-variant-numeric:tabular-nums}
+  #sync{display:block;text-align:center}
+  #notice:not(:empty){bottom:max(1rem,env(safe-area-inset-bottom))}
+}
+@media(display-mode:standalone){#addHome{display:none}}
+@media(min-width:600px) and (max-width:860px){
+  #shelf{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .player{max-width:540px}
 }

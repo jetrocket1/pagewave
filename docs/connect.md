@@ -12,11 +12,21 @@ With Pagewave Connect, a paired Fire TV, Android phone, iPhone, browser or Windo
 
 When signed directly into Audiobookshelf, use the same account and refresh on the receiving device. The server shares playback progress without a reliable source device name, so the label reads Audiobookshelf. If both copies changed independently, review the positions before continuing.
 
+## Pagewave Companion · v6.5.0
+
+Add Pagewave to your iPhone Home Screen. Search your shared books, continue listening, change chapters or speed and skip 15 seconds in either direction.
+
+1. In Windows Settings → Pagewave Connect, select a home network and shelf. For linked Audiobookshelf titles, enable **Include Audiobookshelf streams via this PC**. Start sharing.
+2. Open the displayed address in Safari on the same trusted Wi-Fi. Choose Share → Add to Home Screen, turn on Open as Web App if shown, then tap Add.
+3. Launch Pagewave from its icon. Enter the six-digit code from Windows and choose your profile. Pair again when the session expires. Keep Windows awake with Pagewave running.
+
+The companion streams through your PC. Your Audiobookshelf credentials stay there. Use only on a trusted home network because Connect uses HTTP. The icon launches a network player with no offline cache. Background and lock screen controls depend on iOS and the browser. Pause and check for Saved on PC before switching devices.
+
 ## Pair your phone or TV
 
 1. Open the matching Windows version of Pagewave.
-2. Pick a book saved on the PC. For Audiobookshelf, Jellyfin or Google Drive, download the book for offline listening in Pagewave first. Try a short MP3 for the first test.
-3. Open Settings > Pagewave Connect. Choose your home Wi-Fi or Ethernet address and a shelf, or choose All local books. Select Start sharing.
+2. Pick a book saved on the PC. For Jellyfin or Google Drive, download the book for offline listening in Pagewave first. For a linked Audiobookshelf library, tick **Include Audiobookshelf streams via this PC** to share without a download. Try a short MP3 for the first test.
+3. Open Settings > Pagewave Connect. Choose your home Wi-Fi or Ethernet address and a shelf, or choose All local books. Enable Audiobookshelf streams here if needed. Select Start sharing.
 4. The initial code is for the owner. To share with other listeners, [choose listeners](#choose-listeners) and select **New code** first.
 5. On the same home network, open Pagewave on Android and enter just the PC address with dots. For the browser version, open Internet on the Samsung TV and enter the full http:// address shown on the PC, including the port number.
 6. Enter the six digits shown on the PC. Tap the keypad on a phone or use the remote’s arrows and centre button on a TV. Select **Pair**, then choose a listener if prompted and pick a book. If playback doesn’t start, select **Play**.

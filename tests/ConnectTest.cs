@@ -51,6 +51,52 @@ sealed partial class Bookrest {
             }
         }
     }
+    async Task CompanionTest(){
+        await Js("showConnect()");
+        await WaitJs("$('shareStart') && $('shareStart').disabled && !$('shareAbs').checked");
+        await Js("$('shareAbs').click();$('shareStart').click()");
+        await WaitJs("$('shareCode') && $('shareCode').textContent.length===6");
+        string address=json.Deserialize<string>(await web.ExecuteScriptAsync("$('shareUrl').textContent"));
+        if(!address.StartsWith("http://127.0.0.1:"))throw new Exception("Expected loopback");
+        string pin=await web.ExecuteScriptAsync("$('shareCode').textContent");
+        using(var screen=new WebView2{Size=new Size(390,800)}){
+            Controls.Add(screen);screen.BringToFront();
+            await screen.EnsureCoreWebView2Async(web.Environment);
+            var tv=screen.CoreWebView2;
+            tv.IsMuted=true;tv.Navigate(address);
+            await TvWait(tv,"screen==='pairing' && compact.matches");
+            await TvShot(tv,"companion-pair");
+            await tv.ExecuteScriptAsync("Promise.all([fetch('/companion.webmanifest').then(r=>r.json()),fetch('/companion.png').then(r=>r.headers.get('Content-Type')),fetch('/books').then(r=>r.status)]).then(v=>window.setup=v)");
+            await TvWait(tv,"window.setup && setup[0].display==='standalone' && setup[1]==='image/png' && setup[2]===401");
+            await tv.ExecuteScriptAsync("for(const k of "+pin+")key(k);key('Pair')");
+            await TvWait(tv,"screen==='library' && books.length===1 && !$('handoff').hidden && !JSON.stringify(books).match(/stream.pagewave|127.0.0.1|Bearer|remoteSrc|absKey/)");
+            await TvShot(tv,"companion-shelf");
+            await tv.ExecuteScriptAsync("window.url='/audio/'+books[0].id+'/0';fetch(url,{headers:{Range:'bytes=0-1'}}).then(async r=>window.probe=[r.status,(await r.arrayBuffer()).byteLength,r.headers.get('Content-Type')])");
+            await TvWait(tv,"window.probe && probe[0]===206 && probe[1]===2 && probe[2]==='audio/mp4'");
+            await tv.ExecuteScriptAsync("$('findBook').value='absent';$('findBook').oninput()");
+            await TvWait(tv,"!$('shelf').children.length");
+            await tv.ExecuteScriptAsync("$('findBook').value='Writer';$('findBook').oninput()");
+            await TvWait(tv,"$('shelf').children.length===1");
+            await tv.ExecuteScriptAsync("$('handoff').click()");
+            await TvWait(tv,"screen==='playing' && !audio.paused && position()>18 && position()<26 && $('parts').selectedIndex===1");
+            await tv.ExecuteScriptAsync("audio.pause();$('parts').selectedIndex=0;$('parts').onchange()");
+            await TvWait(tv,"audio.paused && position()<.2 && $('parts').selectedIndex===0");
+            await tv.ExecuteScriptAsync("$('skip').click();$('rate').click()");
+            await TvWait(tv,"Math.abs(selected.pos-15000)<50 && speed===1.75 && !conflict");
+            await WaitJs("Math.abs(sample.pos-15)<.05 && Math.abs(sample.absBase.pos-15)<.05");
+            await Js("readPos()");
+            await WaitJs("Math.abs(row.currentTime-15)<.05");
+            await tv.ExecuteScriptAsync("leaveBook()");
+            await TvWait(tv,"screen==='library' && $('handoff').hidden && books[0].pos===15000");
+            await Js("sample.absUnavailable=true");
+            await tv.ExecuteScriptAsync("fetch(url).then(r=>window.removed=r.status)");
+            await TvWait(tv,"window.removed===404");
+            await Js("delete sample.absUnavailable");
+        }
+        await Js("$('shareStop').click()");
+        await WaitJs("$('shareStart') && !shareSet");
+        await Js("dialog.close()");
+    }
     async Task ConnectTest(){
         ClientSize=new Size(1280,720);
         await Js("state.dashboard={name:'Reed',tone:'Cosy'};navigate('home')");
@@ -155,6 +201,12 @@ sealed partial class Bookrest {
             await tv.ExecuteScriptAsync("openBook(sample)");
             await TvWait(tv,"!audio.paused && audio.currentTime>13 && chapterIndex(position())===1");
             await TvShot(tv,"tv-player");
+            screen.Dock=DockStyle.None;screen.Size=new Size(390,800);
+            await TvWait(tv,"compact.matches && $('parts').options.length>1 && document.documentElement.scrollWidth<=innerWidth");
+            await TvShot(tv,"companion-player");
+            screen.Size=new Size(320,620);await Task.Delay(200);
+            await TvWait(tv,"document.documentElement.scrollWidth<=innerWidth && $('play').offsetWidth>=44");
+            screen.Dock=DockStyle.Fill;
             await tv.ExecuteScriptAsync("audio.pause();seek(19,false)");
             await TvWait(tv,"Math.abs(sample.pos-19000)<50 && !conflict");
             await WaitJs("Math.abs(sharedSample.pos-19)<.05 && audio.paused && !errors.length");

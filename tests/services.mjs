@@ -103,7 +103,7 @@ const server=http.createServer((req,res)=>{
   res.setHeader('Content-Type',file===m4b?'audio/mp4':'audio/mpeg');
   if(range){
     const [start,end]=range.slice(6).split('-').map(Number);
-    const last=Math.min(end,file.length-1);
+    const last=range.endsWith('-')?file.length-1:Math.min(end,file.length-1);
     if(start>last)return error(416);
     res.statusCode=206;
     res.setHeader('Content-Range','bytes '+start+'-'+last+'/'+file.length);

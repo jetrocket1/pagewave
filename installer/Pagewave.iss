@@ -89,6 +89,8 @@ Source: "{#Payload}\app\connect.js"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\connect.css"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\tv.html"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\tv.js"; DestDir: "{app}\app"; Flags: ignoreversion
+Source: "{#Payload}\app\companion.webmanifest"; DestDir: "{app}\app"; Flags: ignoreversion
+Source: "{#Payload}\app\companion.png"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\tv.css"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\desk.js"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\desk.css"; DestDir: "{app}\app"; Flags: ignoreversion

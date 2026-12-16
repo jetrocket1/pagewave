@@ -244,6 +244,19 @@ sealed class Sources {
         return new Media{account=a,path=path,mime=types[ext],ext=ext};
     }
 
+    // Only resolve an internal address returned by the shared shelf. Credentials
+    // and upstream headers stay on the PC, even on errors and redirects.
+    public async Task<HttpResponseMessage> OpenSharedAudio(string address,RangeHeaderValue range){
+        var media=Lookup(address,false);
+        if(media.account.kind!="abs")throw new InvalidDataException();
+        using(var req=await Request(media.account,media.path)){
+            req.Headers.Range=range;
+            var response=await http.SendAsync(req,HttpCompletionOption.ResponseHeadersRead);
+            response.Content.Headers.ContentType=new MediaTypeHeaderValue(media.mime);
+            return response;
+        }
+    }
+
     // Web Audio needs a CORS-readable source. Only the trusted Pagewave page
     // registers a playing track. The random address lives in this WebView only.
     readonly Dictionary<string,string> studioTracks=new Dictionary<string,string>();

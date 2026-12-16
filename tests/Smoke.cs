@@ -1058,7 +1058,7 @@ sealed partial class Bookrest {
     async Task RunTests() {
         if(Environment.GetCommandLineArgs().Contains("abs")){
             await Task.Delay(450);
-            await Js("window.errors=[];window.onerror=m=>errors.push(m);window.sample={id:'original',title:'ABS demo',author:'A. Writer',tracks:[{src:'file:///book.m4b',name:'book.m4b',seconds:42}],duration:42,played:123,pos:13,done:false,rating:6,shelves:[],bookmarks:[{at:3,note:'Keep'}]};state.books=[sample,{...sample,id:'other',author:'Someone',title:'Other',tracks:[{name:'other.mp3',seconds:42,src:'file:///other.mp3'}]}];state.current=sample.id;render();saved();connections()");
+            await Js("window.errors=[];window.onerror=m=>errors.push(m);window.sample={id:uid(),title:'ABS demo',author:'A. Writer',tracks:[{src:'file:///book.m4b',name:'book.m4b',seconds:42}],duration:42,played:123,pos:13,done:false,rating:6,shelves:[],bookmarks:[{at:3,note:'Keep'}]};state.books=[sample,{...sample,id:'other',author:'Someone',title:'Other',tracks:[{name:'other.mp3',seconds:42,src:'file:///other.mp3'}]}];state.current=sample.id;render();saved();connections()");
             await WaitJs("accounts&&dialog.open&&$('notice')");
             await Js("connect('abs',{server:'http://127.0.0.1:"+Environment.GetEnvironmentVariable("TEST_PORT")+"/abs',user:'guest',pass:'test'})");
             await WaitJs("dialog.querySelector('[data-do=enter]')");
@@ -1094,6 +1094,7 @@ sealed partial class Bookrest {
             await Js("navigate('home')");
             await Check("document.querySelector('.homeLead').textContent.includes('Audiobookshelf') && document.querySelector('.homeLead [data-do=play]').textContent.includes('Continue here') && audio.paused");
             await Shot("handoff");
+            await CompanionTest();
             await Js("sample.pos=22;changeRemote(25).then(()=>AbsShelf.refresh()).then(connections)");
             await WaitJs("sample.absConflict?.pos===25 && $('absReview')");
             await Js("$('absReview').click();dialog.querySelector('select').value='local';dialog.querySelector('form').requestSubmit()");

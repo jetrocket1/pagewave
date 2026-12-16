@@ -18,10 +18,10 @@ async function resumeSharing(){
     const info=await call('shareStatus');
     const shelf=state.shelves.find(s=>s.id===config.scope);
     if(!info.addresses.some(a=>a.address===config.address&&a.name===config.name)||config.scope&&!shelf)throw Error();
-    const items=state.books.filter(b=>localAudio(b)&&(!shelf||onShelf(b,shelf)));
+    const items=state.books.filter(b=>(localAudio(b)||config.relay&&relayBook(b))&&(!shelf||onShelf(b,shelf)));
     if(!items.length)throw Error();
     snapshotShare(items,shelf);
-    shareLabel=shelf?.name||'All local books';
+    shareLabel=shelf?.name||(config.relay?'All available books':'All local books');
     await call('shareStart',config);
     document.body.classList.add('sharing');
     $('shareBadge').textContent='Sharing on your home network';
@@ -42,6 +42,10 @@ function localAudio(b){
   return (!b.remote||b.offline)&&b.duration>0&&b.tracks.length&&b.tracks.every(t=>
     t.seconds>0&&/^file:\/\/\/[a-z]:\/[^?#]+\.(mp3|m4a|m4b|mp4|aac|wav|flac|oga|ogg|opus)$/i.test(t.src));
 }
+function relayBook(b){
+  return b.provider==='abs'&&!b.offline&&!b.absUnavailable&&b.absId&&b.absKey===state.absSync?.account&&
+    b.duration>0&&b.tracks.length&&b.tracks.every(t=>t.seconds>0&&t.src.startsWith(mediaRoot+b.absKey+'/'+b.absId+'/'));
+}
 function sharedBook(b){
   const tracks=shareSet?.get(b?.id);
   if(tracks&&sharedShelf){
@@ -49,7 +53,7 @@ function sharedBook(b){
     // Freeze smart results so starting a book from an Unread shelf doesn't interrupt playback.
     if(!shelf||sharedRule!==JSON.stringify(shelf.rule||null)||!shelf.rule&&!onShelf(b,shelf))return false;
   }
-  return tracks&&localAudio(b)&&tracks.length===b.tracks.length&&tracks.every((src,i)=>src===b.tracks[i].src);
+  return tracks&&(localAudio(b)||relayBook(b))&&tracks.length===b.tracks.length&&tracks.every((src,i)=>src===b.tracks[i].src);
 }
 // A pairing code grants only these listeners. Stable aliases keep queued saves
 // and offline positions bound to the listener who opened the book.
@@ -136,7 +140,7 @@ function connectFile(id,index,granted=['owner']){
 }
 function connectPosition(id,expected,position,finished,granted=['owner'],device='',from='Pagewave Connect'){
   const {b,library,save}=sharedEntry(id,granted);
-  if(!b||Math.round(b.pos*1000)!==expected||position>b.duration*1000+1000||
+  if(!b||b.absConflict||Math.round(b.pos*1000)!==expected||position>b.duration*1000+1000||
       (finished&&position<b.duration*1000-1000))return null;
   if(b===current()){
     if(!audio.paused||audio.seeking)return null;
@@ -176,10 +180,11 @@ async function showConnect(){
     shareSet=null;
     $('shareBadge').textContent='Stream to a TV or browser at home';
     const scopes=[['','All local books'],...state.shelves.map(s=>[s.id,s.name])];
-    const books=state.books.filter(localAudio);
+    const books=state.books.filter(b=>localAudio(b)||relayBook(b));
     panel.innerHTML=`<div class="connectTitle">${icon('tv')}<div><strong>Listen on another screen</strong><p>Use a browser on your TV, tablet or phone.</p></div></div>
       <label>Home network<select id="shareAddress">${status.addresses.map(a=>`<option value="${esc(a.address)}">${esc(a.name)} · ${esc(a.address)}</option>`).join('')||'<option value="">No local Wi-Fi or Ethernet address</option>'}</select></label>
       <label>Share<select id="shareScope">${scopes.map(([id,title])=>`<option value="${esc(id)}">${esc(title)}</option>`).join('')}</select></label>
+      <label ${books.some(relayBook)?'':'hidden'}><input type="checkbox" id="shareAbs" ${state.homeShare?.relay?'checked':''}> Include Audiobookshelf streams via this PC</label>
       <small id="shareCount"></small>
       <p>Paired apps can play shared books here or on the device, see bookmarks and notes, add notes, and update ratings, listening time and progress. Keep the PC awake.</p>
       <label><input type="checkbox" id="shareLogin" ${state.homeShare?'checked':''}> Share in the background at Windows sign-in on this adapter and address</label>
@@ -190,11 +195,11 @@ async function showConnect(){
     function chosen(){
       if($('shareScope').selectedIndex<0)return [];
       const scope=state.shelves.find(s=>s.id===$('shareScope').value);
-      return books.filter(b=>!scope||onShelf(b,scope));
+      return books.filter(b=>(localAudio(b)||$('shareAbs').checked&&relayBook(b))&&(!scope||onShelf(b,scope)));
     }
     function count(){
       const n=chosen().length;
-      $('shareCount').textContent=n+' audiobook'+(n===1?'':'s')+' on this PC, including offline downloads. Streaming-only titles are excluded.';
+      $('shareCount').textContent=n+' audiobook'+(n===1?'':'s')+($('shareAbs').checked?' including shared Audiobookshelf streams.':' on this PC, including offline downloads.');
       $('shareStart').disabled=!n||!$('shareAddress').value;
     }
     if(state.homeShare){
@@ -202,6 +207,8 @@ async function showConnect(){
       $('shareAddress').value=state.homeShare.address;
       $('shareLogin').onchange=()=>{if(!$('shareLogin').checked)backgroundSharing(null).catch(e=>notice(e.message));};
     }
+    $('shareAbs').onchange=()=>{$('shareScope').options[0].textContent=$('shareAbs').checked?'All available books':'All local books';count();};
+    $('shareAbs').onchange();
     $('shareScope').onchange=$('shareAddress').onchange=count;count();
     $('rescanNetworks').onclick=()=>refresh();
     $('shareStart').onclick=()=>{
@@ -210,7 +217,7 @@ async function showConnect(){
       snapshotShare(items,state.shelves.find(s=>s.id===$('shareScope').value));
       shareLabel=$('shareScope').selectedOptions[0].textContent;
       const address=$('shareAddress').value,scope=$('shareScope').value;
-      const config={address,scope,name:status.addresses.find(a=>a.address===address).name};
+      const config={address,scope,relay:$('shareAbs').checked,name:status.addresses.find(a=>a.address===address).name};
       const auto=$('shareLogin').checked;
       refresh('shareStart',config).then(()=>{if(auto&&document.body.classList.contains('sharing'))backgroundSharing(config).catch(e=>notice(e.message));});
     };
@@ -220,6 +227,7 @@ async function showConnect(){
     $('shareBadge').textContent='Sharing on your home network';
     if(!$('shareStop'))panel.innerHTML=`<div class="connectTitle">${icon('tv')}<div><strong>Sharing · ${esc(shareLabel)}</strong><p>Keep this PC awake and Pagewave open.</p></div></div>
       <p>1. In Pagewave on Fire TV, enter <strong>${esc(new URL(status.url).hostname)}</strong>. In a browser, use the full address below.</p><strong id="shareUrl">${esc(status.url)}</strong>
+      <small>On iPhone, open this address in Safari. Choose Share → Add to Home Screen, then pair from the new icon.</small>
       <fieldset id="shareListeners"><legend>Listeners for the next code</legend>
       ${people().filter(p=>!p.guest&&!p.minutes).map(p=>`<label><input type="checkbox" value="${esc(p.id)}" ${status.profiles.includes(p.id)?'checked':''}> ${esc(p.name)}</label>`).join('')}
       </fieldset><small>Choose listeners, then select New code. Paired apps and browsers can see their avatars and photo thumbnails and use those profiles without a PIN. Pair a child alone. Guest and timed profiles stay on this PC.</small>

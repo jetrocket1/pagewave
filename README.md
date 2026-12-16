@@ -10,9 +10,11 @@
 <p align="center">
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.1.0/Pagewave-7.1.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.1.0/Pagewave-7.0.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.2.0/Pagewave-7.2.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v7.1.0">v7.1.0 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v7.1.0">Windows v7.1.0 notes &amp; checksums</a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v7.2.0">Android &amp; Fire TV v7.2.0 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -36,9 +38,11 @@
 
 **Fire TV** · Install the same APK on an Android-based Fire TV running Fire OS 6 or later. Use the remote to browse, skip chapters and set a sleep timer. For Vega OS or a TV without Android, try the [browser player](docs/connect.md#pair-your-phone-or-tv) on your home network. [Fire TV installation](docs/firetv.md#fire-tv).
 
-Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/latest) over the existing app to keep your downloads.
+Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v7.2.0) over the existing app to keep your downloads.
 
 ## What’s new in Pagewave
+
+**[v7.2.0 · Cinema on Fire TV](docs/firetv.md#fire-tv-navigation)** · Resume from Home, browse five covers at a time and see how long is left in the chapter. A warm gold outline follows the remote across the shelf.
 
 **[v7.1.0 · Storage on Windows](docs/guide.md#storage)** · Open **Settings → Library & files → Storage** to see how much space your books and downloads use. Compare Audiobookshelf library sizes with free space on mapped drives. Connected Google Drive and Jellyfin accounts show usage too.
 
@@ -82,7 +86,7 @@ Already installed? On Windows, open **Settings → Pagewave → Updates → Chec
 
 **[Illustrated profiles in your browser](docs/connect.md#choose-listeners)** bring the same eight avatars and personal photos to Pagewave Connect. Select the portrait above your books to switch listeners. The mint check marks the active listener while the gold outline follows the remote.
 
-**[Illustrated profiles on Android and Fire TV](docs/firetv.md#connect-profiles)** bring your Windows avatar or photo to the big screen and your phone. Tap your portrait above the books or select it with the remote to change listeners.
+**[Illustrated profiles on Android and Fire TV](docs/firetv.md#connect-profiles)** bring your Windows avatar or photo to the big screen and your phone. Tap your portrait on a phone or choose **Settings → Switch profile** on Fire TV to change listeners.
 
 **[New profile artwork](docs/guide.md#listener-profiles)** gives you eight illustrated avatars, a live photo preview and a check mark beside the active listener. Your avatar stays visible when you collapse the sidebar.
 
@@ -125,7 +129,7 @@ Click the **up arrow** beside the current book to [expand the player](docs/guide
 
 **Try a handoff with an owner-only pairing.** Open **Settings → Pagewave Connect** on Windows, choose a shelf and start sharing. Pair the Android app and leave it on the library screen. Pause the book on Windows and choose **Send book** beside the device. To switch back, open **Book tools → Continue on PC**.
 
-[![Fire TV player showing the current chapter, time remaining and rain ambience](docs/images/tv-player.png)](docs/firetv.md#cinema-and-bedtime)
+[![Fire TV player with a large book cover, chapter countdown and gold Play button](docs/images/tv-player.png)](docs/firetv.md#cinema-and-bedtime)
 
 Sharing is off by default. Use Connect only on a trusted home network. It uses unencrypted HTTP. Keep the PC awake while streaming and never expose the sharing port to the internet.
 

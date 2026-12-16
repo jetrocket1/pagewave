@@ -1,13 +1,27 @@
 # Pagewave for Android phones and Fire TV
 
-[Overview](../README.md) · [Latest APK](https://github.com/jetrocket1/pagewave/releases/latest) · [Pair with Windows](connect.md) · [Direct sign-in](#listen)
+[Overview](../README.md) · [Latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v7.2.0) · [Pair with Windows](connect.md) · [Direct sign-in](#listen)
 
 The same APK runs on phones and Android-based Fire TV devices. Phones use a touch layout with offline downloads. Fire TV uses a landscape player with remote controls. The screenshots below show a sample book in the Android emulator.
 
 <p align="center">
-  <img src="images/tv-player.png" alt="Landscape player with chapter controls and rain ambience" width="74%">
+  <img src="images/tv-player.png" alt="Fire TV player with chapter countdown and 15-second skip buttons" width="74%">
   <img src="images/android-player.png" alt="Phone player with Download and Book tools" width="23.4%">
 </p>
+
+## Fire TV navigation
+
+**Home** opens with your current book. Select **Resume** to pick up where you left off, or move down to browse other books. If Pagewave finds the next volume in your series, it appears first in the row.
+
+![Home showing the current book, its remaining time and four more titles](images/tv-home.png)
+
+**Library** shows five covers at a time. Move left and right to see the author and listening time for each book. Choose **In progress** to narrow the list. When you return from the player, Pagewave finds your book again even if the shelf has changed order.
+
+![Library showing the selected cover outlined in gold](images/tv-library.png)
+
+**Downloads** opens your offline books when signed in directly. You can also choose **Open downloads** on the welcome screen.
+
+**Settings** brings together **Personalise**, **My passport**, **Refresh library** and **Disconnect**. If your PC shares several profiles, choose **Switch profile** here.
 
 ## Read along with an EPUB
 
@@ -22,9 +36,9 @@ Version 5.7.1 moves existing PC pairings into encrypted device storage on launch
   <img src="images/android-profile-picker.png" alt="Phone picker with four illustrated profiles and a check beside River" width="21%">
 </p>
 
-Install v7.0.0 on Windows and on your Android phone or Android-based Fire TV. [Choose listeners on Windows](connect.md#choose-listeners) before pairing. Existing authorised profiles keep their access. To add or remove listeners for a device, forget the device on Windows and issue a new code.
+Install v7.1.0 on Windows and v7.2.0 on your Android phone or Android-based Fire TV. [Choose listeners on Windows](connect.md#choose-listeners) before pairing. Existing authorised profiles keep their access. To add or remove listeners for a device, forget the device on Windows and issue a new code.
 
-With multiple listeners, **Who’s listening?** shows the profiles shared with this device. Tap a portrait on a phone or use the remote’s arrows and centre button on a TV. To switch later, select your portrait above the books. The check mark identifies the active listener. Back returns to that listener’s shelf. A single listener opens directly.
+With multiple listeners, **Who’s listening?** shows the profiles shared with this device. Tap a portrait on a phone or use the remote’s arrows and centre button on a TV. To switch later, select your portrait on a phone or **Settings → Switch profile** on Fire TV. The check mark identifies the active listener. Back returns to that listener’s shelf. A single listener opens directly.
 
 Choose illustrations or upload a photo on Windows. Reopen the Android app to see changes. On older PCs, the app uses a default illustration. Connect shares a cropped photo thumbnail with authorised apps over unencrypted local HTTP. Use a built-in illustration if you prefer to keep personal photos off the network. Direct Jellyfin and Audiobookshelf sign-ins still use the server account.
 
@@ -32,7 +46,7 @@ When you open Downloads from a connected listener’s shelf, the phone filters t
 
 ## Install on a phone
 
-On Android 7.1 or later, open the [latest release](https://github.com/jetrocket1/pagewave/releases/latest) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again. Install new releases over the existing app to keep your downloads.
+On Android 7.1 or later, open the [latest release](https://github.com/jetrocket1/pagewave/releases/tag/v7.2.0) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again. Install new releases over the existing app to keep your downloads.
 
 Choose your PC, Jellyfin or Audiobookshelf. The **Listen** section below covers pairing and direct sign-in. Tap a cover to play. Tap the timeline to seek, use **Library** to stop, or leave the player open to listen with the screen locked.
 
@@ -73,11 +87,11 @@ Amazon's instructions are at https://developer.amazon.com/docs/fire-tv/connectin
 
 ## Cinema and bedtime
 
-Open a book to see a slowly shifting background based on its cover. Cycle Ambience for rain, surf, a hearth or forest. Your choice sticks to the book. Voice boosts the narration frequencies on devices with an equaliser. Bedtime fades the picture to black, starts a 30-minute timer if needed and fades the volume during the last minute. Press a remote key to see the controls again. Cancel the timer to leave bedtime mode.
+Open a book to see a softly lit background based on its cover. Cycle Ambience for rain, surf, a hearth or forest. Your choice sticks to the book. Voice boosts the narration frequencies on devices with an equaliser. Bedtime fades the picture to black, starts a 30-minute timer if needed and fades the volume during the last minute. Press a remote key to see the controls again. Cancel the timer to leave bedtime mode.
 
 ## Listen
 
-For standalone streaming, choose Jellyfin or Audiobookshelf from the PC address or pairing screen. Enter your server URL, username and password. Use HTTPS where available. HTTP sends credentials in clear text and is restricted to private IPv4 addresses with explicit confirmation. Use an account that supports password sign-in. Jellyfin positions stay on this device. Audiobookshelf positions and finished status sync with the signed-in account. Servers must support byte ranges and a compatible audio codec.
+For standalone streaming, choose **Jellyfin** or **Audiobookshelf** on the TV welcome screen or the phone pairing screen. Enter your server URL, username and password. Use HTTPS where available. HTTP sends credentials in clear text and is restricted to private IPv4 addresses with explicit confirmation. Use an account that supports password sign-in. Jellyfin positions stay on this device. Audiobookshelf positions and finished status sync with the signed-in account. Servers must support byte ranges and a compatible audio codec.
 
 ### Stay signed in on Android and Fire TV
 
@@ -89,9 +103,9 @@ With a PC library, Book tools saves ratings and bookmarks with notes, lists earl
 
 For listening through the PC, follow these steps.
 
-1. Install the matching Windows release and open Pagewave.
+1. Install Pagewave for Windows and open it.
 2. Open Settings > Pagewave Connect. Select the Wi-Fi or Ethernet address for your home network and choose a shelf. Select Start sharing. Use a trusted home network only. Audio, session data and pairing are sent over unencrypted HTTP. Never forward port 46327 to the internet.
-3. In the TV app, enter the PC address shown in Pagewave, including dots. Omit http:// and the port. Select Continue and enter the six-digit code. Select Pair. If the code expires, choose New code on the PC.
+3. In the TV app, choose **Pair with PC** and enter the PC address shown in Pagewave, including dots. Omit http:// and the port. Select Continue and enter the six-digit code. Select Pair. If the code expires, choose New code on the PC.
 4. Leave Pagewave running and the PC awake. Hide in tray keeps the connection running. Confirm the automatically detected PC address or type it manually. The TV remembers its session for up to 12 hours. Select Remember on the PC for continuing access to this shelf while sharing is on. Select Forget to revoke it.
 
 On Fire TV, use the direction ring to move, Select to open a book or activate a button, and Back to return to the shelf. Play/Pause and Rewind/Fast-forward control playback. Prev and Next jump chapters. Speed cycles from 0.5× to 2×. The sleep timer cycles through 15, 30, 45 and 60 minutes and off. Leaving the player cancels the timer. Leaving the TV app pauses playback.

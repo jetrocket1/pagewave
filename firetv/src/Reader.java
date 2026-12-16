@@ -29,7 +29,7 @@ final class Reader extends Dialog {
             int local=at;
             panel.post(()->{
                 if(!isShowing())return;
-                new AlertDialog.Builder(host).setTitle("Two reading positions")
+                host.dialogBuilder().setTitle("Two reading positions")
                     .setMessage("This device is at "+Math.round(doc.fraction(local)/10000f)+"%. Audiobookshelf is at "+Math.round(remote/10000f)+"%. Your audio stays in place.")
                     .setPositiveButton("Use server",(d,i)->{
                         blocked=false;at=doc.position(remote);layoutPage();
@@ -78,7 +78,7 @@ final class Reader extends Dialog {
     }
     private int estimated(){return doc.passage(player.position(),book.duration,book.chapters);}
     private void options(){
-        new AlertDialog.Builder(host).setTitle("Read along · estimated timing")
+        host.dialogBuilder().setTitle("Read along · estimated timing")
             .setItems(new String[]{follow?"Stop following":"Follow narration","Sync here · first line of this page","Reset text correction"},(d,i)->{
                 if(i==0)follow=!follow;
                 else{
@@ -229,14 +229,14 @@ final class Reader extends Dialog {
     private void sections(){
         String[] names=new String[doc.sections.size()];
         for(int i=0;i<names.length;i++)names[i]=(i+1)+"   "+doc.sections.get(i).title;
-        new AlertDialog.Builder(host).setTitle("Contents").setSingleChoiceItems(names,index,(d,i)->{
+        host.dialogBuilder().setTitle("Contents").setSingleChoiceItems(names,index,(d,i)->{
             d.dismiss();go(doc.sections.get(i).start);
         }).show();
     }
     private void style(){
         String[] opts={"Larger type","Smaller type",sans?"Switch to serif":"Switch to sans serif",
             "Line spacing · "+new String[]{"Close","Regular","Airy"}[leading],"Parchment","Forest","True black","White"};
-        new AlertDialog.Builder(host).setTitle("Reading style").setItems(opts,(d,i)->{
+        host.dialogBuilder().setTitle("Reading style").setItems(opts,(d,i)->{
             if(i==0)size=Math.min(34,size+2);
             else if(i==1)size=Math.max(14,size-2);
             else if(i==2)sans=!sans;
@@ -248,8 +248,7 @@ final class Reader extends Dialog {
     }
     private void apply(){
         panel.setBackgroundColor(PAPER[paper]);
-        if(tv&&paper==1)panel.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            new int[]{0xff234944,0xff102729,0xff050e13}));
+        if(tv&&paper==1)panel.setBackground(new TVArt.Backdrop(0xff385555,245,false));
         if(tv)mode.setText(subtitles?"Full page":"Subtitles");
         space.setVisibility(subtitles?View.VISIBLE:View.GONE);
         page.setGravity(subtitles?Gravity.CENTER:Gravity.TOP);
@@ -263,6 +262,7 @@ final class Reader extends Dialog {
             GradientDrawable shape=new GradientDrawable();
             shape.setCornerRadius(dp(12));shape.setColor((INK[paper]&0xffffff)|0x15000000);
             if(tv){
+                if(android.os.Build.VERSION.SDK_INT>=26)b.setDefaultFocusHighlightEnabled(false);
                 b.setOnFocusChangeListener((v,focus)->{
                     b.setTextColor(focus?0xff132623:INK[paper]);
                     shape.setColor(focus?0xffffda91:((INK[paper]&0xffffff)|0x15000000));

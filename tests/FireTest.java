@@ -13,6 +13,26 @@ public final class FireTest {
         catch(Connect.Failure e){check(e.status==status);}
     }
     public static void main(String[] args) throws Exception {
+        List<Book> shelf=new ArrayList<>();
+        for(int n=0;n<24;n++){
+            Book sample=new Book(new org.json.JSONObject().put("id",UUID.randomUUID().toString())
+                .put("title","Book "+n).put("series","Archive").put("volume",n+1)
+                .put("duration",3660).put("pos",n==0?60000:0)
+                .put("tracks",new org.json.JSONArray().put(3660)).put("chapters",new org.json.JSONArray()));
+            shelf.add(sample);
+            TVShelf selected=new TVShelf(shelf,false,0,0,sample.id);
+            check(selected.at(selected.focus)==sample&&selected.page==n/5&&selected.focus==n%5);
+        }
+        check(new TVShelf(Collections.emptyList(),false,7,3,null).count==0);
+        TVShelf filtered=new TVShelf(shelf,true,3,4,null);
+        check(filtered.count==1&&filtered.page==0&&filtered.focus==0);
+        check(TVShelf.timeLeft(filtered.at(0)).equals("1 h 0 min left"));
+        TVShelf last=new TVShelf(shelf,false,9,4,null);
+        check(last.count==4&&last.focus==3&&last.page==4);
+        Collections.swap(shelf,1,20);
+        List<Book> picks=TVShelf.picks(shelf,shelf.get(0));
+        check(picks.size()==4&&!picks.contains(shelf.get(0))&&picks.get(0)==shelf.get(20));
+        System.out.println("TV library paging, return focus, progress filter and next volume passed");
         for(boolean phone:new boolean[]{true,false})for(int count=2;count<=32;count++){
             for(int focus=0;focus<count;focus++){
                 ProfileGrid grid=new ProfileGrid(phone,count,focus);

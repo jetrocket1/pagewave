@@ -15,7 +15,7 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "7.15.1"
+VERSION = "7.16.0"
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "app" if (ROOT / "app").is_dir() else ROOT.parent / "app"
 FILES = {"requests.js": "text/javascript", "requests.css": "text/css", "tv.js": "text/javascript", "welcome.js": "text/javascript", "portraits.js": "text/javascript",
@@ -450,6 +450,7 @@ class Companion(BaseHTTPRequestHandler):
         if not post:
             if self.path == "/profiles":
                 return self.reply([dict(id="owner", name=user.name, avatar="library", tone="Cosy", room="day",
+                                        searchScope=hashlib.sha256(('search:' + user.user).encode()).hexdigest()[:24],
                                         missing=bool(bridge and bridge.allows(user)))])
             if self.path == "/session":
                 return self.reply({})

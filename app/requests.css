@@ -2,7 +2,9 @@ dialog:has(.rqSheet){width:min(94vw,540px);max-height:88vh;max-height:88dvh;padd
 .rqSheet{padding:22px;overflow-wrap:anywhere;text-align:left}
 .rqSheet .rqHead,.rqSheet .rqSearch,.msTop,.msTabs{display:flex;align-items:center;gap:10px;justify-content:space-between}
 .rqHead h2,.msShelf h2{font:normal 1.55rem/1.25 Georgia,serif;margin:0}
-.rqHead{margin-bottom:18px}
+.rqSheet.rqBrowse{display:flex;flex-direction:column;max-height:calc(88vh - 2px);max-height:calc(88dvh - 2px);padding:0}
+.rqHead{flex:none;padding:16px 22px 10px}
+.rqBody{overflow-y:auto;min-height:0;padding:0 22px 22px;overscroll-behavior:contain}
 .rqSheet .rqSearch{padding:0;margin:18px 0 12px}
 .rqSearch input,.msShelf input{border:1px solid var(--line);background:var(--controls);color:inherit;font:inherit;min-width:0;flex:1;padding:.7em;border-radius:9px;min-height:44px}
 .rqSheet button,.msShelf button,.msActions button{min-height:44px;white-space:normal;line-height:1.3;font-size:.94rem;padding:.6em .85em;border-radius:9px;color:inherit;background:var(--controls);border:1px solid var(--line)}
@@ -13,6 +15,11 @@ dialog:has(.rqSheet){width:min(94vw,540px);max-height:88vh;max-height:88dvh;padd
 .rqSheet p,.msShelf p{line-height:1.5;font-size:.98rem}
 .rqSheet small,.msShelf small{display:block;font-size:.88rem;line-height:1.45;color:var(--muted);margin:4px 0}
 .rqSheet [tabindex="-1"]:focus{outline:none}
+.rqRecentHead,.rqRecent{display:flex;align-items:center;gap:8px}
+.rqRecentHead{justify-content:space-between;margin-top:8px}
+.rqRecentHead button{background:transparent;border:0;color:var(--green);padding:0 3px;font-size:.87rem}
+.rqRecent{overflow-x:auto;padding:3px 2px 6px;scrollbar-width:thin}
+.rqRecent button,.rqRecent button+button{margin:0;max-width:85%;flex:none;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 .rqEntry{padding:14px 0;border-top:1px solid var(--line)}
 .rqEntry button{margin-top:6px}
 .rqEdition{display:flex;align-items:flex-start;gap:16px}
@@ -52,4 +59,4 @@ dialog:has(.rqSheet){width:min(94vw,540px);max-height:88vh;max-height:88dvh;padd
 .msShelf progress{width:100%;accent-color:var(--green);height:9px}
 .msShelf .msPhase{color:var(--green)}
 .msTools{display:grid;gap:6px}
-@media(max-width:420px){.msDialog .rqSheet{padding:16px}.msShelf .msTabs button{font-size:.8rem}}
+@media(max-width:420px){.msDialog .rqSheet:not(.rqBrowse){padding:16px}.msDialog .rqBody,.msDialog .rqHead{padding-inline:16px}.msDialog .rqSearch{margin-top:5px}.msShelf .msTabs button{font-size:.8rem}}

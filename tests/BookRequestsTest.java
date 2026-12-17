@@ -11,6 +11,15 @@ public final class BookRequestsTest {
                 choice==null?"":choice.getString("choice")," Amber ");
     }
     public static void main(String[] args)throws Exception{
+        BookRequests.History memory=new BookRequests.History();
+        JSONObject results=new JSONObject().put("ticket","memory-only");
+        memory.remember("Amber",results,100);
+        check(memory.catalogue==results&&memory.fresh(600099)&&!memory.fresh(600100));
+        check(BookRequests.History.terms("['River','amber','Ocean','Coast','Sky','Sea','Night']","Amber")
+            .equals(Arrays.asList("Amber","River","Ocean","Coast","Sky","Sea")));
+        check(BookRequests.History.terms("bad history",null).isEmpty());
+        memory.remember("",null,0);
+        check(memory.catalogue==null&&memory.query.isEmpty());
         check(BookRequests.seriesLine(new JSONObject()).isEmpty());
         check(BookRequests.seriesLine(new JSONObject().put("series","Coast")).equals("Coast"));
         check(BookRequests.seriesLine(new JSONObject().put("series","Coast").put("volume","0")).equals("Coast · Book 0"));

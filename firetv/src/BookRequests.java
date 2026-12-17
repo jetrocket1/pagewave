@@ -12,6 +12,31 @@ final class BookRequests {
     interface Api { JSONObject ask(JSONObject message)throws Exception; }
     interface Wait { boolean next()throws InterruptedException; }
 
+    // One instance per signed-in provider. Only the six terms are persisted.
+    static final class History {
+        String query="";
+        JSONObject catalogue;
+        long until;
+        int offset;
+        String focus="";
+        boolean fresh(long now){return catalogue!=null&&now<until;}
+        void remember(String term,JSONObject result,long now){
+            query=term;catalogue=result;until=now+600000L;offset=0;focus="";
+        }
+        static List<String> terms(String saved,String latest){
+            List<String> items=new ArrayList<>();
+            if(latest!=null)items.add(latest);
+            try{
+                JSONArray rows=new JSONArray(saved);
+                for(int i=0;i<rows.length()&&items.size()<6;i++){
+                    String value=rows.optString(i,"").trim();
+                    if(value.length()>=2&&value.length()<=120&&!value.equalsIgnoreCase(latest))items.add(value);
+                }
+            }catch(JSONException ignored){}
+            return items;
+        }
+    }
+
     static String seriesLine(JSONObject book){
         String series=book.optString("series","").trim(),number=book.optString("volume","").trim();
         return series.isEmpty()||number.isEmpty()?series:series+" · Book "+number;

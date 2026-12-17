@@ -630,7 +630,7 @@ const MissingBooks=(()=>{
           return;
         }
       }
-      BookRequests.open(dialog,params=>{
+      BookRequests.openCatalogue(dialog,id,params=>{
         if(!id||id!==account()||switchingListener)throw Error();
         return call('wizRelease',{...args(),...params});
       },()=>{

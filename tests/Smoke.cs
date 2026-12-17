@@ -1177,6 +1177,7 @@ sealed partial class Bookrest {
               call=async(op,p)=>{
                 if(op==='wizStatus')return {linked:true,paired:true};
                 if(op!=='wizRelease')return beforeSingle(op,p);
+                if(p.action==='catalogue')window.searchCount=(window.searchCount||0)+1;
                 if(p.action==='catalogue'&&p.query==='Amber'&&!window.testSearchBusy){window.testSearchBusy=true;return {state:'busy'}}
                 if(p.action==='catalogue'&&p.query==='Amber')return {state:'catalogue',ticket:'catalog',rows:[
                   {title:'An Amber Window',author:'Della Grove',narrator:'Lee Moss',lang:'en',series:'Amber Coast',volume:'2.5',minutes:630,choice:'book',subtitle:'A novel',genres:['Fantasy'],rating:4.7,ratings:123,cover:'NOT_AN_IMAGE'}]};
@@ -1198,10 +1199,17 @@ sealed partial class Bookrest {
             await WaitJs("dialog.textContent.includes('Find recordings')");
             await Check("dialog.textContent.includes('Amber Coast · Book 2.5')&&dialog.textContent.includes('4.7')&&dialog.textContent.includes('Fantasy')&&dialog.textContent.includes('A novel')&&!dialog.querySelector('.rqEdition img')");
             await Shot("standalone");
+            await Js("dialog.close();$('libraryFind').click()");
+            await WaitJs("dialog.open&&dialog.querySelector('.rqEdition')");
+            await Check("searchCount===2&&dialog.querySelector('.rqSearch input').value==='Amber'&&dialog.querySelector('.rqRecent button').textContent==='Amber'");
             await Js("dialog.querySelector('.rqEntry button').click()");
             await WaitJs("dialog.textContent.includes('<test>')&&!dialog.querySelector('test')");
             await Js("dialog.querySelector('.rqEntry button').click()");
             await Check("soloQueue===0&&dialog.textContent.includes('Approve download')");
+            await Js("dialog.close();$('libraryFind').click()");
+            await WaitJs("dialog.open&&dialog.textContent.includes('Back to books')");
+            await Check("soloQueue===0&&!dialog.textContent.includes('Approve download')");
+            await Js("dialog.querySelector('.rqEntry button').click()");
             await Js("dialog.querySelector('.rqGo').click()");
             await WaitJs("soloQueue===1&&!dialog.open&&$('collection').textContent.includes('An Amber Window')");
             await Js("call=beforeSingle;delete wizData.singles;document.querySelector('[data-view=missing]').click()");

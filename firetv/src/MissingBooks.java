@@ -145,7 +145,7 @@ final class MissingBooks {
             b.optString("lang",""),b.optString("date",""),min>0?min/60+"h "+min%60+"m":"");
     }
     void open(boolean find){
-        Runnable start=find?this::titles:this::refresh;
+        Runnable start=find?this::restoreSearch:this::refresh;
         consent=prefs.getString("companionConsent","");
         if(consent.equals(server.companionScope())){start.run();return;}
         header(find?"Find a book":"Missing books",exit);content();
@@ -161,6 +161,7 @@ final class MissingBooks {
         });
     }
     private void unlink(){
+        server.searches.remember("",null,0);
         prefs.edit().remove("companionConsent").apply();exit.run();
     }
 
@@ -219,7 +220,7 @@ final class MissingBooks {
         LinearLayout tools=phone?box(true):top;
         if(phone)add(root,tools,9,false);
         button(tools,"Refresh",phone,this::refresh).setTag("refresh");
-        TextView find=button(tools,"Find a book",phone,()->{catalogue=null;query="";titles();});
+        TextView find=button(tools,"Find a book",phone,this::restoreSearch);
         find.setTag("find");find.setSelected(true);find.setTextColor(GOLD);
         LinearLayout tabs=box(true);add(root,tabs,10,false);
         TextView active=null;
@@ -334,6 +335,31 @@ final class MissingBooks {
         view.setPadding(px(12),px(12),px(12),px(12));artwork(view,b.optString("cover",""));
         return view;
     }
+    private void restoreSearch(){
+        query=server.searches.query;catalogue=server.searches.catalogue;
+        titles();
+    }
+    private String historyKey(){return "recentBooks:"+consent;}
+    private List<String> terms(String latest){
+        return BookRequests.History.terms(prefs.getString(historyKey(),"[]"),latest);
+    }
+    private void recentSearches(EditText field,Runnable search){
+        List<String> recent=terms(null);
+        if(recent.isEmpty())return;
+        LinearLayout head=box(true);add(list,head,10,false);
+        add(head,label("Recent searches",15,MUTED),0,true);
+        button(head,"Clear history",false,()->{
+            prefs.edit().remove(historyKey()).apply();
+            server.searches.remember("",null,0);restoreSearch();
+        });
+        HorizontalScrollView strip=new HorizontalScrollView(context);
+        LinearLayout chips=box(true);strip.addView(chips);add(list,strip,6,false);
+        for(String term:recent){
+            TextView chip=button(chips,term,false,()->{field.setText(term);search.run();});
+            chip.setMaxWidth(px(phone?245:340));chip.setSingleLine();
+            chip.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        }
+    }
     private void titles(){
         // A direct search skips the series and activity fetch. Back returns to its launch point.
         header("Find a book",gaps==null?exit:this::shelf);content();
@@ -348,6 +374,7 @@ final class MissingBooks {
         Runnable search=()->{
             query=field.getText().toString().trim();
             if(query.length()<2){field.setError("Enter at least two characters");return;}
+            prefs.edit().putString(historyKey(),new JSONArray(terms(query)).toString()).apply();
             catalogue=null;run("catalogue",null,null,null,this::titles);
         };
         button(form,"Search",false,search);
@@ -355,17 +382,39 @@ final class MissingBooks {
             if(id!=EditorInfo.IME_ACTION_SEARCH)return false;
             search.run();return true;
         });
+        recentSearches(field,search);
         if(catalogue==null){field.requestFocus();return;}
+        BookRequests.History history=server.searches;
+        boolean fresh=history.fresh(SystemClock.elapsedRealtime());
+        if(!fresh)note("Saved results. Search again to refresh the choices.");
         List<JSONObject> books=BookRequests.rows(catalogue);
         if(books.isEmpty())note("No editions found. Try a title, author or series name.");
-        boolean first=true;
+        TextView first=null,restoreFocus=null;
         for(JSONObject b:books){
             String status=b.optString("status");
             boolean enabled=!b.optString("choice","").isEmpty()&&!status.equals("upcoming")&&!status.equals("listed");
             String label=status.equals("upcoming")?"Upcoming":"Already listed";
-            TextView v=edition(b,enabled?"Find recordings":label,
-                enabled?()->run("recordings",b,catalogue,b,this::titles):null);
-            if(first&&enabled){first=false;if(!phone)v.requestFocus();}
+            TextView v=edition(b,enabled?(fresh?"Find recordings":"Refresh search"):label,
+                enabled?()->{
+                    if(!history.fresh(SystemClock.elapsedRealtime())){field.setText(query);search.run();return;}
+                    run("recordings",b,catalogue,b,this::titles);
+                }:null);
+            if(enabled){
+                if(first==null)first=v;
+                String choice=b.optString("choice");
+                if(choice.equals(history.focus))restoreFocus=v;
+                View.OnFocusChangeListener original=v.getOnFocusChangeListener();
+                v.setOnFocusChangeListener((item,on)->{
+                    if(on)history.focus=choice;
+                    original.onFocusChange(item,on);
+                });
+            }
+        }
+        if(!phone&&first!=null)(restoreFocus!=null?restoreFocus:first).requestFocus();
+        if(phone){
+            int key=epoch,top=history.offset;
+            scroll.post(()->{if(current(key))scroll.scrollTo(0,top);});
+            scroll.setOnScrollChangeListener((v,x,y,oldX,oldY)->{if(current(key))history.offset=y;});
         }
     }
     private void recordings(JSONObject book,JSONObject result,Runnable back){
@@ -419,6 +468,10 @@ final class MissingBooks {
         }
     }
     private void run(String action,JSONObject b,JSONObject job,JSONObject choice,Runnable back){
+        if(action.equals("approveSingle")){
+            if(!server.searches.fresh(SystemClock.elapsedRealtime())){titles();return;}
+            server.searches.until=0;
+        }
         boolean change=BookRequests.change(action);
         String book=b==null?"0":b.optString("book","0");
         String ticket=job==null?(b==null?"":b.optString("control","")):job.optString("ticket");
@@ -432,7 +485,7 @@ final class MissingBooks {
             action,book,ticket,selection,term),result->{
             String state=result.optString("state");
             switch(state){
-                case "catalogue":catalogue=result;titles();break;
+                case "catalogue":server.searches.remember(term,result,SystemClock.elapsedRealtime());restoreSearch();break;
                 case "ready":if(b!=null)recordings(b,result,back);else problem("Search unavailable.",back);break;
                 case "review":if(b!=null)preview(b,result);else problem("Review unavailable.",back);break;
                 case "queued":complete("Queued. Check here when verification finishes.");break;
@@ -448,7 +501,11 @@ final class MissingBooks {
                         button(list,"Retry search",false,()->run(action,b,job,choice,back));
                     }
                     break;
-                case "changed":problem("Selection expired or changed. Refresh and search again.",this::refresh);break;
+                case "changed":
+                    if(action.equals("recordings")||action.equals("approveSingle")){
+                        server.searches.until=0;restoreSearch();
+                    }else problem("Selection expired or changed. Refresh and search again.",this::refresh);
+                    break;
                 case "blocked":problem(result.optString("message","This request was blocked."),back);break;
                 default:if(change)complete(UNKNOWN);else problem("Search unavailable. Check Wizarrd.",back);
             }

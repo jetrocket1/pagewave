@@ -27,8 +27,31 @@ const BookRequests=(()=>{
     }
     return reply;
   }
-  function open(dialog,request,done,book=null,review=false){
-    const root=node('section',null,'rqSheet'),panel=node('div'),header=node('div',null,'rqHead');
+  // Only query strings go to local storage. Results and server choices stay
+  // in this page's memory, scoped to the current signed-in catalogue owner.
+  let session;
+  function endSession(){session=null;}
+  function openCatalogue(dialog,scope,request,done){
+    if(!scope)return;
+    if(session?.scope!==scope){
+      const key='pagewave.recent.'+scope;
+      let recent=[];
+      try{
+        const stored=JSON.parse(localStorage.getItem(key));
+        if(Array.isArray(stored))recent=stored.filter(s=>typeof s==='string'&&s.length>=2&&s.length<=120).slice(0,6);
+      }catch{}
+      session={scope,recent,save(term){
+        this.recent=term?[term,...this.recent.filter(s=>s.toLowerCase()!==term.toLowerCase())].slice(0,6):[];
+        try{
+          if(term)localStorage.setItem(key,JSON.stringify(this.recent));
+          else localStorage.removeItem(key);
+        }catch{}
+      }};
+    }
+    open(dialog,request,done,null,false,session);
+  }
+  function open(dialog,request,done,book=null,review=false,memory=null){
+    const root=node('section',null,'rqSheet rqBrowse'),panel=node('div',null,'rqBody'),header=node('div',null,'rqHead');
     const heading=node('h2',review?'Review import':book?'Find a recording':'Find a book');
     const close=()=>dialog.close();
     header.append(heading,button('Close',close));
@@ -37,11 +60,16 @@ const BookRequests=(()=>{
     dialog.addEventListener('close',()=>dialog.removeAttribute('aria-label'),{once:true});
     panel.tabIndex=-1;
     dialog.showModal();
-    let busy=false,query='',catalogue=null,selected=book;
-    const active=()=>dialog.open&&root.isConnected;
+    let busy=false,query=memory?.query||'',catalogue=memory?.catalogue||null,selected=memory?.selected||book;
+    const fresh=()=>!memory||Date.now()<memory.until;
+    let view='';
+    const scroll=()=>{if(memory&&view&&dialog.open&&root.isConnected)memory[view]=panel.scrollTop;};
+    panel.addEventListener('scroll',scroll);
+    const active=()=>dialog.open&&root.isConnected&&(!memory||memory===session);
     const status=text=>{const p=node('p',text);p.setAttribute('role','status');return p;};
     function draw(...children){
-      panel.replaceChildren(...children);dialog.scrollTop=0;panel.focus({preventScroll:true});
+      scroll();view='';
+      panel.replaceChildren(...children);panel.scrollTop=0;panel.focus({preventScroll:true});
     }
     function entry(title,detail,...buttons){
       const row=node('div',null,'rqEntry');
@@ -55,10 +83,28 @@ const BookRequests=(()=>{
       const submit=node('button','Search','rqGo');submit.type='submit';
       form.append(field,submit);
       form.onsubmit=e=>{
-        e.preventDefault();query=field.value.trim();
-        if(query.length>=2)run('catalogue',{query});
+        e.preventDefault();const term=field.value.trim();
+        if(term.length>=2&&!busy){
+          query=term;catalogue=null;memory.save(term);run('catalogue',{query});
+        }
       };
       return form;
+    }
+    function recent(){
+      if(!memory?.recent.length)return;
+      const head=node('div',null,'rqRecentHead'),items=node('div',null,'rqRecent');
+      head.append(node('small','Recent searches'),button('Clear history',()=>{
+        view='';memory.save(null);memory.query=query='';memory.catalogue=catalogue=null;
+        memory.recording=memory.selected=null;memory.booksTop=memory.hitsTop=0;titles();
+      }));
+      for(const term of memory.recent){
+        const chip=button(term,()=>{
+          const form=panel.querySelector('form');
+          form.querySelector('input').value=term;form.requestSubmit();
+        });
+        chip.title=term;items.append(chip);
+      }
+      panel.append(head,items);
     }
     function edition(b,action){
       const row=node('article',null,'rqEntry rqEdition'),details=node('div');
@@ -83,15 +129,20 @@ const BookRequests=(()=>{
     function titles(){
       const rows=catalogue?.rows||[];
       draw(searchForm(),node('small','Search any series, even one you haven’t started. Wizarrd sends your query to the Audible catalogue.'));
+      recent();
       if(!catalogue){panel.querySelector('input').focus();return;}
+      if(memory)memory.recording=null;
+      if(!fresh())panel.append(status('Saved results. Search again to refresh the choices.'));
       panel.append(status(rows.length?rows.length+' edition'+(rows.length===1?'':'s'):'No editions found. Try a title, author or series name.'));
       for(const b of rows){
         const find=button(b.status==='upcoming'?'Upcoming':!b.choice?'Already listed':'Find recordings',()=>{
+          if(!fresh()){titles();panel.scrollTop=0;return;}
           selected=b;run('recordings',{ticket:catalogue.ticket,choice:b.choice});
         });
-        find.disabled=!b.choice;
+        find.disabled=!b.choice||!fresh();
         panel.append(edition(b,find));
       }
+      view='booksTop';panel.scrollTop=memory?.booksTop||0;
     }
     function releases(result){
       const back=button('Back to books',titles);
@@ -99,15 +150,20 @@ const BookRequests=(()=>{
       function list(){
         draw(...(book?[]:[back]),summary,status((result.rows.length?'Compare the recordings below.':'No matching recordings found.')+
           (result.partial?' Some sources didn’t respond.':'')));
+        if(!fresh())panel.append(status('These recording choices expired. Go back to books and search again.'));
         for(const r of result.rows){
           const detail=join([r.source,size(r.size),r.confident?'Strong match':'Check edition']);
-          panel.append(entry(r.title,detail,button('Review',()=>{
+          const reviewButton=button('Review',()=>{
+            if(!fresh()){list();return;}
             draw(summary,entry(r.title,detail),
               node('p','Torrents can upload while downloading. Only approve recordings you have permission to download and share. Review the import separately in Activity.'),
               button('Back to results',list),
               button('Approve download',()=>run(book?'approve':'approveSingle',{ticket:result.ticket,choice:r.choice}),true));
-          })));
+          });
+          reviewButton.disabled=!fresh();
+          panel.append(entry(r.title,detail,reviewButton));
         }
+        view='hitsTop';panel.scrollTop=memory?.hitsTop||0;
       }
       list();
     }
@@ -128,6 +184,10 @@ const BookRequests=(()=>{
     }
     async function run(action,fields={}){
       if(busy||!active())return;
+      if(memory&&action==='approveSingle'){
+        if(!fresh()){titles();return;}
+        memory.recording=null;memory.until=0;
+      }
       busy=true;
       const committing=action.startsWith('approve');
       const ask=(action,params)=>request({action,book:book?.book||0,...params});
@@ -156,11 +216,19 @@ const BookRequests=(()=>{
         }
         if(!active())return;
         reply.ticket=ticket;
-        if(reply.state==='catalogue'){catalogue=reply;titles();}
-        else if(reply.state==='ready')releases(reply);
+        if(reply.state==='catalogue'){
+          catalogue=reply;
+          Object.assign(memory,{query,catalogue,until:Date.now()+600000,selected:null,recording:null,booksTop:0,hitsTop:0});
+          titles();
+        }
+        else if(reply.state==='ready'){
+          if(memory)Object.assign(memory,{selected,recording:reply,hitsTop:0});
+          releases(reply);
+        }
         else if(reply.state==='review')preview(reply);
         else if(['queued','imported'].includes(reply.state)){close();done(reply.state);}
         else{
+          if(memory&&reply.state==='changed'){memory.until=0;memory.recording=null;}
           const msg={busy:'Another request is running. Try again shortly.',changed:'The selection changed or expired. Search again.',
             blocked:reply.message,uncertain:unknown};
           draw(status(msg[reply.state]||(committing?unknown:'Search unavailable. Check the Wizarrd integration.')),
@@ -170,7 +238,7 @@ const BookRequests=(()=>{
         if(active())draw(status(committing?unknown:'Cannot reach the search service. Check your connection and server version.'));
       }finally{busy=false;}
     }
-    if(book)run(review?'reviewImport':'start');else titles();
+    if(book)run(review?'reviewImport':'start');else if(memory?.recording&&fresh())releases(memory.recording);else titles();
   }
-  return {open,node,button,join,size,search};
+  return {open,openCatalogue,endSession,node,button,join,size,search};
 })();

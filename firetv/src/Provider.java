@@ -9,6 +9,7 @@ import org.json.*;
 
 // Passwords are only used for login. Devices can retain the resulting session.
 class Provider extends Connect {
+    final BookRequests.History searches=new BookRequests.History();
     interface Places {String get(String id);void put(String id,String value);}
     interface SessionWriter {void save(String session);}
     private SessionWriter writer;

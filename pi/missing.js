@@ -10,7 +10,7 @@ window.CompanionShelf=(()=>{
   entry.id='missingBooks';
   const actions=node('div',null,'msActions');
   const shortcut=button('Find a book',()=>{
-    if(!actions.hidden&&profile?.missing&&screen==='library')open(sheet,api,complete);
+    if(!actions.hidden&&profile?.missing&&screen==='library')BookRequests.openCatalogue(sheet,profile?.searchScope,api,complete);
   },true);
   actions.hidden=true;actions.append(shortcut,entry);
   const filters=node('div',null,'msFilters');
@@ -20,7 +20,7 @@ window.CompanionShelf=(()=>{
   $('findBook').setAttribute('aria-label','Filter my library by title, author or narrator');
   const home=button('‹  Library',()=>library()),refresh=button('Refresh',()=>enter(tab));
   const top=node('div',null,'msTop'),head=node('div',null,'msTop');
-  const find=button('Find a book',()=>open(sheet,api,complete),true);
+  const find=button('Find a book',()=>BookRequests.openCatalogue(sheet,profile?.searchScope,api,complete),true);
   top.append(home,refresh);head.append(node('h1','Missing books'),find);
   const tabs=node('div',null,'msTabs'),query=node('input'),message=node('p'),list=node('div');
   tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Book status');
@@ -39,6 +39,7 @@ window.CompanionShelf=(()=>{
   }
   main.append(top,head,tabs,query,message,list);
   function display(id,allowed){
+    if(!allowed)BookRequests.endSession();
     actions.hidden=id!=='library'||!allowed;main.hidden=id!=='missing'||!allowed;
     if(main.hidden){
       clearTimeout(timer);epoch++;sheet.close();sheet.replaceChildren();

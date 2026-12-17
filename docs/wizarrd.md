@@ -27,6 +27,14 @@ Open the [Pi Companion](../pi/README.md#missing-books) in Safari or from the Hom
 
 Use the filter to narrow existing gaps. **Upcoming** lists announcements. **Activity** updates while the panel is open. Pause, resume or cancel a supported transfer there. After **Review import → Approve import**, tap **Library** to reload your shelf. Refresh again if Audiobookshelf is still scanning.
 
+## Recent searches
+
+**Find a book** remembers the last six searches for the signed-in account on this device. Select a term to run it again. Repeated terms move to the front. **Clear history** removes those terms and the saved results on this device. On phones, scroll sideways through recent searches.
+
+Close the window and reopen it to return to the last completed catalogue results during this app session. Reopening the list sends no search. On Windows and iPhone, closing a recording review returns you to the recording list when you reopen it. You always need to review a recording again before approval. On TV, press Back to return to your previous edition in the catalogue.
+
+Only search terms are saved to device storage. Results and approval choices stay in memory. After about ten minutes, or if Wizarrd has retired a choice, search again to refresh it. After restarting the app or reloading the page, select a recent term to fetch fresh results. If browser storage is disabled, recent searches last only until the page closes or reloads.
+
 ## Search is busy
 
 On v7.15.1, a busy search retries automatically for about 13 seconds. Choose **Retry search** if the queue stays full. Closing the dialog stops retries. Already accepted searches can still finish on the Pi. Repeating the same search on the same account while it runs reuses the original work. Older results may expire early on a busy server. If a selection expires, search again.

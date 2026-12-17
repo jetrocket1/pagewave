@@ -119,9 +119,11 @@ function renderHome(){
   const listening=books.filter(Library.inProgress).sort((a,b)=>b.played-a.played);
   const recent=books.slice().sort((a,b)=>b.added-a.added);
   const transfer=audio.paused&&Welcome.handoff(listening[0]);
-  const lead=(transfer?listening[0]:current()&&(isPlaying(current())||Library.inProgress(current()))?current():listening[0])||recent.find(b=>!b.done&&!b.dnf);
+  const groupsWithProgress=Library.seriesGroups(books).filter(g=>g.next&&g.books.some(b=>b.done));
+  const latest=g=>Math.max(...g.books.filter(b=>b.done).map(b=>b.played||0));
+  const upcoming=groupsWithProgress.sort((a,b)=>latest(b)-latest(a)).map(g=>g.next).filter(b=>!Library.inProgress(b));
+  const lead=(transfer?listening[0]:current()&&(isPlaying(current())||Library.inProgress(current()))?current():listening[0])||upcoming[0]||recent.find(b=>!b.done&&!b.dnf);
   const enabled=k=>!pref.hidden.includes(k);
-  const upcoming=Library.seriesGroups(books).filter(g=>g.next&&g.books.some(b=>b.done)&&!Library.inProgress(g.next)).map(g=>g.next);
   const groups={progress:listening.filter(b=>!enabled('current')||lead!==b),series:upcoming,added:recent,fav:books.filter(b=>b.fav),queue:state.upNext.map(book).filter(Boolean)};
   const {seconds,finished}=Library.readingYear(state.activity,new Date().getFullYear());
   const link=(key,label)=>'<button '+(key==='queue'?'data-do="upNext"':'data-do="nav" data-id="'+key+'"')+'>'+label+icon('right')+'</button>';

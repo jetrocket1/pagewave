@@ -211,7 +211,7 @@ function listenAction(action,el,b){
     case 'playQueued':playQueued(b);break;
     case 'queueSeries':{
       const group=Library.seriesGroups(state.books).find(g=>g.books.includes(b));
-      const count=enqueue(group.books.filter(item=>!item.done&&!item.dnf&&item!==current()));
+      const count=enqueue(group.remaining.filter(item=>item!==current()));
       if(count)queueDialog();else toast('No more unfinished volumes to queue.');
       break;
     }

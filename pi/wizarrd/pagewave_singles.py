@@ -1,4 +1,8 @@
 """Explicit, one-recording catalogue requests. Never call watchlist.add or schedule a search."""
+import base64
+from concurrent.futures import ThreadPoolExecutor, wait
+from functools import lru_cache
+import httpx
 from datetime import date
 import re
 import secrets
@@ -40,6 +44,45 @@ def duplicate(b):
     return False
 
 
+# A catalogue entry is not a trusted URL. Only accept an Amazon image ID
+# and construct a fixed HTTPS thumbnail request. Never follow redirects.
+IMAGE = re.compile(r"https://m\.media-amazon\.com/images/I/([a-zA-Z0-9+-]{5,64})(?:\._[a-zA-Z0-9_,]+_)?\.jpg")
+POOL = ThreadPoolExecutor(max_workers=5, thread_name_prefix="pagewave-cover")
+
+
+@lru_cache(maxsize=192)
+def thumbnail(image):
+    url = f"https://m.media-amazon.com/images/I/{image}._SL180_.jpg"
+    with httpx.stream("GET", url, headers={"Accept-Encoding": "identity"}, timeout=2.5,
+                      follow_redirects=False, trust_env=False) as res:
+        if res.status_code != 200 or res.headers.get("content-type", "").split(";")[0] != "image/jpeg":
+            return ""
+        data = bytearray()
+        for chunk in res.iter_raw():
+            if len(data) + len(chunk) > 24576:
+                return ""
+            data.extend(chunk)
+        if data.startswith(b"\xff\xd8\xff") and data.endswith(b"\xff\xd9"):
+            return base64.b64encode(data).decode("ascii")
+    return ""
+
+
+def illustrate(rows):
+    # Bound latency, signed response size and work even for broad searches.
+    pending = {}
+    for row in rows:
+        match = IMAGE.fullmatch(row.pop("_image") or "")
+        if match and len(pending) < 32:
+            pending[POOL.submit(thumbnail, match[1])] = row
+    if pending:
+        done, late = wait(pending, timeout=4)
+        for future in late:
+            future.cancel()
+        for future in done:
+            if not future.cancelled() and not future.exception() and future.result():
+                pending[future]["cover"] = future.result()
+
+
 def catalogue(query):
     choices, rows, seen = {}, [], set()
     for lang in config.LANGS:
@@ -56,7 +99,10 @@ def catalogue(query):
             if key:
                 choices[key] = b
             rows.append(dict(choice=key, title=b["title"], author=b["author"], narrator=b.get("narrator"),
-                             minutes=b.get("runtime_min"), lang=lang, date=b.get("release_date"), status=state))
+                             minutes=b.get("runtime_min"), lang=lang, date=b.get("release_date"), status=state,
+                             subtitle=b.get("subtitle") or "", genres=(b.get("genres") or [])[:3],
+                             rating=b.get("rating"), ratings=b.get("ratings"), _image=b.get("cover_url")))
+    illustrate(rows)
     return dict(state="catalogue", choices=choices, rows=rows)
 
 

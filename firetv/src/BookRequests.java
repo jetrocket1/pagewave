@@ -26,6 +26,21 @@ final class BookRequests {
         }finally{c.disconnect();}
     }
 
+    static String metadata(JSONObject b){
+        List<String> parts=new ArrayList<>();
+        double score=b.optDouble("rating",0);
+        int ratings=b.optInt("ratings");
+        if(score>0&&score<=5)parts.add(String.format(Locale.US,"★ %.1f",score)
+            +(ratings>0?String.format(Locale.US," (%,d ratings)",ratings):""));
+        JSONArray genres=b.optJSONArray("genres");
+        if(genres!=null)for(int i=0;i<Math.min(3,genres.length());i++){
+            String genre=genres.optString(i,"");
+            if(!genre.isEmpty())parts.add(genre);
+        }
+        StringBuilder text=new StringBuilder();
+        for(String part:parts){if(text.length()>0)text.append("  ·  ");text.append(part);}
+        return text.toString();
+    }
     static boolean change(String action){
         return action.startsWith("approve")||action.endsWith("Transfer");
     }

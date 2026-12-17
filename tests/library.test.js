@@ -46,6 +46,32 @@ test('stack follows the current volume, advances past finished and DNF, and keep
   assert.equal(front(),4);
   assert.deepEqual(items.map(b=>b.id),[1,2,3,4,5]);
 });
+test('finish date edits move one completion, preserve replays and never change listening time',()=>{
+  const a={days:{'2025-01-01':16},completed:{book:{2023:'2023-12-04',2025:'2025-03-04'}},earlier:['other']};
+  const edit=d=>lib.changeFinishDate(a,'book',d,'2026-07-10');
+  assert.ok(edit('2023-08-01'));assert.ok(edit('2026-07-11'));assert.ok(edit('2026-02-29'));
+  assert.equal(lib.finishDate(a,'book'),'2025-03-04');
+  assert.equal(edit('2024-02-29'),'');
+  assert.deepEqual(a.completed.book,{2023:'2023-12-04',2024:'2024-02-29'});
+  assert.equal(lib.readingYear(a,2024).finished.length,1);
+  assert.equal(lib.readingYear(a,2025).finished.length,0);
+  assert.equal(lib.changeFinishDate(a,'other','2024-01-01','2026-07-10'),'');
+  assert.deepEqual(a.earlier,[]);
+  assert.equal(lib.readingYear(a,2025).seconds,16);
+});
+test('an unmarked back catalogue never replaces the sequel to book four',()=>{
+  const books=[8,5,2,4,1,3,6,7].map(volume=>({id:volume,series:'DCC',volume,done:volume===4}));
+  const group=()=>lib.seriesGroups(books)[0];
+  assert.equal(group().next.volume,5);
+  assert.deepEqual(group().remaining.map(b=>b.volume),[5,6,7,8]);
+  assert.equal(lib.stackCovers(group().books)[0].volume,5);
+  books[1].dnf=true;
+  assert.equal(group().next.volume,6);
+  books[0].done=true;
+  assert.equal(group().next,undefined);
+  assert.equal(lib.stackCovers(group().books)[0].volume,8);
+  assert.equal(books.find(b=>b.volume===1).done,false);
+});
 test('series stacks keep standalone matches, honour the shelf sort and order volumes numerically',()=>{
   const books=[{series:'Sea Glass',volume:10},{title:'West'},{series:'SEA  glass ',volume:2},
     {title:'East'},{series:'Other',volume:1},{series:'Sea Glass',volume:1.5}];

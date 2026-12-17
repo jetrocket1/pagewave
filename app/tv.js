@@ -205,6 +205,12 @@ async function library(focus,chosen=profile){
     greet();show('library');list(focus);
   }catch(e){if(load===loadNumber)lock(direct?'Cannot load your shelf. Check Audiobookshelf and reload.':'Could not load the shelf. Check the PC and reload this page.');}
 }
+function nextVolume(book,library){
+  const key=b=>(b.series||'').trim().replace(/\s+/g,' ').toLowerCase();
+  if(!key(book)||book.volume==null)return;
+  return library.filter(b=>!b.done&&!b.dnf&&key(b)===key(book)&&b.volume!=null&&+b.volume>+book.volume)
+    .sort((a,b)=>a.volume-b.volume)[0];
+}
 function greet(){
   if(!profile)return;
   const hour=new Date().getHours();
@@ -213,10 +219,12 @@ function greet(){
   $('shelfTitle').textContent=Welcome.greeting(profile.nickname||profile.name);
   const lead=books.find(b=>b.pos&&!b.done);
   const jump=$('handoff');
-  jump.hidden=!lead?.from;
-  jump.textContent=jump.hidden?'':'Continue here · '+lead.title+' · '+clock(lead.pos/1000);
-  jump.onclick=()=>{if(lead&&books.includes(lead))openBook(lead);};
-  if(!jump.hidden){$('welcome').textContent='Last heard on '+lead.from;return;}
+  const finished=!lead&&books.filter(b=>b.done&&b.series).sort((a,b)=>b.played-a.played)[0];
+  const target=lead?.from?lead:finished&&nextVolume(finished,books);
+  jump.hidden=!target;
+  jump.textContent=!target?'':lead?'Continue here · '+lead.title+' · '+clock(lead.pos/1000):'Next in series · '+target.title;
+  jump.onclick=()=>{if(target&&books.includes(target))openBook(target);};
+  if(target&&lead){$('welcome').textContent='Last heard on '+lead.from;return;}
   const next=lead&&(lead.chapters.find(c=>c.at>lead.pos/1000)?.at||lead.duration);
   const tail=lead?'  ·  '+clock((next-lead.pos/1000)/(lead.speed||1))+' to the next break in '+lead.title:'';
   $('welcome').textContent=profile.tone==='Minimal'?'':Welcome.line(profile.tone,lead&&{...lead,pos:lead.pos/1000})+tail;
@@ -285,7 +293,7 @@ function save(finished=false){
       if(direct)Object.assign(b,saved);
       else {b.pos=saved;b.done=finished;}
       if(finished&&profile?.tone!=='Minimal'){
-        const next=b.series&&books.slice(books.indexOf(b)+1).find(x=>!x.done&&x.series===b.series);
+        const next=nextVolume(b,books);
         notice(next?'Book finished · Next in the series: '+next.title:'Book finished. Take a moment to savour the ending.');
       }
       savedMark(true);

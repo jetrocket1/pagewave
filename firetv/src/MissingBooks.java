@@ -3,6 +3,11 @@ package app.pagewave.tv;
 import android.app.Activity;
 import android.content.*;
 import android.graphics.Typeface;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.text.SpannableStringBuilder;
+import android.text.style.StyleSpan;
+import android.text.style.RelativeSizeSpan;
 import android.graphics.drawable.*;
 import android.os.*;
 import android.util.TypedValue;
@@ -284,6 +289,48 @@ final class MissingBooks {
             }).setTag("cancel"+id);
         }
     }
+    private void artwork(TextView view,String data){
+        if(!data.startsWith("/9j/")||data.length()>32768)return;
+        try{
+            byte[] bytes=android.util.Base64.decode(data,android.util.Base64.NO_WRAP);
+            BitmapFactory.Options options=new BitmapFactory.Options();options.inJustDecodeBounds=true;
+            BitmapFactory.decodeByteArray(bytes,0,bytes.length,options);
+            if(options.outWidth<=0||options.outHeight<=0||options.outWidth>512||options.outHeight>512)return;
+            options.inJustDecodeBounds=false;
+            Bitmap cover=BitmapFactory.decodeByteArray(bytes,0,bytes.length,options);
+            if(cover==null)return;
+            BitmapDrawable art=new BitmapDrawable(context.getResources(),cover);
+            int side=px(phone?78:106);
+            art.setBounds(0,0,side,side);
+            view.setCompoundDrawablePadding(px(phone?12:18));
+            view.setCompoundDrawables(art,null,null,null);
+        }catch(IllegalArgumentException ignored){ /* Text remains usable. */ }
+    }
+    private TextView edition(JSONObject b,String action,Runnable click){
+        String title=b.optString("title"),sub=b.optString("subtitle","");
+        SpannableStringBuilder text=new SpannableStringBuilder(title);
+        if(!title.isEmpty()){
+            text.setSpan(new StyleSpan(Typeface.BOLD),0,title.length(),33);
+            text.setSpan(new RelativeSizeSpan(1.15f),0,title.length(),33);
+        }
+        if(!sub.isEmpty()&&!sub.equals(title))text.append("\n").append(sub);
+        String line=info(b),extra=BookRequests.metadata(b);
+        if(!line.isEmpty())text.append("\n").append(line);
+        if(!extra.isEmpty())text.append("\n").append(extra);
+        if(!action.isEmpty()){
+            int start=text.length();
+            text.append("\n").append(action);
+            if(click!=null)text.append("  ›");
+            text.setSpan(new StyleSpan(Typeface.BOLD),start,text.length(),33);
+        }
+        TextView view;
+        if(click!=null)view=button(list,"",false,click);
+        else{view=label("",phone?15:16,TEXT);add(list,view,10,false);}
+        view.setText(text);view.setTypeface(Typeface.DEFAULT);view.setLineSpacing(px(3),1);
+        view.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        view.setPadding(px(12),px(12),px(12),px(12));artwork(view,b.optString("cover",""));
+        return view;
+    }
     private void titles(){
         header("Find a book",this::shelf);content();
         note("Search standalone titles. Wizarrd sends your search to the Audible catalogue.");
@@ -312,14 +359,15 @@ final class MissingBooks {
             String status=b.optString("status");
             boolean enabled=!b.optString("choice","").isEmpty()&&!status.equals("upcoming")&&!status.equals("listed");
             String label=status.equals("upcoming")?"Upcoming":"Already listed";
-            TextView v=row(b.optString("title"),join(info(b),enabled?"":label),"Find recordings",
+            TextView v=edition(b,enabled?"Find recordings":label,
                 enabled?()->run("recordings",b,catalogue,b,this::titles):null);
-            if(first&&v!=null){first=false;if(!phone)v.requestFocus();}
+            if(first&&enabled){first=false;if(!phone)v.requestFocus();}
         }
     }
     private void recordings(JSONObject book,JSONObject result,Runnable back){
         header("Find a recording",back);content();
-        heading(book.optString("title"));note(info(book));
+        if(book.has("book")){heading(book.optString("title"));note(info(book));}
+        else edition(book,"",null);
         List<JSONObject> releases=BookRequests.rows(result);
         if(releases.isEmpty())note("No matching recordings found.");
         if(result.optBoolean("partial"))note("Some sources didn’t respond.");
@@ -328,7 +376,8 @@ final class MissingBooks {
             row(r.optString("title"),summary,"Review",()->{
                 Runnable again=()->recordings(book,result,back);
                 header("Review download",again);content();
-                heading(book.optString("title"));note(info(book));
+                if(book.has("book")){heading(book.optString("title"));note(info(book));}
+                else edition(book,"",null);
                 detail(r.optString("title"),summary);
                 note("Torrents can upload while downloading. Only approve recordings you have permission to download and share. Review the import separately in Activity.");
                 button(list,"Back to results",false,again);

@@ -1177,7 +1177,7 @@ sealed partial class Bookrest {
               call=async(op,p)=>{
                 if(op!=='wizRelease')return beforeSingle(op,p);
                 if(p.action==='catalogue'&&p.query==='Amber')return {state:'catalogue',ticket:'catalog',rows:[
-                  {title:'An Amber Window',author:'Della Grove',narrator:'Lee Moss',lang:'en',minutes:630,choice:'book'}]};
+                  {title:'An Amber Window',author:'Della Grove',narrator:'Lee Moss',lang:'en',minutes:630,choice:'book',subtitle:'A novel',genres:['Fantasy'],rating:4.7,ratings:123,cover:'NOT_AN_IMAGE'}]};
                 if(p.action==='recordings'&&p.ticket==='catalog'&&p.choice==='book')return {state:'ready',ticket:'recordings',rows:[
                   {title:'An Amber Window <test>',choice:'recording',confident:true,source:'Test',size:320000000}]};
                 if(p.action==='approveSingle'&&p.ticket==='recordings'&&p.choice==='recording'){soloQueue++;return {state:'queued'}}
@@ -1185,6 +1185,7 @@ sealed partial class Bookrest {
               };
               document.querySelector('[data-do=wizFind]').click();dialog.querySelector('input').value='Amber';dialog.querySelector('form').requestSubmit()");
             await WaitJs("dialog.textContent.includes('Find recordings')");
+            await Check("dialog.textContent.includes('4.7')&&dialog.textContent.includes('Fantasy')&&dialog.textContent.includes('A novel')&&!dialog.querySelector('.rqEdition img')");
             await Shot("standalone");
             await Js("dialog.querySelector('.rqEntry button').click()");
             await WaitJs("dialog.textContent.includes('<test>')&&!dialog.querySelector('test')");
@@ -1485,6 +1486,9 @@ sealed partial class Bookrest {
         await Task.Delay(1300);
         await Check("finishedBook.done && audio.paused && finishedBook.pos===finishedBook.duration");
         await Check("Object.keys(state.activity.completed).length===1 && Object.values(state.activity.days).reduce((a,b)=>a+b,0)<1");
+        await Js("window.initialFinish=Library.finishDate(state.activity,finishedBook.id);window.originalPos=finishedBook.pos;modal('Edit finish date',finishField(finishedBook),'Save',d=>saveFinishField(finishedBook,d));dialog.querySelector('[name=finishedOn]').value='2020-02-29';dialog.querySelector('form').requestSubmit()");
+        await Check("!dialog.open&&Library.finishDate(state.activity,finishedBook.id)==='2020-02-29'&&finishedBook.done&&finishedBook.pos===originalPos");
+        await Js("Library.changeFinishDate(state.activity,finishedBook.id,initialFinish);saved()");
         await Js("window.pickStars=n=>dialog.querySelector('[data-value='+CSS.escape(''+n)+']').click();window.abandoned=state.books.find(b=>b.title==='The Lost Coast');start(abandoned,7);details(abandoned)");
         await WaitJs("isPlaying(abandoned)");
         await Js("pickStars(1);pickStars(5);pickStars(0);");

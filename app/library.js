@@ -35,6 +35,15 @@ const Library = (() => {
   }
   const inProgress=b=>!!b.played&&!b.done&&!b.dnf&&!b.progressHidden;
   const narrators=b=>(b.narrator||'').split(/[,;]/).map(name=>name.trim()).filter(Boolean);
+  // Only numbered volumes give us a reliable forward direction. Earlier
+  // unmarked volumes remain on the shelf without becoming recommendations.
+  function seriesPath(sorted){
+    let through=-Infinity;
+    for(const b of sorted)if(b.done&&b.volume!=null&&Number.isFinite(+b.volume))
+      through=Math.max(through,+b.volume);
+    return sorted.filter(b=>!b.done&&!b.dnf&&(through===-Infinity||
+      (b.volume!=null&&Number.isFinite(+b.volume)&&+b.volume>through)));
+  }
   function seriesGroups(books){
     const groups=new Map();
     for(const b of books){
@@ -45,7 +54,8 @@ const Library = (() => {
     }
     return [...groups.values()].sort((a,b)=>compare(a.name,b.name)).map(g=>{
       g.books.sort(volumeOrder);
-      g.next=g.books.find(b=>!b.done&&!b.dnf);
+      g.remaining=seriesPath(g.books);
+      g.next=g.remaining.find(inProgress)||g.remaining[0];
       return g;
     });
   }
@@ -70,7 +80,10 @@ const Library = (() => {
     const last=active||items.reduce((a,b)=>b.played>(a?.played||0)?b:a,null);
     const start=last?items.indexOf(last)+(last.done||last.dnf?1:0):0;
     const ordered=items.slice(start).concat(items.slice(0,start));
-    const first=ordered.find(b=>!b.done&&!b.dnf)||last||items[0];
+    const path=seriesPath(items);
+    const first=active||(items.some(b=>b.done&&b.volume!=null)?
+      (path.find(inProgress)||path[0]||items.filter(b=>b.done).at(-1)):
+      ordered.find(b=>!b.done&&!b.dnf))||last||items[0];
     return [first,...ordered.filter(b=>b!==first)].slice(0,3);
   }
   function group(tracks,mode) {
@@ -150,6 +163,23 @@ const Library = (() => {
   }
   function dayKey(date){
     return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+  }
+  function finishDate(activity,id){
+    return Object.values(activity.completed[id]||{}).sort().at(-1)||'';
+  }
+  function changeFinishDate(activity,id,date,today=dayKey(new Date())){
+    const before=finishDate(activity,id);
+    if(before===date)return '';
+    if(!/^\d{4}-\d\d-\d\d$/.test(date)||date<'1000-01-01'||date>today||
+       dayKey(new Date(date+'T12:00:00'))!==date)return 'Choose a valid date up to today.';
+    const year=date.slice(0,4),oldYear=before.slice(0,4);
+    const history=activity.completed[id]||{};
+    if(year!==oldYear&&history[year])return 'This book already has a finish in that year. Choose another year.';
+    if(before)delete history[oldYear];
+    history[year]=date;
+    activity.completed[id]=history;
+    if(activity.earlier)activity.earlier=activity.earlier.filter(key=>key!==id);
+    return '';
   }
   function addListening(days,seconds,end){
     if(!Number.isFinite(seconds)||seconds<=0)return;
@@ -291,6 +321,6 @@ const Library = (() => {
     const candidates=[...chapters.map(c=>c.at),book.duration].filter(t=>t>book.pos&&t<=limit);
     return candidates.length?{end:Math.max(...candidates),boundary:true}:{end:Math.min(limit,book.duration),boundary:false};
   }
-  return {sessionEnd,compare,group,locate,chapters,timeline,chapterEstimate,detectSeries,seriesGroups,seriesStacks,stackCovers,seriesOrder,inProgress,narrators,dayKey,addListening,streaks,readingYear,listeningDelta,timeForWord,estimatedTime,resumePosition,findPassages,earlierPassages,packShelf,moveDisplayItem};
+  return {sessionEnd,compare,group,locate,chapters,timeline,chapterEstimate,detectSeries,seriesGroups,seriesStacks,stackCovers,seriesOrder,inProgress,narrators,dayKey,finishDate,changeFinishDate,addListening,streaks,readingYear,listeningDelta,timeForWord,estimatedTime,resumePosition,findPassages,earlierPassages,packShelf,moveDisplayItem};
 })();
 if(typeof module!=='undefined') module.exports=Library;

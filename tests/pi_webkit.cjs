@@ -30,6 +30,8 @@ const assert = require('node:assert/strict');
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       if(process.env.PAGEWAVE_SHOTS)await page.screenshot({path:process.env.PAGEWAVE_SHOTS+'/'+name+'.png'});
     };
+    assert.equal(await page.evaluate(()=>nextVolume({series:'DCC',volume:4},
+      [1,8,3,5].map(volume=>({series:'DCC',volume}))).volume),5);
     await capture('iphone-entry');
     await press('Missing books');
     await page.getByText('A Green Door',{exact:false}).first().waitFor();
@@ -44,6 +46,9 @@ const assert = require('node:assert/strict');
     await page.fill('.rqSearch input','Amber');
     await press('Search');
     await page.getByText('Find recordings',{exact:true}).waitFor();
+    await page.waitForFunction(()=>document.querySelector('.rqEdition img')?.naturalWidth>0);
+    const edition=await page.locator('.rqEdition').innerText();
+    assert(edition.includes('4.7')&&edition.includes('Fantasy')&&edition.includes('A novel'));
     await capture('iphone-standalone');
     await press('Find recordings');
     await press('Review');

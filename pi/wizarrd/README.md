@@ -8,6 +8,12 @@ This integration is for **AudioBook Wizarrd 0.15.31** with a dedicated Windows o
 
 The desktop uses the existing series API and a separate pairing secret. Requests to the approval service and its replies use HMAC-SHA256. HTTP still exposes the series API key, catalogue and search results to observers. Keep port 8790 private. Use a dedicated instance for a household with a single shared library. The service checks monitored series with owned items across the server. It does not implement per-user library restrictions.
 
+## Upgrade from 7.11 or 7.12
+
+For v7.13 artwork, back up the Compose file, existing modules and database. Replace only the read-only `pagewave_singles.py` mount with the current version. Validate Compose and recreate Wizarrd when no transfer or approval is in progress. Keep the existing pairing and account settings. Update Pi Companion and your client apps. Older search results remain usable without artwork.
+
+For standalone searches the adapter requests up to 32 small JPEGs from `m.media-amazon.com` over HTTPS. The image service sees the Pi’s outbound IP address and requested image identifiers. Only fixed-format IDs are accepted and redirects are disabled. The adapter caches thumbnails in memory, places them in the signed catalogue response and omits unavailable images. Ratings, subtitle and genres depend on the marketplace. These display fields do not change edition matching, monitoring or approval.
+
 ## Upgrade from 7.10
 
 Back up the database and Compose file. On the pinned 0.15.31 setup replace the approval, control and import modules together. Add the read-only `pagewave_singles.py` mount shown under [Server setup](#server-setup). Keep the existing restricted user, pairing secret, API and tracker mounts. Validate Compose and recreate the service. **Find a book** uses the configured Audible marketplaces to look for standalone editions. Each search stays separate from the watchlist. Only a manual approval creates a standalone transfer.

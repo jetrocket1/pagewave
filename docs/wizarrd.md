@@ -8,7 +8,7 @@ Use **My Library → Series → Missing books** in the **Windows owner profile**
 
 ## On Android and Fire TV
 
-1. Install [v7.12.0](https://github.com/jetrocket1/pagewave/releases/tag/v7.12.0) or later on the device and [update Companion on the Pi](../pi/README.md#update-an-existing-pi). Enable [Missing books](../pi/README.md#missing-books) for one Audiobookshelf account. The Windows PC can stay off.
+1. Install [v7.13.0](https://github.com/jetrocket1/pagewave/releases/tag/v7.13.0) or later on the device and [update Companion on the Pi](../pi/README.md#update-an-existing-pi). Enable [Missing books](../pi/README.md#missing-books) for one Audiobookshelf account. The Windows PC can stay off.
 2. Sign in directly to Audiobookshelf at `http://PI_IP:13378` using that account. Choose **Missing books** at the top of Home or Library. This option requires a private IPv4 address and the default ports. It is unavailable with Windows pairing, Jellyfin, offline playback, HTTPS and custom server paths.
 3. Verify the same Pi address on port 46328 before selecting **Link Companion**. The device sends your current Audiobookshelf access token over unencrypted HTTP. Use this only on a trusted home network. Anyone using the linked account on the TV can approve requests. **Unlink Companion** at the bottom of the list removes this permission on the device.
 4. Pick a volume under **Missing** to search for recordings. **Upcoming** is for release dates. To search outside a series choose **Find a book** and use the keyboard to enter a title or author. On Fire TV move with the direction pad, select with the centre button and press Back to return.
@@ -29,10 +29,10 @@ Use the filter to narrow existing gaps. **Upcoming** lists announcements. **Acti
 
 ## Find a standalone book
 
-In **Missing books**, choose **Find a book** on Windows, iPhone, Android or Fire TV. This needs the matching [7.11 server modules](../pi/wizarrd/README.md#upgrade-from-710).
+In **Missing books**, choose **Find a book** on Windows, iPhone, Android or Fire TV. This needs the matching [7.11 server modules](../pi/wizarrd/README.md#upgrade-from-710). For artwork on all four apps, [upgrade the standalone module](../pi/wizarrd/README.md#upgrade-from-711-or-712) and Pi Companion to v7.13.0.
 
 1. Enter at least two characters of a title or author and tap **Search**. Wizarrd sends the query to its configured Audible catalogue. Results exclude recognised series and bundles. No title is enrolled for automatic downloads.
-2. Check the author, narrator, language, runtime and date. **Already listed** flags a possible duplicate. **Upcoming** cannot be approved yet.
+2. Compare the cover, subtitle, author, narrator, language, runtime and date. Listener ratings and genres appear when supplied by the catalogue. Ratings are separate from your personal Pagewave stars. If artwork is unavailable you can still compare editions and choose a recording. **Already listed** flags a possible duplicate. **Upcoming** cannot be approved yet.
 3. Choose **Find recordings** for one edition. The configured sources may have no copies. Check the listing under **Review** and approve only a recording you have permission to download and share.
 4. Check **Activity → Standalone books** on any linked device. When verification completes, [review the import](#review-and-import) separately. Closing a dialog after sending an approval does not cancel the server request.
 

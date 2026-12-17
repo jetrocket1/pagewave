@@ -11,6 +11,9 @@ public final class BookRequestsTest {
                 choice==null?"":choice.getString("choice")," Amber ");
     }
     public static void main(String[] args)throws Exception{
+        check(BookRequests.metadata(new JSONObject()).isEmpty());
+        check(BookRequests.metadata(new JSONObject("{rating:4.7,ratings:1250,genres:['Fantasy','Mystery']}"))
+            .equals("★ 4.7 (1,250 ratings)  ·  Fantasy  ·  Mystery"));
         String saved=new JSONObject().put("base","http://192.168.1.20:13378/").put("user","id")
             .put("access","fake").put("refresh","").put("device","phone").put("issued",1L)
             .put("jelly",false).put("trustedHttp",true).toString();
@@ -52,6 +55,8 @@ public final class BookRequestsTest {
         check(run(api,"start","12",null,null).getString("state").equals("ready"));
         check(run(api,"start","13",null,null).getString("state").equals("changed"));
         JSONObject cat=run(api,"catalogue","0",null,null);
+        JSONObject book=BookRequests.rows(cat).get(0);
+        check(book.getString("cover").startsWith("/9j/")&&BookRequests.metadata(book).contains("Fantasy"));
         JSONObject available=run(api,"recordings","0",cat,BookRequests.rows(cat).get(0));
         check(BookRequests.rows(run(api,"activity","0",null,null)).isEmpty());
         check(run(api,"approveSingle","0",available,BookRequests.rows(available).get(0)).getString("state").equals("queued"));

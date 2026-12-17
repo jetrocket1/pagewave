@@ -146,7 +146,13 @@ class Connect {
         Book best=null;
         for(Book b:books)if(!b.done&&b.pos>0&&(best==null||best.played<b.played))best=b;
         if(best!=null)return best;
-        for(Book b:books)if(!b.done)return b;
+        Book finished=null;
+        for(Book b:books)if(b.done&&b.source.has("volume")&&(finished==null||b.played>finished.played))finished=b;
+        if(finished!=null){
+            Book next=nextVolume(books,finished);
+            if(next!=null)return next;
+        }
+        for(Book b:books)if(!b.done&&!b.source.optBoolean("dnf"))return b;
         return books.get(0);
     }
     static boolean offer(Book b,long now){
@@ -229,7 +235,7 @@ class Connect {
         Book next=null;
         if(!series.isEmpty())for(Book candidate:books){
             double n=candidate.source.optDouble("volume",Double.NaN);
-            if(!candidate.done&&!candidate.id.equals(b.id)&&series.equalsIgnoreCase(candidate.source.optString("series",""))&&n>number&&n<best){
+            if(!candidate.done&&!candidate.source.optBoolean("dnf")&&!candidate.id.equals(b.id)&&series.equalsIgnoreCase(candidate.source.optString("series",""))&&n>number&&n<best){
                 best=n;next=candidate;
             }
         }

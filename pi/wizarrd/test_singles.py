@@ -11,6 +11,11 @@ config.reload(c)
 assert a.gaps(1)["rows"]
 item = dict(title="An Amber Window", author="Della Grove", narrator="Lee Moss",
             asin="B0000000ZX", lang="en", runtime_min=630, release_date="2020-07-07")
+item.update(cover_url="https://m.media-amazon.com/images/I/Book456._SL500_.jpg",
+            genres=["Fantasy"], rating=4.7, ratings=123, subtitle="A novel")
+assert not singles.IMAGE.fullmatch("http://127.0.0.1/Book456.jpg")
+assert not singles.IMAGE.fullmatch("https://m.media-amazon.com/images/I/../secret.jpg")
+singles.thumbnail = lambda token: "fixture" if token == "Book456" else ""
 audible.search = lambda q, lang: [item, dict(item, asin="B0000000ZY",series="Saga")]
 hit = dict(title="An Amber Window - Della Grove [M4B]", guid="test-only",
            indexer="Test source", source="audiobookbay", size=320000000)
@@ -36,6 +41,9 @@ def run(op, **options):
 before = c.execute("SELECT COUNT(*) FROM book").fetchone()[0]
 catalog, matches = run("catalogue",query="Amber Window")
 assert matches["state"] == "catalogue" and len(matches["rows"])==1, matches
+r = matches["rows"][0]
+assert r["subtitle"] == "A novel" and r["genres"] == ["Fantasy"] and r["rating"] == 4.7
+assert r["cover"] == "fixture" and "_image" not in r and "cover_url" not in r
 ticket, hits = run("recordings",ticket=catalog,choice=matches["rows"][0]["choice"])
 assert hits["state"] == "ready" and len(hits["rows"])==1, hits
 assert c.execute("SELECT COUNT(*) FROM book").fetchone()[0] == before

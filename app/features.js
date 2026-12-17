@@ -13,6 +13,21 @@ function undoCompletion(b){
   const record=state.activity.completed[b.id];
   if(record)delete record[new Date().getFullYear()];
 }
+function finishField(b){
+  if(!b.done)return '';
+  const when=Library.finishDate(state.activity,b.id);
+  return '<label class="field">Finished on<input name="finishedOn" type="date" min="1000-01-01" max="'+
+    Library.dayKey(new Date())+'" value="'+esc(when)+'" '+(when?'required':'')+'>'+
+    '<small>Latest finish for this profile. Changes your reading statistics only.</small></label>';
+}
+function saveFinishField(b,data){
+  if(!b.done||!data.has('finishedOn'))return true;
+  const error=Library.changeFinishDate(state.activity,b.id,data.get('finishedOn'));
+  if(!error)return true;
+  const field=dialog.querySelector('[name=finishedOn]');
+  field.setCustomValidity(error);field.reportValidity();field.oninput=()=>field.setCustomValidity('');
+  return false;
+}
 let statsYear=new Date().getFullYear();
 function listeningTime(seconds){
   if(seconds>0&&seconds<1)return 'Under 1 sec';
@@ -701,7 +716,7 @@ function showSeries(query){
   container.innerHTML=tabs+groups.map(g=>{
     const completed=g.books.filter(b=>b.done).length;
     return '<section class="sequence"><div class="seriesHeading"><h3>'+esc(g.name)+'</h3><small>'+completed+' of '+g.books.length+' finished</small>'+
-      '<button class="seriesQueue" data-do="queueSeries" data-id="'+g.books[0].id+'" title="Queue unfinished volumes in reading order">'+icon('queue')+'Queue series</button></div>'+
+      '<button class="seriesQueue" data-do="queueSeries" data-id="'+g.books[0].id+'" title="Queue remaining volumes after the last finished book">'+icon('queue')+'Queue series</button></div>'+
       (missingVolumes(g.books).length?'<p class="seriesGaps">Missing volumes · '+missingVolumes(g.books).join(', ')+'</p>':'')+
       g.books.map(b=>'<article data-id="'+b.id+'"><span class="volume">'+(b.volume!=null?'#'+esc(b.volume):'—')+'</span>'+
       '<button class="seriesBook" data-do="details">'+cover(b)+'<div class="meta"><strong>'+esc(b.title)+'</strong><span>'+esc(b.author||'Unknown author')+'</span></div></button>'+

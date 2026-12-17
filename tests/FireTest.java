@@ -55,6 +55,11 @@ public final class FireTest {
         Collections.swap(shelf,1,20);
         List<Book> picks=TVShelf.picks(shelf,shelf.get(0));
         check(picks.size()==4&&!picks.contains(shelf.get(0))&&picks.get(0)==shelf.get(20));
+        shelf.get(0).pos=0;
+        shelf.get(3).done=true;shelf.get(3).played=42;
+        check(Connect.lead(shelf)==shelf.get(4)&&Connect.nextVolume(shelf,shelf.get(3))==shelf.get(4));
+        shelf.get(4).source.put("dnf",true);
+        check(Connect.nextVolume(shelf,shelf.get(3))==shelf.get(5));
         System.out.println("TV library paging, return focus, progress filter and next volume passed");
         for(boolean phone:new boolean[]{true,false})for(int count=2;count<=32;count++){
             for(int focus=0;focus<count;focus++){

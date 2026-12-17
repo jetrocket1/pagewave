@@ -48,7 +48,7 @@ class Shelf(BaseHTTPRequestHandler):
             return self.send({"libraries":[{"id":"a","mediaType":"book"},{"id":"b","mediaType":"podcast"}]})
         if self.path.startswith("/api/libraries/a/items?"):
             return self.send({"total":1,"results":[{"id":"story","media":{"coverPath":None,"duration":84,"metadata":{
-                "title":"The Glasshouse","authorName":"A Writer","narratorName":"L Banks"}}}]})
+                "title":"The Glasshouse","seriesName":"The Archive #4","authorName":"A Writer","narratorName":"L Banks"}}}]})
         if self.path == "/api/items/story?expanded=1":
             return self.send({"media":{"audioFiles":[{"ino":"second","index":2,"duration":42},
                                                        {"ino":"first","index":1,"duration":42}],
@@ -131,7 +131,9 @@ def main():
     call("/login","{}",403,**{"Sec-Fetch-Site":"cross-site"})
     call("/login",'{"username":"reader","password":"incorrect"}',401)
     call("/login",'{"username":"reader","password":"fixture"}')
-    alias = json.loads(call("/books/owner"))[0]["id"]
+    entry = json.loads(call("/books/owner"))[0]
+    assert entry["series"] == "The Archive" and entry["volume"] == 4
+    alias = entry["id"]
     assert json.loads(call("/book/"+alias))["pos"] == 15000
     assert len(json.loads(call("/missing",'{"action":"gaps"}'))["rows"]) == 1
     call("/missing",'{"action":"gaps"}',403,Origin="null")

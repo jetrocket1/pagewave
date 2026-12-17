@@ -46,24 +46,41 @@ const BookRequests=(()=>{
       };
       return form;
     }
+    function edition(b,action){
+      const row=node('article',null,'rqEntry rqEdition'),details=node('div');
+      if(typeof b.cover==='string'&&b.cover.length<=32768&&/^\/9j\/[A-Za-z0-9+/]+=*$/.test(b.cover)){
+        const image=node('img');image.alt='';image.loading='lazy';image.decoding='async';
+        image.onerror=()=>image.remove();
+        image.src='data:image/jpeg;base64,'+b.cover;
+        row.append(image);
+      }
+      details.append(node('strong',b.title));
+      const line=(text,cls)=>{if(text)details.append(node('small',text,cls));};
+      if(b.subtitle&&b.subtitle!==b.title)line(b.subtitle);
+      line(join([b.author,b.narrator&&'Read by '+b.narrator]),'rqCredit');
+      line(join([b.lang?.toUpperCase(),b.date,b.minutes&&Math.floor(b.minutes/60)+'h '+b.minutes%60+'m']));
+      const score=b.rating>0&&b.rating<=5?'★ '+Number(b.rating).toFixed(1)+
+        (b.ratings>0?' ('+Number(b.ratings).toLocaleString()+' ratings)':''):'';
+      line(join([score,...(Array.isArray(b.genres)?b.genres.slice(0,3):[])]),'rqRating');
+      if(action)details.append(action);
+      row.append(details);return row;
+    }
     function titles(){
       const rows=catalogue?.rows||[];
       draw(searchForm(),node('small','Search for standalone audiobooks. Wizarrd sends your query to the Audible catalogue.'));
       if(!catalogue){panel.querySelector('input').focus();return;}
       panel.append(status(rows.length?rows.length+' standalone edition'+(rows.length===1?'':'s'):'No standalone editions found. Try a different title or author.'));
       for(const b of rows){
-        const info=join([b.author,b.narrator&&'Read by '+b.narrator,b.lang?.toUpperCase(),b.date,
-          b.minutes&&Math.floor(b.minutes/60)+'h '+b.minutes%60+'m']);
         const find=button(b.status==='upcoming'?'Upcoming':!b.choice?'Already listed':'Find recordings',()=>{
           selected=b;run('recordings',{ticket:catalogue.ticket,choice:b.choice});
         });
         find.disabled=!b.choice;
-        panel.append(entry(b.title,info,find));
+        panel.append(edition(b,find));
       }
     }
     function releases(result){
       const back=button('Back to books',titles);
-      const summary=entry(selected.title,join([selected.author,selected.narrator]));
+      const summary=book?entry(selected.title,join([selected.author,selected.narrator])):edition(selected);
       function list(){
         draw(...(book?[]:[back]),summary,status((result.rows.length?'Compare the recordings below.':'No matching recordings found.')+
           (result.partial?' Some sources didn’t respond.':'')));

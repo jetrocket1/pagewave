@@ -103,7 +103,7 @@ function connectBooks(native=false,id='owner',granted=['owner'],device=''){
     if(changed)saved();
   }
   return books.map(b=>({
-    id:person===listener?b.id:person.remoteIds[b.id],title:b.title,author:b.author||'',series:b.series||'',volume:b.volume,genre:b.genre||'',
+    id:person===listener?b.id:person.remoteIds[b.id],title:b.title,author:b.author||'',series:b.series||'',volume:b.volume,dnf:!!b.dnf,genre:b.genre||'',
     narrator:b.narrator||'',duration:b.duration,pos:Math.round(b.pos*1000),done:b.done,played:b.played||0,
     from:Welcome.handoff(b,device),speed:b.speed||catalog.defaultRate||1,cover:!!(b.customCover||b.cover),
     ...(native?{rating:b.rating||0,marks:(b.bookmarks||[]).map(m=>({at:Math.round(m.at*1000),note:m.note||'',chapter:m.chapter||''}))}:{}),

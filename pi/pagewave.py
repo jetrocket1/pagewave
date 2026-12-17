@@ -14,7 +14,7 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "7.12.0"
+VERSION = "7.13.0"
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "app" if (ROOT / "app").is_dir() else ROOT.parent / "app"
 FILES = {"requests.js": "text/javascript", "requests.css": "text/css", "tv.js": "text/javascript", "welcome.js": "text/javascript", "portraits.js": "text/javascript",
@@ -144,8 +144,13 @@ class Listener:
                     meta = media.get("metadata") or {}
                     # Aliases are scoped to this account and never accepted as upstream IDs.
                     alias = hashlib.sha256((self.user + ":" + key).encode()).hexdigest()[:32]
+                    series = (meta.get("seriesName") or "").strip()
+                    suffix = re.search(r"\s*#(\d+(?:\.\d+)?)$", series)
+                    volume = float(suffix[1]) if suffix else None
+                    if suffix:
+                        series = series[:suffix.start()].strip()
                     book = dict(id=alias, title=meta.get("title") or "Untitled", author=meta.get("authorName") or "",
-                                narrator=meta.get("narratorName") or "", series=meta.get("seriesName") or "",
+                                narrator=meta.get("narratorName") or "", series=series, volume=volume,
                                 cover=bool(media.get("coverPath", True)), duration=duration, speed=1,
                                 chapters=[{"title": "Audiobook", "at": 0}])
                     items[alias] = (key, book)
@@ -240,7 +245,7 @@ class Companion(BaseHTTPRequestHandler):
             "Cache-Control": "no-store", "Referrer-Policy": "same-origin",
             "X-Content-Type-Options": "nosniff", "Cross-Origin-Resource-Policy": "same-origin",
             "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; object-src 'none'; "
-                                       "base-uri 'none'; form-action 'none'",
+                                       "img-src 'self' data:; base-uri 'none'; form-action 'none'",
             **(fields or {})
         }.items():
             self.send_header(name, value)

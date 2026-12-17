@@ -43,6 +43,10 @@ import os
 if os.environ.get("PAGEWAVE_TEST_SINGLE") == "1":
     bid = c.execute("""INSERT INTO book(lang,asin,title,author,narrator,release_date,runtime_min)
         VALUES('en','B0000000ZX','An Amber Window','Della Grove','Lee Moss','2020-07-07',630)""").lastrowid
+    if hasattr(importer, "pagewave_grouped"):
+        c.execute("UPDATE book SET title=?, series_all=? WHERE id=?",
+                  ("An Amber Window (2 of 2) (Dramatized Adaptation)",
+                   json.dumps([["test", "Summer Library", "3"]]), bid))
     c.execute("UPDATE download SET book_id=? WHERE id=?",(bid,did))
     assert not adapter.activity()["rows"]
     c.execute("INSERT INTO setting(key,value) VALUES('pagewave_single_sample',?)",(str(bid),))
@@ -68,6 +72,9 @@ def review(expected="review"):
     if expected=="review":
         assert out["details"]["warning"] and out["details"]["audio"]==1
         assert out["details"]["checks"][0]["name"]=="Narrator"
+        if os.environ.get("PAGEWAVE_TEST_SINGLE") == "1" and hasattr(importer, "pagewave_grouped"):
+            assert out["details"]["series"] == "Summer Library (GraphicAudio)"
+            assert out["details"]["volume"] == "3.2"
         return dict(ticket=ticket,choice=out["choice"])
 
 
@@ -158,6 +165,11 @@ assert ask("approveImport",**approval)["state"]=="importing"
 assert ask("approveImport",**approval)["state"]=="changed"
 assert wait(approval["ticket"])["state"]=="imported" and len(scans)==1
 assert (Path(scans[0])/audio.name).read_bytes()==audio.read_bytes()
+if os.environ.get("PAGEWAVE_TEST_SINGLE") == "1" and hasattr(importer, "pagewave_grouped"):
+    saved = json.loads((Path(scans[0])/"metadata.json").read_text())
+    assert saved["series"] == ["Summer Library (GraphicAudio) #3.2"]
+    assert saved["asin"] == "B0000000ZX" and saved["authors"] == ["Della Grove"]
+    print("PASS GraphicAudio import preview matches metadata before scan")
 assert c.execute("select state from download where id=?", (did,)).fetchone()[0]=="imported"
 review("blocked")
 change("state","verified")

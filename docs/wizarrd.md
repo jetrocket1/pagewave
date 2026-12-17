@@ -112,6 +112,19 @@ Check the narrator, recording, track count, running time and new folder. In this
 
 **Imported · Awaiting sync** means the server has placed the files. Allow Audiobookshelf to scan, then choose **Settings → Connections → Sync now** on Windows. Check **My Library → All books** for a single playable copy. On Android, Fire TV and [iPhone Companion](../pi/README.md#open-on-iphone), refresh the library using the same Audiobookshelf account.
 
+## Multipart GraphicAudio books
+
+With the [v7.17.0 Wizarrd add-on](../pi/wizarrd/README.md#graphicaudio-grouping) installed on the server, import each part as its own recording. Check the proposed series and number in **Review import**. It works in either order, even with your PC switched off.
+
+| Catalogue information | What appears after the Audiobookshelf scan |
+| --- | --- |
+| *Morning Star* listed as *Red Rising*, book 3, with parts 1 and 2 | **Red Rising (GraphicAudio)**, books **3.1** and **3.2** |
+| The same parts without a usable series or volume | **Morning Star (GraphicAudio)**, books **1** and **2** |
+
+Look for an explicit GraphicAudio or dramatised adaptation label and a part marker such as “Part 1 of 2” or “2 of 2”. The importer uses each recording’s catalogue entry individually. If the entries disagree, correct the series and number in Audiobookshelf. Track counts, filenames and ordinary unabridged editions do not trigger grouping.
+
+Each part keeps its own audio and progress. Existing books, replacements and files copied straight into Audiobookshelf are outside this process. Download and import approval rules stay the same.
+
 ## Troubleshooting
 
 | Symptom | What to check |

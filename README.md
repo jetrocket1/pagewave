@@ -57,6 +57,8 @@ This optional workflow needs a configured Wizarrd server. Search and approval re
 
 ## What’s new in Pagewave
 
+**[v7.17.0 · Multipart GraphicAudio books](docs/wizarrd.md#multipart-graphicaudio-books)** · The [optional Wizarrd add-on](https://github.com/jetrocket1/pagewave/releases/tag/v7.17.0) groups newly imported parts in Audiobookshelf. Preview the series and part number before you approve an import. The apps and Pi Companion stay on v7.16.0.
+
 **[v7.16.0 · Recent searches](docs/wizarrd.md#recent-searches)** · Reopen Find a book to pick up where you left off. Repeat one of your last six searches or clear the history on this device.
 
 **[v7.15.1 · Search reliability](docs/wizarrd.md#search-is-busy)** · Reopening a running search reuses it. Old results make room for new searches. On Windows you can drag to select text without accidentally closing the dialog.

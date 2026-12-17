@@ -79,8 +79,10 @@ def preview(book_id):
         audio += path.suffix.lower() in verify.AUDIO
     if not audio or plan["bytes"] <= 0:
         raise Blocked("No audio files were found.")
+    # Only the optional GraphicAudio importer changes the new sidecar.
+    tags = importer.pagewave_grouped(book) if hasattr(importer, "pagewave_grouped") else book
     details = dict(title=book["title"], author=book["author"], narrator=book.get("narrator"),
-                   series=book.get("series"), volume=book.get("sequence"), release=d["release_title"],
+                   series=tags.get("series"), volume=tags.get("sequence"), release=d["release_title"],
                    source=d["indexer"], size=plan["bytes"], audio=audio, files=len(files),
                    destination=target.relative_to(root).as_posix(), warning=d["state"] == "review"
                    or any(x["status"] == "warn" for x in checks),

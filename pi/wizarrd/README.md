@@ -8,6 +8,30 @@ This integration is for **AudioBook Wizarrd 0.15.31** with a dedicated Windows o
 
 The desktop uses the existing series API and a separate pairing secret. Requests to the approval service and its replies use HMAC-SHA256. HTTP still exposes the series API key, catalogue and search results to observers. Keep port 8790 private. Use a dedicated instance for a household with a single shared library. The service checks monitored series with owned items across the server. It does not implement per-user library restrictions.
 
+## GraphicAudio grouping
+
+The [v7.17.0 add-on](https://github.com/jetrocket1/pagewave/releases/tag/v7.17.0) is optional for an existing Pagewave 7.16 installation with Wizarrd 0.15.31. Only Wizarrd changes. See the [listener examples](../../docs/wizarrd.md#multipart-graphicaudio-books). The add-on writes the series into the new book’s `metadata.json` before the scan. Keep Audiobookshelf’s metadata.json scanner enabled. No API key or new network service is required.
+
+1. Wait for a quiet queue. Back up the Wizarrd database and Compose file. Verify the release archive with its SHA-256 file and extract it in the Compose directory. Alternatively, copy `pagewave_graphicaudio.py`, `prepare_graphicaudio.py`, `pagewave_imports.py` and `test_graphicaudio.py` from this directory to a new `graphic-7170` folder.
+2. Run these commands in the Compose directory. The generator accepts only the original pinned importer and refuses to overwrite its output. Stop if the hash differs or you have customised the import review module.
+
+```sh
+umask 077
+docker exec pagewave-wizarrd cat /app/abw/importer.py > graphic-7170/original.py
+python3 -B graphic-7170/test_graphicaudio.py
+python3 -B graphic-7170/prepare_graphicaudio.py graphic-7170/original.py graphic-7170/prepared.py
+```
+
+3. Grant the container user read access. Under the Wizarrd service’s `volumes`, replace the previous `pagewave_imports.py` mount and add the other two. Keep one mount per target.
+
+```yaml
+- ./graphic-7170/pagewave_imports.py:/app/abw/pagewave_imports.py:ro
+- ./graphic-7170/pagewave_graphicaudio.py:/app/abw/pagewave_graphicaudio.py:ro
+- ./graphic-7170/prepared.py:/app/abw/importer.py:ro
+```
+
+4. Run `docker compose config -q && docker compose up -d --no-deps --force-recreate wizarrd`. Reopen any expired reviews. Verify the proposed series and number on the next eligible import. To roll back, restore the previous Compose file and recreate only Wizarrd. Existing metadata stays in place.
+
 ## Upgrade from 7.15.0
 
 Back up the database and Compose file. Replace the read-only `pagewave_approvals.py` mount with the v7.15.1 version. Keep the existing catalogue, tracker, control and import modules. When no transfers or approvals are running, validate Compose and recreate Wizarrd. This clears old search tickets. Update the apps and Pi Companion for automatic retries.

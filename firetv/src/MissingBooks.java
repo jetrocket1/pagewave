@@ -144,10 +144,11 @@ final class MissingBooks {
         return join(b.optString("author",""),narrator.isEmpty()?"":"Read by "+narrator,
             b.optString("lang",""),b.optString("date",""),min>0?min/60+"h "+min%60+"m":"");
     }
-    void open(){
+    void open(boolean find){
+        Runnable start=find?this::titles:this::refresh;
         consent=prefs.getString("companionConsent","");
-        if(consent.equals(server.companionScope())){refresh();return;}
-        header("Missing books",exit);content();
+        if(consent.equals(server.companionScope())){start.run();return;}
+        header(find?"Find a book":"Missing books",exit);content();
         heading("Link Pagewave Companion");
         note("Use your Audiobookshelf sign-in to see missing volumes, find standalone books and manage downloads on your Pi.");
         detail("Companion address","http://"+ServerHealth.host(server.base)+":46328");
@@ -156,7 +157,7 @@ final class MissingBooks {
         button(list,"Link Companion",false,()->{
             consent=server.companionScope();
             prefs.edit().putString("companionConsent",consent).apply();
-            refresh();
+            start.run();
         });
     }
     private void unlink(){
@@ -332,7 +333,8 @@ final class MissingBooks {
         return view;
     }
     private void titles(){
-        header("Find a book",this::shelf);content();
+        // A direct search skips the series and activity fetch. Back returns to its launch point.
+        header("Find a book",gaps==null?exit:this::shelf);content();
         note("Search standalone titles. Wizarrd sends your search to the Audible catalogue.");
         LinearLayout form=box(true);add(list,form,14,false);
         EditText field=new EditText(context);field.setHint("Title or author");field.setSingleLine();

@@ -3,10 +3,21 @@ window.CompanionShelf=(()=>{
   const {node,button,join,size,open}=BookRequests;
   const main=node('section',null,'msShelf'),sheet=node('dialog',null,'msDialog');
   main.hidden=true;
+  // Let keyboard users move through a search term without navigating the library behind it.
+  sheet.addEventListener('keydown',event=>event.stopPropagation());
   $('library').after(main);document.body.append(sheet);
   const entry=button('Missing books',()=>enter('missing'));
-  entry.id='missingBooks';entry.setAttribute('aria-label','Missing books');entry.hidden=!profile?.missing;
-  $('reload').after(entry);
+  entry.id='missingBooks';
+  const actions=node('div',null,'msActions');
+  const shortcut=button('Find a book',()=>{
+    if(!actions.hidden&&profile?.missing&&screen==='library')open(sheet,api,complete);
+  },true);
+  actions.hidden=true;actions.append(shortcut,entry);
+  const filters=node('div',null,'msFilters');
+  $('reload').after(filters,actions);
+  filters.append($('filter'),$('reload'));
+  $('findBook').placeholder='Filter my library';
+  $('findBook').setAttribute('aria-label','Filter my library by title, author or narrator');
   const home=button('‹  Library',()=>library()),refresh=button('Refresh',()=>enter(tab));
   const top=node('div',null,'msTop'),head=node('div',null,'msTop');
   const find=button('Find a book',()=>open(sheet,api,complete),true);
@@ -28,14 +39,15 @@ window.CompanionShelf=(()=>{
   }
   main.append(top,head,tabs,query,message,list);
   function display(id,allowed){
-    entry.hidden=!allowed;main.hidden=id!=='missing'||!allowed;
+    actions.hidden=id!=='library'||!allowed;main.hidden=id!=='missing'||!allowed;
     if(main.hidden){
       clearTimeout(timer);epoch++;sheet.close();sheet.replaceChildren();
       activity=[];gaps=[];list.replaceChildren();query.value='';signal('');
     }
   }
   async function api(data){
-    if(main.hidden||!profile?.missing)throw Error();
+    const librarySearch=screen==='library'&&!actions.hidden&&sheet.open;
+    if(!profile?.missing||(main.hidden&&!librarySearch))throw Error();
     const res=await request('/missing',JSON.stringify(data));
     if(res.status===401){lock(expired);throw Error();}
     if(!res.ok)throw Error();

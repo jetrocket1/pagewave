@@ -1,6 +1,6 @@
 # Pagewave for Android phones and Fire TV
 
-[Overview](../README.md) · [Latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v7.14.0) · [Pair with Windows](connect.md) · [Direct sign-in](#listen)
+[Overview](../README.md) · [Latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v7.14.1) · [Pair with Windows](connect.md) · [Direct sign-in](#listen)
 
 The same APK runs on phones and Android-based Fire TV devices. Phones use a touch layout with offline downloads. Fire TV uses a landscape player with remote controls. The screenshots below show a sample book in the Android emulator.
 
@@ -21,7 +21,7 @@ When signed in directly to Audiobookshelf, select a completed book and choose **
 
 ![Library showing the selected cover outlined in gold](images/tv-library.png)
 
-**[Missing books](wizarrd.md#on-android-and-fire-tv)** appears at the top of Home and Library when signed in directly to a private IPv4 Audiobookshelf address over HTTP on port 13378. **Find a book** searches standalone titles. **Activity** tracks server downloads and imports.
+**Find a book** and **[Missing books](wizarrd.md#on-android-and-fire-tv)** appear at the top of Home and Library when signed in directly to a private IPv4 Audiobookshelf address over HTTP on port 13378. Select **Find a book** to search standalone titles by author or title. Press Back from the search form to return to the same shortcut. **Activity** tracks server downloads and imports.
 
 **Downloads** opens your offline books when signed in directly. You can also choose **Open downloads** on the welcome screen.
 
@@ -54,7 +54,7 @@ When you open Downloads from a connected listener’s shelf, the phone filters t
 
 ## Install on a phone
 
-On Android 7.1 or later, open the [latest release](https://github.com/jetrocket1/pagewave/releases/tag/v7.14.0) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again. Install new releases over the existing app to keep your downloads.
+On Android 7.1 or later, open the [latest release](https://github.com/jetrocket1/pagewave/releases/tag/v7.14.1) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again. Install new releases over the existing app to keep your downloads.
 
 Choose your PC, Jellyfin or Audiobookshelf. The **Listen** section below covers pairing and direct sign-in. Tap a cover to play. Tap the timeline to seek, use **Library** to stop, or leave the player open to listen with the screen locked.
 

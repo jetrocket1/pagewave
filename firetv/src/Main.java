@@ -27,18 +27,18 @@ public final class Main extends Activity {
     private SharedPreferences prefs;
     private Connect pc;
     private MissingBooks requests;
-    private void missingBooks(){
+    private void missingBooks(boolean find){
         if(dashboardHost()==null||requests!=null)return;
         begin(Screen.REQUESTS,"");
         stage.removeAllViews();
         requests=new MissingBooks(this,(Provider)pc,prefs,phone,scale,()->{
             requests.close();requests=null;
             shelf(0);
-            View entry=stage.findViewWithTag("missing");
+            View entry=stage.findViewWithTag(find?"find":"missing");
             if(entry!=null&&!phone)entry.requestFocus();
         });
         stage.addView(requests.root);
-        requests.open();
+        requests.open(find);
     }
     private FrameLayout stage;
     float scale;
@@ -233,11 +233,16 @@ public final class Main extends Activity {
             new int[]{roomColour(),0xff102d2c,0xff081a1c}));
         if(phone){
             place(new ImageView(this),18,15,36,36).setImageResource(R.drawable.icon);
+            if(s==Screen.SHELF&&dashboardHost()!=null){
+                welcomeButton(60,9,91,48);
+                TextView find=button("Find a book",157,9,98,48,()->missingBooks(true));
+                find.setTextColor(GOLD);find.setTag("find");
+                button("Missing books",261,9,112,48,()->missingBooks(false)).setTag("missing");
+                return;
+            }
             if(s==Screen.SHELF&&pc!=offline)welcomeButton(60,10,125,46);
             else title("Pagewave",24,61,11,135,42);
-            if(s==Screen.SHELF&&dashboardHost()!=null)
-                button("Missing books",219,10,151,46,this::missingBooks).setTag("missing");
-            else if(s!=Screen.PLAYER&&!listenerButton(s))text(label,11,GOLD,195,14,176,38).setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+            if(s!=Screen.PLAYER&&!listenerButton(s))text(label,11,GOLD,195,14,176,38).setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
             return;
         }
         stage.setBackground(new TVArt.Backdrop(roomColour(),s==Screen.ADDRESS||s==Screen.CODE?736:525,false));
@@ -245,22 +250,26 @@ public final class Main extends Activity {
     }
     private void tvHeader(){
         place(new ImageView(this),45,23,39,39).setImageResource(R.drawable.icon);
-        title("Pagewave",23,91,21,131,42);
+        title("Pagewave",23,91,21,119,42);
         place(new View(this),48,75,864,1).setBackgroundColor(0x1cffffff);
         if(screen!=Screen.SHELF)return;
         if(pc==offline){
             button("Go back",796,22,116,40,this::leaveDownloads);
             return;
         }
-        tab("Home",229,74,landing,this::showHome);
-        tab("Library",310,87,!landing,this::browse);
-        if(pc instanceof Provider)tab("Downloads",404,116,false,this::downloads);
         if(dashboardHost()!=null){
-            tab("Missing books",527,144,false,this::missingBooks).setTag("missing");
-            tab("Settings",678,96,false,this::tvSettings);
+            tab("Home",211,63,landing,this::showHome);
+            tab("Library",279,71,!landing,this::browse);
+            tab("Find a book",355,105,false,()->missingBooks(true)).setTag("find");
+            tab("Missing books",465,123,false,()->missingBooks(false)).setTag("missing");
+            tab("Downloads",593,99,false,this::downloads);
+            tab("Settings",697,79,false,this::tvSettings);
             text(hello(),14,TVArt.MUTED,781,22,131,40).setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
             return;
         }
+        tab("Home",229,74,landing,this::showHome);
+        tab("Library",310,87,!landing,this::browse);
+        if(pc instanceof Provider)tab("Downloads",404,116,false,this::downloads);
         tab("Settings",pc instanceof Provider?527:404,96,false,this::tvSettings);
         boolean profile=pc.listeners.containsKey(pc.listener),multiple=pc.listeners.size()>1;
         TextView greeting=multiple?button(hello(),643,22,269,40,()->pickListener(pc)):

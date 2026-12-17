@@ -121,15 +121,63 @@ sealed class Sources {
             }
         }
     }
+    string ApprovalPath {get{return Path.Combine(root,"wizarrd.approval");}}
+    string ApprovalKey(string binding) {
+        if(!File.Exists(ApprovalPath))return "";
+        var stored=Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(ApprovalPath),null,DataProtectionScope.CurrentUser));
+        return stored.StartsWith(binding,StringComparison.Ordinal)?stored.Substring(binding.Length):"";
+    }
+    static string Sign(byte[] key,byte[] message) {
+        using(var mac=new HMACSHA256(key))return BitConverter.ToString(mac.ComputeHash(message)).Replace("-","").ToLowerInvariant();
+    }
+    static bool SameMac(string expected,string given) {
+        if(given.Length!=expected.Length)return false;
+        int mismatch=0;
+        for(int i=0;i<expected.Length;i++)mismatch|=expected[i]^given[i];
+        return mismatch==0;
+    }
+    async Task<object> ReleaseAction(Account account,string url,string token,string binding,Map p) {
+        string op=S(p,"action"),ticket=S(p,"ticket"),choice=S(p,"choice");
+        int book;
+        bool ping=op=="ping";
+        if(!Int32.TryParse(S(p,"book"),out book))book=0;
+        if(!ping&&((op!="start"&&op!="poll"&&op!="approve")||book<1||
+            (op!="start"&&!Regex.IsMatch(ticket,@"^[0-9a-f]{32}\z"))||
+            (op=="approve"&&!Regex.IsMatch(choice,@"^[0-9a-f]{32}\z"))))
+            throw new InvalidDataException("Select a fresh search result.");
+        string pairing=ping?S(p,"pairing").Trim():ApprovalKey(binding);
+        if(!Regex.IsMatch(pairing,@"^[0-9a-fA-F]{64}\z"))throw new InvalidOperationException("Pair this PC with the Wizarrd approval service first.");
+        byte[] key=Enumerable.Range(0,32).Select(n=>Convert.ToByte(pairing.Substring(2*n,2),16)).ToArray();
+        string nonce=Guid.NewGuid().ToString("N");
+        var data=Utf(json.Serialize(new {op,book,ticket,choice,asin=S(p,"asin"),nonce,time=DateTimeOffset.UtcNow.ToUnixTimeSeconds()}));
+        using(var req=new HttpRequestMessage(HttpMethod.Post,url+"api/pagewave/release")){
+            req.Headers.Add("X-Api-Key",token);
+            req.Headers.Add("X-Pagewave-Signature",Sign(key,data));
+            req.Content=new ByteArrayContent(data);
+            using(var res=await monitor.SendAsync(req)){
+                if(res.StatusCode!=HttpStatusCode.OK)throw new InvalidOperationException("Check the Wizarrd approval service, pairing key and clocks on both devices.");
+                var envelope=json.Deserialize<Map>(await res.Content.ReadAsStringAsync());
+                var bytes=Convert.FromBase64String(S(envelope,"data"));
+                if(!SameMac(Sign(key,bytes),S(envelope,"mac")))throw new InvalidDataException("Could not verify the server reply.");
+                var reply=json.Deserialize<Map>(Encoding.UTF8.GetString(bytes));
+                Account current;
+                if(S(reply,"nonce")!=nonce||!accounts.TryGetValue("abs",out current)||current!=account)
+                    throw new InvalidOperationException("Connection changed. Refresh your series.");
+                if(ping&&S(reply,"state")=="paired")
+                    File.WriteAllBytes(ApprovalPath,ProtectedData.Protect(Utf(binding+pairing),null,DataProtectionScope.CurrentUser));
+                return reply;
+            }
+        }
+    }
     async Task<object> MissingBooks(Account a,Map p,string op) {
         var host=DashboardHost(a.server);
         if(host==null||a.key!=S(p,"account"))throw new InvalidOperationException("Connect directly to your home Audiobookshelf server on port 13378 first.");
         var path=Path.Combine(root,"wizarrd.key");
         var url="http://"+host+":8790/";
         if(op=="wizOpen"){Process.Start(new ProcessStartInfo(url){UseShellExecute=true});return true;}
-        if(op=="wizRemove"){File.Delete(path);return true;}
+        if(op=="wizRemove"){File.Delete(ApprovalPath);File.Delete(path);return true;}
         string prefix=host+"\n"+a.key+"\n", token=S(p,"token").Trim();
-        bool save=token.Length>0;
+        bool save=token.Length>0&&op=="wizSeries";
         if(!save){
             if(!File.Exists(path))return new {linked=false};
             string stored=Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(path),null,DataProtectionScope.CurrentUser));
@@ -137,6 +185,8 @@ sealed class Sources {
             token=stored.Substring(prefix.Length);
         }
         if(!Regex.IsMatch(token,@"^abw_[A-Za-z0-9_-]{43}\z"))throw new InvalidOperationException("Enter a Wizarrd API key.");
+        string binding=prefix+Hash(token)+"\n";
+        if(op=="wizRelease")return await ReleaseAction(a,url,token,binding,p);
         if(await Probe(host,8790,"/api/auth/state")!="protected")
             throw new InvalidOperationException("Check that Wizarrd is running on port 8790 and sign-in is enabled.");
         using(var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(35))){
@@ -153,7 +203,7 @@ sealed class Sources {
                         editions.Add(new {name=S(ed,"name"),stale=S(ed,"sync_error")!="",
                             books=json.ConvertToType<Map[]>(ed["books"]).Select(b=>new {
                                 title=S(b,"title"),author=S(b,"author"),volume=S(b,"sequence"),
-                                date=S(b,"release_date"),status=S(b,"state"),item=S(b,"abs_item_id")
+                                book=S(b,"id"),asin=S(b,"asin"),date=S(b,"release_date"),status=S(b,"state")=="searching"&&Obj(b,"download")==null?"missing":S(b,"state"),item=S(b,"abs_item_id")
                             }).ToArray()});
                     }
                 }
@@ -161,7 +211,7 @@ sealed class Sources {
             Account current;
             if(!accounts.TryGetValue("abs",out current)||current!=a)throw new InvalidOperationException("Audiobookshelf account changed.");
             if(save)File.WriteAllBytes(path,ProtectedData.Protect(Utf(prefix+token),null,DataProtectionScope.CurrentUser));
-            return new {linked=true,editions};
+            return new {linked=true,editions,paired=ApprovalKey(binding).Length==64};
         }
     }
     public object Summary(){
@@ -745,13 +795,13 @@ sealed class Sources {
         }
         if(op=="disconnect"){
             File.Delete(Path.Combine(root,kind+".bin"));
-            if(kind=="abs")File.Delete(Path.Combine(root,"wizarrd.key"));
+            if(kind=="abs"){File.Delete(ApprovalPath);File.Delete(Path.Combine(root,"wizarrd.key"));}
             accounts.Remove(kind);
             return Summary();
         }
         if(!accounts.ContainsKey(kind))throw new InvalidOperationException("Reconnect this service first.");
         var a=accounts[kind];
-        if(kind=="abs"&&(op=="wizSeries"||op=="wizRemove"||op=="wizOpen"))return await MissingBooks(a,p,op);
+        if(kind=="abs"&&(op=="wizRelease"||op=="wizSeries"||op=="wizRemove"||op=="wizOpen"))return await MissingBooks(a,p,op);
         if(op=="mappedStorage"&&(kind=="abs"||kind=="jelly"))
             return await Task.Run(()=>NetworkStorage(new Uri(a.server).Host));
         if(op=="storage"){

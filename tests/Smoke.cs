@@ -1159,10 +1159,10 @@ sealed partial class Bookrest {
             await Js("$('absMetadata').click();sample.title='Retained';AbsShelf.refresh(true).then(()=>window.kept=true)");
             await WaitJs("window.kept && !state.absSync.serverMetadata && sample.title==='Retained'");
             await Js(@"dialog.close();navigate('series');window.normalCall=call;
-              window.wizData={linked:true,editions:[
+              window.wizData={linked:true,paired:true,editions:[
                 {name:'The Demo Series',books:[{item:sample.absId,status:'owned'},
-                 {title:'The Midnight Crossing',author:'A. Writer',volume:'2',date:'2024-03-14',status:'missing'},
-                 {title:'Beyond the Lanterns',author:'A. Writer',volume:'10',date:'2026-04-03',status:'missing'},
+                 {book:'22',asin:'A000000022',title:'The Midnight Crossing',author:'A. Writer',volume:'2',date:'2024-03-14',status:'missing'},
+                 {book:'30',asin:'A000000030',title:'Beyond the Lanterns',author:'A. Writer',volume:'10',date:'2026-04-03',status:'missing'},
                  {title:'The Long Road',author:'A. Writer',volume:'11',date:'2200-01-01',status:'upcoming'},
                  {title:'Harbour Lights',author:'A. Writer',volume:'5',date:'',status:'review'}]},
                 {name:'Unrelated',books:[{item:'not-local',status:'owned'},{title:'Excluded',volume:'1',status:'missing'}]}
@@ -1172,6 +1172,29 @@ sealed partial class Bookrest {
             await WaitJs("document.querySelectorAll('.gapSeries li').length===2");
             await Check("document.querySelector('.gapVolume').textContent==='#2'&&!$('collection').textContent.includes('Excluded')");
             await Shot("missing-books");
+            await Check("document.querySelectorAll('.gapSearch').length===2");
+            await Js(@"window.approvals=0;window.hits=[
+              {title:'The Midnight Crossing · Unabridged',source:'The Audio Library',size:686000000,confident:true,choice:'first'},
+              {title:'The Midnight Crossing <alternate narration>',source:'Field Recordings',size:821000000,confident:false,choice:'second'}];
+              call=async(op,p)=>{if(op==='wizSeries')return wizData;
+                if(op!=='wizRelease')return normalCall(op,p);
+                if(p.action==='start')return {state:'searching',ticket:'job'};
+                if(p.action==='approve'){approvals++;window.sentChoice=p;return {state:'queued'}}
+                return {state:'ready',rows:hits}};
+              document.querySelector('.gapSearch').click()");
+            await WaitJs("dialog.open&&dialog.querySelectorAll('[data-release]').length===2");
+            await Check("approvals===0&&dialog.textContent.includes('<alternate narration>')&&!dialog.querySelector('alternate')");
+            await Shot("find-recording");
+            await Js("dialog.querySelector('[data-release]').click()");
+            await Check("approvals===0&&dialog.textContent.includes('Approve this download?')");
+            await Shot("approve-recording");
+            await Js("dialog.querySelector('[data-release=back]').click();dialog.querySelectorAll('[data-release]')[1].click();dialog.close()");
+            await Check("approvals===0");
+            await Js("document.querySelector('.gapSearch').click()");
+            await WaitJs("dialog.open&&dialog.querySelectorAll('[data-release]').length===2");
+            await Js("dialog.querySelector('[data-release]').click();window.approveButton=dialog.querySelector('[data-release=approve]');approveButton.click();approveButton.click()");
+            await WaitJs("approvals===1&&!dialog.open&&document.querySelector('.gapSeries')?.textContent.includes('Review needed')");
+            await Check("sentChoice.book==='22'&&sentChoice.ticket==='job'&&sentChoice.choice==='first'&&!sentChoice.guid&&!sentChoice.title");
             await Js("document.querySelector('[data-view=upcoming]').click()");
             await Check("$('collection').textContent.includes('Date to be confirmed')&&!$('collection').textContent.includes('2200')");
             await Js("document.querySelector('[data-view=activity]').click()");

@@ -1,0 +1,178 @@
+"""Narrow manual download interface for AudioBook Wizarrd 0.15.31."""
+import base64
+from datetime import date
+import hmac
+import json
+from pathlib import Path
+import secrets
+import threading
+import time
+
+from fastapi.responses import JSONResponse
+from . import db, search, torrent
+
+KEY = bytes.fromhex(Path("/run/secrets/pagewave-approvals").read_text().strip())
+if len(KEY) != 32:
+    raise ValueError("Invalid Pagewave pairing secret")
+LOCK = threading.Lock()
+JOBS = {}
+NONCES = {}
+TTL = 600
+
+
+class Changed(Exception):
+    pass
+
+
+def missing(book_id):
+    book, siblings = search.book_ctx(book_id)
+    if (book["owned"] or book["ignored"] or not book["edition_id"] or
+            (book["release_date"] or "") > date.today().isoformat() or
+            search.active_download(book_id)):
+        raise Changed()
+    ok = db.conn().execute("""
+        SELECT 1 FROM edition e WHERE e.id=? AND coalesce(e.monitored,1)=1
+        AND EXISTS(SELECT 1 FROM book WHERE edition_id=e.id AND owned=1 AND abs_item_id IS NOT NULL)
+        AND NOT EXISTS(SELECT 1 FROM download WHERE book_id=? AND state='imported')
+    """, (book["edition_id"], book_id)).fetchone()
+    if not ok:
+        raise Changed()
+    return book, siblings
+
+
+def identity(book):
+    return tuple(book[k] for k in ("id", "edition_id", "asin", "title", "author", "sequence"))
+
+
+def acceptable(hit):
+    return (hit.get("source") == "audiobookbay" and hit.get("guid") and
+            hit.get("verdict") in ("sicher", "unsicher") and not hit.get("bundle")
+            and not hit.get("hidden_until") and not hit.get("declined")
+            and 0 < (hit.get("size") or 0) <= 4 * 1024**3)
+
+
+def worker(job, release=None):
+    try:
+        book, siblings = missing(job["book"])
+        if identity(book) != job["identity"]:
+            raise Changed()
+        if release is not None:
+            if not acceptable(release) or not torrent.known(release["guid"]):
+                raise Changed()
+            # Keep the server's checks for duplicates, blocked releases and free space.
+            search.grab(book["id"], release, auto=False)
+            update = {"state": "queued"}
+        else:
+            # Read the configured torrent sources only. Do not run an automation
+            # task or change the results used by scheduled searches.
+            def enough(rows):
+                return search._sure_single(book, siblings, rows, set(search.rejected_reasons(book["id"])),
+                                           search.wrong_takes(book["id"]))
+            hits, warnings, _ = search._ask("audiobookbay", book, enough=enough)
+            for hit in hits:
+                hit.update(search.scoring.score(book, hit, siblings))
+            search._mark_blocked(book["id"], hits)
+            choices = {}
+            rows = []
+            for hit in sorted(hits, key=search._rank):
+                if not acceptable(hit) or not torrent.known(hit["guid"]):
+                    continue
+                choice = secrets.token_hex(16)
+                choices[choice] = hit
+                rows.append(dict(choice=choice, title=str(hit["title"])[:360],
+                                 source=str(hit.get("indexer") or "Torrent")[:96],
+                                 size=int(hit["size"]), confident=hit["verdict"] == "sicher"))
+                if len(rows) >= 40:
+                    break
+            update = dict(state="ready", choices=choices, rows=rows, partial=bool(warnings))
+    except (Changed, LookupError):
+        update = {"state": "changed"}
+    except Exception:
+        # Never expose upstream errors, source URLs or credentials.
+        update = {"state": "uncertain" if release is not None else "failed"}
+    with LOCK:
+        job.update(update, until=time.monotonic()+TTL)
+
+
+def handle(msg, user):
+    op = msg["op"]
+    if op == "ping":
+        return {"state": "paired"}
+    book_id = int(msg["book"])
+    if book_id <= 0:
+        raise Changed()
+    with LOCK:
+        now = time.monotonic()
+        for key in list(JOBS):
+            if JOBS[key]["until"] <= now:
+                del JOBS[key]
+        if op == "start":
+            book, _ = missing(book_id)
+            if (book["asin"] or "") != msg["asin"]:
+                raise Changed()
+            for key, job in JOBS.items():
+                if (job["user"] == user and job["identity"] == identity(book)
+                        and job["state"] == "ready" and job["rows"]):
+                    return dict(state="ready", ticket=key, rows=job["rows"], partial=job["partial"])
+            for key, job in JOBS.items():
+                if job["state"] in ("searching", "sending"):
+                    if job["book"] == book_id and job["user"] == user:
+                        return dict(state=job["state"], ticket=key)
+                    return {"state": "busy"}
+            if len(JOBS) >= 20:
+                return {"state": "busy"}
+            ticket = secrets.token_hex(16)
+            job = dict(book=book_id, identity=identity(book), user=user,
+                       state="searching", until=now+1200)
+            JOBS[ticket] = job
+            threading.Thread(target=worker, args=(job,), daemon=True).start()
+            return dict(state="searching", ticket=ticket)
+        job = JOBS.get(msg["ticket"])
+        if not job or job["user"] != user or job["book"] != book_id:
+            raise Changed()
+        if op == "approve":
+            if job["state"] != "ready" or msg["choice"] not in job["choices"]:
+                raise Changed()
+            if any(j["state"] == "sending" for j in JOBS.values()):
+                return {"state": "busy"}
+            selected = job["choices"][msg["choice"]]
+            # Invalidate every alternative, including previous searches for this book.
+            for other in JOBS.values():
+                if other["book"] == book_id and other["state"] == "ready":
+                    other.update(state="changed", choices={}, rows=[])
+            job.update(state="sending", until=now+1200)
+            threading.Thread(target=worker, args=(job, selected), daemon=True).start()
+        elif op != "poll":
+            raise Changed()
+        return {k: job[k] for k in ("state", "rows", "partial") if k in job}
+
+
+def sign(data):
+    return hmac.digest(KEY, data, "sha256").hex()
+
+
+def dispatch(body, signature, user):
+    if not signature.isascii() or not hmac.compare_digest(sign(body), signature):
+        return JSONResponse({}, 403)
+    try:
+        msg = json.loads(body)
+        nonce = msg["nonce"]
+        now = time.time()
+        if not isinstance(nonce, str) or len(nonce) != 32 or abs(int(msg["time"])-now) > 90:
+            raise ValueError()
+        with LOCK:
+            for old in list(NONCES):
+                if NONCES[old] < now:
+                    del NONCES[old]
+            if nonce in NONCES or len(NONCES) >= 1000:
+                raise ValueError()
+            NONCES[nonce] = now+181
+        try:
+            result = handle(msg, user)
+        except (LookupError, Changed, ValueError):
+            result = {"state": "changed"}
+        data = json.dumps(dict(result, nonce=nonce)).encode()
+        return JSONResponse({"data": base64.b64encode(data).decode(), "mac": sign(data)},
+                            headers={"Cache-Control": "no-store"})
+    except (TypeError, ValueError, KeyError):
+        return JSONResponse({}, 400)

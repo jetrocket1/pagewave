@@ -460,11 +460,20 @@ In the Windows owner profile, go to **My Library → Series → Missing books**.
 
 1. Enable sign-in in Wizarrd. Create a dedicated non-admin API key with access to your series.
 2. Choose **Connect Wizarrd** and enter the key. Pagewave protects it with your Windows account. Only use this on a trusted home network because HTTP sends the key unencrypted.
-3. Choose **Missing**, **Upcoming** or **Activity**. Search by title, author or series. **Refresh** reads Wizarrd’s latest catalogue. Use **Open Wizarrd** to review matches or run a server scan.
+3. Choose **Missing**, **Upcoming** or **Activity**. Search by title, author or series. **Refresh** reads Wizarrd’s latest catalogue. Use **Open Wizarrd** for server administration and import review.
+
+### Search for a recording
+
+Owners with the [optional Wizarrd approval service](../pi/wizarrd/README.md) can choose **Pair downloads** once and enter the server pairing key. The key stays protected by your Windows account. If you already see **Search** next to missing books, this PC is paired.
+
+1. Choose **Search** beside a missing volume. This sends a query to the configured torrent sources. You can close the window and reopen the search. Results expire after ten minutes.
+2. Check the title, edition, source, size and match confidence. Wizarrd can misidentify recordings. Only single recordings with known sizes up to 4 GiB are shown.
+3. Select **Review**. Choose **Back to results** to compare, close to cancel, or **Approve download** to queue that one recording on your server. Only approve material you are authorised to download and share. Torrents can upload while downloading.
+4. Check **Activity** and use **Refresh** for the latest status. If a confirmation is interrupted, check the queue before trying again. In a manual import setup, review the completed download in Wizarrd before it joins Audiobookshelf.
 
 Pagewave shows monitored editions with at least one matching Audiobookshelf item in your library. A missing book is a catalogue gap. It may have no available recording. An unconfirmed release shows **Date to be confirmed**. These entries stay out of your listening library and statistics.
 
-The view only reads series. Installing Pagewave does not set up sources, change automation or start downloads. **Disconnect** removes the saved key from this PC. Revoke it in Wizarrd to invalidate the key itself. Existing local series and gap indicators still work without Wizarrd.
+Without pairing, the view only reads series. Installing Pagewave does not set up sources, change automation or start downloads. **Disconnect** removes both saved keys from this PC. Revoke it in Wizarrd to invalidate the key itself. Existing local series and gap indicators still work without Wizarrd.
 
 ## Ratings, series and statistics
 

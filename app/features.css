@@ -1,4 +1,30 @@
 /* Library views */
+.gapSearch{font-size:14px;color:var(--green);padding:7px 10px;background:var(--controls);border:1px solid var(--line)}
+.gapSearch:hover{border-color:var(--green)}
+.gapSearch svg{width:16px;height:16px}
+.gapSeries li:has(.gapSearch){grid-template-columns:52px minmax(0,1fr) auto auto}
+.gapSeries .gapDate{color:var(--muted);font-size:13px}
+dialog:has(.releaseSheet){width:min(640px,92vw)}
+.releaseSheet{padding:26px;overflow-wrap:anywhere}
+.releaseBook,.releaseSheet li{display:flex;align-items:center;gap:16px}
+.releaseBook{background:var(--paper);padding:16px;border-radius:9px}
+.releaseBook .cover{width:74px;flex:none}
+.releaseSheet :is(small,.releaseInfo span,.releaseBook span){display:block;color:var(--muted);font-size:14px}
+.releaseSheet h3{margin:3px 0}
+.releaseSheet p{margin:18px 0;line-height:1.55}
+.releaseSheet ul{padding:0;list-style:none;max-height:40vh;overflow:auto;margin:0 0 16px}
+.releaseSheet li{padding:14px 6px;border-top:1px solid var(--line);justify-content:space-between}
+.releaseInfo{min-width:0}
+.releaseInfo span{margin-top:4px}
+#releaseResults>h3{margin-top:21px}
+#releaseResults>.releaseInfo{padding:13px 0;border-bottom:1px solid var(--line)}
+#releaseResults:focus{outline:none}
+@media(max-width:1040px){
+  .gapSeries li:has(.gapSearch){grid-template-columns:42px minmax(0,1fr) auto;gap:6px}
+  .gapSeries li:has(.gapSearch) .gapDate{grid-column:2}
+  .gapSearch{grid-area:1 / 3 / 3}
+}
+
 .seriesViews,.gapBar,.gapActions,.gapSource{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
 .seriesViews{gap:20px}
 .seriesList>.seriesViews{margin-bottom:25px;border-bottom:1px solid var(--line)}

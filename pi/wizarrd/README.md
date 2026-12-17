@@ -1,0 +1,36 @@
+# Optional Wizarrd approval service
+
+This integration is for **AudioBook Wizarrd 0.15.31** with a dedicated Windows owner account, a trusted private home network, configured torrent indexers and a working download client. It depends on Wizarrd internals. Keep the image pinned. These files do not install an indexer, downloader or VPN, or change your automated download policy.
+
+The desktop uses the existing series API and a separate pairing secret. Requests to the approval service and its replies use HMAC-SHA256. HTTP still exposes the series API key, catalogue and search results to observers. Keep port 8790 private. Use a dedicated instance for a household with a single shared library. The service checks monitored series with owned items across the server. It does not implement per-user library restrictions.
+
+## Server setup
+
+1. Back up the database and Compose file. Enable Wizarrd sign-in. Use a dedicated non-admin Wizarrd user named `pagewave-desktop-760`. Reserve that name exclusively for this integration. Generate an API key for that user. The overlay restricts the account's API key to the two series endpoints and signed release actions. Do not use an admin key.
+2. Copy this directory into a private folder named `approvals` next to the Wizarrd Compose file. From that Compose directory, run the following with Python 3. Replace the container name if needed. If you already have a Pagewave 7.6 overlay, extract the currently running API as shown. Keep other mounts in place.
+
+```sh
+umask 077
+docker exec pagewave-wizarrd cat /app/abw/api.py > approvals/source.py
+python3 approvals/overlay.py approvals/source.py approvals/api.py
+python3 -c "import secrets; open('approvals/pair','x').write(secrets.token_hex(32))"
+```
+
+3. Give the service user read access to these files. Add the following read-only mounts under the Wizarrd service's existing `volumes`. Replace any previous mount targeting `/app/abw/api.py`. Use a single Wizarrd worker because short-lived search results live in memory.
+
+```yaml
+- ./approvals/api.py:/app/abw/api.py:ro
+- ./approvals/pagewave_approvals.py:/app/abw/pagewave_approvals.py:ro
+- ./approvals/pair:/run/secrets/pagewave-approvals:ro
+```
+
+4. Validate the Compose file, recreate the Wizarrd service and check its health. Set both clocks correctly. The request clock tolerance is 90 seconds. Keep the pairing file private. Never commit it or enter it in chat.
+5. In the Pagewave owner profile, connect the series API key under **My Library → Series → Missing books**. Select **Pair downloads** and enter the 64-character key from the private pairing file. See the [Windows guide](../../docs/guide.md#search-for-a-recording).
+
+## Behaviour and maintenance
+
+Only a missing volume in a monitored edition with an owned Audiobookshelf item can be searched. The server asks its configured torrent sources and retains the original releases. Pagewave receives display fields and short-lived choices. It cannot submit an arbitrary torrent link. Approval consumes the selection and queues a manual transfer. The server's import policy still applies. Only download and share authorised recordings.
+
+The isolated test in `test_approvals.py` requires a disposable copy of a populated Wizarrd database and the mounted modules. It changes ownership only on an in-memory copy and replaces the downloader with a stub. Never run it on your live database.
+
+Before upgrading Wizarrd, disable automation, revoke the dedicated API key and review all overlays against the new server code. To roll back, restore the previous mounts and recreate the service. Rotate the pairing key and recreate the service to invalidate existing paired devices. Revoke the series key separately.

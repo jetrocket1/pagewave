@@ -8,13 +8,13 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.18.0/Pagewave-7.18.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.19.0/Pagewave-7.19.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.18.0/Pagewave-7.18.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v7.18.0/Pagewave-7.18.0-Pi.tar.gz">Companion for Pi</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v7.19.0/Pagewave-7.19.0-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v7.18.0">v7.18.0 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v7.19.0">v7.19.0 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -56,6 +56,8 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**[v7.19.0 · Companion player](pi/README.md#using-the-player)** · Larger playback buttons, separate chapter controls, a direct speed picker on phones and a clearer welcome screen for your library. Update the Windows host or [Pi Companion](pi/README.md#update-an-existing-pi) that serves your browser. Android and Fire TV remain on v7.18.0.
 
 **[v7.18.0 · Continue into the next GraphicAudio part](docs/wizarrd.md#multipart-graphicaudio-books)** · Finish part 1 and the same player picks up part 2 from its saved position. Available on Windows, Android, Fire TV, browser Connect and iPhone Companion.
 
@@ -114,7 +116,7 @@ This optional workflow needs a configured Wizarrd server. Search and approval re
 
 **[v7.0.0 · Pagewave Read Along](docs/read-along.md)** · Follow narration with automatic page turns and sync your reading position across Windows, Android and Fire TV.
 
-**[v6.6.0 · Pagewave Companion for Raspberry Pi](pi/README.md)** · Play audiobooks on your iPhone with the PC switched off. The Pi hosts the player and Audiobookshelf syncs your place with Windows, Android and Fire TV. [Download the Pi service](https://github.com/jetrocket1/pagewave/releases/tag/v7.18.0).
+**[v6.6.0 · Pagewave Companion for Raspberry Pi](pi/README.md)** · Play audiobooks on your iPhone with the PC switched off. The Pi hosts the player and Audiobookshelf syncs your place with Windows, Android and Fire TV. [Download the Pi service](https://github.com/jetrocket1/pagewave/releases/tag/v7.19.0).
 
 **[v6.5.0 · Pagewave Companion](docs/connect.md)** · Add Pagewave to your iPhone Home Screen. Search your shared books, continue listening, change chapters or speed and skip 15 seconds in either direction.
 

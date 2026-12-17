@@ -20,7 +20,7 @@
 <button hidden id="leave">Disconnect</button></header>
 <main>
 <section id="pairing" hidden>
-  <div><div class="overline">Listen at home</div><h1>Pair this screen</h1>
+  <div><h1>Pair this screen</h1>
     <p>On your PC, open <strong>Settings → Pagewave Connect</strong>. Enter the six digits shown there.</p>
     <output id="digits" aria-label="Pairing code"></output>
   </div>
@@ -33,34 +33,69 @@
   <button id="cancelPicker" hidden>‹ &nbsp; Back to books</button>
 </section>
 <section hidden id="library">
-  <div class="row"><h1 id="shelfTitle">Your books</h1>
+  <div class="row intro"><h1 id="shelfTitle">Your books</h1>
     <button id="switchProfile" class="profileBadge" hidden aria-controls="picker"></button>
     <span id="singleProfile" class="profileBadge" hidden></span>
-    <button id="filter" aria-pressed="false">In progress</button><button id="reload">Refresh</button>
   </div>
   <p id="welcome"></p>
   <button hidden id="handoff"></button>
+  <div class="row shelfTools">
+    <button id="filter" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9v9z"/></svg>In progress</button>
+    <button id="reload"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-.5 6M20 4v6h-6"/></svg>Refresh</button>
+  </div>
   <input class="phoneOnly" type="search" id="findBook" placeholder="Find a title, author or narrator" aria-label="Find a book" autocomplete="off">
   <div id="shelf"></div>
 </section>
 <section hidden id="playing">
-  <button id="back">‹ &nbsp; Library</button>
+  <div class="playerNav">
+    <button id="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>Library</button>
+    <div class="phoneOnly now"><img src="pagewave.svg" alt="Pagewave"><span id="saveSlot"></span></div>
+    <label class="phoneOnly speedPick">
+      <span id="speedText">1×</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      <select id="speedChoice" aria-label="Playback speed"></select>
+    </label>
+  </div>
   <div class="player">
-    <div id="art"></div>
-    <div><div class="overline" id="author"></div><h1 id="title"></h1>
-    <p id="chapter"></p>
-    <select class="phoneOnly" id="parts" aria-label="Jump to chapter"></select>
-    <input type="range" id="timeline" aria-label="Playback position" min="0" step="1" value="0">
-    <div class="row times"><span id="elapsed"></span><small id="chapterLeft"></small><span id="total"></span></div>
-    <div class="row controls">
-      <button id="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M5 4h2v16H5zM20 4v16L8 12z"/></svg></button>
-      <button id="rewind" aria-label="Back 15 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a9 9 0 1 0 5 0M6 2l4 2-3 3"/><text x="12" y="16" text-anchor="middle">15</text></svg></button>
-      <button id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="start" d="M6 3v18l15-9z"/><path class="pause" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg></button>
-      <button id="skip" aria-label="Forward 15 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a9 9 0 1 0 5 0M6 2l4 2-3 3"/><text x="12" y="16" text-anchor="middle">15</text></svg></button>
-      <button id="next" aria-label="Next chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M5 4h2v16H5zM20 4v16L8 12z"/></svg></button>
-      <button id="rate" aria-label="Playback speed">1×</button>
-    </div>
-    <small id="sync" role="status"></small>
+    <div class="jacket"><svg class="waves" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width=".65"><path d="M-4 62C66 25 98 177 210 117S354 12 404 61"/>
+<path d="M-4 67C66 32 98 174 210 120S354 19 404 66"/>
+<path d="M-4 72C66 39 98 171 210 123S354 26 404 71"/>
+<path d="M-4 77C66 46 98 168 210 126S354 33 404 76"/>
+<path d="M-4 82C66 53 98 165 210 129S354 40 404 81"/>
+<path d="M-4 87C66 60 98 162 210 132S354 47 404 86"/>
+<path d="M-4 92C66 67 98 159 210 135S354 54 404 91"/>
+<path d="M-4 97C66 74 98 156 210 138S354 61 404 96"/>
+<path d="M-4 102C66 81 98 153 210 141S354 68 404 101"/>
+<path d="M-4 107C66 88 98 150 210 144S354 75 404 106"/>
+<path d="M-4 112C66 95 98 147 210 147S354 82 404 111"/>
+<path d="M-4 117C66 102 98 144 210 150S354 89 404 116"/>
+<path d="M-4 122C66 109 98 141 210 153S354 96 404 121"/>
+<path d="M-4 127C66 116 98 138 210 156S354 103 404 126"/>
+<path d="M-4 132C66 123 98 135 210 159S354 110 404 131"/>
+<path d="M-4 137C66 130 98 132 210 162S354 117 404 136"/>
+<path d="M-4 142C66 137 98 129 210 165S354 124 404 141"/></g><path fill="currentColor" d="M48 33q0 7 6 7-6 0-6 7 0-7-6-7 6 0 6-7m307 108q0 9 7 9-7 0-7 9 0-9-7-9 7 0 7-9M377 28q0 5 4 5-4 0-4 5 0-5-4-5 4 0 4-5"/></svg><div id="art"></div></div>
+    <div class="deck">
+      <h1 id="title"></h1>
+      <div id="author"></div>
+      <div class="chapterNav">
+        <button id="prev" aria-label="Previous chapter" title="Previous chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M19 5.7Q19 4 17.5 5L8 11Q6.5 12 8 13l9.5 6q1.5 1 1.5-.7z"/></svg></button>
+        <div class="chapterPick">
+          <span id="chapterNumber" class="phoneOnly"></span>
+          <span id="chapter"></span>
+          <svg class="phoneOnly" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          <select class="phoneOnly" id="parts" aria-label="Jump to chapter"></select>
+        </div>
+        <button id="next" aria-label="Next chapter" title="Next chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M19 5.7Q19 4 17.5 5L8 11Q6.5 12 8 13l9.5 6q1.5 1 1.5-.7z"/></svg></button>
+      </div>
+      <input type="range" id="timeline" aria-label="Playback position" min="0" step="1" value="0">
+      <div class="row times"><span id="elapsed"></span><small id="chapterLeft"></small><span id="total"></span></div>
+      <div class="row controls">
+        <button id="rewind" aria-label="Back 15 seconds" title="Back 15 seconds"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M16 6.5a15 15 0 1 1-9 7M21 2l-5 4.5 5 4"/><text x="20" y="26" text-anchor="middle">15</text></svg></button>
+        <button id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="start" d="M6 4.6Q6 2.3 8 3.5l12.2 7.2q2 1.3 0 2.6L8 20.5q-2 1.2-2-1.1z"/><rect class="pause" x="5" y="4" width="5" height="16" rx="1.2"/><rect class="pause" x="14" y="4" width="5" height="16" rx="1.2"/></svg></button>
+        <button id="skip" aria-label="Forward 15 seconds" title="Forward 15 seconds"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M16 6.5a15 15 0 1 1-9 7M21 2l-5 4.5 5 4"/><text x="20" y="26" text-anchor="middle">15</text></svg></button>
+        <button id="rate" aria-label="Playback speed">1×</button>
+      </div>
+      <small id="sync" role="status"></small>
     </div>
   </div>
 </section>

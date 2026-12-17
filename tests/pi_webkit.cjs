@@ -170,6 +170,33 @@ const assert = require('node:assert/strict');
       throw e;
     });
     assert.deepEqual(order,['ga1','finish','ga2','finish']);
+    const playerSize=page.viewportSize();
+    for(const [width,height] of [[320,568],[375,667],[390,844],[844,390]]){
+      await page.setViewportSize({width,height});
+      const state=await page.evaluate(()=>{
+        const size=id=>{
+          const element=$(id),box=element.getBoundingClientRect();
+          const hit=document.elementFromPoint(box.x+box.width/2,box.y+box.height/2);
+          return [box.width,box.height,element.contains(hit)];
+        };
+        const message=$('notice').getBoundingClientRect(),play=$('play').getBoundingClientRect();
+        if(message.height>0&&message.top<play.bottom&&message.bottom>play.top)
+          throw new Error('Player alert covers the transport');
+        return {width:document.documentElement.scrollWidth,
+          controls:['play','skip','rewind','next','prev','parts','speedChoice','back'].map(size)};
+      });
+      assert(state.width<=width);
+      for(const [i,[w,h,reachable]] of state.controls.entries()){
+        const min=i===0?72:i<3?60:44;
+        assert(w>=min&&h>=min&&reachable,JSON.stringify({i,w,h,reachable,width}));
+      }
+    }
+    await page.setViewportSize(playerSize);
+    await page.locator('#speedChoice').selectOption('1.75');
+    assert.deepEqual(await page.evaluate(()=>[audio.playbackRate,$('speedText').textContent]),[1.75,'1.75×']);
+    await page.evaluate(()=>notice(''));
+    await capture('iphone-player');
+    console.log('PASS Companion touch targets, narrow view, landscape and direct speed selection');
     console.log('PASS WebKit multi-track GraphicAudio continuation after confirmed save');
   } finally {
     await browser.close();

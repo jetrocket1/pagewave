@@ -227,7 +227,7 @@ sealed partial class Bookrest {
             await TvWait(tv,"compact.matches && $('parts').options.length>1 && document.documentElement.scrollWidth<=innerWidth");
             await TvShot(tv,"companion-player");
             screen.Size=new Size(320,620);await Task.Delay(200);
-            await TvWait(tv,"document.documentElement.scrollWidth<=innerWidth && $('play').offsetWidth>=44");
+            await TvWait(tv,"document.documentElement.scrollWidth<=innerWidth && $('play').offsetWidth>=80 && $('skip').offsetWidth>=60 && $('rewind').offsetWidth>=60 && $('parts').offsetHeight>=48 && $('speedChoice').offsetHeight>=44");
             screen.Dock=DockStyle.Fill;
             await tv.ExecuteScriptAsync("audio.pause();seek(19,false)");
             await TvWait(tv,"Math.abs(sample.pos-19000)<50 && !conflict && !$('savedMark').hidden && $('savedMark').title==='Saved on PC' && !$('sync').textContent && $('play').getAttribute('aria-label')==='Play'");

@@ -21,9 +21,16 @@ function savedMark(visible){
   mark.setAttribute('aria-label',label);
 }
 function notice(message){$('notice').textContent=message;}
+function placeSaveMark(){
+  const holder=compact.matches&&screen==='playing'?$('saveSlot'):document.querySelector('.brand');
+  holder.appendChild($('savedMark'));
+}
+compact.addEventListener('change',placeSaveMark);
 function show(id){
   document.querySelector('.finishEditor')?.remove();
   screen=id;
+  document.body.dataset.screen=id;
+  placeSaveMark();
   if(direct)window.CompanionShelf?.screen(id,profile?.missing===true);
   savedMark(false);
   for(const name of ['pairing','picker','library','playing'])$(name).hidden=name!==id;
@@ -82,6 +89,7 @@ for(const k of ['1','2','3','4','5','6','7','8','9','⌫','0','Pair']){
 }
 function art(b){
   const div=document.createElement('div'),title=document.createElement('span');
+  div.setAttribute('aria-hidden','true');
   div.className='art t'+(b.title.length%5);title.textContent=b.title;div.appendChild(title);
   if(b.cover){
     const img=document.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';
@@ -136,7 +144,13 @@ function list(focus){
     const btn=document.createElement('button'),title=document.createElement('b'),detail=document.createElement('small');
     title.textContent=b.title;
     detail.textContent=(b.done?'Finished':b.pos?Math.floor(b.pos/10/b.duration)+'% · '+clock(b.pos/1000):clock(b.duration))+' · '+(b.author||'Unknown author');
-    btn.append(art(b),title,detail);btn.onclick=()=>openBook(b);
+    const cover=art(b);
+    if(b.pos>0&&!b.done){
+      const progress=document.createElement('progress');
+      progress.max=b.duration;progress.value=b.pos/1000;
+      cover.appendChild(progress);
+    }
+    btn.append(cover,title,detail);btn.onclick=()=>openBook(b);
     if(direct&&b.done){
       const card=document.createElement('div'),edit=document.createElement('button');
       card.className='finishedCard';edit.className='editFinish';
@@ -267,7 +281,16 @@ function greet(){
   const finished=!lead&&books.filter(b=>b.done&&b.series).sort((a,b)=>b.played-a.played)[0];
   const target=lead?.from?lead:finished&&nextVolume(finished,books);
   jump.hidden=!target;
-  jump.textContent=!target?'':lead?'Continue here · '+lead.title+' · '+clock(lead.pos/1000):'Next in series · '+target.title;
+  jump.replaceChildren();
+  if(target){
+    const info=document.createElement('span'),action=document.createElement('strong'),
+          name=document.createElement('b'),detail=document.createElement('small');
+    action.textContent=lead?'Continue listening':'Next in series';
+    name.textContent=target.title;
+    detail.textContent=lead?clock(lead.pos/1000)+' · '+Math.floor(100*lead.pos/1000/lead.duration)+'% played':target.author;
+    info.append(action,name,detail);
+    jump.append(art(target),info);
+  }
   jump.onclick=()=>{if(target&&books.includes(target))openBook(target);};
   if(target&&lead){$('welcome').textContent='Last heard on '+lead.from;return;}
   const next=lead&&(lead.chapters.find(c=>c.at>lead.pos/1000)?.at||lead.duration);
@@ -294,12 +317,14 @@ function update(){
   if(!selected)return;
   const t=position(),index=chapterIndex(t);
   label('chapter',selected.chapters[index].title);
+  label('chapterNumber',(index+1)+' of '+selected.chapters.length+' · '+clock(selected.chapters[index].at));
   if($('parts').selectedIndex!==index)$('parts').selectedIndex=index;
   const end=selected.chapters[index+1]?.at||selected.duration;
   label('chapterLeft',clock(Math.max(0,end-t)/speed)+' left in chapter');
   label('elapsed',clock(t));
   label('total',clock(selected.duration));
   timeline.value=t;
+  timeline.style.setProperty('--played',Math.min(100,t*100/selected.duration).toFixed(2)+'%');
   const playLabel=audio.paused?'Play':'Pause';
   if($('play').getAttribute('aria-label')!==playLabel){
     $('play').setAttribute('aria-label',playLabel);
@@ -309,6 +334,8 @@ function update(){
   if(timeline.getAttribute('aria-valuetext')!==time)timeline.setAttribute('aria-valuetext',time);
   $('next').disabled=index+1>=selected.chapters.length;
   label('rate',speed+'×');
+  label('speedText',speed+'×');
+  if(+$('speedChoice').value!==speed)$('speedChoice').value=String(speed);
   const rateLabel='Playback speed, '+speed+'×';
   if($('rate').getAttribute('aria-label')!==rateLabel)$('rate').setAttribute('aria-label',rateLabel);
 }
@@ -414,6 +441,8 @@ async function openBook(b,previous=null){
   for(const [index,c] of b.chapters.entries())$('parts').add(new Option(c.title+' · '+clock(c.at),index));
   mobileMedia(b);
   selected=b;part=-1;conflict=false;speed=b.speed;lastSent=Date.now();
+  const options=[...new Set([...speeds,speed])].sort((a,b)=>a-b);
+  $('speedChoice').replaceChildren(...options.map(n=>new Option(n+'×',String(n),false,n===speed)));
   show('playing');$('sync').textContent='';$('art').textContent='';$('art').appendChild(art(b));
   $('author').textContent=b.author||'Unknown author';$('title').textContent=b.title;
   timeline.max=Math.ceil(b.duration);
@@ -452,10 +481,12 @@ $('next').onclick=()=>{
   const next=selected?.chapters[chapterIndex(position())+1];
   if(next)seek(next.at,!audio.paused);
 };
-$('rate').onclick=()=>{
-  speed=[.5,.75,1,1.25,1.5,1.75,2].find(n=>n>speed)||.5;
-  audio.playbackRate=speed;update();
-};
+const speeds=[.5,.75,1,1.25,1.5,1.75,2];
+function changeSpeed(rate){
+  speed=rate;audio.playbackRate=speed;audio.defaultPlaybackRate=speed;update();
+}
+$('rate').onclick=()=>changeSpeed(speeds.find(n=>n>speed)||.5);
+$('speedChoice').onchange=e=>changeSpeed(+e.target.value);
 timeline.oninput=()=>seek(+timeline.value,!audio.paused);
 audio.onloadedmetadata=()=>{
   if(initialSeek!=null&&Math.abs(audio.currentTime-initialSeek)>.25)audio.currentTime=initialSeek;
@@ -501,7 +532,7 @@ document.addEventListener('focusin',clearRemoteFocus);
 document.addEventListener('keydown',e=>{
   const k=e.key,active=document.activeElement;
   if(direct&&screen==='pairing')return;
-  if(screen==='missing'||active===$('parts')||active===$('findBook'))return;
+  if(screen==='missing'||active===$('parts')||active===$('speedChoice')||active===$('findBook'))return;
   if(screen==='pairing'&&(/^[0-9]$/.test(k)||k==='Backspace')){e.preventDefault();key(k==='Backspace'?'⌫':k);return;}
   const back=['Escape','Backspace','GoBack','BrowserBack'].includes(k)||e.keyCode===10009;
   if(screen==='picker'&&profile&&back){e.preventDefault();cancelPicker();return;}

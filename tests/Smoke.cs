@@ -1164,7 +1164,7 @@ sealed partial class Bookrest {
                  {book:'22',asin:'A000000022',title:'The Midnight Crossing',author:'A. Writer',volume:'2',date:'2024-03-14',status:'missing'},
                  {book:'30',asin:'A000000030',title:'Beyond the Lanterns',author:'A. Writer',volume:'10',date:'2026-04-03',status:'missing'},
                  {title:'The Long Road',author:'A. Writer',volume:'11',date:'2200-01-01',status:'upcoming'},
-                 {title:'Harbour Lights',author:'A. Writer',volume:'5',date:'',status:'review'}]},
+                 {book:'25',title:'Harbour Lights',author:'A. Writer',volume:'5',date:'',status:'review'}]},
                 {name:'Unrelated',books:[{item:'not-local',status:'owned'},{title:'Excluded',volume:'1',status:'missing'}]}
               ]};
               call=(op,...args)=>op==='wizSeries'?Promise.resolve(wizData):normalCall(op,...args);
@@ -1199,6 +1199,31 @@ sealed partial class Bookrest {
             await Check("$('collection').textContent.includes('Date to be confirmed')&&!$('collection').textContent.includes('2200')");
             await Js("document.querySelector('[data-view=activity]').click()");
             await Check("$('collection').textContent.includes('Review needed')");
+            await Js(@"window.transfer=wizData.editions[0].books.find(b=>b.book==='25');
+              window.filesApproved=0;
+              call=async(op,p)=>{
+                if(op==='wizSeries')return wizData;
+                if(op!=='wizRelease')return normalCall(op,p);
+                if(p.action==='reviewImport')return {state:'checking',ticket:'import-job'};
+                if(p.action==='importStatus')return {state:'review',choice:'checked',details:{
+                  title:'Harbour Lights',author:'A. Writer',series:'The Demo Series',volume:'5',narrator:'Robin Reed',
+                  release:'Harbour Lights · Unabridged',source:'The Audio Library',size:643000000,audio:1,files:2,
+                  destination:'The Demo Series/05 - Harbour Lights',warning:true,checks:[
+                    {status:'ok',name:'Audio',text:'One M4B file'},
+                    {status:'warn',name:'Runtime',text:'12 minutes longer than the catalogue edition.'}]}};
+                if(p.action==='approveImport'){filesApproved++;window.importMessage=p;transfer.status='imported';return {state:'imported'}}
+                throw new Error('Unexpected request')};
+              document.querySelector('[data-do=wizImport]').click()");
+            await WaitJs("dialog.querySelector('[data-import=approve]')?.disabled");
+            await Check("filesApproved===0&&dialog.textContent.includes('12 minutes')&&dialog.textContent.includes('05 - Harbour Lights')");
+            await Shot("review-import");
+            await Js("dialog.querySelector('.actions [data-do=close]').click()");
+            await Check("!dialog.open&&filesApproved===0");
+            await Js("document.querySelector('[data-do=wizImport]').click()");
+            await WaitJs("dialog.querySelector('.importAck input')");
+            await Js("dialog.querySelector('.importAck input').click();window.importButton=dialog.querySelector('[data-import=approve]');importButton.click();importButton.click()");
+            await WaitJs("!dialog.open&&filesApproved===1&&$('collection').textContent.includes('Awaiting sync')");
+            await Check("!document.querySelector('[data-do=wizImport]')&&importMessage.book==='25'&&importMessage.ticket==='import-job'&&importMessage.choice==='checked'&&!importMessage.path&&!importMessage.overwrite");
             await Js("document.querySelector('[data-view=missing]').click();$('search').value='crossing';render()");
             await Check("document.querySelectorAll('.gapSeries li').length===1");
             await Js("call=()=>new Promise(r=>window.finishWiz=r);document.querySelector('[data-do=wizReload]').click();navigate('all');finishWiz(wizData);call=normalCall");

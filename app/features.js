@@ -264,6 +264,78 @@ const MissingBooks=(()=>{
         return false;
       });
   }
+  function reviewImport(book){
+    const group=groups().find(g=>g.books.some(b=>b.book===book&&['verified','review'].includes(b.status)));
+    if(!group||!result.paired)return;
+    const seq=request;
+    dialog.innerHTML='<section class="releaseSheet">'+dialogHeader('Review import')+
+      '<div id="importPreview" tabindex="-1"></div></section>';
+    dialog.showModal();
+    const panel=$('importPreview');
+    const current=()=>seq===request&&bound===account()&&page==='series'&&dialog.open&&panel===$('importPreview');
+    const later='<button class="secondary" data-do="close">Later</button>';
+    let ticket='',choice='',pending=false;
+    function status(text,refresh=false){
+      panel.innerHTML='<p role="status">'+esc(text)+'</p>'+(refresh?'<div class="actions"><button class="secondary" data-import="refresh">Refresh activity</button></div>':'');
+    }
+    function preview(d){
+      const checks=[...d.checks].sort((a,b)=>Number(b.status==='warn')-Number(a.status==='warn'));
+      const count=(n,unit)=>n+' '+unit+(n===1?'':'s');
+      panel.innerHTML='<div class="releaseBook">'+cover(group.anchor)+'<div><small>'+esc(d.series||group.name)+
+        (d.volume?' · #'+esc(d.volume):'')+'</small><h3>'+esc(d.title)+'</h3><span>'+esc(d.author||'Unknown author')+
+        (d.narrator?' · Narrated by '+esc(d.narrator):'')+'</span></div></div>'+
+        '<div class="releaseInfo"><strong>'+esc(d.release)+'</strong><span>'+esc(d.source||'Wizarrd')+' · '+diskSize(d.size)+' · '+
+        count(d.audio,'audio track')+(d.files>d.audio?' · '+count(d.files-d.audio,'extra file'):'')+'</span></div>'+
+        '<div class="importDestination"><small>New library folder</small><strong>'+esc(d.destination)+'</strong></div>'+
+        '<details class="importChecks" '+(d.warning?'open':'')+'><summary>'+
+        (d.warning?'Review before importing':count(checks.length,'check')+' passed')+'</summary><ul>'+
+        checks.map(c=>'<li><strong>'+(c.status==='warn'?'Warning · ':'')+esc(c.name)+'</strong><span>'+esc(c.text)+'</span></li>').join('')+'</ul></details>'+
+        (d.warning?'<label class="importAck"><input type="checkbox"> I’ve reviewed the warnings and want this recording.</label>':'')+
+        '<div class="actions">'+later+'<button class="primary" data-import="approve" '+(d.warning?'disabled':'')+'>Approve import</button></div>';
+      const check=panel.querySelector('input');
+      if(check)check.onchange=()=>panel.querySelector('[data-import=approve]').disabled=!check.checked;
+      panel.focus({preventScroll:true});
+    }
+    async function run(commit){
+      if(pending||!current()||(commit&&!choice))return;
+      pending=true;
+      status(commit?'Importing the recording on your server…':'Checking the recording and destination…');
+      const ask=action=>call('wizRelease',{...args(),book,action,ticket,choice});
+      const uncertain='Couldn’t confirm the import. Refresh Activity before trying again.';
+      let started=commit;
+      try{
+        let reply=await ask(commit?'approveImport':'reviewImport');
+        if(!commit)ticket=reply.ticket;
+        const until=Date.now()+10*60*1000;
+        while(current()&&['checking','importing'].includes(reply.state)){
+          if(reply.state==='importing')started=true;
+          if(Date.now()>until)throw new Error('The server is still busy. Refresh Activity shortly.');
+          await new Promise(resolve=>setTimeout(resolve,started?1500:550));
+          if(!current())return;
+          reply=await ask('importStatus');
+        }
+        if(!current())return;
+        if(reply.state==='review'&&!started){
+          choice=reply.choice;
+          preview(reply.details);
+        }else if(reply.state==='imported'){
+          dialog.close();load();
+          toast('Imported. The book will appear after Audiobookshelf scans the folder.',7000);
+        }else if(reply.state==='blocked')status(reply.message,true);
+        else if(reply.state==='changed')status('The review has expired or the recording has changed. Refresh Activity to review it again.',true);
+        else if(reply.state==='busy')status('Another import is in progress. Try again shortly.',true);
+        else status(started||reply.state==='uncertain'?uncertain:'Couldn’t prepare the review. Check that the server supports import approvals.',true);
+      }catch(e){if(current())status(started?uncertain:e.message,true);}
+      finally{pending=false;}
+    }
+    panel.onclick=e=>{
+      const button=e.target.closest('[data-import]');
+      if(!button||button.disabled||pending||!current())return;
+      if(button.dataset.import==='refresh'){dialog.close();load();}
+      else if(button.dataset.import==='approve')run(true);
+    };
+    run(false);
+  }
   function releases(book){
     const group=groups().find(g=>g.books.some(b=>b.book===book&&b.status==='missing'));
     if(!group||!result.paired)return;
@@ -291,7 +363,7 @@ const MissingBooks=(()=>{
     function review(index){
       selected=rows[index];
       panel.innerHTML='<h3>Approve this download?</h3>'+details(selected)+
-        '<p>Wizarrd will send this recording to the download client on your server. You’ll review the import separately.</p>'+
+        '<p>Wizarrd will send this recording to the download client on your server. When verification finishes, review the import in Activity.</p>'+
         '<p>Torrents can upload while downloading. Only approve recordings you have permission to download and share.</p>'+
         '<div class="actions">'+btn('back','Back to results')+btn('approve','Approve download',true)+'</div>';
       panel.querySelector('button').focus();
@@ -356,6 +428,7 @@ const MissingBooks=(()=>{
   function action(name,el){
     if(!ownerActive())return;
     if(name==='wizPair')pair();
+    if(name==='wizImport')reviewImport(el.dataset.book);
     if(name==='wizSearch')releases(el.dataset.book);
     if(name==='seriesView'){
       const next=el.dataset.view;
@@ -389,8 +462,10 @@ const MissingBooks=(()=>{
   const category=b=>['missing','upcoming'].includes(b.status)?b.status:'activity';
   function row(b){
     const date=/^(19|20)\d\d-\d\d-\d\d$/.test(b.date)?new Date(b.date+'T12:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'Date to be confirmed';
-    const label=category(b)==='activity'?({review:'Review needed',failed:'Failed',downloading:'Downloading',searching:'Searching',verified:'Verified'})[b.status]||'Check Wizarrd':date;
-    const find=b.status==='missing'&&result.paired?'<button class="gapSearch" data-do="wizSearch" data-book="'+esc(b.book)+'" aria-label="Search for '+esc(b.title)+'">'+icon('search')+'Search</button>':'';
+    const label=category(b)==='activity'?({review:'Review needed',failed:'Failed',downloading:'Downloading',searching:'Searching',verified:'Verified',arrived:'Checking files',imported:'Imported · Awaiting sync'})[b.status]||'Check Wizarrd':date;
+    const find=result.paired&&['review','verified'].includes(b.status)?
+      '<button class="gapSearch" data-do="wizImport" data-book="'+esc(b.book)+'" aria-label="Review import for '+esc(b.title)+'">Review import</button>':
+      b.status==='missing'&&result.paired?'<button class="gapSearch" data-do="wizSearch" data-book="'+esc(b.book)+'" aria-label="Search for '+esc(b.title)+'">'+icon('search')+'Search</button>':'';
     return '<li><span class="gapVolume">'+(b.volume?'#'+esc(b.volume):'—')+'</span><div><strong>'+esc(b.title)+'</strong><small>'+esc(b.author)+'</small></div><span class="gapDate">'+esc(label)+'</span>'+find+'</li>';
   }
   function render(query){
@@ -576,7 +651,7 @@ function featureAction(action,el,b){
   const id=el.closest('[data-mark]')?.dataset.mark;
   const mark=id&&b?.bookmarks?.find(m=>m.id===id);
   switch(action){
-    case 'wizPair':case 'wizSearch':case 'seriesView':case 'wizOpen':case 'wizReload':case 'wizLink':case 'wizForget':
+    case 'wizPair':case 'wizImport':case 'wizSearch':case 'seriesView':case 'wizOpen':case 'wizReload':case 'wizLink':case 'wizForget':
       MissingBooks.action(action,el);break;
     case 'desk':openDesk();break;
     case 'plan':listeningPlan(b);break;

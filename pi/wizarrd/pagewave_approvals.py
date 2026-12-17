@@ -98,6 +98,9 @@ def handle(msg, user):
     op = msg["op"]
     if op == "ping":
         return {"state": "paired"}
+    if op in ("reviewImport", "approveImport", "importStatus"):
+        from . import pagewave_imports
+        return pagewave_imports.handle(msg, user)
     book_id = int(msg["book"])
     if book_id <= 0:
         raise Changed()

@@ -16,6 +16,18 @@ dialog:has(.releaseSheet){width:min(640px,92vw)}
 .releaseSheet li{padding:14px 6px;border-top:1px solid var(--line);justify-content:space-between}
 .releaseInfo{min-width:0}
 .releaseInfo span{margin-top:4px}
+#importPreview:focus{outline:none}
+#importPreview>.releaseInfo{margin:17px 0 12px;overflow-wrap:anywhere}
+.importDestination strong{font-weight:600;font-size:14px}
+.importChecks{border-block:1px solid var(--line);padding:12px 0;margin-top:18px}
+.importChecks summary{cursor:pointer;font-weight:600;color:var(--green)}
+.importChecks:has(+.importAck) summary{color:var(--terra)}
+.importChecks ul{max-height:23vh;margin:8px 0 0}
+.importChecks li{align-items:baseline;justify-content:start;padding:8px 4px;font-size:14px}
+.importChecks li strong{flex:0 0 30%}
+.importChecks li span{flex:1;min-width:0}
+.importAck{display:flex;align-items:center;gap:10px;margin-top:15px;font-size:14px}
+.importAck input{margin:0}
 #releaseResults>h3{margin-top:21px}
 #releaseResults>.releaseInfo{padding:13px 0;border-bottom:1px solid var(--line)}
 #releaseResults:focus{outline:none}

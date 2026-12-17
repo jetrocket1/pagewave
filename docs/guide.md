@@ -460,7 +460,7 @@ In the Windows owner profile, go to **My Library → Series → Missing books**.
 
 1. Enable sign-in in Wizarrd. Create a dedicated non-admin API key with access to your series.
 2. Choose **Connect Wizarrd** and enter the key. Pagewave protects it with your Windows account. Only use this on a trusted home network because HTTP sends the key unencrypted.
-3. Choose **Missing**, **Upcoming** or **Activity**. Search by title, author or series. **Refresh** reads Wizarrd’s latest catalogue. Use **Open Wizarrd** for server administration and import review.
+3. Choose **Missing**, **Upcoming** or **Activity**. Search by title, author or series. **Refresh** reads Wizarrd’s latest catalogue. Use **Open Wizarrd** for server administration.
 
 ### Search for a recording
 
@@ -469,7 +469,18 @@ Owners with the [optional Wizarrd approval service](../pi/wizarrd/README.md) can
 1. Choose **Search** beside a missing volume. This sends a query to the configured torrent sources. You can close the window and reopen the search. Results expire after ten minutes.
 2. Check the title, edition, source, size and match confidence. Wizarrd can misidentify recordings. Only single recordings with known sizes up to 4 GiB are shown.
 3. Select **Review**. Choose **Back to results** to compare, close to cancel, or **Approve download** to queue that one recording on your server. Only approve material you are authorised to download and share. Torrents can upload while downloading.
-4. Check **Activity** and use **Refresh** for the latest status. If a confirmation is interrupted, check the queue before trying again. In a manual import setup, review the completed download in Wizarrd before it joins Audiobookshelf.
+4. Check **Activity** and use **Refresh** for the latest status. If a confirmation is interrupted, check the queue before trying again.
+
+### Review an import
+
+With the Windows owner profile and the [v7.8 server integration](../pi/wizarrd/README.md), go to **My Library → Series → Missing books → Activity**. Existing paired PCs keep their pairing after the server upgrade.
+
+1. Choose **Refresh**. When verification finishes, choose **Review import** beside the recording.
+2. Compare the release, narrator, file count, size and destination. The folder shown is relative to your server’s library root. Expand the verification checks to see details. Warnings require acknowledgement.
+3. Choose **Later** to leave the recording untouched or **Approve import** to add it to a new folder. The server checks the files and destination again. Reviews expire after ten minutes.
+4. **Imported · Awaiting sync** means the files are in place and the library is catching up. Give Audiobookshelf time to scan and Pagewave time to sync. Refresh Activity if you closed the dialog while the import was running.
+
+This workflow supports single torrent recordings for monitored series. It cannot force failed checks, overwrite an existing book, merge into a folder, import a bundle or delete a recording. Automatic imports keep their existing policy. If a check blocks the import, resolve the issue on the server before trying again.
 
 Pagewave shows monitored editions with at least one matching Audiobookshelf item in your library. A missing book is a catalogue gap. It may have no available recording. An unconfirmed release shows **Date to be confirmed**. These entries stay out of your listening library and statistics.
 

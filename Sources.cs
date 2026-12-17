@@ -141,9 +141,10 @@ sealed class Sources {
         int book;
         bool ping=op=="ping";
         if(!Int32.TryParse(S(p,"book"),out book))book=0;
-        if(!ping&&((op!="start"&&op!="poll"&&op!="approve")||book<1||
-            (op!="start"&&!Regex.IsMatch(ticket,@"^[0-9a-f]{32}\z"))||
-            (op=="approve"&&!Regex.IsMatch(choice,@"^[0-9a-f]{32}\z"))))
+        bool begin=op=="start"||op=="reviewImport", approve=op=="approve"||op=="approveImport";
+        if(!ping&&((!begin&&!approve&&op!="poll"&&op!="importStatus")||book<1||
+            (!begin&&!Regex.IsMatch(ticket,@"^[0-9a-f]{32}\z"))||
+            (approve&&!Regex.IsMatch(choice,@"^[0-9a-f]{32}\z"))))
             throw new InvalidDataException("Select a fresh search result.");
         string pairing=ping?S(p,"pairing").Trim():ApprovalKey(binding);
         if(!Regex.IsMatch(pairing,@"^[0-9a-fA-F]{64}\z"))throw new InvalidOperationException("Pair this PC with the Wizarrd approval service first.");
@@ -167,6 +168,15 @@ sealed class Sources {
                     File.WriteAllBytes(ApprovalPath,ProtectedData.Protect(Utf(binding+pairing),null,DataProtectionScope.CurrentUser));
                 return reply;
             }
+        }
+    }
+    static string SeriesBookState(Map b) {
+        string state=S(b,"state"),transfer=S(Obj(b,"download"),"state");
+        if(state=="owned"||state=="ignored")return state;
+        switch(transfer){
+            case "arrived":case "verified":case "review":case "imported":return transfer;
+            case "queued":case "downloading":return "downloading";
+            default:return state=="searching"&&transfer==""?"missing":state;
         }
     }
     async Task<object> MissingBooks(Account a,Map p,string op) {
@@ -203,7 +213,7 @@ sealed class Sources {
                         editions.Add(new {name=S(ed,"name"),stale=S(ed,"sync_error")!="",
                             books=json.ConvertToType<Map[]>(ed["books"]).Select(b=>new {
                                 title=S(b,"title"),author=S(b,"author"),volume=S(b,"sequence"),
-                                book=S(b,"id"),asin=S(b,"asin"),date=S(b,"release_date"),status=S(b,"state")=="searching"&&Obj(b,"download")==null?"missing":S(b,"state"),item=S(b,"abs_item_id")
+                                book=S(b,"id"),asin=S(b,"asin"),date=S(b,"release_date"),status=SeriesBookState(b),item=S(b,"abs_item_id")
                             }).ToArray()});
                     }
                 }

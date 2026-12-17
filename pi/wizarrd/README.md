@@ -4,6 +4,10 @@ This integration is for **AudioBook Wizarrd 0.15.31** with a dedicated Windows o
 
 The desktop uses the existing series API and a separate pairing secret. Requests to the approval service and its replies use HMAC-SHA256. HTTP still exposes the series API key, catalogue and search results to observers. Keep port 8790 private. Use a dedicated instance for a household with a single shared library. The service checks monitored series with owned items across the server. It does not implement per-user library restrictions.
 
+## Upgrade from 7.7
+
+Back up the database and Compose file. Keep the existing API overlay and pairing secret. Replace the mounted `pagewave_approvals.py` with the 7.8 version and add the new `pagewave_imports.py` mount shown below. Recreate the Wizarrd service. Keep the existing automation rules. Confirm your configured torrent staging and library roots are correct before approving anything.
+
 ## Server setup
 
 1. Back up the database and Compose file. Enable Wizarrd sign-in. Use a dedicated non-admin Wizarrd user named `pagewave-desktop-760`. Reserve that name exclusively for this integration. Generate an API key for that user. The overlay restricts the account's API key to the two series endpoints and signed release actions. Do not use an admin key.
@@ -21,6 +25,7 @@ python3 -c "import secrets; open('approvals/pair','x').write(secrets.token_hex(3
 ```yaml
 - ./approvals/api.py:/app/abw/api.py:ro
 - ./approvals/pagewave_approvals.py:/app/abw/pagewave_approvals.py:ro
+- ./approvals/pagewave_imports.py:/app/abw/pagewave_imports.py:ro
 - ./approvals/pair:/run/secrets/pagewave-approvals:ro
 ```
 
@@ -31,6 +36,8 @@ python3 -c "import secrets; open('approvals/pair','x').write(secrets.token_hex(3
 
 Only a missing volume in a monitored edition with an owned Audiobookshelf item can be searched. The server asks its configured torrent sources and retains the original releases. Pagewave receives display fields and short-lived choices. It cannot submit an arbitrary torrent link. Approval consumes the selection and queues a manual transfer. The server's import policy still applies. Only download and share authorised recordings.
 
-The isolated test in `test_approvals.py` requires a disposable copy of a populated Wizarrd database and the mounted modules. It changes ownership only on an in-memory copy and replaces the downloader with a stub. Never run it on your live database.
+The import service selects the completed download on the server. Approval uses a separate, single-use choice bound to that review, book and API user. The server compares verification data, the destination and file metadata again before invoking Wizarrd’s standard import with overwrite disabled. This metadata check does not hash the audio. The UI shows a relative destination. A successful import requests an Audiobookshelf scan, which can finish later.
+
+Run `test_approvals.py` and `test_imports.py` only in a network-disabled disposable instance with the mounted modules, a writable temporary /data, FFmpeg and a copy of a populated Wizarrd database containing a missing English volume. The first test uses a stub downloader. The second uses a generated M4B, temporary staging and library folders and a stub scan callback. Never run the tests on your live database.
 
 Before upgrading Wizarrd, disable automation, revoke the dedicated API key and review all overlays against the new server code. To roll back, restore the previous mounts and recreate the service. Rotate the pairing key and recreate the service to invalidate existing paired devices. Revoke the series key separately.

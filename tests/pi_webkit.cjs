@@ -29,8 +29,39 @@ const assert = require('node:assert/strict');
     assert(flags.includes('SameSite=Strict') && session.httpOnly);
     assert.equal(await page.evaluate(()=>document.cookie),'');
     assert(Math.abs(session.expires-Date.now()/1000-30*86400)<60);
-    await page.getByText('The Glasshouse', {exact:true}).first().waitFor({state:'visible'});
+    await page.waitForSelector('#homeRows');
+    await page.locator('#homeRows').getByText('The Glasshouse',{exact:true}).first().waitFor();
+    assert(await page.locator('#tabHome').getAttribute('aria-current')==='page');
+    await page.evaluate(()=>{
+      const sample=books[0];
+      const demo=(id,title,extras)=>({...sample,id,title,series:'',volume:null,author:'Ada Harper',
+        duration:36000,played:0,pos:0,done:false,finishedAt:0,cover:false,...extras});
+      books=[
+        demo('1','The Glasshouse',{pos:16200000,played:Date.now()}),
+        demo('2','North Harbour',{author:'R. West',series:'Harbour',volume:1}),
+        demo('3','Crossing',{author:'R. West',series:'Harbour',volume:4,done:true,played:10}),
+        demo('4','The Fifth Tide',{author:'R. West',series:'Harbour',volume:5}),
+        demo('5','Maps of Winter',{series:'Winter',volume:1}),
+        demo('6','Amber Coast',{author:'E. Dean',series:'Amber',volume:2,pos:3600000,played:20}),
+        demo('7','Amber Spring',{series:'Amber',volume:3}),
+        demo('8','Among the Pines',{author:'S. Kay'}),
+        demo('9','A Quiet Town',{author:'P. Dale',series:'Town',volume:1,done:true,played:5}),
+        demo('10','The Tram at Midnight',{author:'P. Dale',series:'Town',volume:2})
+      ];
+      greet();list();
+    });
+    assert((await page.locator('#handoff').innerText()).includes('45%'));
+    assert.deepEqual(await page.locator('.bookRail[aria-label="Up next in your series"] b').allTextContents(),['The Fifth Tide','The Tram at Midnight']);
+    assert.equal(await page.locator('.bookRail[aria-label="Picked for you"] b').first().innerText(),'Maps of Winter');
+    assert(!(await page.locator('#homeRows').innerText()).includes('Amber Spring'));
+    if(process.env.PAGEWAVE_SHOTS)await page.screenshot({path:process.env.PAGEWAVE_SHOTS+'/iphone-home.png'});
+    await page.click('#tabLibrary');
+    await page.waitForSelector('#findBook');
+    await page.click('#tabHome');
+    await page.waitForSelector('#homeRows');
+    console.log('PASS Home resume progress, author picks, next volume and return navigation');
     await page.reload();
+    await page.click('#tabLibrary');
     await page.waitForSelector('#findBook');
     console.log('WebKit sign-in, catalogue and session reload passed');
     const press = name => page.getByRole('button',{name,exact:true}).click();
@@ -48,6 +79,7 @@ const assert = require('node:assert/strict');
     await press('Save date');
     await page.getByText('Finished · 2024-03-01').waitFor();
     await page.reload();
+    await page.click('#tabLibrary');
     await page.getByText('Finished · 2024-03-01').waitFor();
     console.log('PASS Companion calendar edit and reload');
     const requests=[];
@@ -208,6 +240,7 @@ const assert = require('node:assert/strict');
     await page.getByText('No active transfers or imports.').waitFor();
     console.log('PASS series filtering, one choice per volume, manual approval and stop on lost reply');
     await page.reload();
+    await page.click('#tabLibrary');
     await page.waitForSelector('#findBook');
     // A short silent WAV drives real WebKit ended events, including the track boundary.
     const order=[];
@@ -272,6 +305,9 @@ const assert = require('node:assert/strict');
     await page.waitForSelector('#mini');
     await page.waitForFunction(()=>!audio.paused&&document.body.dataset.screen==='library'&&audio.currentTime>.45);
     await capture('iphone-mini');
+    await page.click('#tabHome');
+    await page.waitForSelector('#handoff');
+    assert.equal(await page.locator('#handoff b').innerText(),'The Glasshouse');
     await page.click('#tabActivity');
     await page.waitForSelector('.msShelf');
     assert(await page.evaluate(()=>!audio.paused&&document.body.dataset.screen==='missing'));
@@ -290,7 +326,7 @@ const assert = require('node:assert/strict');
     const reopened=await browser.newPage({...devices['iPhone 13'],storageState:{cookies:[session],origins:[]}});
     reopened.setDefaultTimeout(8000);
     await reopened.goto(origin);
-    await reopened.waitForSelector('#findBook');
+    await reopened.waitForSelector('#homeRows');
     await reopened.click('#leave');
     await reopened.waitForSelector('#absLogin');
     assert.equal((await reopened.context().cookies(origin)).length,0);

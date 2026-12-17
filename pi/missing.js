@@ -22,7 +22,7 @@ window.CompanionShelf=(()=>{
   filters.append($('filter'),$('reload'));
   $('findBook').placeholder='Filter my library';
   $('findBook').setAttribute('aria-label','Filter my library by title, author or narrator');
-  const home=button('‹  Library',()=>library()),refresh=button('Refresh',()=>enter(tab));
+  const home=button('‹  Library',()=>window.Pocket?$('tabLibrary').click():library()),refresh=button('Refresh',()=>enter(tab));
   const top=node('div',null,'msTop'),head=node('div',null,'msTop');
   const find=button('Find a book',catalogue,true);
   top.append(home,refresh);head.append(node('h1','Missing books'),find);

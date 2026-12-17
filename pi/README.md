@@ -8,16 +8,22 @@ Listen in Safari with Windows switched off. The Pi serves the Pagewave player an
 
 Use a Raspberry Pi running Linux with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-7.21.0-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v7.21.0) and put them in a fresh directory on the Pi.
+1. Get the **Pagewave-7.22.0-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v7.22.0) and put them in a fresh directory on the Pi.
 2. In that directory run these commands as your normal user. Replace the example IP with the Pi's home network address.
 
 ```sh
-sha256sum -c Pagewave-7.21.0-Pi.tar.gz.sha256
-tar -xzf Pagewave-7.21.0-Pi.tar.gz
+sha256sum -c Pagewave-7.22.0-Pi.tar.gz.sha256
+tar -xzf Pagewave-7.22.0-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
 The installer creates a user service called `pagewave-companion` and enables lingering for that user so it runs without an SSH session. If your system requires an administrator to enable lingering, follow the printed command. A DHCP reservation keeps the address stable. Rerun setup after a change of address. Use `systemctl --user status pagewave-companion` to check the service.
+
+## Personalised Home
+
+Open **Home** for your current book, listening progress and time remaining. When nothing is in progress, Pagewave suggests a next volume or a book from your shelf. Browse the rows sideways to see other books in progress, unread volumes, recommendations and recent finishes. **Library** shows the complete collection, filters and finish date editor.
+
+Recommendations use only the books and progress already available to the signed-in account. Pagewave favours the next available volume after the highest one you finished, then titles by familiar authors or narrators. It never sends your listening history to an external recommendation service. **Refresh library** checks Audiobookshelf for changes from other devices.
 
 ## Using the player
 
@@ -27,7 +33,7 @@ The outer times show your position and the length of the book. The centre estima
 
 ## Update an existing Pi
 
-Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **7.21.0**. The Windows and Android installers are separate.
+Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **7.22.0**. The Windows and Android installers are separate.
 
 ## Open on iPhone
 

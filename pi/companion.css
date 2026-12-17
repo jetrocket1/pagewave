@@ -27,3 +27,32 @@ body.pocket .msActions,body.pocket .msTop:nth-child(2) button{display:none}
 #miniProgress::-webkit-progress-bar{background:transparent}
 #miniProgress::-webkit-progress-value{background:var(--gold)}
 @media(max-height:480px){#dock nav button{flex-direction:row;gap:6px;min-height:44px}#dock nav{padding:0}#mini{margin-top:4px;padding-block:2px 4px}}
+body.pocket.atHome #library :is(.shelfTools,#findBook,#shelf),body.pocket:not(.atHome) #library :is(#welcome,#handoff){display:none}
+body.pocket.atHome #singleProfile{display:none}
+body.pocket.atHome #library .intro{display:block;margin:clamp(22px,4vh,40px) 0 0}
+body.pocket.atHome #library #shelfTitle{font-size:clamp(1.92rem,7.6vw,2.65rem);line-height:1.14}
+body.pocket.atHome #welcome{margin:.48rem 0;color:var(--muted)}
+body.atHome #library{max-width:55rem;margin:auto}
+body.atHome #handoff{max-width:none;position:relative;gap:clamp(14px,4vw,28px);margin:1.4rem 0 0;padding:0;text-align:left;background:transparent;color:var(--ink);border:0;box-shadow:none;border-radius:0}
+body.atHome #handoff::after{display:none}
+body.atHome #handoff .art{width:min(38%,210px);border-radius:6px 13px 13px 6px;box-shadow:0 12px 26px #0005}
+body.atHome #handoff .art span{font-size:clamp(.87rem,4.5vw,1.3rem)}
+body.atHome #handoff strong{font-size:.85rem;letter-spacing:.01em;line-height:1.2}
+body.atHome #handoff b{font-size:clamp(1.3rem,5.25vw,2rem);letter-spacing:-.018em;line-height:1.14;margin-top:2px;-webkit-line-clamp:3}
+body.atHome #handoff small{line-height:1.32;display:block;font-size:.88rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#resumeProgress{border:none;width:100%;height:4px;border-radius:8px;overflow:hidden;margin:9px 0 3px;appearance:none;-webkit-appearance:none;background:var(--hair)}
+#resumeProgress::-webkit-progress-value{background:var(--gold)}
+#resumeProgress::-webkit-progress-bar{background:transparent}
+.resumeAction{display:flex;justify-content:center;align-items:center;gap:9px;justify-self:start;border-radius:22px;background:var(--gold);color:#122b28;font-size:.93rem;padding:0 18px;height:44px;margin-top:10px}
+.resumeAction:before{content:"";display:block;width:12px;height:14px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
+#homeRows h2{font:clamp(1.42rem,5.8vw,1.85rem)/1.17 Georgia,serif;letter-spacing:-.02em;margin:1.55em 0 .56em;text-wrap:balance}
+.bookRail{display:flex;overflow:auto;gap:16px;padding:4px 4px 12px;margin:-4px -4px -12px;scroll-snap-type:x proximity;scrollbar-width:thin;overscroll-behavior-x:contain}
+.bookRail button{display:flex;flex-direction:column;align-items:stretch;flex:none;width:clamp(117px,37vw,172px);padding:0;border:0;border-radius:0;text-align:left;background:none;color:var(--ink);scroll-snap-align:start}
+.bookRail button:focus-visible{outline-offset:2px}
+.bookRail b,.bookRail small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.32}
+.bookRail b{font-size:1rem;margin-top:12px}
+.bookRail small{font-size:.85rem;margin-top:3px;color:var(--muted)}
+.bookRail .art{border-radius:5px 12px 12px 5px}
+.bookRail .art span{font-size:1rem}
+.refreshHome{margin:24px auto 0;min-height:46px;width:100%;font-size:.9rem}
+@media(max-width:360px){#dock nav button{font-size:.7rem}.resumeAction{padding-inline:11px;font-size:.86rem}}

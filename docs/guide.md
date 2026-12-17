@@ -471,6 +471,16 @@ Owners with the [optional Wizarrd approval service](../pi/wizarrd/README.md) can
 3. Select **Review**. Choose **Back to results** to compare, close to cancel, or **Approve download** to queue that one recording on your server. Only approve material you are authorised to download and share. Torrents can upload while downloading.
 4. Check **Activity** and use **Refresh** for the latest status. If a confirmation is interrupted, check the queue before trying again.
 
+### Live download progress
+
+In the Windows owner profile, open **My Library → Series → Missing books → Activity**. With the [7.9 server module](../pi/wizarrd/README.md) and a paired PC, Pagewave checks active downloads about every four seconds. It checks less often when idle. The Pi only queries qBittorrent for pending transfers.
+
+The progress bar shows the percentage and, when available, the downloaded size, total size, speed and estimated time left at that speed. Paused and stalled downloads show their current state. If the connection drops, the last reading is labelled and Pagewave retries. A download can reach 100% before Wizarrd has finished verifying the audio.
+
+**Import alerts** is on by default in Activity. Pagewave shows a one-time alert when a verified recording is eligible for manual review. Choose **View activity** to open the queue. Turn off **Import alerts** to mute these notifications without stopping progress updates. Muted alerts are not replayed when you turn them back on.
+
+Keep Pagewave running with the owner profile active. When the app is in the background, it also requests a Windows notification without the book title. Windows notification settings and Do Not Disturb can silence it. A closed app cannot show alerts. Eligible items still waiting on the Pi are checked when you next open your profile. Automatic imports continue to use your server rules.
+
 ### Review an import
 
 With the Windows owner profile and the [v7.8 server integration](../pi/wizarrd/README.md), go to **My Library → Series → Missing books → Activity**. Existing paired PCs keep their pairing after the server upgrade.

@@ -227,6 +227,117 @@ const MissingBooks=(()=>{
   function redraw(){
     if(page==='series')showSeries($('search').value.trim().toLowerCase());
   }
+  let checking=false,again=false,offline=false,watchEpoch=0;
+  const transferStates=new Set(['queued','downloading','paused','stalled','checking','problem','arrived']);
+  const schedule=seconds=>host.postMessage('liveDelay:'+seconds);
+  function dismiss(){
+    $('importNotice').hidden=true;
+    host.postMessage('clearImportAlert');
+  }
+  function stop(){
+    watchEpoch++;again=false;offline=false;schedule(0);dismiss();
+  }
+  function openActivity(){
+    if(!account()||switchingListener||document.querySelector('dialog[open]'))return;
+    dismiss();navigate('series');view='activity';load();
+  }
+  function announce(rows,id){
+    const ready=rows.filter(r=>r.ready);
+    const seen=state.importNotices?.account===id?state.importNotices.seen:[];
+    const fresh=ready.filter(r=>!seen.includes(r.transfer));
+    const banner=$('importNotice');
+    if(!ready.length||state.importAlerts===false){
+      if(!banner.hidden)dismiss();
+    }
+    if(!fresh.length)return;
+    state.importNotices={account:id,seen:[...new Set([...seen,...fresh.map(r=>r.transfer)])].slice(-500)};
+    saved();
+    if(state.importAlerts===false)return;
+    $('importTitle').textContent=fresh.length===1?fresh[0].title:fresh.length+' recordings';
+    banner.hidden=false;
+    call('wizAlert').catch(()=>{}); // The in-app alert works if Windows silences banners.
+  }
+  function repaint(){
+    const active=document.activeElement,container=$('collection');
+    const buttons=[...container.querySelectorAll('button,input')];
+    const index=buttons.indexOf(active),top=container.scrollTop;
+    redraw();
+    container.scrollTop=top;
+    if(index>=0){
+      const options=[...container.querySelectorAll('button,input')];
+      const match=options.find(el=>el.dataset.do===active.dataset.do&&el.dataset.book===active.dataset.book&&
+        el.dataset.view===active.dataset.view&&el.id===active.id);
+      (match||options[index])?.focus({preventScroll:true});
+    }
+  }
+  async function watch(){
+    const id=account(),epoch=watchEpoch;
+    if(!id||switchingListener){stop();return;}
+    if(checking){again=true;return;}
+    schedule(0);
+    if($('listenerPanel').open){schedule(10);return;}
+    checking=true;
+    let delay=30;
+    const current=()=>id===account()&&epoch===watchEpoch&&!switchingListener;
+    try{
+      const data=await call('wizRelease',{...args(),action:'activity'});
+      if(!current()||$('listenerPanel').open)return;
+      if(data?.paired===false||data?.linked===false){delay=0;dismiss();return;}
+      if(data?.state!=='activity')throw new Error('Activity unavailable');
+      const library=new Set(state.books.filter(b=>b.absKey===id&&!b.absUnavailable).map(b=>b.absId));
+      const rows=data.rows.filter(r=>r.anchors.some(item=>library.has(item)));
+      const running=rows.some(r=>transferStates.has(r.status));
+      delay=running?4:8;
+      if(!running&&!(page==='series'&&view==='activity'))delay=30;
+      announce(rows,id);
+      const wasOffline=offline;offline=false;
+      if(!view||!result?.paired||bound!==id)return;
+      const byBook=new Map(rows.map(r=>[r.book,r]));
+      let changed=wasOffline,removed=false;
+      for(const edition of result.editions)for(const b of edition.books){
+        const live=byBook.get(b.book);
+        if(live){
+          if(b.status!==live.status||JSON.stringify(b.transfer)!==JSON.stringify(live))changed=true;
+          b.status=live.status;b.transfer=live;
+        }else if(b.transfer)removed=true;
+      }
+      if(removed&&!dialog.open){load();return;}
+      if(changed)repaint();
+    }catch{
+      if(current()){
+        const paint=!offline&&view&&result?.paired;
+        offline=true;delay=20;
+        if(paint)repaint();
+      }
+    }finally{
+      checking=false;
+      if(again){again=false;watch();}
+      else if(current())schedule(delay);
+    }
+  }
+  host.addEventListener('message',({data})=>{
+    if(data.type==='activityTick')watch();
+    if(data.type==='showActivity')openActivity();
+  });
+  function transferMeter(t){
+    if(!t||!transferStates.has(t.status)||!Number.isFinite(t.progress))return '';
+    const pct=Math.min(100,Math.floor(t.progress*100));
+    const sizes=t.size?diskSize(t.progress*t.size)+' of '+diskSize(t.size):'';
+    const speed=!offline&&t.live&&t.speed>0&&t.status==='downloading';
+    const eta=speed&&t.size?Math.ceil((1-t.progress)*t.size/t.speed):0;
+    const info=[sizes,speed&&diskSize(t.speed)+'/s',eta>0&&duration(eta)+' left',
+      (offline||!t.live)&&t.status!=='arrived'&&'Last known progress'].filter(Boolean).join(' · ');
+    return '<div class="transferMeter"><progress max="1" value="'+t.progress+'" aria-label="Download progress"></progress><strong>'+pct+'%</strong></div>'+
+      (info?'<small>'+esc(info)+'</small>':'');
+  }
+  $('noticeActivity').onclick=openActivity;
+  $('dismissImport').onclick=dismiss;
+  $('collection').addEventListener('change',e=>{
+    if(e.target.id!=='gapAlerts'||!account())return;
+    state.importAlerts=e.target.checked;
+    if(!state.importAlerts)dismiss();
+    saved();
+  });
   async function load(token=''){
     const seq=++request;
     bound=account();loading=true;error='';result=null;
@@ -234,7 +345,10 @@ const MissingBooks=(()=>{
     if(!bound){loading=false;return;}
     try{
       const data=await call('wizSeries',{...args(),token});
-      if(seq===request&&bound===account())result=data;
+      if(seq===request&&bound===account()){
+        result=data;
+        if(data.paired)watch();else stop();
+      }
     }catch(e){
       if(seq===request)error=e.message;
     }finally{
@@ -439,6 +553,7 @@ const MissingBooks=(()=>{
         if(start)load();
       }
       redraw();
+      if(next==='activity')watch();
       const group=el.closest('.gapBar')?'.gapBar ':'.seriesList > .seriesViews ';
       document.querySelector(group+'[data-view="'+next+'"]')?.focus({preventScroll:true});
     }
@@ -446,6 +561,7 @@ const MissingBooks=(()=>{
     if(name==='wizLink')link();
     if(name==='wizOpen')call('wizOpen',args()).catch(e=>toast(e.message));
     if(name==='wizForget')modal('Disconnect Wizarrd?','<p>Remove the saved key from this PC. Monitoring and downloads on your server will continue.</p>','Disconnect',()=>{
+      stop();
       const seq=++request;
       call('wizRemove',args()).then(()=>{if(seq===request)load();}).catch(e=>toast(e.message));
     });
@@ -462,11 +578,11 @@ const MissingBooks=(()=>{
   const category=b=>['missing','upcoming'].includes(b.status)?b.status:'activity';
   function row(b){
     const date=/^(19|20)\d\d-\d\d-\d\d$/.test(b.date)?new Date(b.date+'T12:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'Date to be confirmed';
-    const label=category(b)==='activity'?({review:'Review needed',failed:'Failed',downloading:'Downloading',searching:'Searching',verified:'Verified',arrived:'Checking files',imported:'Imported · Awaiting sync'})[b.status]||'Check Wizarrd':date;
+    const label=category(b)==='activity'?({queued:'Queued',paused:'Paused',stalled:'Waiting for peers',checking:'Checking files',problem:'Client error',review:'Review needed',failed:'Failed',downloading:'Downloading',searching:'Searching',verified:'Verified',arrived:'Verifying',imported:'Imported · Awaiting sync'})[b.status]||'Check Wizarrd':date;
     const find=result.paired&&['review','verified'].includes(b.status)?
       '<button class="gapSearch" data-do="wizImport" data-book="'+esc(b.book)+'" aria-label="Review import for '+esc(b.title)+'">Review import</button>':
       b.status==='missing'&&result.paired?'<button class="gapSearch" data-do="wizSearch" data-book="'+esc(b.book)+'" aria-label="Search for '+esc(b.title)+'">'+icon('search')+'Search</button>':'';
-    return '<li><span class="gapVolume">'+(b.volume?'#'+esc(b.volume):'—')+'</span><div><strong>'+esc(b.title)+'</strong><small>'+esc(b.author)+'</small></div><span class="gapDate">'+esc(label)+'</span>'+find+'</li>';
+    return '<li><span class="gapVolume">'+(b.volume?'#'+esc(b.volume):'—')+'</span><div><strong>'+esc(b.title)+'</strong><small>'+esc(b.author)+'</small>'+transferMeter(b.transfer)+'</div><span class="gapDate">'+esc(label)+'</span>'+find+'</li>';
   }
   function render(query){
     const button=(action,label,cls='secondary')=>'<button class="'+cls+'" data-do="'+action+'">'+label+'</button>';
@@ -482,9 +598,11 @@ const MissingBooks=(()=>{
       '<div class="gapActions">'+(error?refresh:open)+button('wizLink','Connect Wizarrd')+(error?forget:'')+'</div>');
     const all=groups(),books=all.flatMap(g=>g.books);
     const count=kind=>books.filter(b=>category(b)===kind).length;
+    const alerts=result.paired&&view==='activity'?'<label class="gapAlerts"><input id="gapAlerts" type="checkbox" '+(state.importAlerts!==false?'checked':'')+'>Import alerts</label>':'';
+    const signal=result.paired&&view==='activity'&&offline?'<span class="gapSignal" role="status">Live updates unavailable · Retrying</span>':'';
     const top='<div class="gapBar"><div class="seriesViews" role="group" aria-label="Book status">'+tab('missing','Missing · '+count('missing'))+
-      tab('upcoming','Upcoming · '+count('upcoming'))+tab('activity','Activity · '+count('activity'))+'</div><div class="gapActions">'+refresh+pairing+'</div></div>'+
-      '<div class="gapSource">Wizarrd · '+all.length+' monitored series'+(all.some(g=>g.stale)?' · Some catalogue entries may be out of date':'')+open+forget+'</div>';
+      tab('upcoming','Upcoming · '+count('upcoming'))+tab('activity','Activity · '+count('activity'))+'</div><div class="gapActions">'+alerts+refresh+pairing+'</div></div>'+
+      '<div class="gapSource">Wizarrd · '+all.length+' monitored series'+(all.some(g=>g.stale)?' · Some catalogue entries may be out of date':'')+signal+open+forget+'</div>';
     const sections=all.map(g=>{
       const entries=g.books.filter(b=>category(b)===view&&[g.name,b.title,b.author].join(' ').toLowerCase().includes(query));
       if(!entries.length)return '';
@@ -493,7 +611,7 @@ const MissingBooks=(()=>{
     return top+(sections||empty(query?'No matches':!all.length?'No shared series':view==='missing'?'No missing volumes':view==='upcoming'?'No releases announced':'No current activity',
       query?'Try another title, author or series.':!all.length?'Check that Wizarrd monitors a series in your synced library.':'Refresh after the next Wizarrd scan.',query?button('clear','Clear search'):''));
   }
-  return {tabs,reset,action,render,active:()=>!!view};
+  return {tabs,reset,action,render,watch,active:()=>!!view};
 })();
 
 function showSeries(query){

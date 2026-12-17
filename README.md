@@ -8,13 +8,13 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.8.0/Pagewave-7.8.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.9.0/Pagewave-7.9.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.5.0/Pagewave-7.5.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases/download/v7.4.0/Pagewave-7.4.0-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v7.8.0">v7.8.0 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v7.9.0">v7.9.0 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -41,6 +41,8 @@
 Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v7.5.0) over the existing app to keep your downloads.
 
 ## What’s new in Pagewave
+
+**[v7.9.0 · Live progress and import alerts](docs/guide.md#live-download-progress)** · Check transfer speed, progress and estimated time remaining under **Missing books → Activity**. Get an alert when a recording is ready for your review. Requires the updated [Wizarrd integration](pi/wizarrd/README.md).
 
 **[v7.8.0 · Review imports in Pagewave](docs/guide.md#review-an-import)** · Open **Missing books → Activity** on Windows. Check the recording, warnings and destination before adding it to your Audiobookshelf library. Requires the updated [Wizarrd integration](pi/wizarrd/README.md).
 

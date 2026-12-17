@@ -310,6 +310,11 @@
 <dialog id="dialog"></dialog>
 <dialog id="listenerPanel" aria-labelledby="listenerHeading"></dialog>
 <div id="status" role="status" hidden></div>
+<section id="importNotice" hidden aria-label="Import notification">
+  <div role="status"><strong>Ready to import</strong><span id="importTitle"></span></div>
+  <button class="primary" id="noticeActivity">View activity</button>
+  <button class="icon" id="dismissImport" data-icon="close" aria-label="Dismiss import notification"></button>
+</section>
 <div id="drop" hidden>Drop to add to Pagewave</div>
 <input id="files" type="file" multiple hidden accept=".mp3,.m4a,.m4b,.wav,.flac,.ogg,.opus,.oga,.aac,.mp4">
 <input id="epub" type="file" accept=".epub" hidden>

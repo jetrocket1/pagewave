@@ -582,7 +582,7 @@ host.addEventListener('message',({data})=>{
     else if(state.startView==='home'&&!state.sidebar?.hidden?.includes('home'))page='home';
     render();setupPlayer();startUpdates(data.updates);
     if(data.background&&ownerActive())resumeSharing();
-    if(ownerActive()&&state.absSync)AbsShelf.boot();
+    if(ownerActive()&&state.absSync){AbsShelf.boot();MissingBooks.watch();}
     if(ownerActive())state.books.forEach(AbsShelf.importedCover);
     if(state.scanOnLaunch)scanFolders('startup');
   } else if(data.type==='scanning'){

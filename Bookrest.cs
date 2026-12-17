@@ -24,6 +24,36 @@ sealed partial class Bookrest : Form {
     string nextListener;
     bool started;
     bool scanning, ready, closing;
+    // Wake the owner view even when Chromium throttles background JS timers.
+    readonly System.Windows.Forms.Timer activityClock=new System.Windows.Forms.Timer();
+    readonly System.Windows.Forms.Timer alertClock=new System.Windows.Forms.Timer{Interval=30000};
+    NotifyIcon importAlert;
+    void ClearImportAlert(){
+        alertClock.Stop();
+        if(importAlert==null)return;
+        importAlert.Visible=false;
+        importAlert.Dispose();
+        importAlert=null;
+    }
+    void ActivityClicked(){
+        if(!ready||closing)return;
+        ClearImportAlert();
+        ShowDesktop();
+        Send(new {type="showActivity"});
+    }
+    void AlertReady(){
+#if !TEST
+        ClearImportAlert();
+        if(Visible&&WindowState!=FormWindowState.Minimized&&ContainsFocus)return;
+        try{
+            importAlert=new NotifyIcon{Icon=Icon,Text="Pagewave",Visible=true};
+            importAlert.BalloonTipClicked+=(s,e)=>ActivityClicked();
+            importAlert.MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left)ActivityClicked();};
+            importAlert.ShowBalloonTip(12000,"Pagewave","Ready to import. Open Activity to review completed downloads.",ToolTipIcon.Info);
+            alertClock.Start();
+        }catch{ClearImportAlert();} // The in-app alert remains available.
+#endif
+    }
     TaskCompletionSource<bool> absClosing;
     CoreWebView2 web;
     Sources sources;
@@ -109,6 +139,8 @@ sealed partial class Bookrest : Form {
     }
 
     Bookrest() {
+        activityClock.Tick+=(s,e)=>{activityClock.Stop();if(ready&&!closing)Send(new {type="activityTick"});};
+        alertClock.Tick+=(s,e)=>ClearImportAlert();
         Text = "Pagewave";
 #if CONNECT_PREVIEW
         Text += " · Connect preview";
@@ -189,7 +221,18 @@ sealed partial class Bookrest : Form {
         string msg = e.TryGetWebMessageAsString();
         try {
             if(msg=="absFlushed"&&absClosing!=null){absClosing.TrySetResult(true);return;}
+            if(ready&&msg.StartsWith("liveDelay:",StringComparison.Ordinal)){
+                int seconds;
+                activityClock.Stop();
+                if(int.TryParse(msg.Substring(10),out seconds)&&seconds>=2&&seconds<=120){
+                    activityClock.Interval=seconds*1000;
+                    activityClock.Start();
+                }
+                return;
+            }
+            if(ready&&msg=="clearImportAlert"){ClearImportAlert();return;}
             if (msg == "ready") {
+                activityClock.Stop();ClearImportAlert();
                 string contents = File.Exists(library) ? File.ReadAllText(library) : "null";
                 if (contents != "null" && json.Deserialize<Dictionary<string,object>>(contents) == null)
                     throw new InvalidDataException("Could not read library.json. Check the backup in " + data);
@@ -214,9 +257,10 @@ sealed partial class Bookrest : Form {
                     string path=null;
                     if(e.AdditionalObjects!=null)path=e.AdditionalObjects.OfType<CoreWebView2File>().Select(f=>f.Path).FirstOrDefault();
                     object result;
-                    if((op=="wizRelease"||op=="wizSeries"||op=="wizRemove"||op=="wizOpen")&&await web.ExecuteScriptAsync("Boolean(ownerActive() && state.absSync)")!="true")
+                    if((op=="wizAlert"||op=="wizRelease"||op=="wizSeries"||op=="wizRemove"||op=="wizOpen")&&await web.ExecuteScriptAsync("Boolean(ownerActive() && state.absSync)")!="true")
                         throw new InvalidOperationException("Only the library owner can use Wizarrd.");
-                    if(op=="waveTile")result=await WaveTile(args);
+                    if(op=="wizAlert"){AlertReady();result=true;}
+                    else if(op=="waveTile")result=await WaveTile(args);
                     else if(op=="attach"){
                         if(path==null||!path.EndsWith(".epub",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Choose an EPUB file.");
                         result=await Task.Run(()=>Epub.Parse(path,data));
@@ -486,6 +530,7 @@ sealed partial class Bookrest : Form {
     protected override void OnFormClosed(FormClosedEventArgs e){
         if(waveJob!=null)waveJob.Cancel();
         StopSharing();
+        ClearImportAlert();alertClock.Dispose();activityClock.Dispose();
         base.OnFormClosed(e);
     }
     protected override async void OnFormClosing(FormClosingEventArgs e) {

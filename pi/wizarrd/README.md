@@ -4,9 +4,15 @@ This integration is for **AudioBook Wizarrd 0.15.31** with a dedicated Windows o
 
 The desktop uses the existing series API and a separate pairing secret. Requests to the approval service and its replies use HMAC-SHA256. HTTP still exposes the series API key, catalogue and search results to observers. Keep port 8790 private. Use a dedicated instance for a household with a single shared library. The service checks monitored series with owned items across the server. It does not implement per-user library restrictions.
 
+## Upgrade from 7.8
+
+Back up the Compose file, then replace the mounted `pagewave_approvals.py` with the 7.9 version. Keep the 7.8 import module, API overlay, pairing secret and policy mounts. Recreate the Wizarrd service. No additional port or credential is needed. The new signed `activity` action reads open transfers for monitored editions. It queries qBittorrent only while a torrent is queued or downloading. It matches the Wizarrd transfer tag locally. Credentials, links, paths and unrelated torrents stay on the server.
+
+Wizarrd’s own tracking and verification tasks determine when a completed transfer is available. Pagewave checks import eligibility before signalling readiness. It caches eligibility for up to 30 seconds. The review and approval steps still recheck the files. If the client is unavailable, Activity displays the last recorded progress without a live speed or ETA.
+
 ## Upgrade from 7.7
 
-Back up the database and Compose file. Keep the existing API overlay and pairing secret. Replace the mounted `pagewave_approvals.py` with the 7.8 version and add the new `pagewave_imports.py` mount shown below. Recreate the Wizarrd service. Keep the existing automation rules. Confirm your configured torrent staging and library roots are correct before approving anything.
+Back up the database and Compose file. Keep the existing API overlay and pairing secret. Replace the mounted `pagewave_approvals.py` with the latest version and add the new `pagewave_imports.py` mount shown below. Recreate the Wizarrd service. Keep the existing automation rules. Confirm your configured torrent staging and library roots are correct before approving anything.
 
 ## Server setup
 

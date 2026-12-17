@@ -66,6 +66,59 @@ def change(field, value):
     c.execute("update download set "+field+"=? where id=?", (value,did))
 
 
+# Watch an isolated transfer without polling or mutating a real download client.
+from abw import dlclients, torrent
+dlclients.torrent_client = lambda: "qbittorrent"
+class Client:
+    def __init__(self):
+        self.http = self
+        self.offline = False
+        self.sample = dict(tags="extra, sample", progress=0.42, size=10000000,
+                           state="downloading", dlspeed=321000, name="private")
+    def get(self, path, timeout):
+        assert path == "/api/v2/torrents/info"
+        if self.offline:
+            raise OSError()
+        return self
+    def raise_for_status(self):
+        return self
+    def json(self):
+        return [self.sample, dict(tags="unrelated", name="private")]
+    def close(self):
+        pass
+
+
+client = Client()
+torrent.Qbit = lambda: client
+def snapshot():
+    reply = adapter.handle({"op":"activity"}, 1)
+    assert "private" not in json.dumps(reply)
+    return reply["rows"][0]
+
+
+change("state","downloading")
+before = c.total_changes
+live = snapshot()
+assert live["progress"]==0.42 and live["speed"]==321000 and live["live"]
+assert live["status"]=="downloading" and not live.get("ready")
+client.sample.update(state="pausedDL")
+assert snapshot()["status"]=="paused"
+client.offline=True
+assert not snapshot()["live"]
+client.offline=False
+client.sample.update(state="uploading", progress=1)
+assert snapshot()["status"]=="arrived" and not snapshot().get("ready")
+assert before == c.total_changes
+change("state","review")
+assert snapshot()["ready"] and not scans
+change("state","verified")
+change("auto",1)
+db.set_setting("auto_import","1")
+assert not snapshot()["ready"]
+change("auto",0)
+change("state","review")
+print("PASS live progress, pause, offline fallback, verification, import eligibility and no writes")
+
 for field, value, original in [("replaces",1,None),("bundle","[1,2]",None),
                                ("state","downloading","review"),("checks","[]",checks),
                                ("checks",checks.replace("warn","fail"),checks)]:

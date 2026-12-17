@@ -1,4 +1,18 @@
 /* Library views */
+.transferMeter{display:flex;align-items:center;gap:12px;margin:6px 0 2px;max-width:520px}
+.transferMeter progress{flex:1;min-width:50px;height:7px;accent-color:var(--green)}
+.transferMeter strong{font-size:14px;font-variant-numeric:tabular-nums;color:var(--green)}
+.gapAlerts{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:14px}
+.gapAlerts input{margin:0}
+.gapSignal{color:var(--terra);font-weight:600}
+#importNotice{display:flex;align-items:center;gap:14px;position:fixed;right:24px;bottom:26px;z-index:10;max-width:min(490px,90vw);padding:15px 17px;background:var(--controls);border:1px solid var(--line);box-shadow:0 7px 30px #15271929;border-radius:12px}
+footer:not([hidden])~#importNotice{bottom:126px}
+#importNotice>div{min-width:0}
+#importNotice strong{color:var(--green)}
+#importNotice span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#importNotice button{flex:none}
+body.member #importNotice,body.mini #importNotice{display:none}
+
 .gapSearch{font-size:14px;color:var(--green);padding:7px 10px;background:var(--controls);border:1px solid var(--line)}
 .gapSearch:hover{border-color:var(--green)}
 .gapSearch svg{width:16px;height:16px}

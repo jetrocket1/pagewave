@@ -142,7 +142,7 @@ sealed class Sources {
         bool ping=op=="ping";
         if(!Int32.TryParse(S(p,"book"),out book))book=0;
         bool begin=op=="start"||op=="reviewImport", approve=op=="approve"||op=="approveImport";
-        if(!ping&&((!begin&&!approve&&op!="poll"&&op!="importStatus")||book<1||
+        if(!ping&&op!="activity"&&((!begin&&!approve&&op!="poll"&&op!="importStatus")||book<1||
             (!begin&&!Regex.IsMatch(ticket,@"^[0-9a-f]{32}\z"))||
             (approve&&!Regex.IsMatch(choice,@"^[0-9a-f]{32}\z"))))
             throw new InvalidDataException("Select a fresh search result.");
@@ -196,6 +196,7 @@ sealed class Sources {
         }
         if(!Regex.IsMatch(token,@"^abw_[A-Za-z0-9_-]{43}\z"))throw new InvalidOperationException("Enter a Wizarrd API key.");
         string binding=prefix+Hash(token)+"\n";
+        if(op=="wizRelease"&&S(p,"action")=="activity"&&!File.Exists(ApprovalPath))return new {paired=false};
         if(op=="wizRelease")return await ReleaseAction(a,url,token,binding,p);
         if(await Probe(host,8790,"/api/auth/state")!="protected")
             throw new InvalidOperationException("Check that Wizarrd is running on port 8790 and sign-in is enabled.");

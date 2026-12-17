@@ -94,8 +94,109 @@ def worker(job, release=None):
         job.update(update, until=time.monotonic()+TTL)
 
 
+# Read snapshots only. Wizarrd's normal torrent tracker may stop completed
+# torrents, so it must never be invoked by a progress request.
+ACTIVITY_LOCK = threading.Lock()
+_client = None
+_checked = {}
+
+
+def live_transfers(rows):
+    from . import dlclients
+    global _client
+    active = {r["marker"] for r in rows if r["source"] == "audiobookbay"
+              and r["state"] in ("queued", "downloading") and r["marker"]}
+    if not active or dlclients.torrent_client() != "qbittorrent":
+        if _client:
+            _client.http.close()
+            _client = None
+        return {}
+    try:
+        if _client is None:
+            _client = torrent.Qbit()
+        transfers = _client.http.get("/api/v2/torrents/info", timeout=4).raise_for_status().json()
+        return {tag.strip(): t for t in transfers for tag in (t.get("tags") or "").split(",")
+                if tag.strip() in active}
+    except Exception:
+        if _client:
+            _client.http.close()
+            _client = None
+        return {}
+
+
+def activity():
+    from . import pagewave_imports
+    with ACTIVITY_LOCK:
+        rows = db.conn().execute("""
+            SELECT d.id,d.book_id,d.marker,d.created,d.state,d.updated,d.progress,d.size,
+                   d.source,d.auto,b.title,b.edition_id
+              FROM download d JOIN book b ON b.id=d.book_id JOIN edition e ON e.id=b.edition_id
+             WHERE d.state IN ('queued','downloading','arrived','review','verified','imported')
+               AND b.owned=0 AND b.ignored IS NULL AND coalesce(e.monitored,1)=1
+             ORDER BY d.id DESC
+        """).fetchall()
+        live = live_transfers(rows)
+        snapshots = []
+        seen = set()
+        keep = set()
+        for r in rows:
+            bid = r["book_id"]
+            if bid in seen:
+                continue
+            seen.add(bid)
+            anchors = [x[0] for x in db.conn().execute("""
+                SELECT abs_item_id FROM book WHERE edition_id=? AND owned=1 AND abs_item_id IS NOT NULL
+            """, (r["edition_id"],))]
+            if not anchors:
+                continue
+            state = r["state"]
+            item = dict(book=str(bid), transfer=str(r["id"])+"@"+r["created"],
+                        title=r["title"], anchors=anchors, status=state)
+            if state in ("queued", "downloading"):
+                t = live.get(r["marker"], {})
+                fraction = max(0, min(1, t.get("progress", r["progress"] or 0)))
+                size = max(0, int(t.get("size") or r["size"] or 0))
+                speed = max(0, int(t.get("dlspeed") or 0))
+                phase = t.get("state")
+                if phase in ("error", "missingFiles"):
+                    state = "problem"
+                elif phase in ("checkingDL", "checkingUP", "checkingResumeData", "moving"):
+                    state = "checking"
+                elif fraction >= 1:
+                    state = "arrived"
+                elif phase in ("pausedDL", "stoppedDL"):
+                    state = "paused"
+                elif phase == "stalledDL":
+                    state = "stalled"
+                elif phase == "queuedDL":
+                    state = "queued"
+                elif speed or fraction:
+                    state = "downloading"
+                item.update(status=state, live=bool(t), progress=fraction, size=size, speed=speed)
+            elif state in ("verified", "review"):
+                # Only alert when the same checks used by Review import succeed.
+                key = (r["id"], r["updated"], state, db.setting("auto_import"))
+                keep.add(key)
+                cached = _checked.get(key)
+                if not cached or cached[0] <= time.monotonic():
+                    try:
+                        pagewave_imports.preview(bid)
+                        ready = True
+                    except Exception:
+                        ready = False
+                    cached = _checked[key] = (time.monotonic()+30, ready)
+                item["ready"] = cached[1]
+            snapshots.append(item)
+        for key in list(_checked):
+            if key not in keep:
+                del _checked[key]
+        return dict(state="activity", rows=snapshots)
+
+
 def handle(msg, user):
     op = msg["op"]
+    if op == "activity":
+        return activity()
     if op == "ping":
         return {"state": "paired"}
     if op in ("reviewImport", "approveImport", "importStatus"):

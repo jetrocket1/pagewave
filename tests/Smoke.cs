@@ -1177,6 +1177,7 @@ sealed partial class Bookrest {
               {title:'The Midnight Crossing · Unabridged',source:'The Audio Library',size:686000000,confident:true,choice:'first'},
               {title:'The Midnight Crossing <alternate narration>',source:'Field Recordings',size:821000000,confident:false,choice:'second'}];
               call=async(op,p)=>{if(op==='wizSeries')return wizData;
+                if(op==='wizRelease'&&p.action==='activity')return {state:'activity',rows:[]};
                 if(op!=='wizRelease')return normalCall(op,p);
                 if(p.action==='start')return {state:'searching',ticket:'job'};
                 if(p.action==='approve'){approvals++;window.sentChoice=p;return {state:'queued'}}
@@ -1199,10 +1200,37 @@ sealed partial class Bookrest {
             await Check("$('collection').textContent.includes('Date to be confirmed')&&!$('collection').textContent.includes('2200')");
             await Js("document.querySelector('[data-view=activity]').click()");
             await Check("$('collection').textContent.includes('Review needed')");
+            await Js(@"window.progressAlerts=0;window.demoBook=wizData.editions[0].books.find(b=>b.book==='25');
+              window.snapshotRow={book:'25',title:'Harbour Lights',transfer:'25@test',anchors:[sample.absId],status:'downloading',progress:0.42,size:750000000,speed:1250000,live:true};
+              window.liveCall=call;
+              call=async(op,p)=>{
+                if(op==='wizAlert'){progressAlerts++;return true}
+                if(op==='wizRelease'&&p.action==='activity')return {state:'activity',rows:[{...snapshotRow},{...snapshotRow,transfer:'other',ready:true,anchors:['other-library']}]};
+                return liveCall(op,p)};
+              MissingBooks.watch()");
+            await WaitJs("document.querySelector('.transferMeter')?.textContent.includes('42%')");
+            await Check("$('collection').textContent.includes('315 MB')&&$('collection').textContent.includes('1.25 MB/s')&&progressAlerts===0");
+            await Shot("live-download");
+            await Js("snapshotRow.status='arrived';delete snapshotRow.progress;delete snapshotRow.speed");
+            await WaitJs("$('collection').textContent.includes('Verifying')");
+            await Check("progressAlerts===0&&$('importNotice').hidden&&!$('collection').textContent.includes('NaN')");
+            await Js("navigate('all');snapshotRow.status='review';snapshotRow.ready=true;MissingBooks.watch()");
+            await WaitJs("!$('importNotice').hidden&&progressAlerts===1");
+            await Check("$('importTitle').textContent==='Harbour Lights'");
+            await Shot("import-ready");
+            await Js("$('noticeActivity').click()");
+            await WaitJs("$('gapAlerts')&&document.querySelector('[data-do=wizImport]')&&$('importNotice').hidden");
+            await Js("MissingBooks.watch()");
+            await Check("progressAlerts===1");
+            await Js("$('gapAlerts').click();snapshotRow.transfer='26@test';MissingBooks.watch()");
+            await WaitJs("state.importNotices.seen.includes('26@test')");
+            await Check("!state.importAlerts&&$('importNotice').hidden&&progressAlerts===1");
+            await Js("$('gapAlerts').click();call=liveCall;delete demoBook.transfer");
             await Js(@"window.transfer=wizData.editions[0].books.find(b=>b.book==='25');
               window.filesApproved=0;
               call=async(op,p)=>{
                 if(op==='wizSeries')return wizData;
+                if(op==='wizRelease'&&p.action==='activity')return {state:'activity',rows:[]};
                 if(op!=='wizRelease')return normalCall(op,p);
                 if(p.action==='reviewImport')return {state:'checking',ticket:'import-job'};
                 if(p.action==='importStatus')return {state:'review',choice:'checked',details:{

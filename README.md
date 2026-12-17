@@ -8,13 +8,13 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.9.0/Pagewave-7.9.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.10.0/Pagewave-7.10.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.5.0/Pagewave-7.5.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases/download/v7.4.0/Pagewave-7.4.0-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v7.9.0">v7.9.0 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v7.10.0">v7.10.0 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -41,6 +41,8 @@
 Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v7.5.0) over the existing app to keep your downloads.
 
 ## What’s new in Pagewave
+
+**[v7.10.0 · Download controls](docs/guide.md#control-a-download)** · Pause, resume or cancel a download in **Missing books → Activity** on Windows. Cancelling keeps partial files on the server and prevents automatic retries. Requires the [updated Wizarrd tracker](pi/wizarrd/README.md#upgrade-from-79).
 
 **[v7.9.0 · Live progress and import alerts](docs/guide.md#live-download-progress)** · Check transfer speed, progress and estimated time remaining under **Missing books → Activity**. Get an alert when a recording is ready for your review. Requires the updated [Wizarrd integration](pi/wizarrd/README.md).
 

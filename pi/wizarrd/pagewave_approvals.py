@@ -9,7 +9,7 @@ import threading
 import time
 
 from fastapi.responses import JSONResponse
-from . import db, search, torrent
+from . import db, search, torrent, pagewave_controls
 
 KEY = bytes.fromhex(Path("/run/secrets/pagewave-approvals").read_text().strip())
 if len(KEY) != 32:
@@ -129,7 +129,7 @@ def activity():
     with ACTIVITY_LOCK:
         rows = db.conn().execute("""
             SELECT d.id,d.book_id,d.marker,d.created,d.state,d.updated,d.progress,d.size,
-                   d.source,d.auto,b.title,b.edition_id
+                   d.source,d.auto,d.client_id,d.bundle,d.replaces,b.title,b.edition_id
               FROM download d JOIN book b ON b.id=d.book_id JOIN edition e ON e.id=b.edition_id
              WHERE d.state IN ('queued','downloading','arrived','review','verified','imported')
                AND b.owned=0 AND b.ignored IS NULL AND coalesce(e.monitored,1)=1
@@ -154,6 +154,9 @@ def activity():
                         title=r["title"], anchors=anchors, status=state)
             if state in ("queued", "downloading"):
                 t = live.get(r["marker"], {})
+                control = pagewave_controls.ticket(r, t)
+                if control:
+                    item["control"] = control
                 fraction = max(0, min(1, t.get("progress", r["progress"] or 0)))
                 size = max(0, int(t.get("size") or r["size"] or 0))
                 speed = max(0, int(t.get("dlspeed") or 0))
@@ -205,6 +208,8 @@ def handle(msg, user):
     book_id = int(msg["book"])
     if book_id <= 0:
         raise Changed()
+    if op in pagewave_controls.ACTIONS:
+        return pagewave_controls.control(book_id, op, msg.get("ticket"))
     with LOCK:
         now = time.monotonic()
         for key in list(JOBS):

@@ -481,6 +481,17 @@ The progress bar shows the percentage and, when available, the downloaded size, 
 
 Keep Pagewave running with the owner profile active. When the app is in the background, it also requests a Windows notification without the book title. Windows notification settings and Do Not Disturb can silence it. A closed app cannot show alerts. Eligible items still waiting on the Pi are checked when you next open your profile. Automatic imports continue to use your server rules.
 
+### Control a download
+
+In the Windows owner profile, open **My Library → Series → Missing books → Activity**. A paired [7.10 server](../pi/wizarrd/README.md#upgrade-from-79) shows controls beside each eligible live Pagewave transfer.
+
+- **Pause** keeps your place in the download. You can close Pagewave. The server skips its stalled transfer timeout while paused.
+- **Resume** starts the same transfer and restarts the timeout. It may have to wait for peers or a free queue slot.
+- **Cancel** asks for confirmation. Choose **Keep transfer** to go back. Confirming removes the transfer from qBittorrent and keeps partial files on the Pi. They still take up space. Imported books stay in your library.
+- Cancelled books return to **Missing** for manual search. The server skips automatic retries for that book while the cancellation record exists. A new search may start a fresh download.
+
+Controls disappear when live data is unavailable, a book finishes or the server cannot verify a single matching transfer. Check Activity again if an action could not be confirmed.
+
 ### Review an import
 
 With the Windows owner profile and the [v7.8 server integration](../pi/wizarrd/README.md), go to **My Library → Series → Missing books → Activity**. Existing paired PCs keep their pairing after the server upgrade.

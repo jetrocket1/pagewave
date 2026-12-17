@@ -142,7 +142,8 @@ sealed class Sources {
         bool ping=op=="ping";
         if(!Int32.TryParse(S(p,"book"),out book))book=0;
         bool begin=op=="start"||op=="reviewImport", approve=op=="approve"||op=="approveImport";
-        if(!ping&&op!="activity"&&((!begin&&!approve&&op!="poll"&&op!="importStatus")||book<1||
+        bool control=op=="pauseTransfer"||op=="resumeTransfer"||op=="cancelTransfer";
+        if(!ping&&op!="activity"&&((!begin&&!approve&&!control&&op!="poll"&&op!="importStatus")||book<1||
             (!begin&&!Regex.IsMatch(ticket,@"^[0-9a-f]{32}\z"))||
             (approve&&!Regex.IsMatch(choice,@"^[0-9a-f]{32}\z"))))
             throw new InvalidDataException("Select a fresh search result.");

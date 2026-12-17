@@ -1201,19 +1201,37 @@ sealed partial class Bookrest {
             await Js("document.querySelector('[data-view=activity]').click()");
             await Check("$('collection').textContent.includes('Review needed')");
             await Js(@"window.progressAlerts=0;window.demoBook=wizData.editions[0].books.find(b=>b.book==='25');
-              window.snapshotRow={book:'25',title:'Harbour Lights',transfer:'25@test',anchors:[sample.absId],status:'downloading',progress:0.42,size:750000000,speed:1250000,live:true};
-              window.liveCall=call;
+              window.snapshotRow={book:'25',title:'Harbour Lights',transfer:'25@test',control:'a'.repeat(32),anchors:[sample.absId],status:'downloading',progress:0.42,size:750000000,speed:1250000,live:true};
+              window.liveCall=call;window.controls=[];
+              window.controlButton=op=>document.querySelector('[data-do=wizTransfer][data-op='+op+']');
               call=async(op,p)=>{
                 if(op==='wizAlert'){progressAlerts++;return true}
                 if(op==='wizRelease'&&p.action==='activity')return {state:'activity',rows:[{...snapshotRow},{...snapshotRow,transfer:'other',ready:true,anchors:['other-library']}]};
+                if(op==='wizRelease'&&p.action.endsWith('Transfer')){
+                  if(p.ticket!==snapshotRow.control||p.book!=='25')throw Error('Incorrect target');
+                  controls.push(p.action);
+                  snapshotRow.status=({pauseTransfer:'paused',resumeTransfer:'downloading',cancelTransfer:'arrived'})[p.action];
+                  snapshotRow.control=String(controls.length).repeat(32);
+                  return {state:p.action==='cancelTransfer'?'cancelled':p.action==='pauseTransfer'?'paused':'resumed'}
+                }
                 return liveCall(op,p)};
               MissingBooks.watch()");
             await WaitJs("document.querySelector('.transferMeter')?.textContent.includes('42%')");
             await Check("$('collection').textContent.includes('315 MB')&&$('collection').textContent.includes('1.25 MB/s')&&progressAlerts===0");
             await Shot("live-download");
+            await Js("controlButton('pause').click()");
+            await WaitJs("!!controlButton('resume')&&controls.length===1");
+            await Js("controlButton('resume').click()");
+            await WaitJs("!!controlButton('pause')&&controls.length===2");
+            await Js("controlButton('cancel').click()");
+            await Check("dialog.open&&document.activeElement.textContent==='Keep transfer'&&dialog.textContent.includes('partial files')");
+            await Js("document.activeElement.click()");
+            await Check("!dialog.open&&controls.length===2");
+            await Js("controlButton('cancel').click();dialog.querySelector('.actions .primary').click()");
+            await WaitJs("controls.join(',')==='pauseTransfer,resumeTransfer,cancelTransfer'&&!dialog.open");
             await Js("snapshotRow.status='arrived';delete snapshotRow.progress;delete snapshotRow.speed");
             await WaitJs("$('collection').textContent.includes('Verifying')");
-            await Check("progressAlerts===0&&$('importNotice').hidden&&!$('collection').textContent.includes('NaN')");
+            await Check("!controlButton('cancel')&&progressAlerts===0&&$('importNotice').hidden&&!$('collection').textContent.includes('NaN')");
             await Js("navigate('all');snapshotRow.status='review';snapshotRow.ready=true;MissingBooks.watch()");
             await WaitJs("!$('importNotice').hidden&&progressAlerts===1");
             await Check("$('importTitle').textContent==='Harbour Lights'");

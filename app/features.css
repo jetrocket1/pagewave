@@ -14,6 +14,11 @@ footer:not([hidden])~#importNotice{bottom:126px}
 body.member #importNotice,body.mini #importNotice{display:none}
 
 .gapSearch{font-size:14px;color:var(--green);padding:7px 10px;background:var(--controls);border:1px solid var(--line)}
+.transferButtons{display:flex;gap:6px;align-items:center}
+.transferButtons .gapSearch{display:inline-flex;align-items:center;gap:5px}
+.transferButtons [data-op=cancel]{background:transparent;color:var(--muted);border-color:transparent}
+.transferButtons [data-op=cancel]:hover{color:var(--terra);border-color:var(--terra)}
+.transferButtons button:disabled{opacity:.55;cursor:wait}
 .gapSearch:hover{border-color:var(--green)}
 .gapSearch svg{width:16px;height:16px}
 .gapSeries li:has(.gapSearch){grid-template-columns:52px minmax(0,1fr) auto auto}
@@ -48,7 +53,8 @@ dialog:has(.releaseSheet){width:min(640px,92vw)}
 @media(max-width:1040px){
   .gapSeries li:has(.gapSearch){grid-template-columns:42px minmax(0,1fr) auto;gap:6px}
   .gapSeries li:has(.gapSearch) .gapDate{grid-column:2}
-  .gapSearch{grid-area:1 / 3 / 3}
+  .gapSearch,.transferButtons{grid-area:1 / 3 / 3}
+  .transferButtons{flex-direction:column;align-items:stretch}
 }
 
 .seriesViews,.gapBar,.gapActions,.gapSource{display:flex;align-items:center;flex-wrap:wrap;gap:12px}

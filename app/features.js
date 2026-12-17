@@ -266,7 +266,7 @@ const MissingBooks=(()=>{
     if(index>=0){
       const options=[...container.querySelectorAll('button,input')];
       const match=options.find(el=>el.dataset.do===active.dataset.do&&el.dataset.book===active.dataset.book&&
-        el.dataset.view===active.dataset.view&&el.id===active.id);
+        el.dataset.view===active.dataset.view&&el.dataset.op===active.dataset.op&&el.id===active.id);
       (match||options[index])?.focus({preventScroll:true});
     }
   }
@@ -539,8 +539,57 @@ const MissingBooks=(()=>{
     };
     run(false);
   }
+  const pendingTransfers=new Set();
+  function transferButtons(b){
+    const t=b.transfer;
+    if(offline||!result.paired||!t?.live||!t.control||!['paused','stalled','queued','downloading'].includes(t.status))return '';
+    const button=(op,label,glyph='')=>'<button class="gapSearch" data-do="wizTransfer" data-book="'+esc(b.book)+
+      '" data-op="'+op+'" aria-label="'+label+' download for '+esc(b.title)+'"'+
+      (pendingTransfers.has(b.book)?' disabled':'')+'>'+glyph+label+'</button>';
+    return '<div class="transferButtons">'+(t.status==='paused'?button('resume','Resume',icon('play')):
+      button('pause','Pause',icon('pause')))+button('cancel','Cancel')+'</div>';
+  }
+  function manageTransfer(el){
+    const {book,op}=el.dataset,id=account();
+    const current=()=>!offline&&id&&id===account()&&bound===id&&result?.paired&&
+      groups().flatMap(g=>g.books).find(b=>b.book===book)?.transfer;
+    const t=current();
+    if(!t?.live||!t.control||pendingTransfers.has(book)||!['pause','resume','cancel'].includes(op))return;
+    async function send(){
+      if(pendingTransfers.has(book))return;
+      if(current()?.control!==t.control||switchingListener){
+        toast('This download changed. Check Activity again.');
+        watch();return;
+      }
+      pendingTransfers.add(book);
+      repaint();
+      let state;
+      try{
+        const reply=await call('wizRelease',{...args(),action:op+'Transfer',book,ticket:t.control});
+        state=reply?.state;
+      }catch{state='uncertain';}
+      finally{pendingTransfers.delete(book);}
+      if(id!==account()||switchingListener)return;
+      const messages={paused:'Download paused.',resumed:'Download resumed.',cancelled:'Download cancelled. Partial files kept.',
+        changed:'The download changed. Check Activity again.',busy:'The queue is busy. Try again shortly.'};
+      toast(messages[state]||'Couldn’t confirm the change. Check Activity before trying again.');
+      if(view&&bound===id){
+        repaint();
+        if(state==='cancelled'){load();return;}
+      }
+      watch();
+    }
+    if(op!=='cancel'){send();return;}
+    modal('Cancel this download?','<p><strong>'+esc(t.title)+'</strong></p>'+
+      '<p>Pagewave will remove the transfer and keep the partial files on the server. You can search for the book again manually. It won’t retry automatically.</p>',
+      'Cancel download',()=>{dialog.close();send();return false;});
+    const keep=dialog.querySelector('.actions .secondary');
+    keep.textContent='Keep transfer';
+    keep.focus();
+  }
   function action(name,el){
     if(!ownerActive())return;
+    if(name==='wizTransfer')manageTransfer(el);
     if(name==='wizPair')pair();
     if(name==='wizImport')reviewImport(el.dataset.book);
     if(name==='wizSearch')releases(el.dataset.book);
@@ -582,7 +631,7 @@ const MissingBooks=(()=>{
     const find=result.paired&&['review','verified'].includes(b.status)?
       '<button class="gapSearch" data-do="wizImport" data-book="'+esc(b.book)+'" aria-label="Review import for '+esc(b.title)+'">Review import</button>':
       b.status==='missing'&&result.paired?'<button class="gapSearch" data-do="wizSearch" data-book="'+esc(b.book)+'" aria-label="Search for '+esc(b.title)+'">'+icon('search')+'Search</button>':'';
-    return '<li><span class="gapVolume">'+(b.volume?'#'+esc(b.volume):'—')+'</span><div><strong>'+esc(b.title)+'</strong><small>'+esc(b.author)+'</small>'+transferMeter(b.transfer)+'</div><span class="gapDate">'+esc(label)+'</span>'+find+'</li>';
+    return '<li><span class="gapVolume">'+(b.volume?'#'+esc(b.volume):'—')+'</span><div><strong>'+esc(b.title)+'</strong><small>'+esc(b.author)+'</small>'+transferMeter(b.transfer)+'</div><span class="gapDate">'+esc(label)+'</span>'+(find||transferButtons(b))+'</li>';
   }
   function render(query){
     const button=(action,label,cls='secondary')=>'<button class="'+cls+'" data-do="'+action+'">'+label+'</button>';
@@ -769,7 +818,7 @@ function featureAction(action,el,b){
   const id=el.closest('[data-mark]')?.dataset.mark;
   const mark=id&&b?.bookmarks?.find(m=>m.id===id);
   switch(action){
-    case 'wizPair':case 'wizImport':case 'wizSearch':case 'seriesView':case 'wizOpen':case 'wizReload':case 'wizLink':case 'wizForget':
+    case 'wizTransfer':case 'wizPair':case 'wizImport':case 'wizSearch':case 'seriesView':case 'wizOpen':case 'wizReload':case 'wizLink':case 'wizForget':
       MissingBooks.action(action,el);break;
     case 'desk':openDesk();break;
     case 'plan':listeningPlan(b);break;

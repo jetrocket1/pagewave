@@ -4,6 +4,32 @@ This integration is for **AudioBook Wizarrd 0.15.31** with a dedicated Windows o
 
 The desktop uses the existing series API and a separate pairing secret. Requests to the approval service and its replies use HMAC-SHA256. HTTP still exposes the series API key, catalogue and search results to observers. Keep port 8790 private. Use a dedicated instance for a household with a single shared library. The service checks monitored series with owned items across the server. It does not implement per-user library restrictions.
 
+## Upgrade from 7.9
+
+Windows 7.10 controls require a single Wizarrd worker, qBittorrent 5, category `pagewave` and the matched tracker, search and cleanup overlays. Back up Compose and the database. Keep the pairing file, API, database and import mounts. Copy the new `pagewave_approvals.py`, `pagewave_controls.py` and `prepare_controls.py` to a private `approvals` directory alongside Compose.
+
+```sh
+mkdir -p approvals/base
+for module in search torrent cleanup; do
+  docker exec pagewave-wizarrd cat "/app/abw/$module.py" > "approvals/base/$module.py"
+done
+python3 approvals/prepare_controls.py
+```
+
+The generator checks exact file hashes for the 0.15.31 Pagewave future-only deployment. Its search overlay contains **site-specific policy**, so other installations need a code review and adaptation. If the generator stops, keep the existing service in place. Never copy another library's policy. The approval and controls modules alone support read-only progress with the unmodified tracker.
+
+After generation replace the existing search and torrent mounts and add cleanup. Mount both approval and controls modules as in Server setup. Validate Compose and recreate Wizarrd. Keep the generated files private.
+
+```yaml
+- ./approvals/search.py:/app/abw/search.py:ro
+- ./approvals/torrent.py:/app/abw/torrent.py:ro
+- ./approvals/cleanup.py:/app/abw/cleanup.py:ro
+```
+
+The server checks the queue record, monitored library, client hash, category, directory, tag and state before acting. Cancellation stops the transfer first and checks it again. It sends `deleteFiles=false`. Keep cancelled records to protect the retained files from staging cleanup and to suppress automatic retries. Review those records and files before reverting or changing the tracker.
+
+Run `test_controls.py` only in a disposable Wizarrd database copy with `PAGEWAVE_ISOLATED_FIXTURE=1` and an empty, network-isolated qBittorrent 5 instance on loopback port 8080 with temporary storage at `/torrent-complete`. It adds a synthetic torrent, exercises signed actions and removes the transfer.
+
 ## Upgrade from 7.8
 
 Back up the Compose file, then replace the mounted `pagewave_approvals.py` with the 7.9 version. Keep the 7.8 import module, API overlay, pairing secret and policy mounts. Recreate the Wizarrd service. No additional port or credential is needed. The new signed `activity` action reads open transfers for monitored editions. It queries qBittorrent only while a torrent is queued or downloading. It matches the Wizarrd transfer tag locally. Credentials, links, paths and unrelated torrents stay on the server.
@@ -31,6 +57,7 @@ python3 -c "import secrets; open('approvals/pair','x').write(secrets.token_hex(3
 ```yaml
 - ./approvals/api.py:/app/abw/api.py:ro
 - ./approvals/pagewave_approvals.py:/app/abw/pagewave_approvals.py:ro
+- ./approvals/pagewave_controls.py:/app/abw/pagewave_controls.py:ro
 - ./approvals/pagewave_imports.py:/app/abw/pagewave_imports.py:ro
 - ./approvals/pair:/run/secrets/pagewave-approvals:ro
 ```

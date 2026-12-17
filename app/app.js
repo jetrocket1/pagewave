@@ -225,6 +225,7 @@ function openStack(items){
   dialog.scrollTop=0;
 }
 function navigate(id) {
+  if(id!=='series')MissingBooks.reset();
   if(id!=='case')caseMode='';
   page=id;
   if(shelf())state.shelvesClosed=false;

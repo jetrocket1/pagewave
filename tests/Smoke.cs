@@ -1158,6 +1158,28 @@ sealed partial class Bookrest {
             await Shot("abs-metadata");
             await Js("$('absMetadata').click();sample.title='Retained';AbsShelf.refresh(true).then(()=>window.kept=true)");
             await WaitJs("window.kept && !state.absSync.serverMetadata && sample.title==='Retained'");
+            await Js(@"dialog.close();navigate('series');window.normalCall=call;
+              window.wizData={linked:true,editions:[
+                {name:'The Demo Series',books:[{item:sample.absId,status:'owned'},
+                 {title:'The Midnight Crossing',author:'A. Writer',volume:'2',date:'2024-03-14',status:'missing'},
+                 {title:'Beyond the Lanterns',author:'A. Writer',volume:'10',date:'2026-04-03',status:'missing'},
+                 {title:'The Long Road',author:'A. Writer',volume:'11',date:'2200-01-01',status:'upcoming'},
+                 {title:'Harbour Lights',author:'A. Writer',volume:'5',date:'',status:'review'}]},
+                {name:'Unrelated',books:[{item:'not-local',status:'owned'},{title:'Excluded',volume:'1',status:'missing'}]}
+              ]};
+              call=(op,...args)=>op==='wizSeries'?Promise.resolve(wizData):normalCall(op,...args);
+              document.querySelector('[data-view=missing]').click()");
+            await WaitJs("document.querySelectorAll('.gapSeries li').length===2");
+            await Check("document.querySelector('.gapVolume').textContent==='#2'&&!$('collection').textContent.includes('Excluded')");
+            await Shot("missing-books");
+            await Js("document.querySelector('[data-view=upcoming]').click()");
+            await Check("$('collection').textContent.includes('Date to be confirmed')&&!$('collection').textContent.includes('2200')");
+            await Js("document.querySelector('[data-view=activity]').click()");
+            await Check("$('collection').textContent.includes('Review needed')");
+            await Js("document.querySelector('[data-view=missing]').click();$('search').value='crossing';render()");
+            await Check("document.querySelectorAll('.gapSeries li').length===1");
+            await Js("call=()=>new Promise(r=>window.finishWiz=r);document.querySelector('[data-do=wizReload]').click();navigate('all');finishWiz(wizData);call=normalCall");
+            await Check("!MissingBooks.active()&&!document.querySelector('.gapSeries')&&sample.pos===22");
             await Js("dialog.close();window.localReader=sample.reader;delete sample.reader;importServerEpub(sample)");
             await WaitJs("reading?.b===sample && sample.reader.ino==='456' && sample.reader.section===1");
             await Js("turnPage(-1);$('sectionSelect').value='0';$('sectionSelect').dispatchEvent(new Event('change'));leaveReader();AbsShelf.flush().then(readPos)");

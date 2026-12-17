@@ -1,4 +1,30 @@
 /* Library views */
+.seriesViews,.gapBar,.gapActions,.gapSource{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.seriesViews{gap:20px}
+.seriesList>.seriesViews{margin-bottom:25px;border-bottom:1px solid var(--line)}
+.seriesViews button,.gapLink{color:var(--muted);padding:9px 1px;border-radius:0;border-bottom:2px solid transparent}
+.seriesViews button:hover,.gapLink:hover{color:var(--ink)}
+.seriesViews button[aria-pressed=true]{color:var(--green);border-color:currentColor}
+.gapBar{justify-content:space-between}
+.gapBar .seriesViews{font-size:14px;gap:3px;background:var(--controls);padding:4px;border-radius:10px}
+.gapBar .seriesViews button{padding:8px 12px;border:0;border-radius:7px}
+.gapBar .seriesViews button[aria-pressed=true]{background:var(--paper);box-shadow:0 1px 3px #0002}
+.gapBar .seriesViews button:not([aria-pressed=true]):hover{background:color-mix(in srgb,var(--paper) 65%,transparent)}
+.gapActions{justify-content:center}
+.gapSource{color:var(--muted);font-size:13px;margin:5px 0 26px}
+.gapLink{padding:5px 0;text-decoration:underline;text-underline-offset:3px}
+.gapSeries{display:grid;grid-template-columns:86px minmax(0,1fr);align-items:start;gap:23px;margin-bottom:36px;overflow-wrap:anywhere}
+.gapSeries .cover{width:100%}
+.gapSeries ul{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--line)}
+.gapSeries li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.gapSeries li>span:last-child,.gapSeries small{display:block;color:var(--muted);font-size:13px}
+.gapVolume{font-variant-numeric:tabular-nums;color:var(--terra);font-weight:600}
+@media(max-width:920px){
+  .gapSeries{grid-template-columns:58px minmax(0,1fr);gap:14px}
+  .gapSeries li{grid-template-columns:42px minmax(0,1fr);gap:5px}
+  .gapSeries li>span:last-child{grid-column:2}
+}
+
 #collection.statistics,#collection.seriesList{padding-top:28px}
 .statHeading,.seriesHeading,.marginEnds,.turnChoice,.themes,.markRow{display:flex;align-items:center}
 .statHeading,.seriesHeading,.marginEnds{justify-content:space-between}

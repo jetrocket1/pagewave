@@ -105,6 +105,65 @@ sealed class Sources {
         var results=await Task.WhenAll(Probe(host,13378,"/status"),Probe(host,46328,"/health"),Probe(host,8790,"/api/auth/state"));
         return new {host,abs=results[0],companion=results[1],wizarrd=results[2]};
     }
+    // Never send the monitoring key to an ABS endpoint, a redirect or the renderer.
+    static readonly HttpClient monitor=new HttpClient(new HttpClientHandler{
+        UseCookies=false,UseProxy=false,AllowAutoRedirect=false,MaxConnectionsPerServer=3
+    }){Timeout=TimeSpan.FromSeconds(12),MaxResponseContentBufferSize=4*1024*1024};
+    static async Task<T> SeriesRequest<T>(string url,string token,CancellationToken cancel) {
+        using(var req=new HttpRequestMessage(HttpMethod.Get,url)){
+            req.Headers.Add("X-Api-Key",token);
+            using(var res=await monitor.SendAsync(req,cancel)){
+                if(res.StatusCode==HttpStatusCode.Unauthorized||res.StatusCode==HttpStatusCode.Forbidden)
+                    throw new InvalidOperationException("Wizarrd declined the key. Check its series permissions or connect again.");
+                if(res.StatusCode!=HttpStatusCode.OK)throw new InvalidOperationException("Could not read the Wizarrd catalogue. Try refreshing.");
+                var parser=new JavaScriptSerializer{MaxJsonLength=4194304,RecursionLimit=36};
+                return parser.Deserialize<T>(await res.Content.ReadAsStringAsync());
+            }
+        }
+    }
+    async Task<object> MissingBooks(Account a,Map p,string op) {
+        var host=DashboardHost(a.server);
+        if(host==null||a.key!=S(p,"account"))throw new InvalidOperationException("Connect directly to your home Audiobookshelf server on port 13378 first.");
+        var path=Path.Combine(root,"wizarrd.key");
+        var url="http://"+host+":8790/";
+        if(op=="wizOpen"){Process.Start(new ProcessStartInfo(url){UseShellExecute=true});return true;}
+        if(op=="wizRemove"){File.Delete(path);return true;}
+        string prefix=host+"\n"+a.key+"\n", token=S(p,"token").Trim();
+        bool save=token.Length>0;
+        if(!save){
+            if(!File.Exists(path))return new {linked=false};
+            string stored=Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(path),null,DataProtectionScope.CurrentUser));
+            if(!stored.StartsWith(prefix,StringComparison.Ordinal))return new {linked=false};
+            token=stored.Substring(prefix.Length);
+        }
+        if(!Regex.IsMatch(token,@"^abw_[A-Za-z0-9_-]{43}\z"))throw new InvalidOperationException("Enter a Wizarrd API key.");
+        if(await Probe(host,8790,"/api/auth/state")!="protected")
+            throw new InvalidOperationException("Check that Wizarrd is running on port 8790 and sign-in is enabled.");
+        using(var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(35))){
+            var endpoint=url+"api/series";
+            var list=await SeriesRequest<Map[]>(endpoint,token,timeout.Token);
+            var ids=list.Where(row=>Convert.ToInt32(row["owned"])>0).Select(row=>Convert.ToInt32(row["id"])).Distinct().ToArray();
+            if(ids.Length>500||ids.Any(id=>id<=0))throw new InvalidDataException("Unexpected Wizarrd series list.");
+            var editions=new List<object>();
+            for(int i=0;i<ids.Length;i+=3){
+                var batch=await Task.WhenAll(ids.Skip(i).Take(3).Select(id=>SeriesRequest<Map>(endpoint+"/"+id,token,timeout.Token)));
+                foreach(var series in batch){
+                    foreach(var ed in json.ConvertToType<Map[]>(series["editions"])){
+                        if(!Convert.ToBoolean(ed["monitored"])||Convert.ToInt32(ed["owned"])<1)continue;
+                        editions.Add(new {name=S(ed,"name"),stale=S(ed,"sync_error")!="",
+                            books=json.ConvertToType<Map[]>(ed["books"]).Select(b=>new {
+                                title=S(b,"title"),author=S(b,"author"),volume=S(b,"sequence"),
+                                date=S(b,"release_date"),status=S(b,"state"),item=S(b,"abs_item_id")
+                            }).ToArray()});
+                    }
+                }
+            }
+            Account current;
+            if(!accounts.TryGetValue("abs",out current)||current!=a)throw new InvalidOperationException("Audiobookshelf account changed.");
+            if(save)File.WriteAllBytes(path,ProtectedData.Protect(Utf(prefix+token),null,DataProtectionScope.CurrentUser));
+            return new {linked=true,editions};
+        }
+    }
     public object Summary(){
         return accounts.Values.Select(a=>new {a.kind,a.key,dashboard=a.kind=="abs"&&DashboardHost(a.server)!=null,server=a.kind=="drive"?"Google Drive":a.server}).ToArray();
     }
@@ -686,11 +745,13 @@ sealed class Sources {
         }
         if(op=="disconnect"){
             File.Delete(Path.Combine(root,kind+".bin"));
+            if(kind=="abs")File.Delete(Path.Combine(root,"wizarrd.key"));
             accounts.Remove(kind);
             return Summary();
         }
         if(!accounts.ContainsKey(kind))throw new InvalidOperationException("Reconnect this service first.");
         var a=accounts[kind];
+        if(kind=="abs"&&(op=="wizSeries"||op=="wizRemove"||op=="wizOpen"))return await MissingBooks(a,p,op);
         if(op=="mappedStorage"&&(kind=="abs"||kind=="jelly"))
             return await Task.Run(()=>NetworkStorage(new Uri(a.server).Host));
         if(op=="storage"){

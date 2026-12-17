@@ -8,13 +8,13 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.5.1/Pagewave-7.5.1-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.6.0/Pagewave-7.6.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.5.0/Pagewave-7.5.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases/download/v7.4.0/Pagewave-7.4.0-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v7.5.1">v7.5.1 notes &amp; checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v7.6.0">v7.6.0 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -41,6 +41,8 @@
 Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v7.5.0) over the existing app to keep your downloads.
 
 ## What’s new in Pagewave
+
+**[v7.6.0 · Missing books on Windows](docs/guide.md#missing-books)** · See gaps in your series, upcoming releases and activity in **My Library → Series → Missing books**. Requires Audiobookshelf sync and an optional Wizarrd connection.
 
 **[v7.5.1 · Audiobookshelf metadata on Windows](docs/guide.md#audiobookshelf)** · Keep titles, series order, cast and covers in step with your server. Open **Settings → Connections**, turn on **Use Audiobookshelf metadata** and choose **Back up and sync**. The option starts off so your existing edits stay intact until you choose to replace them.
 

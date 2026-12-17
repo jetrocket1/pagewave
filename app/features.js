@@ -210,18 +210,125 @@ function editGoals(year=statsYear){
   });
 }
 
+// This view never adds catalogue placeholders to the listening library.
+const MissingBooks=(()=>{
+  let view='',request=0,result=null,bound='',loading=false,error='';
+  const account=()=>ownerActive()&&state.absSync?.account||'';
+  const args=()=>({kind:'abs',account:account()});
+  const reset=()=>{request++;view=bound=error='';result=null;loading=false;};
+  function tab(value,label){
+    return '<button data-do="seriesView" data-view="'+value+'" aria-pressed="'+(view===value)+'">'+esc(label)+'</button>';
+  }
+  function tabs(){
+    if(bound!==account())reset();
+    return ownerActive()?'<div class="seriesViews" role="group" aria-label="Series view">'+tab('','My series')+
+      '<button data-do="seriesView" data-view="missing" aria-pressed="'+!!view+'">Missing books</button></div>':'';
+  }
+  function redraw(){
+    if(page==='series')showSeries($('search').value.trim().toLowerCase());
+  }
+  async function load(token=''){
+    const seq=++request;
+    bound=account();loading=true;error='';result=null;
+    redraw();
+    if(!bound){loading=false;return;}
+    try{
+      const data=await call('wizSeries',{...args(),token});
+      if(seq===request&&bound===account())result=data;
+    }catch(e){
+      if(seq===request)error=e.message;
+    }finally{
+      if(seq===request){loading=false;redraw();}
+    }
+  }
+  function link(){
+    modal('Connect Wizarrd','<p>Use a dedicated Wizarrd API key. Pagewave reads series from port 8790 on your Audiobookshelf server. Only connect on a trusted network. HTTP sends this key unencrypted.</p>'+
+      '<label class="field">API key<input name="token" type="password" required autocomplete="off" maxlength="64"></label>','Connect',data=>{
+        dialog.querySelector('[name=token]').value='';
+        load(data.get('token'));
+      });
+  }
+  function action(name,el){
+    if(!ownerActive())return;
+    if(name==='seriesView'){
+      const next=el.dataset.view;
+      if(!next)reset();
+      else{
+        const start=!view;
+        view=next;
+        if(start)load();
+      }
+      redraw();
+      const group=el.closest('.gapBar')?'.gapBar ':'.seriesList > .seriesViews ';
+      document.querySelector(group+'[data-view="'+next+'"]')?.focus({preventScroll:true});
+    }
+    if(name==='wizReload')load();
+    if(name==='wizLink')link();
+    if(name==='wizOpen')call('wizOpen',args()).catch(e=>toast(e.message));
+    if(name==='wizForget')modal('Disconnect Wizarrd?','<p>Remove the saved key from this PC. Monitoring and downloads on your server will continue.</p>','Disconnect',()=>{
+      const seq=++request;
+      call('wizRemove',args()).then(()=>{if(seq===request)load();}).catch(e=>toast(e.message));
+    });
+  }
+  function groups(){
+    const library=new Map(state.books.filter(b=>b.absId&&b.absKey===bound&&!b.absUnavailable).map(b=>[b.absId,b]));
+    return result.editions.map(e=>{
+      const owned=e.books.map(b=>library.get(b.item)).filter(Boolean);
+      const books=e.books.filter(b=>!library.has(b.item)&&!['owned','ignored'].includes(b.status))
+        .sort((a,b)=>Number(a.volume)-Number(b.volume)||a.volume.localeCompare(b.volume,undefined,{numeric:true}));
+      return {...e,anchor:owned[0],books};
+    }).filter(e=>e.anchor);
+  }
+  const category=b=>['missing','upcoming'].includes(b.status)?b.status:'activity';
+  function row(b){
+    const date=/^(19|20)\d\d-\d\d-\d\d$/.test(b.date)?new Date(b.date+'T12:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'Date to be confirmed';
+    const label=category(b)==='activity'?({review:'Review needed',failed:'Failed',downloading:'Downloading',searching:'Searching',verified:'Verified'})[b.status]||'Check Wizarrd':date;
+    return '<li><span class="gapVolume">'+(b.volume?'#'+esc(b.volume):'—')+'</span><div><strong>'+esc(b.title)+'</strong><small>'+esc(b.author)+'</small></div><span>'+esc(label)+'</span></li>';
+  }
+  function render(query){
+    const button=(action,label,cls='secondary')=>'<button class="'+cls+'" data-do="'+action+'">'+label+'</button>';
+    const empty=(title,text,buttons='')=>'<div class="seriesEmpty" role="status"><h2>'+title+'</h2><p>'+text+'</p>'+buttons+'</div>';
+    if(!bound)return empty('Connect Audiobookshelf','Sync your library with Audiobookshelf to see which volumes you’re missing.',button('connections','Connections','primary'));
+    if(loading)return empty('Checking your series…','Reading the latest catalogue from Wizarrd.');
+    const open=button('wizOpen','Open Wizarrd','primary');
+    const refresh=button('wizReload','Refresh');
+    const forget=button('wizForget','Disconnect','gapLink');
+    if(!result?.linked)return empty(error?'Couldn’t read your series':'Find the gaps in your series',
+      error?esc(error):'Connect Wizarrd to see missing volumes and upcoming releases for the books you own.',
+      '<div class="gapActions">'+(error?refresh:open)+button('wizLink','Connect Wizarrd')+(error?forget:'')+'</div>');
+    const all=groups(),books=all.flatMap(g=>g.books);
+    const count=kind=>books.filter(b=>category(b)===kind).length;
+    const top='<div class="gapBar"><div class="seriesViews" role="group" aria-label="Book status">'+tab('missing','Missing · '+count('missing'))+
+      tab('upcoming','Upcoming · '+count('upcoming'))+tab('activity','Activity · '+count('activity'))+'</div><div class="gapActions">'+refresh+open+'</div></div>'+
+      '<div class="gapSource">Wizarrd · '+all.length+' monitored series'+(all.some(g=>g.stale)?' · Some catalogue entries may be out of date':'')+forget+'</div>';
+    const sections=all.map(g=>{
+      const entries=g.books.filter(b=>category(b)===view&&[g.name,b.title,b.author].join(' ').toLowerCase().includes(query));
+      if(!entries.length)return '';
+      return '<section class="gapSeries">'+cover(g.anchor)+'<div><h3>'+esc(g.name)+'</h3><ul>'+entries.map(row).join('')+'</ul></div></section>';
+    }).join('');
+    return top+(sections||empty(query?'No matches':!all.length?'No shared series':view==='missing'?'No missing volumes':view==='upcoming'?'No releases announced':'No current activity',
+      query?'Try another title, author or series.':!all.length?'Check that Wizarrd monitors a series in your synced library.':'Refresh after the next Wizarrd scan.',query?button('clear','Clear search'):''));
+  }
+  return {tabs,reset,action,render,active:()=>!!view};
+})();
+
 function showSeries(query){
   const container=$('collection');
   const groups=Library.seriesGroups(state.books).filter(g=>g.name.toLowerCase().includes(query)||
     g.books.some(b=>[b.title,b.author,b.narrator].join(' ').toLowerCase().includes(query)));
   container.className='seriesList';
+  const tabs=MissingBooks.tabs();
+  if(MissingBooks.active()){
+    container.innerHTML=tabs+MissingBooks.render(query);
+    return;
+  }
   if(!groups.length){
-    container.innerHTML='<div class="seriesEmpty">'+icon('series')+'<h2>'+(query?'No matching series':'No series found yet')+'</h2><p>'+
+    container.innerHTML=tabs+'<div class="seriesEmpty">'+icon('series')+'<h2>'+(query?'No matching series':'No series found yet')+'</h2><p>'+
       (query?'Try another title, author or series.':'Pagewave looks for series tags and titles like “River Road, Book 2”. Use Edit book to add a series and number yourself.')+
       '</p><button class="primary" data-do="'+(query?'clear':'all')+'">'+(query?'Clear search':'All books')+'</button></div>';
     return;
   }
-  container.innerHTML=groups.map(g=>{
+  container.innerHTML=tabs+groups.map(g=>{
     const completed=g.books.filter(b=>b.done).length;
     return '<section class="sequence"><div class="seriesHeading"><h3>'+esc(g.name)+'</h3><small>'+completed+' of '+g.books.length+' finished</small>'+
       '<button class="seriesQueue" data-do="queueSeries" data-id="'+g.books[0].id+'" title="Queue unfinished volumes in reading order">'+icon('queue')+'Queue series</button></div>'+
@@ -360,6 +467,8 @@ function featureAction(action,el,b){
   const id=el.closest('[data-mark]')?.dataset.mark;
   const mark=id&&b?.bookmarks?.find(m=>m.id===id);
   switch(action){
+    case 'seriesView':case 'wizOpen':case 'wizReload':case 'wizLink':case 'wizForget':
+      MissingBooks.action(action,el);break;
     case 'desk':openDesk();break;
     case 'plan':listeningPlan(b);break;
     case 'quote':quoteCard(b,mark,()=>showMarks(b));break;

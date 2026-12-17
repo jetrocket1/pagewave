@@ -454,6 +454,18 @@ Click the book cover or the title in the bottom bar to see each chapter’s **St
 
 ![Window rain, Night tide and Hearth with a background volume slider](images/sounds.png)
 
+## Missing books
+
+In the Windows owner profile, go to **My Library → Series → Missing books**. Sync Audiobookshelf first. This view supports a direct private IPv4 address with Audiobookshelf on port 13378 and Wizarrd on port 8790 on the same machine.
+
+1. Enable sign-in in Wizarrd. Create a dedicated non-admin API key with access to your series.
+2. Choose **Connect Wizarrd** and enter the key. Pagewave protects it with your Windows account. Only use this on a trusted home network because HTTP sends the key unencrypted.
+3. Choose **Missing**, **Upcoming** or **Activity**. Search by title, author or series. **Refresh** reads Wizarrd’s latest catalogue. Use **Open Wizarrd** to review matches or run a server scan.
+
+Pagewave shows monitored editions with at least one matching Audiobookshelf item in your library. A missing book is a catalogue gap. It may have no available recording. An unconfirmed release shows **Date to be confirmed**. These entries stay out of your listening library and statistics.
+
+The view only reads series. Installing Pagewave does not set up sources, change automation or start downloads. **Disconnect** removes the saved key from this PC. Revoke it in Wizarrd to invalidate the key itself. Existing local series and gap indicators still work without Wizarrd.
+
 ## Ratings, series and statistics
 
 Open a cover to rate the book from one to five stars, or give an exceptional book six. Choose **Clear** to remove a rating. Use **All ratings** to filter or **Highest rated** to sort. **DNF** means “did not finish”. It pauses the book and keeps your place and rating. Choose **Undo DNF** in **History → Did not finish**, or play the book again.

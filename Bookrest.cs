@@ -214,6 +214,8 @@ sealed partial class Bookrest : Form {
                     string path=null;
                     if(e.AdditionalObjects!=null)path=e.AdditionalObjects.OfType<CoreWebView2File>().Select(f=>f.Path).FirstOrDefault();
                     object result;
+                    if((op=="wizSeries"||op=="wizRemove"||op=="wizOpen")&&await web.ExecuteScriptAsync("Boolean(ownerActive() && state.absSync)")!="true")
+                        throw new InvalidOperationException("Only the library owner can use Wizarrd.");
                     if(op=="waveTile")result=await WaveTile(args);
                     else if(op=="attach"){
                         if(path==null||!path.EndsWith(".epub",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Choose an EPUB file.");

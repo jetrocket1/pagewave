@@ -490,6 +490,16 @@ Open **Settings → Connections** and choose **Connect** next to a provider. For
 
 Enter your server, username and password. Alternatively, leave the username blank and enter an existing API token. Pagewave supports [Audiobookshelf’s JWT login and refresh flow](https://github.com/advplyr/audiobookshelf/discussions/4460).
 
+**Sync book details from Audiobookshelf (Windows v7.5.1)**
+
+The library owner can turn on **Settings → Connections → Use Audiobookshelf metadata** after linking the library. **Back up and sync** saves a local snapshot in the Pagewave data folder, then replaces linked books’ titles, authors, narrators, first genre, first series, numeric volume and available covers. Blank server fields clear local values. A missing server cover leaves the last usable image in place. Bookmarks, notes, shelves, ratings and offline copies stay on the PC. Listening positions still follow the usual two-way sync rules.
+
+Edit these fields in Audiobookshelf while this option is on. **Sync now** fetches the full details again, including items whose server timestamps stayed the same. Scheduled catalogue checks also refresh changed details. Turning the option off keeps the current values and restores the default policy for future edits. **Roll back** restores the original migration snapshot, so avoid using it to undo an individual edit.
+
+Wizarrd tracks catalogue matches and missing releases separately. A missing or upcoming entry only becomes a playable Pagewave book after a recording has been added to Audiobookshelf and indexed.
+
+**Default cover behaviour**
+
 Pagewave fetches covers for existing linked books and new additions in the background during catalogue checks. **Settings → Connections → Sync now** also checks for replacement artwork. Books imported individually through Browse fetch artwork on import and when the owner opens Pagewave. Your chosen covers take priority. Use **Change cover → Restore original cover** to reveal the latest server artwork. Cached images remain available offline, and a missing or unreadable image leaves the last good cover in place.
 
 #### Switch an existing Windows library

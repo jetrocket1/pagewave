@@ -90,7 +90,10 @@ const AbsShelf=(()=>{
             hash:sameItem?old.hash:'',etag:check?old.etag:'',
             fresh:!!(check&&stamp&&!old.etag&&Date.now()-old.checked<86400000)});
           if(!valid()||artwork.has(b)||b.absArt!==old||!result?.src)continue;
-          if(result.unchanged&&b.cover===result.src)continue;
+          if(b.customCover&&bound(b)&&active()?.serverMetadata){
+            delete b.customCover;
+            artChanged=true;
+          }else if(result.unchanged&&b.cover===result.src)continue;
           if(!b.customCover&&(b.cover!==result.src||!result.unchanged&&old?.hash===result.hash&&!force))artChanged=true;
           if(!result.unchanged)b.absArt={account,item,stamp,hash:result.hash,etag:result.etag,checked:Date.now()};
           b.cover=result.src;
@@ -224,7 +227,7 @@ const AbsShelf=(()=>{
     if(!active())return;
     clearTimeout(pending);pending=setTimeout(()=>refresh(false,false),350);
   }
-  async function catalogue(a,report){
+  async function catalogue(a,report,manual=false){
     const existing=new Map(all().filter(bound).map(b=>[b.absId,b]));
     const entries=new Map();
     const libs=await call('browse',{kind:'abs',folder:''});
@@ -248,7 +251,9 @@ const AbsShelf=(()=>{
         const row=rows[index++],meta=row.media?.metadata||{};
         const item={id:row.id,title:meta.title||row.name||'Untitled',author:meta.authorName||'',stamp:row.updatedAt};
         const old=existing.get(item.id);
-        if(old&&old.absEpub!==undefined&&item.stamp&&old.absStamp===item.stamp){
+        const prefer=active()?.serverMetadata;
+        const needDetails=prefer&&(manual||!old?.absMetadata||old.absMetadata!==metadataKey(old));
+        if(!needDetails&&old&&old.absEpub!==undefined&&item.stamp&&old.absStamp===item.stamp){
           items.push({...item,unchanged:true});
         }else try{
           item.tracks=await getTracks(a,item);
@@ -280,14 +285,35 @@ const AbsShelf=(()=>{
     state.books=books.filter(visible);state.absHidden=books.filter(b=>!visible(b));
     if(state.current&&!current())stopPlayer();
   }
+  function metadataKey(b){
+    return JSON.stringify([b.title,b.author,b.series,b.volume,b.narrator,b.genre]);
+  }
+  function applyDetails(b,item){
+    const number=item.volume;
+    Object.assign(b,{
+      title:item.title,author:item.author||'',series:item.series||'',
+      volume:item.series&&number!=null&&String(number).trim()&&Number.isFinite(+number)?+number:null,
+      narrator:item.narrator||'',genre:item.genre||'',absTitle:item.title,absAuthor:item.author,
+      // Explicit empty fields must stay empty even if a filename suggests a series.
+      seriesEdited:true,narratorEdited:true
+    });
+    b.absMetadata=metadataKey(b);
+  }
   function updateCatalog(data,config,manual){
     const books=all(),byId=new Map(books.filter(bound).map(b=>[b.absId,b]));
-    let added=0;
+    let added=0,updated=0;
     for(const item of data.items){
       const b=byId.get(item.id);
       if(b){
         delete b.absUnavailable;
-        if(!item.unchanged)b.absEpub=item.epub||'';
+        if(!item.unchanged){
+          b.absEpub=item.epub||'';
+          if(config.serverMetadata){
+            const before=metadataKey(b);
+            applyDetails(b,item);
+            if(before!==metadataKey(b))updated++;
+          }else delete b.absMetadata;
+        }
         if(item.unchanged||b===current()&&activeTrack||downloading.has(b.id))continue;
         if(b.offline&&b.remote!==item.remote||Math.abs(b.duration-item.duration)>2){
           data.skipped.push(item.title);b.absUnavailable=true;continue;
@@ -298,7 +324,8 @@ const AbsShelf=(()=>{
         b.absTitle=item.title;b.absAuthor=item.author;
       }else{
         const entry=attach(item,null,config);
-        Library.detectSeries(entry);entry.absTitle=item.title;entry.absAuthor=item.author;
+        if(config.serverMetadata)applyDetails(entry,item);
+        else{Library.detectSeries(entry);entry.absTitle=item.title;entry.absAuthor=item.author;}
         books.push(entry);added++;
         byId.set(item.id,entry);
       }
@@ -311,7 +338,7 @@ const AbsShelf=(()=>{
     }
     config.skipped=data.skipped;
     saved();render();updatePlayer();
-    return added;
+    return {added,updated};
   }
   async function refresh(manual=false,catalog=true){
     const config=active();
@@ -320,20 +347,20 @@ const AbsShelf=(()=>{
     working=true;lastError='';
     if($('absStatus'))$('absStatus').textContent='Syncing with Audiobookshelf…';
     try{
-      let added=0;
+      let added=0,updated=0;
       if(catalog&&(manual||Date.now()>=nextCatalog)){
         nextCatalog=Date.now()+600000;
         const a=(await call('summary')).find(x=>x.kind==='abs'&&x.key===config.account);
         if(!a)throw Error('Reconnect the original Audiobookshelf account.');
         await read(config);
-        const data=await catalogue(a,(n,total)=>{if(manual&&$('absStatus'))$('absStatus').textContent='Checking '+n+' of '+total;});
+        const data=await catalogue(a,(n,total)=>{if(manual&&$('absStatus'))$('absStatus').textContent='Checking '+n+' of '+total;},manual);
         if(active()!==config)return;
-        added=updateCatalog(data,config,manual);
+        ({added,updated}=updateCatalog(data,config,manual));
       }
       await sync(config);
       config.last=Date.now();
       if(manual)saved();
-      if(manual)toast('Audiobookshelf synced · '+added+' added · '+conflicts().length+' to review');
+      if(manual)toast('Audiobookshelf synced · '+added+' added · '+updated+' updated · '+conflicts().length+' to review');
     }catch(e){
       lastError=e.message;
       if(manual)toast('Sync paused. '+lastError,7500);
@@ -349,6 +376,8 @@ const AbsShelf=(()=>{
     if(!config&&!accounts.some(a=>a.kind==='abs'))return '';
     return '<section class="absSync"><strong>Audiobookshelf library</strong><p id="absStatus" role="status"></p>'+
       (config?'<label><input type="checkbox" id="absOnly"> Audiobookshelf only</label>'+
+      '<label class="absMetadata"><input type="checkbox" id="absMetadata" aria-describedby="absMetaHint"> Use Audiobookshelf metadata</label>'+
+      '<small id="absMetaHint">Replace local book details and custom covers on sync. Ratings, notes and shelves stay yours.</small>'+
       '<div class="absActions"><button class="primary" id="absNow">Sync now</button><button class="secondary" id="absReview">Review positions</button><button id="absUndo">Roll back</button></div>':
       '<button class="primary" id="absSetup">Preview migration</button>')+'</section>';
   }
@@ -371,6 +400,35 @@ const AbsShelf=(()=>{
       const books=all();
       if($('absOnly').checked&&current()&&!bound(current())){remember();stopPlayer();}
       config.only=$('absOnly').checked;partition(books);saved();navigate('all');updatePlayer();bind();
+    };
+    const metadata=$('absMetadata');
+    metadata.checked=!!config.serverMetadata;
+    metadata.onchange=()=>{
+      if(working||scanning||downloading.size){
+        metadata.checked=!!config.serverMetadata;
+        return toast('Wait for the current sync, import or download to finish.');
+      }
+      if(!metadata.checked){
+        config.serverMetadata=false;
+        for(const b of all().filter(bound))delete b.absMetadata;
+        saved();return;
+      }
+      modal('Use Audiobookshelf metadata?',
+        '<p class="absText">On every sync, linked books will use the server title, author, narrator, first genre, series and book number. Empty fields clear local values. Server covers replace custom covers when available.</p>'+
+        '<p class="absText">Pagewave will save a local backup first. Turning this off stops future replacements and keeps the latest details.</p><p id="absError" role="alert"></p>',
+        'Back up and sync',()=>{
+          const error=$('absError');
+          if(working||scanning||downloading.size||active()!==config){error.textContent='Wait for the current operation and try again.';return false;}
+          working=true;
+          call('absSnapshot',{contents:JSON.stringify(profileSnapshot())}).then(key=>{
+            working=false;
+            if(active()!==config||!dialog.open||!error.isConnected)return;
+            config.metadataBackup=key;config.serverMetadata=true;saved();
+            connections().catch(e=>toast(e.message));
+            refresh(true);
+          }).catch(e=>{working=false;error.textContent=e.message;});
+          return false;
+        });
     };
     $('absNow').onclick=()=>refresh(true);
     $('absReview').hidden=!n;$('absReview').textContent='Review positions ('+n+')';

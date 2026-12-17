@@ -1147,6 +1147,17 @@ sealed partial class Bookrest {
             await WaitJs("state.books.length===2 && state.books.some(b=>b.absId==='new') && sample.pos===22 && $('absStatus').textContent.includes('linked')");
             await WaitJs("sample.cover!==initialCover && sample.cover.includes('/abs-') && state.books.find(b=>b.absId==='new').cover===sample.cover");
             await Check("sample.customCover==='file:///personal.jpg' && sample.pos===22 && sample.rating===6 && sample.bookmarks[0].note==='Keep'");
+            await Js("sample.title='Local';sample.author='Edited';sample.narrator='Guest';sample.series='Wrong series';sample.volume=8;sample.genre='Fantasy';sample.seriesEdited=sample.narratorEdited=true;$('absMetadata').click()");
+            await Check("!state.absSync.serverMetadata && sample.title==='Local'");
+            await Js("dialog.querySelector('form').requestSubmit()");
+            await WaitJs("state.absSync.serverMetadata && state.absSync.metadataBackup && sample.title==='ABS demo' && !sample.customCover && $('absStatus')?.textContent.includes('linked')");
+            await Check("sample.series==='The Demo Series' && sample.volume===2.5 && sample.narrator==='Wren Scott, C. Banks' && sample.genre==='Mystery' && sample.author==='A. Writer'");
+            await Check("sample.pos===22 && sample.rating===6 && sample.shelves[0]==='saved-shelf' && sample.bookmarks[0].note==='Keep' && sample.speed===1.5 && sample.reader.epub==='test-epub'");
+            await Js("window.newEntry=state.books.find(b=>b.absId==='new');newEntry.series='Old';newEntry.volume=2;newEntry.genre='Old';newEntry.narrator='Old';sample.title='Changed again';$('absNow').click()");
+            await WaitJs("sample.title==='ABS demo' && newEntry.series==='' && newEntry.volume===null && !newEntry.narrator && !newEntry.genre && $('absStatus').textContent.includes('linked')");
+            await Shot("abs-metadata");
+            await Js("$('absMetadata').click();sample.title='Retained';AbsShelf.refresh(true).then(()=>window.kept=true)");
+            await WaitJs("window.kept && !state.absSync.serverMetadata && sample.title==='Retained'");
             await Js("dialog.close();window.localReader=sample.reader;delete sample.reader;importServerEpub(sample)");
             await WaitJs("reading?.b===sample && sample.reader.ino==='456' && sample.reader.section===1");
             await Js("turnPage(-1);$('sectionSelect').value='0';$('sectionSelect').dispatchEvent(new Event('change'));leaveReader();AbsShelf.flush().then(readPos)");

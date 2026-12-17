@@ -103,7 +103,7 @@ const server=http.createServer((req,res)=>{
   if(path==='/abs/api/items/corrupt/cover')return res.end('invalid JPEG');
   if(path==='/abs/api/items/new')return send({media:{audioFiles:[{index:1,ino:'550',duration:42,metadata:{filename:'new.m4b'}}]}});
   if(path==='/abs/api/items/book/file/456')return res.end(fs.readFileSync('build/fixtures/read.epub'));
-  if(path==='/abs/api/items/book')return send({media:{ebookFile:{ino:'456',ebookFormat:'epub'},metadata:{narrators:['Wren Scott','C. Banks']},audioFiles:[{index:1,ino:'123',duration:42,metadata:{filename:'book.m4b'}}],chapters:[{title:'Beginning',start:0},{title:'After',start:12}]}});
+  if(path==='/abs/api/items/book')return send({media:{ebookFile:{ino:'456',ebookFormat:'epub'},metadata:{narrators:['Wren Scott','C. Banks'],series:[{name:'The Demo Series',sequence:'2.5'}],genres:['Mystery','Novel']},audioFiles:[{index:1,ino:'123',duration:42,metadata:{filename:'book.m4b'}}],chapters:[{title:'Beginning',start:0},{title:'After',start:12}]}});
   if(path==='/jelly/UserViews')return send({TotalRecordCount:1,Items:[{Type:'CollectionFolder',IsFolder:true,Id:'books',Name:'Books'}]});
   if(path==='/jelly/Items')return send({TotalRecordCount:1,Items:[{Type:'AudioBook',Id:'item',Name:'Jelly demo',RunTimeTicks:200000000,Container:'mp3'}]});
   if(path==='/drive/files')return send({files:[{id:'myid',name:'Drive demo.mp3',mimeType:'audio/mpeg'}]});

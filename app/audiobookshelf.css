@@ -3,6 +3,8 @@
 .absActions{margin-top:14px}
 .absSync label,.absMigration label{display:flex;align-items:center;gap:8px;font-weight:600}
 .absSync{padding-bottom:16px}
+.absSync .absMetadata{margin-top:12px}
+#absMetaHint{display:block;color:var(--muted);margin:4px 0 0 24px;line-height:1.5}
 .absActions #absUndo,.absBar button{color:var(--green);padding:7px}
 .absActions #absUndo{margin-left:auto}
 .absBar button:disabled{opacity:.48}

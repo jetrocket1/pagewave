@@ -1272,16 +1272,54 @@ public final class Main extends Activity {
             .setMessage(Connect.awards(books,history().getAll())+"\n\nOn this device"+(insights()?"":" · tracking off"))
             .setPositiveButton("Close",null).show();
     }
-    void finished(Book b){
-        if(selected!=b||pc==null||!insights())return;
+    private void recordFinish(Book b){
         String date=new java.text.SimpleDateFormat("yyyy-MM-dd",Locale.ROOT).format(new Date());
         String key="finish:"+date.substring(0,4)+":"+b.id;
         SharedPreferences log=history();
         if(!log.contains(key))log.edit().putString(key,date).apply();
         if(pc instanceof Provider&&!((Provider)pc).jelly)log.edit().putString("absFinish:"+b.id,date).apply();
-        if(!foreground||night||!hasWindowFocus()||"Minimal".equals(tone()))return;
+    }
+    private boolean canContinue(Player owner,Connect client){
+        return player==owner&&owner.continuePart&&pc==client&&screen==Screen.PLAYER
+            &&(foreground||service)&&sleepAt==0&&!night&&!selected.stale;
+    }
+    private void continuePart(Book previous,Book next,Player owner,Connect client){
+        message("Opening next part…");
+        jobs.execute(()->{
+            try{
+                Book ready;
+                if(client instanceof Provider){
+                    Provider direct=(Provider)client;
+                    if(direct.choices.containsKey(next.id))throw new java.io.IOException();
+                    ready=client.prepare(next);
+                    if(direct.choices.containsKey(next.id))throw new java.io.IOException();
+                }else if(client==offline)ready=next;
+                else ready=Connect.nextPart(client.books(),previous);
+                if(ready==null||!ready.id.equals(next.id)||ready.done||ready.stale)
+                    throw new java.io.IOException();
+                ui.post(()->{
+                    if(!canContinue(owner,client))return;
+                    // Keep the phone's foreground notification attached to the same session.
+                    android.media.session.MediaSession session=closeBook(false,true);
+                    openBook(ready,false,session);
+                });
+            }catch(Exception e){
+                ui.post(()->{
+                    if(canContinue(owner,client))message("Book completed. Check the next part in Library.");
+                });
+            }
+        });
+    }
+    private void finished(Book b,Player owner,Connect client,boolean timed){
+        if(player!=owner||selected!=b||pc!=client)return;
+        boolean record=insights();
+        if(record)recordFinish(b);
+        Book part=!timed&&canContinue(owner,client)?Connect.nextPart(books,b):null;
+        if(part!=null){continuePart(b,part,owner,client);return;}
+        if(!record||!foreground||night||!hasWindowFocus()||"Minimal".equals(tone()))return;
         ambient(false);
         Book next=Connect.nextVolume(books,b);
+        SharedPreferences log=history();
         boolean direct=pc instanceof Provider;
         int previous=direct?log.getInt("stars:"+b.id,0):b.rating;
         android.app.AlertDialog.Builder dialog=dialogBuilder()
@@ -1623,7 +1661,8 @@ public final class Main extends Activity {
             }).setOnCancelListener(d->shelf(0)).show();
     }
     private void openBook(Book b){openBook(b,false);}
-    private void openBook(Book b,boolean silent){
+    private void openBook(Book b,boolean silent){openBook(b,silent,null);}
+    private void openBook(Book b,boolean silent,android.media.session.MediaSession session){
         begin(Screen.PLAYER,b.source.optBoolean("hasEpub")?"AUDIO + EPUB":"NOW LISTENING");
         heardHere=0;selected=b;returnBook=b.id;saveWarning=false;
         int destination=pc==offline?TVArt.Synced.DEVICE:!(pc instanceof Provider)?TVArt.Synced.PC:
@@ -1699,7 +1738,7 @@ public final class Main extends Activity {
             status.setGravity(Gravity.CENTER);
         }
         play.requestFocus();
-        player=new Player(this,b,pc);
+        player=new Player(this,b,pc,session);
         curtain=place(new View(this),0,0,width,height);curtain.setBackgroundColor(Color.BLACK);
         curtain.setOnClickListener(v->dark(false));dark(false);
         String setting="ambience-"+b.id;
@@ -1814,13 +1853,15 @@ public final class Main extends Activity {
     void sync(long pos,boolean done){
         Book b=selected;Connect client=pc;
         if(b==null||b.stale||client==null)return;
+        Player owner=player;
+        boolean timed=sleepAt!=0||night;
         jobs.execute(()->{
             try{
                 client.save(b,pos,done);
                 ui.post(()->{
                     if(selected!=b||b.stale||pc!=client)return;
                     synced.setVisibility(View.VISIBLE);
-                    if(done)message("Book completed");
+                    if(done){message("Book completed");finished(b,owner,client,timed);}
                     else if(saveWarning)message("");
                 });
             }catch(Exception e){
@@ -1836,14 +1877,18 @@ public final class Main extends Activity {
             }
         });
     }
-    private void closeBook(boolean save){
-        if(player==null)return;
+    private void closeBook(boolean save){closeBook(save,false);}
+    private android.media.session.MediaSession closeBook(boolean save,boolean continuing){
+        if(player==null)return null;
         if(reader!=null){reader.dismiss();reader=null;}
         if(save)player.pause();
         ambient(false);
-        player.close();player=null;selected=null;sleepAt=0;stage.setKeepScreenOn(false);
-        if(service){stopService(new android.content.Intent(this,PlaybackService.class));service=false;}
+        android.media.session.MediaSession session=continuing?player.detach():null;
+        if(!continuing)player.close();
+        player=null;selected=null;sleepAt=0;stage.setKeepScreenOn(false);
+        if(service&&!continuing){stopService(new android.content.Intent(this,PlaybackService.class));service=false;}
         if(dawn!=null)dawn.cancel();curtain=null;night=false;
+        return session;
     }
     private void backToBooks(){landing=false;closeBook(true);load();}
     @Override public void onBackPressed(){

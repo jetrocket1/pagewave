@@ -369,7 +369,8 @@ function start(b,pos,play=true,continuing=false) {
       completeBook(b);
       AbsShelf.schedule();
       resetAudio();saved();render();updatePlayer();
-      if(continueQueue&&state.upNext.length)playQueued(book(state.upNext[0]));
+      const next=continueQueue&&(!b.absConflict&&Welcome.nextPart(b,state.books)||book(state.upNext[0]));
+      if(next&&!next.absConflict&&(!next.absUnavailable||next.offline))playQueued(next);
       else Celebrate.finish(b);
     };
     source.onerror=()=>{

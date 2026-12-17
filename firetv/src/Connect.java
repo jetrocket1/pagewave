@@ -229,6 +229,48 @@ class Connect {
         }
     }
 
+    // Keep in step with Welcome.nextPart. Recommendations can skip gaps, autoplay cannot.
+    private static final java.util.regex.Pattern GRAPHIC=java.util.regex.Pattern.compile(
+        "\\b(?:graphic[\\s-]*audio|dramati[sz]ed\\s+adaptation)\\b");
+    private static final java.util.regex.Pattern PART=java.util.regex.Pattern.compile(
+        "\\b(?:part|pt)\\.?\\s*#?\\s*(\\d{1,2})(?:\\s*(?:of|/)\\s*(\\d{1,2}))?\\b|\\b(\\d{1,2})\\s*(?:of|/)\\s*(\\d{1,2})\\b(?![./]\\d)");
+    private static String partKey(String value){
+        return value.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+"," ");
+    }
+    private static final class Part {
+        String base,series;
+        int number,total;
+        Part(Book b){
+            String title=partKey(b.title);
+            series=partKey(b.source.optString("series",""));
+            if(!GRAPHIC.matcher(title).find()&&!GRAPHIC.matcher(series).find())return;
+            java.util.regex.Matcher match=PART.matcher(title);
+            if(!match.find()||(match.start()>0&&"./".indexOf(title.charAt(match.start()-1))>=0))return;
+            int group=match.group(1)==null?3:1;
+            number=Integer.parseInt(match.group(group));
+            total=match.group(group+1)==null?0:Integer.parseInt(match.group(group+1));
+            if(match.find()||number==0||(total>0&&number>total))return;
+            String text=GRAPHIC.matcher(match.replaceAll("")).replaceAll("");
+            text=partKey(text.replaceAll("[()\\[\\]:,;.\\s–—-]+"," "));
+            if(!text.isEmpty())base=text;
+        }
+    }
+    static Book nextPart(List<Book> books,Book b){
+        Part from=new Part(b);
+        if(from.base==null||from.number==from.total)return null;
+        Book next=null;
+        for(Book candidate:books){
+            if(candidate.id.equals(b.id)||!partKey(b.author).equals(partKey(candidate.author))
+                    ||!from.series.equals(partKey(candidate.source.optString("series",""))))continue;
+            Part to=new Part(candidate);
+            if(!from.base.equals(to.base)||to.number!=from.number+1||
+                    (from.total>0&&to.total>0&&from.total!=to.total))continue;
+            if(next!=null)return null;
+            next=candidate;
+        }
+        return next==null||next.stale||next.done||next.source.optBoolean("dnf")?null:next;
+    }
+
     static Book nextVolume(List<Book> books,Book b){
         String series=b.source.optString("series","");
         double number=b.source.optDouble("volume",Double.NaN),best=Double.MAX_VALUE;

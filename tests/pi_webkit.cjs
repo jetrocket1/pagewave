@@ -145,6 +145,32 @@ const assert = require('node:assert/strict');
     await shortcut.tap();
     assert.equal(await page.locator('.rqRecent').count(),0);
     console.log('PASS recent searches, reopen without requests, stale choices, approvals and clearing history');
+    await page.reload();
+    await page.waitForSelector('#findBook');
+    // A short silent WAV drives real WebKit ended events, including the track boundary.
+    const order=[];
+    await page.route('**/book/ga*',route=>{
+      const id=route.request().url().split('/').pop();
+      order.push(id);
+      return route.fulfill({json:{tracks:id==='ga1'?[.5,.5]:[.5],chapters:[{title:'Start',at:0}],done:false,pos:0}});
+    });
+    await page.route('**/position/ga*',async route=>{
+      const done=route.request().postData().split(',')[2]==='1';
+      if(done)order.push('finish');
+      await route.fulfill({json:{done,pos:done?1000:0}});
+    });
+    await page.evaluate(()=>{
+      books=[1,2].map(n=>({...books[0],title:'Morning Star ('+n+' of 2)',id:'ga'+n,
+          series:'Red Rising (GraphicAudio)',duration:n===1?1:.5,speed:1,done:false,pos:0}));
+      audio.muted=true;list();
+    });
+    await page.getByRole('button',{name:/^Morning Star \(1 of 2\)/}).click();
+    await page.waitForFunction(()=>selected?.id==='ga2'&&selected.done).catch(async e=>{
+      console.log(order,await page.evaluate(()=>[selected?.id,audio.currentTime,audio.error?.message,audio.error?.code,audio.networkState,audio.readyState,audio.paused,document.querySelector('#notice')?.textContent]));
+      throw e;
+    });
+    assert.deepEqual(order,['ga1','finish','ga2','finish']);
+    console.log('PASS WebKit multi-track GraphicAudio continuation after confirmed save');
   } finally {
     await browser.close();
   }

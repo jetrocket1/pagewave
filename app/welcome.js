@@ -25,6 +25,34 @@ const Welcome=(()=>{
     if(b.handoff.device===device&&device)return '';
     return ['Fire TV','Android','iPhone','browser','Audiobookshelf','Pagewave Connect'].includes(b.handoff.from)?b.handoff.from:'';
   }
-  return {tones,greeting,line,profile,period,handoff};
+  // Unlike a series recommendation, continuation must never skip a part.
+  const edition=/\b(?:graphic[\s-]*audio|dramati[sz]ed\s+adaptation)\b/gi;
+  const marker=/\b(?:part|pt)\.?\s*#?\s*(\d{1,2})(?:\s*(?:of|\/)\s*(\d{1,2}))?\b|\b(\d{1,2})\s*(?:of|\/)\s*(\d{1,2})\b(?![./]\d)/gi;
+  const key=s=>(s||'').trim().toLowerCase().replace(/\s+/g,' ');
+  function partInfo(b){
+    const title=key(b.title),series=key(b.series);
+    if(!title.match(edition)&&!series.match(edition))return;
+    const matches=[...title.matchAll(marker)];
+    if(matches.length!==1||/[./]/.test(title.charAt(matches[0].index-1)))return;
+    const [,p,t,n,count]=matches[0],index=+(p||n),total=+(t||count||0);
+    const base=key(title.replace(marker,'').replace(edition,'').replace(/[()[\]:,;.\s–—-]+/g,' '));
+    if(!base||!index||(total&&index>total))return;
+    return {base,series,index,total};
+  }
+  function nextPart(b,library){
+    const from=partInfo(b);
+    if(!from||from.index===from.total)return;
+    let next;
+    for(const item of library){
+      if(item.id===b.id||key(item.author)!==key(b.author)||key(item.series)!==from.series)continue;
+      const to=partInfo(item);
+      if(!to||to.base!==from.base||to.index!==from.index+1||
+         (from.total&&to.total&&from.total!==to.total))continue;
+      if(next)return; // Two editions. Let the listener choose.
+      next=item;
+    }
+    if(next&&!next.done&&!next.dnf&&!next.stale)return next;
+  }
+  return {tones,greeting,line,profile,period,handoff,nextPart};
 })();
 if(typeof module!=='undefined')module.exports=Welcome;

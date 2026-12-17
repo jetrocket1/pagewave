@@ -188,6 +188,31 @@ def main():
         subprocess.run(["java", "-cp", cp, "app.pagewave.tv.BookRequestsTest", str(server.server_port)],
                        timeout=30, check=True)
     if "--webkit" in sys.argv:
+        # WebKit's media process can bypass Playwright's request interception.
+        import io, wave
+        with io.BytesIO() as buf:
+            with wave.open(buf, "wb") as wav:
+                wav.setparams((1, 2, 8000, 4000, "NONE", ""))
+                wav.writeframes(bytes(8000))
+            silence = buf.getvalue()
+
+        class MediaFixture(pagewave.Companion):
+            def do_GET(self):
+                if self.path not in ("/audio/ga1/0", "/audio/ga1/1", "/audio/ga2/0"):
+                    return super().do_GET()
+                span = self.headers.get("Range")
+                start, stop = span[6:].split("-") if span else ("0", "")
+                start, stop = int(start), min(len(silence)-1, int(stop or len(silence)-1))
+                self.send_response(206 if span else 200)
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Content-Type", "audio/wav")
+                if span:
+                    self.send_header("Content-Range", f"bytes {start}-{stop}/{len(silence)}")
+                self.send_header("Content-Length", str(stop-start+1))
+                self.end_headers()
+                self.wfile.write(silence[start:stop+1])
+
+        server.RequestHandlerClass = MediaFixture
         upstream.row.update(isFinished=True, currentTime=84, finishedAt=1709208000000, ebookProgress=.42)
         subprocess.run(["node", str(ROOT/"tests/pi_webkit.cjs")], check=True,
                        env=dict(os.environ, TEST_PORT=str(server.server_port)), timeout=60)

@@ -1520,7 +1520,13 @@ sealed partial class Bookrest {
         await Check("state.books.length===9");
         await Check("Library.seriesGroups(state.books).some(g=>g.name==='The Islands'&&g.books.map(b=>b.volume).join()==='1,2,3,4')");
         await Check("state.books.find(b=>b.title==='Solstice').cover");
-        if(connectOnly){await ConnectTest();Close();return;}
+        if(connectOnly){
+            await Js("window.makePart=n=>({...state.books.find(b=>b.title==='Kingfisher'),id:uid(),title:'Morning Star ('+n+' of 2)',series:'Red Rising (GraphicAudio)',volume:3+n/10,done:false,pos:n===2?5:0});window.ga1=makePart(1);window.ga2=makePart(2);state.books.push(ga1,ga2);state.upNext=[state.books[0].id];start(ga1,19.4)");
+            await WaitJs("ga1.done&&current()===ga2&&!audio.paused&&audio.currentTime>=5");
+            await Check("state.upNext.length===1 && !ga2.done");
+            await Js("stopPlayer();state.upNext=[];state.books.splice(-2);delete state.activity.completed[ga1.id];saved();render()");
+            await ConnectTest();Close();return;
+        }
         await ShelfTest();
         await Import(new[]{folder},"auto");
         await Task.Delay(350);

@@ -57,7 +57,7 @@ function playbackPreferences(){
     ${prefToggle('smartResume','Smart resume','Replay 10 seconds after a break of 5 minutes or more.',state.smartResume!==false)}
     ${prefToggle('mediaPriority','Prioritise headset controls','Reserve Windows media keys for Pagewave while it’s open.',state.mediaPriority)}
     <p id="toolsNotice" role="status"></p>
-    ${prefToggle('queuePref','Play the next queued book automatically','',state.autoNext)}
+    ${prefToggle('queuePref','Play the next GraphicAudio part or queued book automatically','',state.autoNext)}
     <h4>Sleep timer</h4>
     ${prefToggle('fadePref','Fade out over the last 10 seconds','',state.fadeSleep)}
     ${prefToggle('bedPref','Bookmark where I started the timer','',state.bedBookmark)}

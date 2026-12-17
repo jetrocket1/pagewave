@@ -12,7 +12,25 @@ public final class FireTest {
         try{c.run();throw new AssertionError("Expected "+status);}
         catch(Connect.Failure e){check(e.status==status);}
     }
+    static Book part(String title)throws Exception{
+        return new Book(new org.json.JSONObject().put("id",UUID.randomUUID().toString())
+            .put("title",title).put("series","Red Rising (GraphicAudio)").put("author","Pierce Brown")
+            .put("duration",300).put("tracks",new org.json.JSONArray().put(300)).put("chapters",new org.json.JSONArray()));
+    }
     public static void main(String[] args) throws Exception {
+        Book first=part("Morning Star (Part 1 of 2) (Dramatized Adaptation)");
+        Book second=part("Morning Star (2 of 2) (Dramatized Adaptation)");
+        Book other=part("Another Book (2 of 2)");
+        check(Connect.nextPart(Arrays.asList(other,second,first),first)==second);
+        check(Connect.nextPart(Arrays.asList(first,second),second)==null);
+        check(Connect.nextPart(Arrays.asList(other,part("Morning Star (2 of 3)")),first)==null);
+        check(Connect.nextPart(Arrays.asList(part("Morning Star Pt. 2"),second),first)==null);
+        second.done=true;
+        check(Connect.nextPart(Arrays.asList(second),first)==null);
+        second.done=false;second.source.put("dnf",true);
+        check(Connect.nextPart(Arrays.asList(second),first)==null);
+        System.out.println("PASS GraphicAudio exact continuation, final part, conflicting totals, duplicated, finished and DNF");
+
         check("192.168.1.20".equals(ServerHealth.host("http://192.168.1.20:13378/")));
         for(String url:new String[]{"http://localhost:13378/","http://127.0.0.1:13378/","http://10.1.2.3:13377/",
                 "https://10.1.2.3:13378/","http://10.1.2.3:13378/abs/","http://user@10.1.2.3:13378/"})

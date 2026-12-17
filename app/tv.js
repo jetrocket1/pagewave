@@ -355,6 +355,7 @@ function play(){
 }
 function seek(t,resume){
   if(!selected||conflict)return;
+  opening++;
   t=Math.min(Math.max(0,t),Math.max(0,selected.duration-.05));
   let i=0,base=0;
   while(i<selected.tracks.length-1&&base+selected.tracks[i]<=t){base+=selected.tracks[i++];}
@@ -385,20 +386,26 @@ function mobileMedia(b){
     }
   }catch{}
 }
-async function openBook(b){
-  if(direct){
+async function openBook(b,previous=null){
+  if(direct||previous){
     const ticket=++opening,load=loadNumber;
+    const valid=()=>ticket===opening&&load===loadNumber&&
+      (previous?screen==='playing'&&selected===previous&&audio.ended&&!conflict:screen==='library');
     notice('Loading your place…');
     try{
-      const response=await request('/book/'+b.id);
-      if(ticket!==opening||load!==loadNumber||screen!=='library')return;
+      const response=await request(direct?'/book/'+b.id:'/books/'+encodeURIComponent(profile.id));
+      if(!valid())return;
       if(response.status===401)return lock(expired);
       if(!response.ok)throw Error();
       const latest=await response.json();
-      if(ticket!==opening||load!==loadNumber||screen!=='library')return;
-      Object.assign(b,latest);
+      if(!valid())return;
+      const fresh=direct?latest:latest.find(item=>item.id===b.id);
+      if(previous&&(!fresh||!Welcome.nextPart(previous,[{...b,...fresh}]))){
+        notice('Book finished. Return to Library to check the next part.');return;
+      }
+      Object.assign(b,fresh);
     }catch{
-      if(ticket===opening&&load===loadNumber)notice('Could not open this audiobook. Check your server and try again.');
+      if(valid())notice('Could not open this audiobook. Check your server and try again.');
       return;
     }
   }
@@ -413,6 +420,7 @@ async function openBook(b){
   seek(b.done?0:b.pos/1000,true);if(!compact.matches)$('play').focus();
 }
 async function leaveBook(){
+  opening++;
   const id=selected.id;
   audio.pause();await save();
   if(!selected)return;
@@ -422,6 +430,7 @@ async function leaveBook(){
 }
 $('back').onclick=leaveBook;
 $('leave').onclick=async()=>{
+  opening++;
   audio.pause();await save();
   if(unsaved&&!confirm('Your latest position has not synced. Sign out without saving it?'))return;
   try{
@@ -459,7 +468,15 @@ audio.ontimeupdate=()=>{update();if(selected&&!audio.paused&&Date.now()-lastSent
 audio.onended=()=>{
   if(!selected)return;
   if(part+1<selected.tracks.length)seek(offset+selected.tracks[part],true);
-  else {update();save(true);}
+  else {
+    const previous=selected,ticket=opening;
+    update();
+    save(true).then(()=>{
+      if(previous!==selected||ticket!==opening||!audio.ended||!previous.done||unsaved||conflict)return;
+      const next=Welcome.nextPart(previous,books);
+      if(next)openBook(next,previous);
+    });
+  }
 };
 audio.onerror=()=>{if(selected)notice('Cannot play this track. Check that the file is available and this device supports its format.');};
 window.addEventListener('pagehide',()=>{if(selected)save();});

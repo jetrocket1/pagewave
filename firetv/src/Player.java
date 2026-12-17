@@ -14,6 +14,7 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
     private final Connect pc;
     private final AudioManager audio;
     private final MediaSession session;
+    boolean continuePart;
     final Ambience ambience=new Ambience();
     private float gain=1;
     private boolean audible;
@@ -48,11 +49,11 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
     boolean wantsPlay;
     float speed;
 
-    Player(Main ui,Book book,Connect pc) {
+    Player(Main ui,Book book,Connect pc,MediaSession previous) {
         this.ui=ui;this.book=book;this.pc=pc;
         speed=ui.preferredSpeed(book);
         audio=(AudioManager)ui.getSystemService(Context.AUDIO_SERVICE);
-        session=new MediaSession(ui,"Pagewave");
+        session=previous==null?new MediaSession(ui,"Pagewave"):previous;
         session.setMetadata(new MediaMetadata.Builder()
             .putString(MediaMetadata.METADATA_KEY_TITLE,book.title)
             .putString(MediaMetadata.METADATA_KEY_ARTIST,book.author)
@@ -117,6 +118,7 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
     }
     void pause(){
         if(closed)return;
+        continuePart=false;
         boolean wasPlaying=wantsPlay;
         wantsPlay=false;
         if(ready&&mp!=null){
@@ -170,7 +172,7 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
     }
     void seek(long millis){
         if(book.stale||closed)return;
-        ended=false;
+        ended=false;continuePart=false;
         target=Math.min(Math.max(0,millis),book.duration-1);
         int next=Book.at(book.tracks,target);
         if(mp!=null&&part==next){
@@ -194,8 +196,9 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
             if(p!=mp||seeking)return;
             if(part+1<book.tracks.length)seek(book.tracks[part+1]);
             else {
+                continuePart=wantsPlay;
                 releaseTrack();ended=true;wantsPlay=false;
-                playbackState(false);ui.sync(book.duration,true);flushHeard();ui.finished(book);
+                playbackState(false);ui.sync(book.duration,true);flushHeard();
             }
         });
         try{
@@ -218,7 +221,9 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
         if(wantsPlay)play();else report();
         ui.update();
     }
-    void close(){
-        closed=true;releaseTrack();ambience.close();session.release();
+    MediaSession detach(){
+        closed=true;releaseTrack();ambience.close();session.setCallback(null);
+        return session;
     }
+    void close(){detach().release();}
 }

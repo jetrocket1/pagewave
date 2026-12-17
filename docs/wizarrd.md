@@ -123,6 +123,10 @@ With the [v7.17.0 Wizarrd add-on](../pi/wizarrd/README.md#graphicaudio-grouping)
 
 Look for an explicit GraphicAudio or dramatised adaptation label and a part marker such as “Part 1 of 2” or “2 of 2”. The importer uses each recording’s catalogue entry individually. If the entries disagree, correct the series and number in Audiobookshelf. Track counts, filenames and ordinary unabridged editions do not trigger grouping.
 
+**Automatic playback from v7.18.0** starts the next part on the same device when the last track ends. Both parts must already be available to the current listener. Pagewave checks the GraphicAudio or dramatised label, title, author, series and consecutive part numbers in the titles. It resumes the next part at its saved place. A missing, ambiguous, finished or DNF part is skipped for automatic continuation. Marking a book finished manually does not start playback.
+
+An active sleep timer prevents continuation. On Windows, **Play next automatically** in the play queue controls both features. A matching part takes priority over queued books, then your normal queue resumes. With iPhone or browser Connect, wait for the save to complete. If Safari asks, tap Play.
+
 Each part keeps its own audio and progress. Existing books, replacements and files copied straight into Audiobookshelf are outside this process. Download and import approval rules stay the same.
 
 ## Troubleshooting

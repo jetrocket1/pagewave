@@ -8,6 +8,12 @@ This integration is for **AudioBook Wizarrd 0.15.31** with a dedicated Windows o
 
 The desktop uses the existing series API and a separate pairing secret. Requests to the approval service and its replies use HMAC-SHA256. HTTP still exposes the series API key, catalogue and search results to observers. Keep port 8790 private. Use a dedicated instance for a household with a single shared library. The service checks monitored series with owned items across the server. It does not implement per-user library restrictions.
 
+## Upgrade from 7.15.0
+
+Back up the database and Compose file. Replace the read-only `pagewave_approvals.py` mount with the v7.15.1 version. Keep the existing catalogue, tracker, control and import modules. When no transfers or approvals are running, validate Compose and recreate Wizarrd. This clears old search tickets. Update the apps and Pi Companion for automatic retries.
+
+Catalogue and recording searches use separate bounded queues. Completed results are retained for up to ten minutes, with the earliest expiring results removed first under load. Running searches and approvals are protected. Run `python -B tests/search_queue.py` from the repository root for offline regression tests.
+
 ## Upgrade from 7.13 or 7.14
 
 Back up Compose, the database and the existing modules. Replace the read-only `pagewave_singles.py` mount with the v7.15.0 version. Validate Compose and recreate only Wizarrd when there are no active transfers or approvals. Update the apps and Companion. No new pairing or database migration is required.

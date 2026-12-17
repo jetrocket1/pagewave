@@ -21,7 +21,7 @@ function showSettings(previous){
 }
 $('settings').onclick=()=>showSettings();
 $('dismissSettings').onclick=()=>settingsPanel.close();
-settingsPanel.onclick=e=>{if(e.target===settingsPanel)settingsPanel.close();};
+dismissOnBackdrop(settingsPanel);
 dialog.addEventListener('close',()=>{if(!dialog.open)delete dialog.dataset.settings;});
 $('trueBlack').onchange=e=>{
   const prior=normaliseLook({scheme:state.previousScheme}).scheme;

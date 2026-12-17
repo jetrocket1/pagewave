@@ -512,7 +512,10 @@ const MissingBooks=(()=>{
       message(approve?'Sending your approval…':'Searching your sources. You can close this window and select Search again to see the results. Matches stay available for 10 minutes.');
       try{
         const ask=action=>call('wizRelease',{...args(),book,asin:item.asin,action,ticket,choice:approve?selected.choice:''});
-        let reply=await ask(approve?'approve':'start');
+        let reply=approve?await ask('approve'):await BookRequests.search('start',()=>ask('start'),current,
+          ()=>message('Wizarrd is busy. Retrying your search automatically…'));
+        if(!current())return;
+        if(reply.state==='searching')message('Searching your sources…');
         const until=Date.now()+12*60*1000;
         if(!approve)ticket=reply.ticket;
         while(current()&&['searching','sending'].includes(reply.state)){

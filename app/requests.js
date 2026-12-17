@@ -13,6 +13,20 @@ const BookRequests=(()=>{
   }
   const size=n=>n?Math.round(n/1048576).toLocaleString()+' MiB':'';
   const join=parts=>parts.filter(Boolean).join(' · ');
+  // Only retry explicit refusals of read-only searches. A lost response
+  // or an approval must never cause a second submission.
+  async function search(action,ask,active,waiting){
+    let reply=await ask();
+    if(!['catalogue','recordings','start'].includes(action))return reply;
+    for(const delay of [1300,2600,3900,5200]){
+      if(reply.state!=='busy'||!active())break;
+      waiting();
+      await new Promise(resolve=>setTimeout(resolve,delay));
+      if(!active())break;
+      reply=await ask();
+    }
+    return reply;
+  }
   function open(dialog,request,done,book=null,review=false){
     const root=node('section',null,'rqSheet'),panel=node('div'),header=node('div',null,'rqHead');
     const heading=node('h2',review?'Review import':book?'Find a recording':'Find a book');
@@ -122,7 +136,17 @@ const BookRequests=(()=>{
         approveImport:'Importing on your server…',approveSingle:'Sending approval…',approve:'Sending approval…'})[action]||
         'Searching your sources…'));
       try{
-        let reply=await ask(action,fields);
+        let reply=await search(action,()=>ask(action,fields),active,()=>{
+          draw(status('Wizarrd is busy. Retrying your search automatically…'));
+        });
+        if(!active())return;
+        if(reply.state==='searching')draw(status(action==='catalogue'?'Searching the catalogue…':'Searching your sources…'));
+        if(reply.state==='busy'&&['catalogue','recordings','start'].includes(action)){
+          draw(status('Wizarrd is still busy. Your search hasn’t started yet.'),
+            button('Retry search',()=>run(action,fields),true),
+            ...(!book?[button('Back to search',titles)]:[]));
+          return;
+        }
         const ticket=reply.ticket||fields.ticket,until=Date.now()+10*60*1000;
         while(active()&&['searching','sending','checking','importing'].includes(reply.state)){
           if(Date.now()>until)throw Error();
@@ -148,5 +172,5 @@ const BookRequests=(()=>{
     }
     if(book)run(review?'reviewImport':'start');else titles();
   }
-  return {open,node,button,join,size};
+  return {open,node,button,join,size,search};
 })();

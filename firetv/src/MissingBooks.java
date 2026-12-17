@@ -440,7 +440,14 @@ final class MissingBooks {
                 case "paused":complete("Download paused.");break;
                 case "resumed":complete("Download resumed.");break;
                 case "cancelled":complete("Cancelled. Partial files kept.");break;
-                case "busy":problem("Another request is running. Try again shortly.",back);break;
+                case "busy":
+                    if(change||action.equals("reviewImport"))problem("Wizarrd is busy. Check Activity before trying again.",back);
+                    else{
+                        header("Search waiting",back);content();
+                        note("Wizarrd is still busy. Your search hasn’t started yet.");
+                        button(list,"Retry search",false,()->run(action,b,job,choice,back));
+                    }
+                    break;
                 case "changed":problem("Selection expired or changed. Refresh and search again.",this::refresh);break;
                 case "blocked":problem(result.optString("message","This request was blocked."),back);break;
                 default:if(change)complete(UNKNOWN);else problem("Search unavailable. Check Wizarrd.",back);

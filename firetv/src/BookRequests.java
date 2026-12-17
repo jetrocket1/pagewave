@@ -57,6 +57,13 @@ final class BookRequests {
         if(!choice.isEmpty())request.put("choice",choice);
         if("catalogue".equals(action))request.put("query",query.trim());
         JSONObject reply=api.ask(request);
+        // Busy before a search is accepted is safe to retry. Never resubmit an approval.
+        if(Arrays.asList("catalogue","recordings","start").contains(action)){
+            for(int retry=1;retry<=4&&"busy".equals(reply.optString("state"));retry++){
+                for(int n=0;n<retry;n++)if(!wait.next())throw new InterruptedIOException();
+                reply=api.ask(request);
+            }
+        }
         ticket=reply.optString("ticket",ticket);
         long start=System.nanoTime();
         while(Arrays.asList("searching","checking","sending","importing").contains(reply.getString("state"))){

@@ -1,5 +1,6 @@
 """Narrow manual download interface for AudioBook Wizarrd 0.15.31."""
 import base64
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 import hmac
 import json
@@ -19,6 +20,12 @@ LOCK = threading.Lock()
 JOBS = {}
 NONCES = {}
 TTL = 600
+# Keep slow source lookups off the catalogue workers. Only read jobs enter
+# these bounded queues. An approval still runs exactly once under its ticket.
+CATALOGUE = ThreadPoolExecutor(max_workers=2, thread_name_prefix="catalogue")
+RECORDINGS = ThreadPoolExecutor(max_workers=1, thread_name_prefix="recordings")
+MAX_RESULTS = 40
+MAX_PENDING = 6
 
 
 class Changed(Exception):
@@ -232,6 +239,39 @@ def gaps(user):
     return dict(state="gaps", rows=groups)
 
 
+def start_search(job, fingerprint, parent=None):
+    # Called under LOCK. Same-user reopens follow the original in-flight search.
+    catalogue = "query" in job
+    pending = 0
+    for ticket, prior in JOBS.items():
+        if prior["state"] != "searching":
+            continue
+        if prior["user"] == job["user"] and prior.get("fingerprint") == fingerprint:
+            return dict(state="searching", ticket=ticket)
+        if ("query" in prior) == catalogue:
+            pending += 1
+    if pending >= MAX_PENDING:
+        return dict(state="busy")
+
+    # An old result may expire early under pressure. Never evict work in
+    # progress, an approval receipt, or the catalogue this selection came from.
+    if len(JOBS) >= MAX_RESULTS:
+        candidates = [key for key, old in JOBS.items() if key != parent and
+                      old["state"] in ("catalogue", "ready", "failed", "changed")]
+        if not candidates:
+            return dict(state="busy")
+        del JOBS[min(candidates, key=lambda key: JOBS[key]["until"])]
+    ticket = secrets.token_hex(16)
+    job["fingerprint"] = fingerprint
+    JOBS[ticket] = job
+    try:
+        (CATALOGUE if catalogue else RECORDINGS).submit(worker, job)
+    except RuntimeError:
+        del JOBS[ticket]
+        return dict(state="busy")
+    return dict(state="searching", ticket=ticket)
+
+
 def handle(msg, user):
     op = msg["op"]
     if op == "gaps":
@@ -252,17 +292,16 @@ def handle(msg, user):
     with LOCK:
         now = time.monotonic()
         for key in list(JOBS):
-            if JOBS[key]["until"] <= now:
+            if JOBS[key]["until"] <= now and JOBS[key]["state"] not in ("sending", "searching"):
                 del JOBS[key]
         if op in ("catalogue", "recordings"):
-            if len(JOBS) >= 40 or any(j["state"] in ("searching","sending") for j in JOBS.values()):
-                return {"state": "busy"}
             job = dict(book=0, user=user, state="searching", until=now+1200)
             if op == "catalogue":
                 query = msg.get("query")
                 if not isinstance(query, str) or not 2 <= len(query.strip()) <= 120:
                     raise Changed()
                 job["query"] = query.strip()
+                return start_search(job, ("catalogue", job["query"].casefold()))
             else:
                 prior = JOBS.get(msg["ticket"])
                 if not prior or prior["state"] != "catalogue" or prior["user"] != user:
@@ -271,31 +310,23 @@ def handle(msg, user):
                 if not single or singles.duplicate(single):
                     raise Changed()
                 job["single"] = single
-            ticket = secrets.token_hex(16)
-            JOBS[ticket] = job
-            threading.Thread(target=worker, args=(job,), daemon=True).start()
-            return dict(state="searching", ticket=ticket)
+            return start_search(job, ("recordings", single["asin"]), msg["ticket"])
         if op == "start":
             book, _ = missing(book_id)
             if (book["asin"] or "") != msg["asin"]:
                 raise Changed()
             for key, job in JOBS.items():
-                if (job["user"] == user and job["identity"] == identity(book)
+                if (job["user"] == user and job["book"] == book_id and job["identity"] == identity(book)
                         and job["state"] == "ready" and job["rows"]):
                     return dict(state="ready", ticket=key, rows=job["rows"], partial=job["partial"])
             for key, job in JOBS.items():
-                if job["state"] in ("searching", "sending"):
-                    if job["book"] == book_id and job["user"] == user:
-                        return dict(state=job["state"], ticket=key)
+                if job["state"] == "sending" and job["book"] == book_id:
+                    if job["user"] == user:
+                        return dict(state="sending", ticket=key)
                     return {"state": "busy"}
-            if len(JOBS) >= 20:
-                return {"state": "busy"}
-            ticket = secrets.token_hex(16)
             job = dict(book=book_id, identity=identity(book), user=user,
                        state="searching", until=now+1200)
-            JOBS[ticket] = job
-            threading.Thread(target=worker, args=(job,), daemon=True).start()
-            return dict(state="searching", ticket=ticket)
+            return start_search(job, ("start", job["identity"]))
         job = JOBS.get(msg["ticket"])
         if not job or job["user"] != user or job["book"] != book_id:
             raise Changed()
@@ -307,7 +338,8 @@ def handle(msg, user):
             selected = job["choices"][msg["choice"]]
             # Invalidate every alternative, including previous searches for this book.
             for other in JOBS.values():
-                if other["book"] == book_id and other["state"] == "ready":
+                if (other["book"] == book_id and other["state"] == "ready" and
+                        (book_id or other["single"]["asin"] == job["single"]["asin"])):
                     other.update(state="changed", choices={}, rows=[])
             job.update(state="sending", until=now+1200)
             threading.Thread(target=worker, args=(job, selected), daemon=True).start()

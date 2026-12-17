@@ -421,7 +421,27 @@ $('search').oninput=()=>{
   render();
 };
 $('sort').onchange=e=>{state[page==='all'?'allSort':'sort']=e.target.value;saved();render();};
-dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
+// Dragging from an input to the backdrop can generate a click targeted at
+// the dialog (the common ancestor). Only dismiss a genuine backdrop click.
+function dismissOnBackdrop(panel){
+  let start;
+  function outside(e){
+    if(e.target!==panel)return false;
+    const r=panel.getBoundingClientRect();
+    return e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom;
+  }
+  panel.addEventListener('pointerdown',e=>{
+    start=e.isPrimary&&e.button===0&&outside(e)?[e.clientX,e.clientY]:null;
+  },true);
+  panel.addEventListener('pointercancel',()=>{start=null;});
+  panel.addEventListener('close',()=>{start=null;});
+  panel.addEventListener('click',e=>{
+    const down=start;
+    start=null;
+    if(down&&outside(e)&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<=8)panel.close();
+  });
+}
+dismissOnBackdrop(dialog);
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-do]');
   if(!el)return;

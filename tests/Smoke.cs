@@ -1177,6 +1177,7 @@ sealed partial class Bookrest {
               call=async(op,p)=>{
                 if(op==='wizStatus')return {linked:true,paired:true};
                 if(op!=='wizRelease')return beforeSingle(op,p);
+                if(p.action==='catalogue'&&p.query==='Amber'&&!window.testSearchBusy){window.testSearchBusy=true;return {state:'busy'}}
                 if(p.action==='catalogue'&&p.query==='Amber')return {state:'catalogue',ticket:'catalog',rows:[
                   {title:'An Amber Window',author:'Della Grove',narrator:'Lee Moss',lang:'en',series:'Amber Coast',volume:'2.5',minutes:630,choice:'book',subtitle:'A novel',genres:['Fantasy'],rating:4.7,ratings:123,cover:'NOT_AN_IMAGE'}]};
                 if(p.action==='recordings'&&p.ticket==='catalog'&&p.choice==='book')return {state:'ready',ticket:'recordings',rows:[
@@ -1186,6 +1187,13 @@ sealed partial class Bookrest {
               };
               document.querySelector('.gapBar [data-do=wizFind]').click();dialog.close();navigate('all');$('libraryFind').click()");
             await WaitJs("dialog.open&&dialog.querySelector('.rqSearch input')&&page==='all'");
+            await Js(@"window.testBackdrop=(panel,field)=>{
+                field.value='Amber';field.select();
+                const event=(node,type,x)=>node.dispatchEvent(new PointerEvent(type,{bubbles:true,isPrimary:true,clientX:x,clientY:1}));
+                event(field,'pointerdown',400);event(panel,'pointerup',1);event(panel,'click',1);
+                return panel.open && field.value==='Amber';
+            }");
+            await Check("testBackdrop(dialog,dialog.querySelector('.rqSearch input'))");
             await Js("dialog.querySelector('input').value='Amber';dialog.querySelector('form').requestSubmit()");
             await WaitJs("dialog.textContent.includes('Find recordings')");
             await Check("dialog.textContent.includes('Amber Coast · Book 2.5')&&dialog.textContent.includes('4.7')&&dialog.textContent.includes('Fantasy')&&dialog.textContent.includes('A novel')&&!dialog.querySelector('.rqEdition img')");

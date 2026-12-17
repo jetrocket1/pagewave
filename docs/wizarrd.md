@@ -27,6 +27,12 @@ Open the [Pi Companion](../pi/README.md#missing-books) in Safari or from the Hom
 
 Use the filter to narrow existing gaps. **Upcoming** lists announcements. **Activity** updates while the panel is open. Pause, resume or cancel a supported transfer there. After **Review import → Approve import**, tap **Library** to reload your shelf. Refresh again if Audiobookshelf is still scanning.
 
+## Search is busy
+
+On v7.15.1, a busy search retries automatically for about 13 seconds. Choose **Retry search** if the queue stays full. Closing the dialog stops retries. Already accepted searches can still finish on the Pi. Repeating the same search on the same account while it runs reuses the original work. Older results may expire early on a busy server. If a selection expires, search again.
+
+Pagewave never retries an approval automatically. If an approval was interrupted, check **Activity** before trying again. For older servers, [update the Wizarrd approval module](../pi/wizarrd/README.md#upgrade-from-7150).
+
 ## Find a book or series
 
 With v7.15.0 and the [updated Wizarrd catalogue module](../pi/wizarrd/README.md#upgrade-from-713-or-714), you can look up a volume without owning any books in that series. For example, search for **The Stormlight Archive** and look for **The Way of Kings** with **Book 1**. Search the exact series name to put matching results in reading order. For a specific edition, try the book title or author. Results depend on the marketplace and may omit some volumes or numbers.

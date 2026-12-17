@@ -37,6 +37,19 @@ public final class BookRequestsTest {
             },()->true,test[0],test[1].equals("singleStatus")?"0":"22","old","item","");
             check(seen.equals(Arrays.asList(test))&&result.getString("ticket").equals("replacement"));
         }
+        for(String action:Arrays.asList("catalogue","recordings","start","approveSingle","approve","approveImport")){
+            int[] attempts={0};
+            JSONObject reply=BookRequests.run(msg->new JSONObject().put("state",++attempts[0]==1?"busy":"ready"),
+                ()->true,action,"0","","","Amber");
+            check(attempts[0]==(BookRequests.change(action)?1:2));
+            check(reply.getString("state").equals(BookRequests.change(action)?"busy":"ready"));
+        }
+        int[] cancelled={0};
+        try{
+            BookRequests.run(msg->{cancelled[0]++;return new JSONObject().put("state","busy");},
+                ()->false,"catalogue","0","","","Amber");
+            throw new AssertionError("Should cancel retry");
+        }catch(java.io.InterruptedIOException expected){check(cancelled[0]==1);}
         for(String action:Arrays.asList("pauseTransfer","resumeTransfer","cancelTransfer")){
             check(BookRequests.change(action));
             BookRequests.run(msg->{

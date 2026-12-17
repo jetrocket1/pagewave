@@ -157,13 +157,116 @@ window.Pocket=(()=>{
     if(screen==='missing'){library(null,null);return;}
     if(screen==='library'){
       greet();tab();list();window.scrollTo(0,0);
+      reveal($('library'),{transform:'translateX('+(enabled?-12:12)+'px)',opacity:.5},210);
     }
   }
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  const animations=new Map();
+  reduce.addEventListener?.('change',()=>{
+    if(reduce.matches){
+      for(const animation of animations.values())animation.cancel();
+      animations.clear();
+    }
+  });
+  function reveal(el,from,duration=260){
+    animations.get(el)?.cancel();
+    animations.delete(el);
+    if(el?.animate&&!matchMedia(reduce.media).matches){
+      const transition=el.animate([from,{opacity:1,transform:'none'}],{duration,easing:'cubic-bezier(.2,.8,.25,1)'});
+      animations.set(el,transition);
+      transition.onfinish=()=>{if(animations.get(el)===transition)animations.delete(el);};
+    }
+  }
+  const player=$('playing'),cover=player.querySelector('.jacket'),handle=text('div','','grip');
+  const backdrop=text('div','','playerLight'),hint=text('span','','skipHint');
+  let returnTab=null,feedback,wasPlaying=false,ownsFullscreen=false;
+  backdrop.setAttribute('aria-hidden','true');
+  handle.setAttribute('aria-hidden','true');
+  player.prepend(backdrop,handle);
+  hint.setAttribute('role','status');hint.hidden=true;cover.append(hint);
+  // Browser full screen is optional. The player fills the visual viewport
+  // even where iPhone Safari only hides its chrome in Home Screen apps.
+  const fullscreen=text('button','','enlarge');
+  fullscreen.id='fullView';
+  fullscreen.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>';
+  function fullState(){
+    ownsFullscreen=ownsFullscreen&&!!document.fullscreenElement;
+    const active=!!document.fullscreenElement;
+    fullscreen.setAttribute('aria-label',active?'Exit full screen':'Full screen');
+    fullscreen.title=fullscreen.getAttribute('aria-label');
+    fullscreen.setAttribute('aria-pressed',String(active));
+    fullscreen.querySelector('path').setAttribute('d',active?
+      'M10 4v6H4m10-6v6h6m0 4h-6v6m-4 0v-6H4':'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6');
+  }
+  if(document.fullscreenEnabled&&document.documentElement.requestFullscreen){
+    const slot=player.querySelector('.now');
+    slot.querySelector('img').hidden=true;slot.prepend(fullscreen);
+    document.addEventListener('fullscreenchange',fullState);fullState();
+    fullscreen.onclick=async()=>{
+      try{
+        if(document.fullscreenElement)await document.exitFullscreen();
+        else{
+          await document.documentElement.requestFullscreen();
+          ownsFullscreen=true;
+          if(screen!=='playing')await document.exitFullscreen();
+        }
+      }catch{notice('Full screen is unavailable here. Open Pagewave from the Home Screen.');}
+    };
+  }
+  function transition(id){
+    hint.hidden=true;clearTimeout(feedback);
+    if(id==='playing'){
+      if(!wasPlaying)reveal(player.querySelector('.player'),{transform:'translateY(40px) scale(.975)',opacity:.22},320);
+      wasPlaying=true;return;
+    }
+    if(ownsFullscreen&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+    if(wasPlaying&&selected)reveal($('mini'),{transform:'translateY(-18px)',opacity:.3});
+    wasPlaying=false;
+    if(id==='pairing')returnTab=null;
+    if(id==='library'||id==='missing')reveal(id==='library'?$('library'):document.querySelector('.msShelf'),
+      {transform:'translateY(9px)',opacity:.5},200);
+  }
+  function skipBy(direction){
+    if(!selected||conflict||screen!=='playing')return;
+    const before=position();
+    $(direction>0?'skip':'rewind').click();
+    const delta=Math.round(position()-before);
+    hint.textContent=(delta>0?'+':'')+delta+' seconds';hint.hidden=false;
+    reveal(hint,{transform:'translateX('+(-direction*16)+'px)',opacity:.3},180);
+    clearTimeout(feedback);feedback=setTimeout(()=>hint.hidden=true,850);
+  }
+  function swipe(el,gesture){
+    let start=null,suppress=0;
+    const cancel=()=>{start=null;};
+    el.addEventListener('pointerdown',e=>{
+      if(e.pointerType==='mouse'||!e.isPrimary||e.target.closest('select,input,#miniPlay,#miniClose'))return cancel();
+      suppress=0;
+      start={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,book:selected};
+      if(el.hasPointerCapture?.(e.pointerId)===false&&e.isTrusted)el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener('pointercancel',cancel);
+    el.addEventListener('pointerup',e=>{
+      const p=start;cancel();
+      if(!p||p.id!==e.pointerId||selected!==p.book||e.timeStamp-p.time>900)return;
+      const dx=e.clientX-p.x,dy=e.clientY-p.y;
+      if(Math.max(Math.abs(dx),Math.abs(dy))<48)return;
+      suppress=performance.now()+450;
+      if(Math.abs(dy)>Math.abs(dx)*1.5)gesture(0,dy);
+      else if(Math.abs(dx)>Math.abs(dy)*1.5)gesture(dx,0);
+    });
+    el.addEventListener('click',e=>{
+      if(e.detail&&performance.now()<suppress){e.preventDefault();e.stopImmediatePropagation();}
+    },true);
+  }
+  swipe($('miniOpen'),(_,dy)=>{if(dy<0)expand();});
+  swipe(cover,(dx,dy)=>{if(dy>0)minimise();else if(dx)skipBy(Math.sign(dx));});
+  swipe(handle,(_,dy)=>{if(dy>0)minimise();});
   function update(t,index){
     progress();
     if(!selected)return;
     if(jacket!==selected){
       jacket=selected;$('miniArt').replaceChildren(art(selected));
+      backdrop.replaceChildren(art(selected));
       label('miniTitle',selected.title);
       $('miniProgress').max=selected.duration;
     }
@@ -182,24 +285,30 @@ window.Pocket=(()=>{
     document.body.classList.toggle('withMini',!dock.hidden&&!!selected);
     if(id==='pairing'){
       jacket=null;scroll=0;onHome=true;hero=null;home.replaceChildren();
-      $('miniArt').replaceChildren();label('miniTitle','');label('miniDetail','');
+      backdrop.replaceChildren();$('miniArt').replaceChildren();label('miniTitle','');label('miniDetail','');
     }
     document.body.classList.toggle('atHome',onHome);
     home.hidden=!onHome;
     permissions(profile?.missing);
     tab(window.CompanionShelf?.current());
     if(selected)update(position(),chapterIndex(position()));
+    else backdrop.replaceChildren();
+    transition(id);
   }
   function minimise(){
     if(!selected||screen!=='playing')return;
     if(conflict)return leaveBook();
-    show('library');greet();list();
+    const previous=returnTab;returnTab=null;
+    if(previous&&profile?.missing)CompanionShelf.enter(previous);
+    else{show('library');greet();list();}
     window.scrollTo(0,scroll);
     $('miniOpen').focus({preventScroll:true});
   }
   function expand(){
     if(!selected)return;
     if(conflict)return leaveBook();
+    returnTab=screen==='missing'?window.CompanionShelf?.current():null;
+    scroll=window.scrollY;
     const synced=!$('savedMark').hidden;
     show('playing');savedMark(synced);
     $('back').focus({preventScroll:true});

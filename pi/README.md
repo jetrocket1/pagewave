@@ -8,12 +8,12 @@ Listen in Safari with Windows switched off. The Pi serves the Pagewave player an
 
 Use a Raspberry Pi running Linux with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-7.22.0-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v7.22.0) and put them in a fresh directory on the Pi.
+1. Get the **Pagewave-7.23.0-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v7.23.0) and put them in a fresh directory on the Pi.
 2. In that directory run these commands as your normal user. Replace the example IP with the Pi's home network address.
 
 ```sh
-sha256sum -c Pagewave-7.22.0-Pi.tar.gz.sha256
-tar -xzf Pagewave-7.22.0-Pi.tar.gz
+sha256sum -c Pagewave-7.23.0-Pi.tar.gz.sha256
+tar -xzf Pagewave-7.23.0-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
@@ -25,6 +25,19 @@ Open **Home** for your current book, listening progress and time remaining. When
 
 Recommendations use only the books and progress already available to the signed-in account. Pagewave favours the next available volume after the highest one you finished, then titles by familiar authors or narrators. It never sends your listening history to an external recommendation service. **Refresh library** checks Audiobookshelf for changes from other devices.
 
+## Full-screen listening
+
+The player fills the screen with light drawn from the cover. In Safari, add Pagewave to your Home Screen and open it from the icon for a view without browser controls. On browsers with a full-screen button you can also expand or exit there.
+
+| Gesture | Button alternative |
+| --- | --- |
+| Swipe up on the mini-player title | Tap the title |
+| Swipe down on the cover or top handle | Minimise |
+| Swipe left on the cover to go back 15 seconds | Back 15 seconds |
+| Swipe right on the cover to go forward 15 seconds | Forward 15 seconds |
+
+Swipes on the cover leave the chapter picker and timeline free for taps and scrubbing. Enable Reduce Motion in your device settings to skip transitions.
+
 ## Using the player
 
 Open a book or tap **Continue listening** on the shelf. On a phone, use the large centre button to play or pause and the circular arrows to move 15 seconds. Tap the chapter name to jump to a chapter, or use the buttons on either side to move one chapter at a time. Tap the speed at the top right to choose a rate from 0.5× to 2×.
@@ -33,7 +46,7 @@ The outer times show your position and the length of the book. The centre estima
 
 ## Update an existing Pi
 
-Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **7.22.0**. The Windows and Android installers are separate.
+Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **7.23.0**. The Windows and Android installers are separate.
 
 ## Open on iPhone
 

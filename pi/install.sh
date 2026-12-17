@@ -40,7 +40,7 @@ for asset in (*pagewave.FILES, "tv.html"):
 print("Ready to install Pagewave",pagewave.VERSION)
 PY
 mkdir -p "$config" "$root"
-target=$(mktemp -d "$root/7.22.0-XXXXXXXX")
+target=$(mktemp -d "$root/7.23.0-XXXXXXXX")
 cp -R app companion.js companion.css login.html pagewave.py missing.py missing.js "$target/"
 if [ -f "$unit" ]; then cp "$unit" "$target/previous.service"; fi
 cat > "$target/service" <<EOF
@@ -71,7 +71,7 @@ for _ in range(10):
     try:
         c=http.client.HTTPConnection(sys.argv[1],int(sys.argv[2]),timeout=2)
         c.request("GET","/health")
-        if json.load(c.getresponse()).get("pagewave")=="7.22.0":
+        if json.load(c.getresponse()).get("pagewave")=="7.23.0":
             print("Pagewave ready at http://%s:%s/" % tuple(sys.argv[1:]))
             sys.exit(0)
     except Exception:

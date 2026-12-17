@@ -319,6 +319,38 @@ const assert = require('node:assert/strict');
     await page.waitForSelector('#playing');
     assert.equal(await page.evaluate(()=>audio.currentSrc),track);
     await page.evaluate(()=>{audio.pause();audio.loop=false;});
+    const swipe=async(selector,x,y)=>page.locator(selector).evaluate((el,[dx,dy])=>{
+      const event=(type,x,y)=>el.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:55,
+        isPrimary:true,pointerType:'touch',clientX:140+x,clientY:130+y}));
+      event('pointerdown',0,0);event('pointerup',dx,dy);
+    },[x,y]);
+    await page.emulateMedia({reducedMotion:'reduce'});
+    const before=await page.evaluate(()=>audio.currentTime);
+    await swipe('.jacket',24,0);
+    await swipe('.jacket',85,85);
+    assert.equal(await page.evaluate(()=>audio.currentTime),before);
+    await swipe('.jacket',94,4);
+    await page.waitForFunction(t=>Math.abs(audio.currentTime-t-15)<.2,before);
+    await swipe('.jacket',-90,0);
+    await page.waitForFunction(t=>Math.abs(audio.currentTime-t)<.2,before);
+    await swipe('.jacket',0,100);
+    await page.waitForSelector('#mini');
+    assert.equal(await page.evaluate(()=>document.body.dataset.screen),'missing');
+    await swipe('#miniOpen',0,-75);
+    await page.waitForSelector('#playing');
+    assert.deepEqual(await page.evaluate(()=>[matchMedia('(prefers-reduced-motion: reduce)').matches,
+      document.querySelector('.player').getAnimations().map(a=>[a.playState,a.currentTime,a.effect.getTiming().duration]),audio.paused]),[true,[],true]);
+    assert.equal(await page.evaluate(()=>audio.currentSrc),track);
+    await page.setViewportSize({width:844,height:390});
+    await capture('iphone-landscape');
+    await page.setViewportSize(viewport);
+    if(await page.locator('#fullView').isVisible()){
+      await page.click('#fullView');
+      await page.waitForFunction(()=>document.fullscreenElement);
+      await page.click('#fullView');
+      await page.waitForFunction(()=>!document.fullscreenElement);
+    }
+    console.log('PASS precise swipes, direction thresholds, Activity return, track continuity and reduced motion');
     await page.click('#back');
     await page.click('#miniClose');
     await page.waitForFunction(()=>!selected&&!audio.getAttribute('src')&&$('mini').hidden);

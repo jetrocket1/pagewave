@@ -56,3 +56,59 @@ body.atHome #handoff small{line-height:1.32;display:block;font-size:.88rem;overf
 .bookRail .art span{font-size:1rem}
 .refreshHome{margin:24px auto 0;min-height:46px;width:100%;font-size:.9rem}
 @media(max-width:360px){#dock nav button{font-size:.7rem}.resumeAction{padding-inline:11px;font-size:.86rem}}
+body.pocket[data-screen=playing]{padding:0;overflow-x:hidden;min-height:100vh;min-height:100dvh}
+body.pocket[data-screen=playing] header{display:none}
+body.pocket[data-screen=playing] main{isolation:isolate}
+.pocket #playing{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;align-items:stretch;max-width:none;margin:0;padding:max(12px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+.pocket .playerNav{width:100%;max-width:760px;align-self:center;margin-block:0}
+.playerLight{position:fixed;inset:0;overflow:hidden;z-index:-1;pointer-events:none;background:var(--night)}
+.playerLight .art{position:absolute;left:50%;top:-12%;transform:translateX(-50%);width:min(150vw,1050px);filter:blur(48px) saturate(1.16);opacity:.55;box-shadow:none}
+.playerLight .art span{display:none}
+.playerLight::after{content:"";position:absolute;inset:0;background:linear-gradient(#040e1959,transparent 25%,var(--night) 85%)}
+.grip{width:122px;height:20px;align-self:center;display:grid;place-items:center;flex:none}
+.grip::before{content:"";background:var(--muted);width:40px;height:4px;border-radius:2px;opacity:.66}
+#fullView{display:grid;place-items:center;border:0;background:transparent;min-width:44px;height:44px;padding:0;color:var(--ink)}
+#fullView svg{width:23px;height:23px;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.pocket #miniOpen,.pocket .jacket,.grip{touch-action:pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pocket #miniOpen img,.pocket .jacket img{pointer-events:none}
+.skipHint{position:absolute;inset:0;margin:auto;height:fit-content;width:fit-content;color:var(--ink);background:#071718e8;font-size:1.05rem;font-weight:600;padding:12px 18px;border-radius:24px;box-shadow:0 5px 18px #0004}
+.pocket #art .art{border-radius:8px 16px 16px 8px;box-shadow:0 13px 34px #0007,0 2px 6px #0003}
+.pocket .player{margin-block:auto}
+.pocket .waves{opacity:.64}
+.pocket #playing button:active{filter:brightness(.9)}
+@media(max-width:860px){
+  .pocket .player{max-width:540px;padding-block:10px;gap:clamp(14px,3.25svh,26px)}
+  .pocket #art{width:min(74vw,clamp(116px,calc(100dvh - 482px),36dvh),355px)}
+  .pocket #title{font-size:clamp(1.5rem,6.4vw,2.1rem)}
+  .pocket .controls{margin-top:clamp(15px,3.2svh,32px)}
+  .pocket #author{margin-bottom:clamp(10px,2.1svh,24px)}
+  .pocket #timeline{margin-top:clamp(6px,1.4svh,14px)}
+  .pocket .chapterPick{background:#07182142}
+  .pocket #play{box-shadow:0 5px 24px #0003}
+  body.pocket[data-screen=playing] #notice:not(:empty){top:calc(74px + env(safe-area-inset-top));max-height:18svh}
+}
+@media(max-height:700px) and (max-width:860px){
+  .pocket #playing{padding-block:max(5px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-bottom))}
+  .grip{height:13px}
+  .pocket .player{padding-block:4px;gap:12px}
+  .pocket #title{font-size:1.42rem}
+  .pocket #art{width:min(66vw,clamp(100px,calc(100dvh - 431px),34dvh))}
+  .pocket #timeline{margin-top:4px}
+  .pocket .controls{margin-top:15px}
+}
+@media(orientation:landscape) and (min-width:540px) and (max-height:530px){
+  .pocket .grip{display:none}
+  .pocket #playing{padding-top:max(4px,env(safe-area-inset-top))}
+  .pocket .player{max-width:770px;grid-template-columns:32% minmax(0,1fr);gap:5%}
+  .pocket #title{font-size:1.3rem}
+  .pocket #author{margin:0 0 8px}
+  .pocket #art{width:min(100%,52svh)}
+  .pocket .controls{margin-top:10px}
+}
+@media(min-width:861px){
+  .pocket .player{max-width:1100px}
+  .pocket .playerNav{max-width:1100px;display:flex;justify-content:space-between}
+  .pocket .now:has(#fullView){display:flex}
+  .pocket .grip{display:none}
+}
+@media(prefers-reduced-motion:reduce){.pocket #playing *,.pocket #dock *{transition:none!important;animation:none!important}}

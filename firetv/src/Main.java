@@ -26,6 +26,20 @@ public final class Main extends Activity {
     };
     private SharedPreferences prefs;
     private Connect pc;
+    private MissingBooks requests;
+    private void missingBooks(){
+        if(dashboardHost()==null||requests!=null)return;
+        begin(Screen.REQUESTS,"");
+        stage.removeAllViews();
+        requests=new MissingBooks(this,(Provider)pc,prefs,phone,scale,()->{
+            requests.close();requests=null;
+            shelf(0);
+            View entry=stage.findViewWithTag("missing");
+            if(entry!=null&&!phone)entry.requestFocus();
+        });
+        stage.addView(requests.root);
+        requests.open();
+    }
     private FrameLayout stage;
     float scale;
     private String host="", entry="";
@@ -94,7 +108,7 @@ public final class Main extends Activity {
         }
         return super.dispatchKeyEvent(e);
     }
-    private enum Screen { SOURCES, ADDRESS, CODE, WAIT, PROFILES, SHELF, PLAYER }
+    private enum Screen { SOURCES, ADDRESS, CODE, WAIT, PROFILES, SHELF, REQUESTS, PLAYER }
     private Screen screen;
     private static final int CREAM=0xfffff7e7, GOLD=0xffffc778, SAGE=0xffb3d1c7, INK=0xff102827;
     private static final int[] SPINES={0xff865038,0xff336479,0xff6b526a,0xff367163,0xff8c642f};
@@ -147,11 +161,13 @@ public final class Main extends Activity {
         super.onResume();
         foreground=true;
         ui.removeCallbacks(tick);ui.post(tick);
+        if(requests!=null)requests.visible=true;
         if(screen==Screen.SHELF)load();
         else if(screen==Screen.PLAYER)check();
     }
     @Override protected void onPause(){
         if(reader!=null)reader.flush();
+        if(requests!=null)requests.visible=false;
         foreground=false;
         if(!service){
             ui.removeCallbacks(tick);
@@ -160,6 +176,7 @@ public final class Main extends Activity {
         super.onPause();
     }
     @Override protected void onDestroy(){
+        if(requests!=null)requests.close();
         generation++;
         cancelled=true;closeBook(true);
         jobs.shutdown();
@@ -218,7 +235,9 @@ public final class Main extends Activity {
             place(new ImageView(this),18,15,36,36).setImageResource(R.drawable.icon);
             if(s==Screen.SHELF&&pc!=offline)welcomeButton(60,10,125,46);
             else title("Pagewave",24,61,11,135,42);
-            if(s!=Screen.PLAYER&&!listenerButton(s))text(label,11,GOLD,195,14,176,38).setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+            if(s==Screen.SHELF&&dashboardHost()!=null)
+                button("Missing books",219,10,151,46,this::missingBooks).setTag("missing");
+            else if(s!=Screen.PLAYER&&!listenerButton(s))text(label,11,GOLD,195,14,176,38).setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
             return;
         }
         stage.setBackground(new TVArt.Backdrop(roomColour(),s==Screen.ADDRESS||s==Screen.CODE?736:525,false));
@@ -236,6 +255,12 @@ public final class Main extends Activity {
         tab("Home",229,74,landing,this::showHome);
         tab("Library",310,87,!landing,this::browse);
         if(pc instanceof Provider)tab("Downloads",404,116,false,this::downloads);
+        if(dashboardHost()!=null){
+            tab("Missing books",527,144,false,this::missingBooks).setTag("missing");
+            tab("Settings",678,96,false,this::tvSettings);
+            text(hello(),14,TVArt.MUTED,781,22,131,40).setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+            return;
+        }
         tab("Settings",pc instanceof Provider?527:404,96,false,this::tvSettings);
         boolean profile=pc.listeners.containsKey(pc.listener),multiple=pc.listeners.size()>1;
         TextView greeting=multiple?button(hello(),643,22,269,40,()->pickListener(pc)):
@@ -244,7 +269,7 @@ public final class Main extends Activity {
         greeting.setPadding(px(6),0,px(profile?49:0),0);
         if(profile)portrait(pc,pc.listener,873,26,32);
     }
-    private void tab(String s,int x,int w,boolean current,Runnable action){
+    private TextView tab(String s,int x,int w,boolean current,Runnable action){
         TextView v=button(s,x,22,w,40,action);
         v.setBackground(null);v.setTextColor(current?TVArt.GOLD:TVArt.MUTED);
         v.setSelected(current);
@@ -253,6 +278,7 @@ public final class Main extends Activity {
             v.setBackground(on?tile(TVArt.GOLD,20,0):null);
             v.setTextColor(on?TVArt.INK:current?TVArt.GOLD:TVArt.MUTED);
         });
+        return v;
     }
     private String dashboardHost(){
         return pc instanceof Provider&&!((Provider)pc).jelly?ServerHealth.host(pc.base):null;
@@ -927,6 +953,7 @@ public final class Main extends Activity {
         });
     }
     private void forget(){
+        prefs.edit().remove("companionConsent").apply();
         SavedSession.forget(prefs);
         landing=true;pc=null;books.clear();cache.evictAll();checkedCovers.clear();page=0;returnBook=null;filtered=false;
     }
@@ -1692,6 +1719,7 @@ public final class Main extends Activity {
     }
     private void backToBooks(){landing=false;closeBook(true);load();}
     @Override public void onBackPressed(){
+        if(requests!=null){requests.back();return;}
         if(saver!=null){ambient(false);return;}
         if(downloading){cancelled=true;return;}
         if(screen==Screen.PLAYER)backToBooks();

@@ -99,6 +99,31 @@ def main():
         c.close()
         return data
 
+    def native(expect, action="gaps", **headers):
+        c = http.client.HTTPConnection(*server.server_address, timeout=6)
+        c.request("POST", "/native-missing", json.dumps(dict(action=action)),
+                  {"Content-Type": "application/json", "Authorization": "Bearer privateAccess", **headers})
+        res = c.getresponse()
+        data = res.read()
+        assert res.status == expect, (action, res.status, expect)
+        assert not res.getheader("Set-Cookie") and b"privateAccess" not in data
+        c.close()
+        return json.loads(data)
+
+    assert len(native(200)["rows"]) == 1 and not server.sessions
+    native(401, Authorization="Bearer expired")
+    native(401, Authorization="")
+    native(403, Origin=origin)
+    native(403, Cookie="x=y")
+    native(403, Host="wrong.test")
+    native(403, **{"Sec-Fetch-Site":"same-origin"})
+    native(400, "unknown")
+    server.bridge.name = "someone"
+    native(403)
+    server.bridge.name = "reader"
+    server.bridge.owner = "other"
+    native(403)
+    server.bridge.owner = "user"
     call("/books/owner",expect=401)
     call("/",Host="wrong.test",expect=403)
     assert json.loads(call("/login","{}",403,Origin="null")) == {"error":"origin"}
@@ -138,6 +163,11 @@ def main():
     call("/leave","")
     call("/session",expect=401,Cookie=old)
     print("Pi API, session renewal, media, rewinds, stale writes, finishes and logout passed")
+    if "--android" in sys.argv:
+        android = ROOT/"build/android"
+        cp = os.pathsep.join(map(str, [android/"test", android/"json.jar"]))
+        subprocess.run(["java", "-cp", cp, "app.pagewave.tv.BookRequestsTest", str(server.server_port)],
+                       timeout=30, check=True)
     if "--webkit" in sys.argv:
         subprocess.run(["node", str(ROOT/"tests/pi_webkit.cjs")], check=True,
                        env=dict(os.environ, TEST_PORT=str(server.server_port)), timeout=60)

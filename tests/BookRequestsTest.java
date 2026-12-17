@@ -1,0 +1,65 @@
+package app.pagewave.tv;
+
+import java.net.*;
+import java.util.*;
+import org.json.*;
+import static app.pagewave.tv.FireTest.*;
+
+public final class BookRequestsTest {
+    static JSONObject run(BookRequests.Api api,String op,String book,JSONObject job,JSONObject choice)throws Exception{
+        return BookRequests.run(api,()->true,op,book,job==null?"":job.getString("ticket"),
+                choice==null?"":choice.getString("choice")," Amber ");
+    }
+    public static void main(String[] args)throws Exception{
+        String saved=new JSONObject().put("base","http://192.168.1.20:13378/").put("user","id")
+            .put("access","fake").put("refresh","").put("device","phone").put("issued",1L)
+            .put("jelly",false).put("trustedHttp",true).toString();
+        Provider p=new Provider(saved,ProviderSessionTest.places,null);
+        check(p.companionScope().equals("http://192.168.1.20:13378/#id"));
+        fails(403,()->p.missing(null,new JSONObject()));
+        fails(403,()->p.missing(p.companionScope()+"2",new JSONObject()));
+        check(new Provider(saved.replace("13378","13377"),ProviderSessionTest.places,null).companionScope()==null);
+        check(new Provider(new JSONObject(saved).put("jelly",true).toString(),ProviderSessionTest.places,null).companionScope()==null);
+        for(String[] test:new String[][]{{"approveSingle","singleStatus"},{"approve","poll"},{"approveImport","importStatus"},
+                {"start","poll"},{"reviewImport","importStatus"},{"recordings","singleStatus"}}){
+            List<String> seen=new ArrayList<>();
+            JSONObject result=BookRequests.run(msg->{
+                seen.add(msg.getString("action"));
+                if(seen.size()==1)return new JSONObject().put("state","sending").put("ticket","replacement");
+                check(msg.getString("ticket").equals("replacement")&&!msg.has("choice"));
+                return new JSONObject().put("state","changed");
+            },()->true,test[0],test[1].equals("singleStatus")?"0":"22","old","item","");
+            check(seen.equals(Arrays.asList(test))&&result.getString("ticket").equals("replacement"));
+        }
+        for(String action:Arrays.asList("pauseTransfer","resumeTransfer","cancelTransfer")){
+            check(BookRequests.change(action));
+            BookRequests.run(msg->{
+                check(msg.getString("book").equals("22")&&msg.getString("ticket").equals("control"));
+                return new JSONObject().put("state","changed");
+            },()->false,action,"22","control","","");
+        }
+        JSONObject gaps=new JSONObject("{rows:[{series:'Dark',books:[{book:'11',status:'missing'},{book:'12',status:'upcoming'}]}]}");
+        JSONObject live=new JSONObject("{rows:[{book:'11'}]}");
+        check(BookRequests.filter(gaps,live,"missing").isEmpty());
+        check(BookRequests.filter(gaps,live,"upcoming").get(0).getString("series").equals("Dark"));
+        check(BookRequests.filter(gaps,live,"activity").size()==1);
+        System.out.println("PASS companion scope, tab membership, polling and transfer tickets");
+        if(args.length==0)return;
+        URL url=new URL("http://127.0.0.1:"+Integer.parseInt(args[0])+"/native-missing");
+        BookRequests.Api api=msg->BookRequests.send((HttpURLConnection)url.openConnection(Proxy.NO_PROXY),"privateAccess",msg);
+        gaps=run(api,"gaps","0",null,null);
+        check(BookRequests.rows(gaps).size()==1);
+        check(run(api,"start","12",null,null).getString("state").equals("ready"));
+        check(run(api,"start","13",null,null).getString("state").equals("changed"));
+        JSONObject cat=run(api,"catalogue","0",null,null);
+        JSONObject available=run(api,"recordings","0",cat,BookRequests.rows(cat).get(0));
+        check(BookRequests.rows(run(api,"activity","0",null,null)).isEmpty());
+        check(run(api,"approveSingle","0",available,BookRequests.rows(available).get(0)).getString("state").equals("queued"));
+        JSONObject item=BookRequests.rows(run(api,"activity","0",null,null)).get(0);
+        JSONObject preview=run(api,"reviewImport",item.getString("book"),null,null);
+        check(preview.getJSONObject("details").getBoolean("warning"));
+        check(run(api,"approveImport",item.getString("book"),preview,preview).getString("state").equals("imported"));
+        check(BookRequests.rows(run(api,"activity","0",null,null)).isEmpty());
+        System.out.println("PASS Android client through Pi, series and standalone search, download and separate import");
+    }
+}

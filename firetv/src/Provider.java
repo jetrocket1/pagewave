@@ -77,6 +77,22 @@ class Provider extends Connect {
         issued=System.currentTimeMillis();
         if(writer!=null)remember(writer);
     }
+    String companionScope(){
+        return jelly||ServerHealth.host(base)==null?null:base+"#"+user;
+    }
+    JSONObject missing(String consent,JSONObject message)throws Exception{
+        String token;
+        synchronized(this){
+            if(consent==null||!consent.equals(companionScope()))throw new Failure(403);
+            long age=System.currentTimeMillis()-issued;
+            if(!refresh.isEmpty()&&(age<0||age>=540000))renew();
+            token=auth;
+        }
+        // This one endpoint on the same private IPv4 host is the only exception
+        // to open()'s same-origin rule. Never forward a refresh token or password.
+        String endpoint="http://"+ServerHealth.host(base)+":46328/native-missing";
+        return BookRequests.send(super.connection(endpoint),token,message);
+    }
     private synchronized HttpURLConnection open(String url)throws IOException{
         if(!url.startsWith(base))throw new IOException("Server mismatch");
         HttpURLConnection c=super.connection(url);

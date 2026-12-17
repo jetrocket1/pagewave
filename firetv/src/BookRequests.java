@@ -1,0 +1,78 @@
+package app.pagewave.tv;
+
+import java.io.*;
+import java.net.HttpURLConnection;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import org.json.*;
+
+// The Pi owns authorisation, release tickets and transfer IDs. No raw URLs,
+// destination paths or source keys are accepted from the UI.
+final class BookRequests {
+    interface Api { JSONObject ask(JSONObject message)throws Exception; }
+    interface Wait { boolean next()throws InterruptedException; }
+
+    static JSONObject send(HttpURLConnection c,String token,JSONObject message)throws Exception{
+        try{
+            c.setConnectTimeout(6000);c.setReadTimeout(35000);
+            c.setInstanceFollowRedirects(false);c.setUseCaches(false);
+            c.setRequestMethod("POST");c.setDoOutput(true);
+            c.setRequestProperty("Content-Type","application/json");
+            c.setRequestProperty("Authorization","Bearer "+token);
+            byte[] data=message.toString().getBytes(StandardCharsets.UTF_8);
+            c.setFixedLengthStreamingMode(data.length);
+            try(OutputStream stream=c.getOutputStream()){stream.write(data);}
+            return new JSONObject(new String(Connect.readResponse(c,4194304),StandardCharsets.UTF_8));
+        }finally{c.disconnect();}
+    }
+
+    static boolean change(String action){
+        return action.startsWith("approve")||action.endsWith("Transfer");
+    }
+    static JSONObject run(Api api,Wait wait,String action,String book,String ticket,String choice,String query)throws Exception{
+        boolean single="0".equals(book);
+        String poll=action.endsWith("Import")?"importStatus":single?"singleStatus":"poll";
+        JSONObject request=new JSONObject().put("action",action).put("book",book);
+        if(!ticket.isEmpty())request.put("ticket",ticket);
+        if(!choice.isEmpty())request.put("choice",choice);
+        if("catalogue".equals(action))request.put("query",query.trim());
+        JSONObject reply=api.ask(request);
+        ticket=reply.optString("ticket",ticket);
+        long start=System.nanoTime();
+        while(Arrays.asList("searching","checking","sending","importing").contains(reply.getString("state"))){
+            if(ticket.isEmpty()||System.nanoTime()-start>600000000000L||!wait.next())
+                throw new InterruptedIOException();
+            // Only repeat status reads. An interrupted approval is never replayed.
+            reply=api.ask(new JSONObject().put("action",poll).put("book",book).put("ticket",ticket));
+        }
+        return reply.put("ticket",ticket);
+    }
+
+    static List<JSONObject> rows(JSONObject reply){
+        List<JSONObject> list=new ArrayList<>();
+        JSONArray rows=reply.optJSONArray("rows");
+        if(rows!=null)for(int i=0;i<rows.length();i++){
+            JSONObject row=rows.optJSONObject(i);
+            if(row!=null)list.add(row);
+        }
+        return list;
+    }
+    static List<JSONObject> filter(JSONObject gaps,JSONObject activity,String tab){
+        List<JSONObject> active=rows(activity);
+        if("activity".equals(tab))return active;
+        Set<String> ids=new HashSet<>();
+        for(JSONObject item:active)ids.add(item.optString("book"));
+        List<JSONObject> list=new ArrayList<>();
+        for(JSONObject group:rows(gaps)){
+            JSONArray books=group.optJSONArray("books");
+            if(books==null)continue;
+            for(int i=0;i<books.length();i++){
+                JSONObject b=books.optJSONObject(i);
+                if(b==null||!tab.equals(b.optString("status"))||ids.contains(b.optString("book")))continue;
+                try{b.put("series",group.optString("series"));}catch(JSONException ignored){continue;}
+                list.add(b);
+            }
+        }
+        return list;
+    }
+}

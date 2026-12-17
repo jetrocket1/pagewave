@@ -14,7 +14,7 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "7.11.0"
+VERSION = "7.12.0"
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "app" if (ROOT / "app").is_dir() else ROOT.parent / "app"
 FILES = {"requests.js": "text/javascript", "requests.css": "text/css", "tv.js": "text/javascript", "welcome.js": "text/javascript", "portraits.js": "text/javascript",
@@ -125,7 +125,7 @@ class Listener:
     def get(self, path):
         return read_json(self.request(path))
 
-    def catalogue(self):
+    def library_items(self):
         items = {}
         for lib in self.get("api/libraries")["libraries"]:
             if lib.get("mediaType", "book") != "book":
@@ -152,6 +152,10 @@ class Listener:
                 count += len(rows)
                 if not rows or count >= response.get("total", count):
                     break
+        return items
+
+    def catalogue(self):
+        items = self.library_items()
         me = self.get("api/me")
         if me.get("id") != self.user:
             raise Problem(401)
@@ -323,11 +327,46 @@ class Companion(BaseHTTPRequestHandler):
             self.server.sessions[token] = user
         self.reply({}, fields=self.set_cookie(token, TTL))
 
+    def native_missing(self):
+        # Native requests never use a browser session. Verify the short-lived
+        # access token against our own Audiobookshelf, never a supplied address.
+        bridge = self.server.bridge
+        if (not bridge or any(name in self.headers for name in ("Origin", "Cookie", "Sec-Fetch-Site"))
+                or self.headers.get_all("Content-Type") != ["application/json"]):
+            raise Problem(403)
+        auth = self.headers.get_all("Authorization", [])
+        if len(auth) != 1 or not re.fullmatch(r"Bearer [A-Za-z0-9._~+/=-]{1,8192}", auth[0]):
+            raise Problem(401)
+        if self.headers.get("Expect") or len(self.headers.get_all("Content-Length", [])) != 1:
+            raise Problem(400)
+        try:
+            size = int(self.headers["Content-Length"])
+            if not 0 < size <= 4096:
+                raise Problem(400)
+            msg = json.loads(self.rfile.read(size))
+            if not isinstance(msg, dict):
+                raise Problem(400)
+            me = read_json(upstream(self.server.port, "api/me", headers={"Authorization": auth[0]}))
+            if (me.get("id") != bridge.owner or me.get("username") != bridge.name
+                    or me.get("isActive") is False):
+                raise Problem(403)
+            user = Listener(self.server.port, {"user": dict(id=me["id"], username=me["username"],
+                                                           accessToken=auth[0][7:])})
+            # Only actions filtered by library membership need the current book list.
+            if msg["action"] in ("gaps", "activity", "start", "approve", "reviewImport", "approveImport",
+                                 "pauseTransfer", "resumeTransfer", "cancelTransfer"):
+                user.books = user.library_items()
+            return self.reply(bridge.run(user, msg))
+        except (ValueError, TypeError, KeyError):
+            raise Problem(400)
+
     def route(self):
         post = self.command == "POST"
         if (self.headers.get_all("Host") != [self.server.authority] or self.headers.get("Transfer-Encoding")
                 or self.headers.get("Sec-Fetch-Site") == "cross-site" and self.path != "/"):
             return self.reply({"error": "origin"}, 403)
+        if post and self.path == "/native-missing":
+            return self.native_missing()
         if post:
             # WebKit sends Origin: null on same-origin POSTs under no-referrer.
             # Keep requiring the exact origin on every write, including login.

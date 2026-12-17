@@ -1,0 +1,407 @@
+package app.pagewave.tv;
+
+import android.app.Activity;
+import android.content.*;
+import android.graphics.Typeface;
+import android.graphics.drawable.*;
+import android.os.*;
+import android.util.TypedValue;
+import android.view.*;
+import android.view.inputmethod.*;
+import android.widget.*;
+import java.util.*;
+import java.util.concurrent.*;
+import org.json.*;
+import static app.pagewave.tv.TVArt.*;
+
+// Native, scrollable screens shared by phone and TV. The Pi is the only
+// authority for what is visible, searchable, controllable or importable.
+final class MissingBooks {
+    final LinearLayout root;
+    private final Activity context;
+    private final Provider server;
+    private final SharedPreferences prefs;
+    private final boolean phone;
+    private final float scale;
+    private final Handler ui=new Handler(Looper.getMainLooper());
+    private final ExecutorService jobs=Executors.newSingleThreadExecutor();
+    private final Runnable exit;
+    private final int panel;
+    private LinearLayout list;
+    private ScrollView scroll;
+    private Runnable previous;
+    private volatile int epoch;
+    private volatile boolean closed;
+    boolean visible=true;
+    private String tab="missing",query="",notice="",consent,restore="";
+    private JSONObject gaps,activity,catalogue;
+    private boolean stale;
+    private static final String UNKNOWN="The server may have received the request. Check Activity before trying again.";
+
+    MissingBooks(Activity context,Provider server,SharedPreferences prefs,boolean phone,float scale,Runnable exit){
+        this.context=context;this.server=server;this.prefs=prefs;this.phone=phone;this.scale=scale;this.exit=exit;
+        panel=phone?0xff214744:PANEL;
+        root=box(false);
+        root.setPadding(px(phone?20:48),px(phone?14:22),px(phone?20:48),px(phone?14:22));
+        root.setBackgroundColor(phone?0xff0b2425:BASE);
+    }
+    void close(){
+        closed=true;epoch++;ui.removeCallbacksAndMessages(null);jobs.shutdownNow();
+    }
+    void back(){if(!closed)previous.run();}
+    private int px(int value){return Math.round(value*scale);}
+    private LinearLayout box(boolean horizontal){
+        LinearLayout l=new LinearLayout(context);
+        l.setOrientation(horizontal?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
+        if(horizontal)l.setGravity(Gravity.CENTER_VERTICAL);
+        return l;
+    }
+    private void add(LinearLayout parent,View child,int gap,boolean flex){
+        boolean horizontal=parent.getOrientation()==LinearLayout.HORIZONTAL;
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(horizontal?(flex?0:-2):-1,!horizontal&&flex?0:-2,flex?1:0);
+        if(horizontal)p.leftMargin=px(gap);else p.topMargin=px(gap);
+        parent.addView(child,p);
+    }
+    private TextView label(String text,int size,int color){
+        TextView v=new TextView(context);v.setText(text);v.setTextColor(color);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(size));
+        if(size>=22)v.setTypeface(Typeface.SERIF);
+        return v;
+    }
+    private GradientDrawable tile(int color){
+        GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(px(10));return d;
+    }
+    private TextView button(LinearLayout parent,String text,boolean flex,Runnable click){
+        TextView v=label(text,phone?15:16,TEXT);
+        v.setGravity(Gravity.CENTER);v.setTypeface(Typeface.DEFAULT_BOLD);
+        v.setMinHeight(px(phone?48:42));int pad=px(phone?7:17);
+        v.setPadding(pad,px(6),pad,px(6));
+        StateListDrawable bg=new StateListDrawable();
+        bg.addState(new int[]{android.R.attr.state_pressed},tile(0xff926532));
+        bg.addState(new int[]{android.R.attr.state_focused},tile(GOLD));
+        bg.addState(new int[]{android.R.attr.state_selected},tile(phone?0xff365951:0xff473923));
+        bg.addState(new int[]{},tile(panel));v.setBackground(bg);
+        v.setFocusable(true);v.setFocusableInTouchMode(!phone);
+        v.setOnFocusChangeListener((b,on)->v.setTextColor(on?INK:v.isSelected()?GOLD:TEXT));
+        int key=epoch;
+        v.setOnClickListener(b->{if(current(key))click.run();});
+        add(parent,v,parent.getChildCount()==0?0:8,flex);
+        return v;
+    }
+    private boolean current(int key){return !closed&&key==epoch;}
+    private LinearLayout header(String title,Runnable back){
+        previous=back;epoch++;ui.removeCallbacksAndMessages(null);
+        View focus=root.findFocus();
+        if(focus instanceof EditText)((InputMethodManager)context.getSystemService(Context.INPUT_METHOD_SERVICE))
+            .hideSoftInputFromWindow(root.getWindowToken(),0);
+        root.removeAllViews();
+        LinearLayout row=box(true);add(root,row,0,false);
+        TextView prev=button(row,"‹  Back",false,this::back);prev.setTag("return");
+        TextView name=label(title,phone?25:30,TEXT);add(row,name,14,true);
+        if(!phone)prev.requestFocus();
+        return row;
+    }
+    private void content(){
+        scroll=new ScrollView(context);scroll.setFillViewport(true);
+        list=box(false);list.setPadding(0,0,0,px(20));scroll.addView(list);
+        add(root,scroll,10,true);
+    }
+    private void note(String text){
+        if(!text.isEmpty())add(list,label(text,16,MUTED),9,false);
+    }
+    private void heading(String text){add(list,label(text,phone?22:23,GOLD),16,false);}
+    private void detail(String title,String info){
+        TextView name=label(title,18,TEXT);name.setTypeface(Typeface.DEFAULT_BOLD);add(list,name,13,false);
+        if(!info.isEmpty())add(list,label(info,16,MUTED),3,false);
+    }
+    private TextView row(String title,String info,String action,Runnable click){
+        if(click==null){detail(title,info);return null;}
+        TextView v=button(list,title+(info.isEmpty()?"":"\n"+info)+"\n"+action+"  ›",false,click);
+        v.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        v.setPadding(px(16),px(11),px(16),px(11));
+        v.setTypeface(Typeface.DEFAULT);
+        v.setLineSpacing(px(2),1);return v;
+    }
+    private static String join(String... fields){
+        StringBuilder s=new StringBuilder();
+        for(String f:fields)if(!f.isEmpty()&&!f.equals("null")){
+            if(s.length()>0)s.append("  ·  ");s.append(f);
+        }
+        return s.toString();
+    }
+    private static String size(JSONObject b){
+        long bytes=b.optLong("size");
+        return bytes>0?Math.round(bytes/1048576.0)+" MiB":"";
+    }
+    private static String info(JSONObject b){
+        String narrator=b.isNull("narrator")?"":b.optString("narrator","");
+        int min=b.optInt("minutes");
+        return join(b.optString("author",""),narrator.isEmpty()?"":"Read by "+narrator,
+            b.optString("lang",""),b.optString("date",""),min>0?min/60+"h "+min%60+"m":"");
+    }
+    void open(){
+        consent=prefs.getString("companionConsent","");
+        if(consent.equals(server.companionScope())){refresh();return;}
+        header("Missing books",exit);content();
+        heading("Link Pagewave Companion");
+        note("Use your Audiobookshelf sign-in to see missing volumes, find standalone books and manage downloads on your Pi.");
+        detail("Companion address","http://"+ServerHealth.host(server.base)+":46328");
+        note("Only link on a trusted home network. HTTP sends your access token and searches unencrypted. Anyone using this device with your account can approve downloads and imports.");
+        button(list,"Go back",false,exit);
+        button(list,"Link Companion",false,()->{
+            consent=server.companionScope();
+            prefs.edit().putString("companionConsent",consent).apply();
+            refresh();
+        });
+    }
+    private void unlink(){
+        prefs.edit().remove("companionConsent").apply();exit.run();
+    }
+
+    private interface Call {JSONObject run()throws Exception;}
+    private void request(Call call,java.util.function.Consumer<JSONObject> next,java.util.function.Consumer<Exception> error){
+        int key=epoch;
+        jobs.execute(()->{
+            if(!current(key))return;
+            try{
+                JSONObject value=call.run();
+                ui.post(()->{if(current(key))next.accept(value);});
+            }catch(Exception e){ui.post(()->{if(current(key))error.accept(e);});}
+        });
+    }
+    private JSONObject ask(JSONObject msg)throws Exception{return server.missing(consent,msg);}
+    private JSONObject read(String op)throws Exception{
+        JSONObject value=ask(new JSONObject().put("action",op));
+        if(!op.equals(value.optString("state"))||value.optJSONArray("rows")==null)throw new java.io.IOException();
+        return value;
+    }
+    private void failed(Exception e){
+        int code=e instanceof Connect.Failure?((Connect.Failure)e).status:0;
+        header("Missing books",exit);content();
+        heading(code==403?"Access unavailable":code==401?"Session expired":"Companion unavailable");
+        note(code==403?"Check that this account is enabled for Missing books on your Pi and that Companion is up to date.":
+            code==401?"Refresh your library or sign in to Audiobookshelf again.":
+            "Check your home network, Companion v7.12.0 or later and the Wizarrd integration.");
+        button(list,"Try again",false,this::refresh);
+        button(list,"Unlink Companion",false,this::unlink).setTag("unlink");
+    }
+    private void refresh(){
+        header("Missing books",exit);content();note("Checking your library…");
+        request(()->new JSONObject().put("gaps",read("gaps")).put("activity",read("activity")),data->{
+            gaps=data.optJSONObject("gaps");activity=data.optJSONObject("activity");stale=false;
+            shelf();
+        },this::failed);
+    }
+    private void watch(){
+        if(!visible){ui.postDelayed(this::watch,5000);return;}
+        request(()->read("activity"),data->{
+            if(stale||!activity.toString().equals(data.toString())){
+                if(BookRequests.rows(activity).size()>BookRequests.rows(data).size()){refresh();return;}
+                View current=root.findFocus();
+                if(current!=null&&current.getTag() instanceof String)restore=(String)current.getTag();
+                int offset=scroll.getScrollY();
+                activity=data;stale=false;shelf();
+                if(phone){ScrollView updated=scroll;updated.post(()->updated.scrollTo(0,offset));}
+            }else ui.postDelayed(this::watch,5000);
+        },err->{
+            if(err instanceof Connect.Failure&&((Connect.Failure)err).status<500){failed(err);return;}
+            if(!stale){stale=true;shelf();}else ui.postDelayed(this::watch,5000);
+        });
+    }
+    private void shelf(){
+        LinearLayout top=header("Missing books",exit);
+        LinearLayout tools=phone?box(true):top;
+        if(phone)add(root,tools,9,false);
+        button(tools,"Refresh",phone,this::refresh).setTag("refresh");
+        TextView find=button(tools,"Find a book",phone,()->{catalogue=null;query="";titles();});
+        find.setTag("find");find.setSelected(true);find.setTextColor(GOLD);
+        LinearLayout tabs=box(true);add(root,tabs,10,false);
+        TextView active=null;
+        for(String key:new String[]{"missing","upcoming","activity"}){
+            String name=key.substring(0,1).toUpperCase(Locale.ROOT)+key.substring(1);
+            int count=BookRequests.filter(gaps,activity,key).size();
+            TextView v=button(tabs,name+" "+count,true,()->{tab=key;notice="";restore="";shelf();});
+            v.setTag("tab"+key);
+            if(tab.equals(key)){active=v;v.setSelected(true);v.setTextColor(GOLD);}
+        }
+        content();
+        note(notice);if(stale)note("Showing last known progress. Retrying…");
+        String last="";
+        List<JSONObject> all=BookRequests.filter(gaps,activity,tab);
+        if(all.isEmpty())note(tab.equals("missing")?"No missing volumes. Try Find a book for a standalone title.":
+            tab.equals("upcoming")?"No upcoming volumes.":"No active transfers or imports.");
+        for(JSONObject b:all){
+            String group=b.optString("series",b.optBoolean("single")?"Standalone books":"Series downloads");
+            if(!group.equals(last)){heading(group);last=group;}
+            String volume=b.isNull("volume")?"":b.optString("volume","");
+            String title=(volume.isEmpty()?"":"#"+volume+"   ")+b.optString("title");
+            if(tab.equals("activity"))transfer(b,title);
+            else if(tab.equals("missing")){
+                TextView r=row(title,info(b),"Search recordings",()->{
+                    restore="book"+b.optString("book");run("start",b,null,null,this::shelf);
+                });
+                r.setTag("book"+b.optString("book"));
+            }else detail(title,info(b));
+        }
+        button(list,"Unlink Companion",false,this::unlink).setTag("unlink");
+        View target=restore.isEmpty()?null:root.findViewWithTag(restore);
+        if(target!=null){
+            if(!phone)target.requestFocus();
+            else scroll.post(()->target.requestRectangleOnScreen(new android.graphics.Rect(0,0,target.getWidth(),target.getHeight()),true));
+        }else if(!phone&&active!=null)active.requestFocus();
+        restore="";
+        if(tab.equals("activity"))ui.postDelayed(this::watch,5000);
+    }
+
+    private void transfer(JSONObject b,String title){
+        String status=b.optString("status",""),id=b.optString("book");
+        boolean paused=status.equals("paused");
+        String phase=status.equals("stalled")?"Waiting for peers":status.equals("arrived")?"Verifying":
+            status.equals("review")?"Review needed":status.equals("problem")?"Client error":
+            status.equals("imported")?"Imported · Awaiting sync":status.isEmpty()?"Checking…":
+            status.substring(0,1).toUpperCase(Locale.ROOT)+status.substring(1);
+        detail(title,join(info(b),phase));
+        if(b.opt("progress") instanceof Number){
+            int percent=(int)Math.floor(100*b.optDouble("progress"));
+            ProgressBar meter=new ProgressBar(context,null,android.R.attr.progressBarStyleHorizontal);
+            meter.setProgress(percent);meter.setProgressTintList(android.content.res.ColorStateList.valueOf(GOLD));
+            add(list,meter,5,false);
+            note(join(percent+"%",size(b),stale||!b.optBoolean("live")?"Last known progress":
+                b.optLong("speed")>0?String.format(Locale.ROOT,"%.2f MiB/s",b.optLong("speed")/1048576.0):""));
+        }
+        if(stale)return;
+        if(b.optBoolean("ready"))button(list,"Review import",false,()->{
+            restore="review"+id;run("reviewImport",b,null,null,this::shelf);
+        }).setTag("review"+id);
+        if(b.optBoolean("live")&&!b.optString("control","").isEmpty()){
+            LinearLayout controls=box(true);add(list,controls,8,false);
+            button(controls,paused?"Resume":"Pause",true,()->run(paused?"resumeTransfer":"pauseTransfer",b,null,null,this::shelf)).setTag("toggle"+id);
+            button(controls,"Cancel",true,()->{
+                restore="cancel"+id;header("Cancel download?",this::shelf);content();
+                heading(title);note("Remove this transfer and keep partial files on the server. Automatic retries will stop.");
+                button(list,"Keep transfer",false,this::shelf);
+                button(list,"Cancel download",false,()->run("cancelTransfer",b,null,null,this::shelf));
+            }).setTag("cancel"+id);
+        }
+    }
+    private void titles(){
+        header("Find a book",this::shelf);content();
+        note("Search standalone titles. Wizarrd sends your search to the Audible catalogue.");
+        LinearLayout form=box(true);add(list,form,14,false);
+        EditText field=new EditText(context);field.setHint("Title or author");field.setSingleLine();
+        field.setTextColor(TEXT);field.setHintTextColor(MUTED);field.setText(query);field.setSelection(query.length());
+        field.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(17));field.setMinHeight(px(48));
+        field.setImeOptions(EditorInfo.IME_ACTION_SEARCH);field.setSaveEnabled(false);
+        field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(120)});
+        add(form,field,0,true);
+        Runnable search=()->{
+            query=field.getText().toString().trim();
+            if(query.length()<2){field.setError("Enter at least two characters");return;}
+            catalogue=null;run("catalogue",null,null,null,this::titles);
+        };
+        button(form,"Search",false,search);
+        field.setOnEditorActionListener((v,id,e)->{
+            if(id!=EditorInfo.IME_ACTION_SEARCH)return false;
+            search.run();return true;
+        });
+        if(catalogue==null){field.requestFocus();return;}
+        List<JSONObject> books=BookRequests.rows(catalogue);
+        if(books.isEmpty())note("No standalone editions found. Try another title or author.");
+        boolean first=true;
+        for(JSONObject b:books){
+            String status=b.optString("status");
+            boolean enabled=!b.optString("choice","").isEmpty()&&!status.equals("upcoming")&&!status.equals("listed");
+            String label=status.equals("upcoming")?"Upcoming":"Already listed";
+            TextView v=row(b.optString("title"),join(info(b),enabled?"":label),"Find recordings",
+                enabled?()->run("recordings",b,catalogue,b,this::titles):null);
+            if(first&&v!=null){first=false;if(!phone)v.requestFocus();}
+        }
+    }
+    private void recordings(JSONObject book,JSONObject result,Runnable back){
+        header("Find a recording",back);content();
+        heading(book.optString("title"));note(info(book));
+        List<JSONObject> releases=BookRequests.rows(result);
+        if(releases.isEmpty())note("No matching recordings found.");
+        if(result.optBoolean("partial"))note("Some sources didn’t respond.");
+        for(JSONObject r:releases){
+            String summary=join(r.optString("source"),size(r),r.optBoolean("confident")?"Strong match":"Check edition");
+            row(r.optString("title"),summary,"Review",()->{
+                Runnable again=()->recordings(book,result,back);
+                header("Review download",again);content();
+                heading(book.optString("title"));note(info(book));
+                detail(r.optString("title"),summary);
+                note("Torrents can upload while downloading. Only approve recordings you have permission to download and share. Review the import separately in Activity.");
+                button(list,"Back to results",false,again);
+                button(list,"Approve download",false,()->run(book.has("book")?"approve":"approveSingle",book,result,r,again));
+            });
+        }
+    }
+    private void preview(JSONObject b,JSONObject result){
+        header("Review import",this::shelf);content();
+        JSONObject d=result.optJSONObject("details");
+        if(d==null||d.optJSONArray("checks")==null){note("Review unavailable. Refresh Activity.");return;}
+        heading(d.optString("title"));
+        note(join(info(d),d.optString("series"),d.optString("volume")));
+        detail(d.optString("release"),join(d.optString("source"),size(d),d.optInt("audio")+" audio tracks",d.optInt("files")+" files"));
+        detail("New library folder",d.optString("destination"));
+        boolean warning=d.optBoolean("warning");
+        JSONArray checks=d.optJSONArray("checks");
+        for(int i=0;i<checks.length();i++){
+            JSONObject c=checks.optJSONObject(i);
+            if(c==null){note("Check unavailable.");return;}
+            boolean warn="warn".equals(c.optString("status"));
+            warning|=warn;detail((warn?"Warning · ":"")+c.optString("name"),c.optString("text"));
+        }
+        CheckBox agree=new CheckBox(context);
+        if(warning){
+            agree.setText("I’ve reviewed the warnings and want this recording.");
+            agree.setTextColor(TEXT);agree.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(16));
+            agree.setMinHeight(px(50));add(list,agree,10,false);
+        }
+        button(list,"Later",false,this::shelf);
+        TextView approve=button(list,"Approve import",false,()->run("approveImport",b,result,result,this::shelf));
+        if(warning){
+            approve.setEnabled(false);approve.setAlpha(.45f);
+            agree.setOnCheckedChangeListener((v,on)->{approve.setEnabled(on);approve.setAlpha(on?1f:.45f);});
+        }
+    }
+    private void run(String action,JSONObject b,JSONObject job,JSONObject choice,Runnable back){
+        boolean change=BookRequests.change(action);
+        String book=b==null?"0":b.optString("book","0");
+        String ticket=job==null?(b==null?"":b.optString("control","")):job.optString("ticket");
+        String selection=choice==null?"":choice.optString("choice");
+        String term=query;
+        header(change?"Activity":"Searching",change?()->complete(UNKNOWN):back);
+        content();note(change?"Sending your request…":action.equals("reviewImport")?"Checking the recording…":
+            action.equals("catalogue")?"Searching the catalogue…":"Searching your sources…");
+        int key=epoch;
+        request(()->BookRequests.run(this::ask,()->{Thread.sleep(1300);return current(key);},
+            action,book,ticket,selection,term),result->{
+            String state=result.optString("state");
+            switch(state){
+                case "catalogue":catalogue=result;titles();break;
+                case "ready":if(b!=null)recordings(b,result,back);else problem("Search unavailable.",back);break;
+                case "review":if(b!=null)preview(b,result);else problem("Review unavailable.",back);break;
+                case "queued":complete("Queued. Check here when verification finishes.");break;
+                case "imported":complete("Imported. Refresh your library after Audiobookshelf scans.");break;
+                case "paused":complete("Download paused.");break;
+                case "resumed":complete("Download resumed.");break;
+                case "cancelled":complete("Cancelled. Partial files kept.");break;
+                case "busy":problem("Another request is running. Try again shortly.",back);break;
+                case "changed":problem("Selection expired or changed. Refresh and search again.",this::refresh);break;
+                case "blocked":problem(result.optString("message","This request was blocked."),back);break;
+                default:if(change)complete(UNKNOWN);else problem("Search unavailable. Check Wizarrd.",back);
+            }
+        },e->{
+            if(change)complete(UNKNOWN);
+            else if(e instanceof Connect.Failure&&((Connect.Failure)e).status<=403)failed(e);
+            else problem("Check your connection and try again.",back);
+        });
+    }
+    private void problem(String message,Runnable back){
+        header("Request unavailable",back);content();note(message);button(list,"Return",false,back);
+    }
+    private void complete(String message){
+        tab="activity";notice=message;restore="";refresh();
+    }
+}

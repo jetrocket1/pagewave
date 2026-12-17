@@ -285,7 +285,7 @@ const MissingBooks=(()=>{
       if(data?.paired===false||data?.linked===false){delay=0;dismiss();return;}
       if(data?.state!=='activity')throw new Error('Activity unavailable');
       const library=new Set(state.books.filter(b=>b.absKey===id&&!b.absUnavailable).map(b=>b.absId));
-      const rows=data.rows.filter(r=>r.anchors.some(item=>library.has(item)));
+      const rows=data.rows.filter(r=>r.single||r.anchors.some(item=>library.has(item)));
       const running=rows.some(r=>transferStates.has(r.status));
       delay=running?4:8;
       if(!running&&!(page==='series'&&view==='activity'))delay=30;
@@ -293,7 +293,10 @@ const MissingBooks=(()=>{
       const wasOffline=offline;offline=false;
       if(!view||!result?.paired||bound!==id)return;
       const byBook=new Map(rows.map(r=>[r.book,r]));
-      let changed=wasOffline,removed=false;
+      const singles=rows.filter(r=>r.single);
+      const singlesChanged=JSON.stringify(result.singles||[])!==JSON.stringify(singles);
+      result.singles=singles;
+      let changed=wasOffline||singlesChanged,removed=false;
       for(const edition of result.editions)for(const b of edition.books){
         const live=byBook.get(b.book);
         if(live){
@@ -590,6 +593,17 @@ const MissingBooks=(()=>{
   function action(name,el){
     if(!ownerActive())return;
     if(name==='wizTransfer')manageTransfer(el);
+    if(name==='wizFind'&&account()&&result?.paired){
+      const id=account();
+      BookRequests.open(dialog,params=>{
+        if(!id||id!==account()||switchingListener)throw Error();
+        return call('wizRelease',{...args(),...params});
+      },()=>{
+        if(id!==account())return;
+        view='activity';$('search').value='';load();
+        toast('Download queued. Review the import when it finishes.');
+      });
+    }
     if(name==='wizPair')pair();
     if(name==='wizImport')reviewImport(el.dataset.book);
     if(name==='wizSearch')releases(el.dataset.book);
@@ -617,12 +631,17 @@ const MissingBooks=(()=>{
   }
   function groups(){
     const library=new Map(state.books.filter(b=>b.absId&&b.absKey===bound&&!b.absUnavailable).map(b=>[b.absId,b]));
-    return result.editions.map(e=>{
+    const grouped=result.editions.map(e=>{
       const owned=e.books.map(b=>library.get(b.item)).filter(Boolean);
       const books=e.books.filter(b=>!library.has(b.item)&&!['owned','ignored'].includes(b.status))
         .sort((a,b)=>Number(a.volume)-Number(b.volume)||a.volume.localeCompare(b.volume,undefined,{numeric:true}));
       return {...e,anchor:owned[0],books};
     }).filter(e=>e.anchor);
+    if(result.singles?.length)grouped.unshift({name:'Standalone books',single:true,
+      anchor:{title:'Standalone books',author:'Wizarrd'},books:result.singles.map(t=>({
+        book:t.book,title:t.title,author:t.author,volume:'',status:t.status,transfer:t
+      }))});
+    return grouped;
   }
   const category=b=>['missing','upcoming'].includes(b.status)?b.status:'activity';
   function row(b){
@@ -650,8 +669,8 @@ const MissingBooks=(()=>{
     const alerts=result.paired&&view==='activity'?'<label class="gapAlerts"><input id="gapAlerts" type="checkbox" '+(state.importAlerts!==false?'checked':'')+'>Import alerts</label>':'';
     const signal=result.paired&&view==='activity'&&offline?'<span class="gapSignal" role="status">Live updates unavailable · Retrying</span>':'';
     const top='<div class="gapBar"><div class="seriesViews" role="group" aria-label="Book status">'+tab('missing','Missing · '+count('missing'))+
-      tab('upcoming','Upcoming · '+count('upcoming'))+tab('activity','Activity · '+count('activity'))+'</div><div class="gapActions">'+alerts+refresh+pairing+'</div></div>'+
-      '<div class="gapSource">Wizarrd · '+all.length+' monitored series'+(all.some(g=>g.stale)?' · Some catalogue entries may be out of date':'')+signal+open+forget+'</div>';
+      tab('upcoming','Upcoming · '+count('upcoming'))+tab('activity','Activity · '+count('activity'))+'</div><div class="gapActions">'+alerts+(result.paired?button('wizFind','Find a book','primary'):'')+refresh+pairing+'</div></div>'+
+      '<div class="gapSource">Wizarrd · '+all.filter(e=>!e.single).length+' monitored series'+(all.some(g=>g.stale)?' · Some catalogue entries may be out of date':'')+signal+open+forget+'</div>';
     const sections=all.map(g=>{
       const entries=g.books.filter(b=>category(b)===view&&[g.name,b.title,b.author].join(' ').toLowerCase().includes(query));
       if(!entries.length)return '';
@@ -818,7 +837,7 @@ function featureAction(action,el,b){
   const id=el.closest('[data-mark]')?.dataset.mark;
   const mark=id&&b?.bookmarks?.find(m=>m.id===id);
   switch(action){
-    case 'wizTransfer':case 'wizPair':case 'wizImport':case 'wizSearch':case 'seriesView':case 'wizOpen':case 'wizReload':case 'wizLink':case 'wizForget':
+    case 'wizFind':case 'wizTransfer':case 'wizPair':case 'wizImport':case 'wizSearch':case 'seriesView':case 'wizOpen':case 'wizReload':case 'wizLink':case 'wizForget':
       MissingBooks.action(action,el);break;
     case 'desk':openDesk();break;
     case 'plan':listeningPlan(b);break;

@@ -39,6 +39,15 @@ did = c.execute("""insert into download(book_id,source,release_title,state,check
  values(?,'audiobookbay','Test recording','review',?,'sample',0,'test','test','test')""", (bid,checks)).lastrowid
 
 
+import os
+if os.environ.get("PAGEWAVE_TEST_SINGLE") == "1":
+    bid = c.execute("""INSERT INTO book(lang,asin,title,author,narrator,release_date,runtime_min)
+        VALUES('en','B0000000ZX','An Amber Window','Della Grove','Lee Moss','2020-07-07',630)""").lastrowid
+    c.execute("UPDATE download SET book_id=? WHERE id=?",(bid,did))
+    assert not adapter.activity()["rows"]
+    c.execute("INSERT INTO setting(key,value) VALUES('pagewave_single_sample',?)",(str(bid),))
+
+
 def ask(op, **params):
     return adapter.handle(dict(book=bid,op=op,**params),1)
 
@@ -114,7 +123,7 @@ assert snapshot()["ready"] and not scans
 change("state","verified")
 change("auto",1)
 db.set_setting("auto_import","1")
-assert not snapshot()["ready"]
+assert not adapter.activity()["rows"] if os.environ.get("PAGEWAVE_TEST_SINGLE") == "1" else not snapshot()["ready"]
 change("auto",0)
 change("state","review")
 print("PASS live progress, pause, offline fallback, verification, import eligibility and no writes")

@@ -2,19 +2,40 @@
 
 [Pagewave](../README.md) · [Printable two-page guide](Pagewave-Missing-Books-Guide.pdf) · [Server setup](../pi/wizarrd/README.md) · [Connection checks](automatic-downloads-plan.md#server-dashboard)
 
-Use **My Library → Series → Missing books** in the **Windows owner profile**. You can look for a specific volume, follow its download and check the recording before it joins Audiobookshelf. The examples below use a demo library.
+Use **My Library → Series → Missing books** in the **Windows owner profile** or **Missing books** on [iPhone](#on-iphone). You can look for a specific volume, follow its download and check the recording before it joins Audiobookshelf. The examples below use a demo library.
 
 **Already paired?** Go straight to [Find the next volume](#find-the-next-volume). If a download is already running, open [Activity](#track-the-download).
+
+## On iPhone
+
+Open the [Pi Companion](../pi/README.md#missing-books) in Safari or from the Home Screen. Sign in with the authorised Audiobookshelf account and tap **Missing books**. The Pi can run this entire workflow with the PC off. Windows Connect pairing does not provide download approvals.
+
+<p>
+  <img src="images/iphone-gaps.png" width="31%" alt="Missing and upcoming volumes on iPhone">
+  <img src="images/iphone-standalone.png" width="31%" alt="Choosing a standalone edition">
+  <img src="images/iphone-review.png" width="31%" alt="Reviewing an import with a runtime warning">
+</p>
+
+Use the filter to narrow existing gaps. **Upcoming** lists announcements. **Activity** updates while the panel is open. Pause, resume or cancel a supported transfer there. After **Review import → Approve import**, tap **Library** to reload your shelf. Refresh again if Audiobookshelf is still scanning.
+
+## Find a standalone book
+
+In **Missing books**, choose **Find a book** on Windows or iPhone. This needs the matching [7.11 server modules](../pi/wizarrd/README.md#upgrade-from-710).
+
+1. Enter at least two characters of a title or author and tap **Search**. Wizarrd sends the query to its configured Audible catalogue. Results exclude recognised series and bundles. No title is enrolled for automatic downloads.
+2. Check the author, narrator, language, runtime and date. **Already listed** flags a possible duplicate. **Upcoming** cannot be approved yet.
+3. Choose **Find recordings** for one edition. The configured sources may have no copies. Check the listing under **Review** and approve only a recording you have permission to download and share.
+4. Check **Activity → Standalone books** on either device. When verification completes, [review the import](#review-and-import) separately. Closing a dialog after sending an approval does not cancel the server request.
 
 ## What you need
 
 | What you want to do | What needs to be running |
 | --- | --- |
 | Stream books you already own | Audiobookshelf. Wizarrd is optional. |
-| See gaps and release dates | Windows with Audiobookshelf sync, plus a linked Wizarrd server monitoring that edition of the series. |
-| Search and approve a recording | A paired PC, the Pagewave approval service, a configured source and a download client. |
+| See gaps and release dates | An authorised Companion or Windows with Audiobookshelf sync, plus a linked Wizarrd server monitoring that edition of the series. |
+| Search and approve a recording | A paired PC or authorised Companion, the Pagewave approval service, a configured source and a download client. |
 | Review imports | The import module, access to staging and a separate writable destination watched by Audiobookshelf. |
-| Pause, resume or cancel | Windows 7.10 or later and the [matching tracker and cleanup changes](../pi/wizarrd/README.md#upgrade-from-79) for a dedicated qBittorrent 5 client. |
+| Pause, resume or cancel | Windows 7.10 or Companion 7.11 or later and the [matching tracker and cleanup changes](../pi/wizarrd/README.md#upgrade-from-79) for a dedicated qBittorrent 5 client. |
 
 **Server downloads** bring a recording to the Pi. **Offline downloads** copy an existing library book to [Windows](guide.md#offline-downloads) or [Android](firetv.md#offline-listening-on-a-phone). Taking a book offline does not search for a new edition.
 

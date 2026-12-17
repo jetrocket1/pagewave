@@ -5,6 +5,7 @@ import hmac
 import json
 from pathlib import Path
 import secrets
+from . import pagewave_singles as singles
 import threading
 import time
 
@@ -53,10 +54,19 @@ def acceptable(hit):
 
 def worker(job, release=None):
     try:
-        book, siblings = missing(job["book"])
-        if identity(book) != job["identity"]:
-            raise Changed()
-        if release is not None:
+        single = job.get("single")
+        if single:
+            book, siblings = singles.context(single)
+        elif job["book"]:
+            book, siblings = missing(job["book"])
+            if identity(book) != job["identity"]:
+                raise Changed()
+        if not job["book"] and not single:
+            update = singles.catalogue(job["query"])
+        elif release is not None and single:
+            singles.queue(single, release)
+            update = {"state": "queued"}
+        elif release is not None:
             if not acceptable(release) or not torrent.known(release["guid"]):
                 raise Changed()
             # Keep the server's checks for duplicates, blocked releases and free space.
@@ -129,8 +139,8 @@ def activity():
     with ACTIVITY_LOCK:
         rows = db.conn().execute("""
             SELECT d.id,d.book_id,d.marker,d.created,d.state,d.updated,d.progress,d.size,
-                   d.source,d.auto,d.client_id,d.bundle,d.replaces,b.title,b.edition_id
-              FROM download d JOIN book b ON b.id=d.book_id JOIN edition e ON e.id=b.edition_id
+                   d.source,d.auto,d.client_id,d.bundle,d.replaces,b.title,b.author,b.edition_id
+              FROM download d JOIN book b ON b.id=d.book_id LEFT JOIN edition e ON e.id=b.edition_id
              WHERE d.state IN ('queued','downloading','arrived','review','verified','imported')
                AND b.owned=0 AND b.ignored IS NULL AND coalesce(e.monitored,1)=1
              ORDER BY d.id DESC
@@ -147,11 +157,14 @@ def activity():
             anchors = [x[0] for x in db.conn().execute("""
                 SELECT abs_item_id FROM book WHERE edition_id=? AND owned=1 AND abs_item_id IS NOT NULL
             """, (r["edition_id"],))]
-            if not anchors:
+            single = not r["edition_id"] and singles.marked(r)
+            if not anchors and not single:
                 continue
             state = r["state"]
             item = dict(book=str(bid), transfer=str(r["id"])+"@"+r["created"],
                         title=r["title"], anchors=anchors, status=state)
+            if single:
+                item.update(single=True, author=r["author"])
             if state in ("queued", "downloading"):
                 t = live.get(r["marker"], {})
                 control = pagewave_controls.ticket(r, t)
@@ -196,8 +209,33 @@ def activity():
         return dict(state="activity", rows=snapshots)
 
 
+def gaps(user):
+    from . import api
+    groups = []
+    for s in api.load(user).values():
+        if not s["owned"]:
+            continue
+        for e in api.public(s, True, user)["editions"]:
+            if not e["monitored"] or not e["owned"]:
+                continue
+            anchors = [b["abs_item_id"] for b in e["books"] if b.get("abs_item_id") and b["state"] == "owned"]
+            books = []
+            for b in e["books"]:
+                state = b["state"]
+                if state not in ("missing", "upcoming", "searching") or b.get("download"):
+                    continue
+                books.append(dict(book=str(b["id"]), asin=b.get("asin") or "", title=b["title"],
+                                  author=b.get("author"), date=b.get("release_date"), volume=b.get("sequence"),
+                                  status="upcoming" if state == "upcoming" else "missing"))
+            if anchors and books:
+                groups.append(dict(series=e["name"], anchors=anchors, books=books))
+    return dict(state="gaps", rows=groups)
+
+
 def handle(msg, user):
     op = msg["op"]
+    if op == "gaps":
+        return gaps(user)
     if op == "activity":
         return activity()
     if op == "ping":
@@ -206,7 +244,8 @@ def handle(msg, user):
         from . import pagewave_imports
         return pagewave_imports.handle(msg, user)
     book_id = int(msg["book"])
-    if book_id <= 0:
+    solo = op in ("catalogue", "recordings", "singleStatus", "approveSingle")
+    if (book_id < 1 and not solo) or (solo and book_id != 0):
         raise Changed()
     if op in pagewave_controls.ACTIONS:
         return pagewave_controls.control(book_id, op, msg.get("ticket"))
@@ -215,6 +254,27 @@ def handle(msg, user):
         for key in list(JOBS):
             if JOBS[key]["until"] <= now:
                 del JOBS[key]
+        if op in ("catalogue", "recordings"):
+            if len(JOBS) >= 40 or any(j["state"] in ("searching","sending") for j in JOBS.values()):
+                return {"state": "busy"}
+            job = dict(book=0, user=user, state="searching", until=now+1200)
+            if op == "catalogue":
+                query = msg.get("query")
+                if not isinstance(query, str) or not 2 <= len(query.strip()) <= 120:
+                    raise Changed()
+                job["query"] = query.strip()
+            else:
+                prior = JOBS.get(msg["ticket"])
+                if not prior or prior["state"] != "catalogue" or prior["user"] != user:
+                    raise Changed()
+                single = prior["choices"].get(msg["choice"])
+                if not single or singles.duplicate(single):
+                    raise Changed()
+                job["single"] = single
+            ticket = secrets.token_hex(16)
+            JOBS[ticket] = job
+            threading.Thread(target=worker, args=(job,), daemon=True).start()
+            return dict(state="searching", ticket=ticket)
         if op == "start":
             book, _ = missing(book_id)
             if (book["asin"] or "") != msg["asin"]:
@@ -239,7 +299,7 @@ def handle(msg, user):
         job = JOBS.get(msg["ticket"])
         if not job or job["user"] != user or job["book"] != book_id:
             raise Changed()
-        if op == "approve":
+        if op in ("approve", "approveSingle"):
             if job["state"] != "ready" or msg["choice"] not in job["choices"]:
                 raise Changed()
             if any(j["state"] == "sending" for j in JOBS.values()):
@@ -251,7 +311,7 @@ def handle(msg, user):
                     other.update(state="changed", choices={}, rows=[])
             job.update(state="sending", until=now+1200)
             threading.Thread(target=worker, args=(job, selected), daemon=True).start()
-        elif op != "poll":
+        elif op not in ("poll", "singleStatus"):
             raise Changed()
         return {k: job[k] for k in ("state", "rows", "partial") if k in job}
 

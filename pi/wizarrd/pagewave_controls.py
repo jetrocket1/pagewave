@@ -77,10 +77,12 @@ def control(book, op, supplied):
         return {"state": "busy"}
     try:
         rows = db.conn().execute("""
-            SELECT d.* FROM download d JOIN book b ON b.id=d.book_id JOIN edition e ON e.id=b.edition_id
+            SELECT d.* FROM download d JOIN book b ON b.id=d.book_id LEFT JOIN edition e ON e.id=b.edition_id
              WHERE b.id=? AND b.owned=0 AND b.ignored IS NULL AND coalesce(e.monitored,1)=1
                AND d.state IN ('queued','downloading','arrived','review','verified','imported')
-               AND EXISTS(SELECT 1 FROM book WHERE edition_id=e.id AND owned=1 AND abs_item_id IS NOT NULL)
+               AND (EXISTS(SELECT 1 FROM book WHERE edition_id=e.id AND owned=1 AND abs_item_id IS NOT NULL)
+                    OR (b.edition_id IS NULL AND d.auto=0 AND EXISTS(SELECT 1 FROM setting
+                         WHERE key='pagewave_single_'||d.marker AND value=CAST(b.id AS TEXT))))
         """, (book,)).fetchall()
         if len(rows) != 1 or dlclients.torrent_client() != "qbittorrent":
             return {"state": "changed"}

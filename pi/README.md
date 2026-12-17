@@ -8,12 +8,12 @@ Listen in Safari with Windows switched off. The Pi serves the Pagewave player an
 
 Use a Raspberry Pi running Linux with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-7.10.1-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v7.10.1) and put them in a fresh directory on the Pi.
+1. Get the **Pagewave-7.11.0-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v7.11.0) and put them in a fresh directory on the Pi.
 2. In that directory run these commands as your normal user. Replace the example IP with the Pi's home network address.
 
 ```sh
-sha256sum -c Pagewave-7.10.1-Pi.tar.gz.sha256
-tar -xzf Pagewave-7.10.1-Pi.tar.gz
+sha256sum -c Pagewave-7.11.0-Pi.tar.gz.sha256
+tar -xzf Pagewave-7.11.0-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
@@ -21,7 +21,7 @@ The installer creates a user service called `pagewave-companion` and enables lin
 
 ## Update an existing Pi
 
-Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app and sign in again. Check `/health` for **7.10.1**. The Windows and Android installers are separate.
+Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app and sign in again. Check `/health` for **7.11.0**. The Windows and Android installers are separate.
 
 ## Open on iPhone
 
@@ -47,6 +47,27 @@ The player reads the latest position when opening a title and sends playback pro
 Use this on a trusted private network only. HTTP sends credentials, cookies and audio unencrypted. Never forward port 46328 to the internet. The service binds to the specified IPv4 address and accepts clients on that subnet. It uses the local Audiobookshelf password login. It keeps access and refresh tokens in Pi memory and sets an HTTP-only session cookie. Sign out on a shared device. Sessions last up to 30 days and end earlier on service restart, token expiry or sign-out.
 
 Stop and disable the service with `systemctl --user disable --now pagewave-companion`. To remove it, delete the unit `~/.config/systemd/user/pagewave-companion.service` and the files under `~/.local/share/pagewave-companion`, then run `systemctl --user daemon-reload`. If lingering was previously off, you may disable it with `loginctl disable-linger "$USER"` after checking no other services depend on it. Your books and progress remain in Audiobookshelf.
+
+## Missing books
+
+Optional in 7.11 and later. Streaming works without Wizarrd. To enable approvals, first install the [7.11 Wizarrd modules](https://github.com/jetrocket1/pagewave/blob/main/pi/wizarrd/README.md) on the same Pi. Use a dedicated restricted API key and the matching Pagewave pairing secret. The bridge connects only to `127.0.0.1:8790`. It will not use administrator credentials or forward arbitrary requests.
+
+**Grant this only to a trusted owner.** Every signed-in session for the selected Audiobookshelf account can search, control transfers and approve downloads and imports for the shared server. Use a private home network. HTTP exposes session cookies to network observers. Never expose Companion to the internet.
+
+As the Linux user running Companion, create a private `~/.config/pagewave-companion` directory with mode 700. Create `missing.json` inside it with mode 600. Use a local private editor. Replace the placeholders below with the stable Audiobookshelf user ID, exact login name, the restricted Wizarrd key and the 64-character pairing secret. Keep this file outside the repository and the web assets.
+
+```json
+{
+  "owner": "<Audiobookshelf user ID>",
+  "username": "<Audiobookshelf username>",
+  "api": "<restricted Wizarrd API key>",
+  "pair": "<Pagewave pairing secret>"
+}
+```
+
+Restart with `systemctl --user restart pagewave-companion`. Sign in again and tap **Missing books** below **Refresh**. Choose **Search** beside a volume or **Find a book** for a standalone. Check **Activity** to review an import. [Full instructions](https://github.com/jetrocket1/pagewave/blob/main/docs/wizarrd.md).
+
+If the button is absent, check the file owner, mode, account ID and login name. If the button appears but the list fails, check the local Wizarrd port, service modules, clock and pairing. To disable it, move the configuration out of that directory, restart Companion and revoke its dedicated Wizarrd key.
 
 ## From source
 

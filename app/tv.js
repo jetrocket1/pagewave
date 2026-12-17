@@ -23,6 +23,7 @@ function savedMark(visible){
 function notice(message){$('notice').textContent=message;}
 function show(id){
   screen=id;
+  if(direct)window.CompanionShelf?.screen(id,profile?.missing===true);
   savedMark(false);
   for(const name of ['pairing','picker','library','playing'])$(name).hidden=name!==id;
   $('leave').hidden=id==='pairing';
@@ -430,7 +431,7 @@ document.addEventListener('focusin',clearRemoteFocus);
 document.addEventListener('keydown',e=>{
   const k=e.key,active=document.activeElement;
   if(direct&&screen==='pairing')return;
-  if(active===$('parts')||active===$('findBook'))return;
+  if(screen==='missing'||active===$('parts')||active===$('findBook'))return;
   if(screen==='pairing'&&(/^[0-9]$/.test(k)||k==='Backspace')){e.preventDefault();key(k==='Backspace'?'⌫':k);return;}
   const back=['Escape','Backspace','GoBack','BrowserBack'].includes(k)||e.keyCode===10009;
   if(screen==='picker'&&profile&&back){e.preventDefault();cancelPicker();return;}

@@ -38,7 +38,7 @@ class Shelf(BaseHTTPRequestHandler):
         if self.headers.get("Authorization") != "Bearer privateAccess":
             return self.send({}, 401)
         if self.path == "/api/me":
-            return self.send({"id":"user","mediaProgress":[self.server.row]})
+            return self.send({"id":"user","username":"reader","mediaProgress":[self.server.row]})
         if self.path == "/api/me/progress/story":
             if self.command == "PATCH":
                 data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
@@ -78,6 +78,8 @@ def main():
     upstream.audio = (ROOT/"build/fixtures/Glasshouse #1.m4b").read_bytes() if "--ui" in sys.argv else b"0123456789"
     upstream.row = dict(libraryItemId="story",currentTime=15,isFinished=False,lastUpdate=1764100000000)
     server = pagewave.HomeServer(("127.0.0.1",0),upstream.server_port,ipaddress.ip_network("127.0.0.0/8"))
+    import pi_missing
+    server.bridge = pi_missing.setup()
     for s in (server,upstream):
         threading.Thread(target=s.serve_forever,daemon=True).start()
     cookie = ""
@@ -106,6 +108,18 @@ def main():
     call("/login",'{"username":"reader","password":"fixture"}')
     alias = json.loads(call("/books/owner"))[0]["id"]
     assert json.loads(call("/book/"+alias))["pos"] == 15000
+    assert len(json.loads(call("/missing",'{"action":"gaps"}'))["rows"]) == 1
+    call("/missing",'{"action":"gaps"}',403,Origin="null")
+    call("/missing",'{"action":"unknown"}',400)
+    server.bridge.owner = "unrelated"
+    call("/missing",'{"action":"gaps"}',403)
+    assert not json.loads(call("/profiles"))[0]["missing"]
+    server.bridge.owner = "user"
+    assert json.loads(call("/missing",'{"action":"start","book":"99"}'))["state"]=="changed"
+    server.bridge = None
+    call("/missing",'{"action":"gaps"}',403)
+    assert b"/missing.js" not in call("/")
+    server.bridge = pi_missing.setup()
     call("/audio/"+alias+"/2",expect=404)
     assert call("/audio/"+alias+"/1",expect=206,Range="bytes=0-1") == upstream.audio[:2]
     call("/audio/"+alias+"/0",expect=416,Range="bytes=0-1,2-3")

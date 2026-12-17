@@ -43,7 +43,7 @@ if(typeof module!=='undefined')module.exports=Profiles;
 
 let household,listener,switchingListener=false;
 const ownerActive=()=>!!listener&&listener===household.owner;
-const ownerTools=new Set('add files folder scan folders connections serverDashboard seriesView wizTransfer wizPair wizImport wizSearch wizOpen wizReload wizLink wizForget libraryTools downloads storage offline relink edit remove findCover attach sharePanel'.split(' '));
+const ownerTools=new Set('add files folder scan folders connections serverDashboard seriesView wizFind wizTransfer wizPair wizImport wizSearch wizOpen wizReload wizLink wizForget libraryTools downloads storage offline relink edit remove findCover attach sharePanel'.split(' '));
 function allowedAction(action){
   return !!listener&&(ownerActive()||!ownerTools.has(action));
 }

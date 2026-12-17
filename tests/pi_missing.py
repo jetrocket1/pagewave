@@ -1,0 +1,79 @@
+"""Loopback-only Wizarrd fixture for Companion tests."""
+import base64
+import hashlib
+import hmac
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import threading
+
+from missing import Bridge
+
+CONFIG = dict(api="abw_"+"x"*43, pair="ab"*32, owner="user", username="reader")
+
+
+class Fixture(BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def do_POST(self):
+        raw = self.rfile.read(int(self.headers["Content-Length"]))
+        bridge = self.server.bridge
+        assert self.path == "/api/pagewave/release"
+        assert self.headers["X-Api-Key"] == CONFIG["api"]
+        assert hmac.compare_digest(bridge.sign(raw), self.headers["X-Pagewave-Signature"])
+        msg = json.loads(raw)
+        data = json.dumps(dict(self.result(msg), nonce=msg["nonce"])).encode()
+        payload = json.dumps(dict(data=base64.b64encode(data).decode(), mac=bridge.sign(data))).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def result(self, msg):
+        op = msg["op"]
+        if op == "gaps":
+            return dict(state="gaps", rows=[
+                dict(anchors=["story"], series="The Glasshouse", books=[
+                    dict(book="12", volume="2", title="A Green Door", author="A Writer", status="missing", asin="B000000012"),
+                    dict(book="13", volume="3", title="The Orchard", status="upcoming", date="2099-01-01")]),
+                dict(anchors=["private"], series="Hidden", books=[])])
+        if op == "activity":
+            return dict(state="activity", rows=self.server.rows)
+        if op == "catalogue":
+            assert msg["query"] == "Amber"
+            return dict(state="catalogue", ticket="a"*32, rows=[
+                dict(title="An Amber Window", author="Della Grove", narrator="Lee Moss", lang="en",
+                     minutes=630, choice="b"*32)])
+        if op == "start":
+            assert msg["book"] == 12 and msg["asin"] == "B000000012"
+            return dict(state="ready", ticket="a"*32, rows=[
+                dict(title="A Green Door", confident=True, size=200000000, source="Demo", choice="a"*32)])
+        if op == "recordings":
+            assert msg["choice"] == "b"*32 and msg["ticket"] == "a"*32
+            return dict(state="ready", ticket="c"*32, rows=[
+                dict(title="An Amber Window <M4B>", confident=True, size=320000000, source="Demo", choice="d"*32)])
+        if op == "approveSingle":
+            assert msg["choice"] == "d"*32 and msg["ticket"] == "c"*32 and not self.server.rows
+            self.server.rows.append(dict(book="34", single=True, title="An Amber Window",
+                                         author="Della Grove", status="verified", ready=True))
+            return dict(state="queued")
+        if op == "reviewImport":
+            assert msg["book"] == 34
+            return dict(state="review", ticket="e"*32, choice="f"*32,
+                        details=dict(title="An Amber Window", author="Della Grove", narrator="Lee Moss",
+                                     release="Unabridged", size=320000000, files=1, audio=1, warning=True,
+                                     destination="Della Grove/An Amber Window", source="Demo",
+                                     checks=[dict(status="warn",name="Runtime",text="Check this edition")]))
+        if op == "approveImport":
+            assert msg["ticket"] == "e"*32 and msg["choice"] == "f"*32 and msg["book"] == 34
+            self.server.rows.clear()
+            return dict(state="imported")
+        raise AssertionError(op)
+
+
+def setup():
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Fixture)
+    server.bridge = Bridge(CONFIG, server.server_port)
+    server.rows = []
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server.bridge

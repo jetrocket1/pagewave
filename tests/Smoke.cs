@@ -1173,6 +1173,26 @@ sealed partial class Bookrest {
             await Check("document.querySelector('.gapVolume').textContent==='#2'&&!$('collection').textContent.includes('Excluded')");
             await Shot("missing-books");
             await Check("document.querySelectorAll('.gapSearch').length===2");
+            await Js(@"window.beforeSingle=call;window.soloQueue=0;
+              call=async(op,p)=>{
+                if(op!=='wizRelease')return beforeSingle(op,p);
+                if(p.action==='catalogue'&&p.query==='Amber')return {state:'catalogue',ticket:'catalog',rows:[
+                  {title:'An Amber Window',author:'Della Grove',narrator:'Lee Moss',lang:'en',minutes:630,choice:'book'}]};
+                if(p.action==='recordings'&&p.ticket==='catalog'&&p.choice==='book')return {state:'ready',ticket:'recordings',rows:[
+                  {title:'An Amber Window <test>',choice:'recording',confident:true,source:'Test',size:320000000}]};
+                if(p.action==='approveSingle'&&p.ticket==='recordings'&&p.choice==='recording'){soloQueue++;return {state:'queued'}}
+                return {state:'activity',rows:soloQueue?[{single:true,book:'777',title:'An Amber Window',author:'Della Grove',anchors:[],transfer:'777@test',status:'queued'}]:[]}
+              };
+              document.querySelector('[data-do=wizFind]').click();dialog.querySelector('input').value='Amber';dialog.querySelector('form').requestSubmit()");
+            await WaitJs("dialog.textContent.includes('Find recordings')");
+            await Shot("standalone");
+            await Js("dialog.querySelector('.rqEntry button').click()");
+            await WaitJs("dialog.textContent.includes('<test>')&&!dialog.querySelector('test')");
+            await Js("dialog.querySelector('.rqEntry button').click()");
+            await Check("soloQueue===0&&dialog.textContent.includes('Approve download')");
+            await Js("dialog.querySelector('.rqGo').click()");
+            await WaitJs("soloQueue===1&&!dialog.open&&$('collection').textContent.includes('An Amber Window')");
+            await Js("call=beforeSingle;delete wizData.singles;document.querySelector('[data-view=missing]').click()");
             await Js(@"window.approvals=0;window.hits=[
               {title:'The Midnight Crossing · Unabridged',source:'The Audio Library',size:686000000,confident:true,choice:'first'},
               {title:'The Midnight Crossing <alternate narration>',source:'Field Recordings',size:821000000,confident:false,choice:'second'}];

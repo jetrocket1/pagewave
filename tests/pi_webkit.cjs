@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
   const browser = await webkit.launch();
   try {
     const page = await browser.newPage(devices['iPhone 13']);
+    page.on('pageerror',error=>console.error(error.message));
     page.setDefaultTimeout(8000);
     const origin = 'http://127.0.0.1:' + Number(process.env.TEST_PORT);
     await page.goto(origin);
@@ -24,6 +25,40 @@ const assert = require('node:assert/strict');
     await page.reload();
     await page.waitForSelector('#findBook');
     console.log('WebKit sign-in, catalogue and session reload passed');
+    const press = name => page.getByRole('button',{name,exact:true}).click();
+    const capture = async name => {
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      if(process.env.PAGEWAVE_SHOTS)await page.screenshot({path:process.env.PAGEWAVE_SHOTS+'/'+name+'.png'});
+    };
+    await capture('iphone-entry');
+    await press('Missing books');
+    await page.getByText('A Green Door',{exact:false}).first().waitFor();
+    await capture('iphone-gaps');
+    await press('Search');
+    await press('Review');
+    await page.getByText('Approve download',{exact:true}).waitFor();
+    await press('Close');
+    await press('Upcoming 1');
+    await page.getByText('The Orchard',{exact:false}).first().waitFor();
+    await press('Find a book');
+    await page.fill('.rqSearch input','Amber');
+    await press('Search');
+    await page.getByText('Find recordings',{exact:true}).waitFor();
+    await capture('iphone-standalone');
+    await press('Find recordings');
+    await press('Review');
+    await press('Approve download');
+    await press('Review import');
+    const approve = page.getByRole('button',{name:'Approve import'});
+    await approve.waitFor();
+    assert(await approve.isDisabled());
+    await capture('iphone-review');
+    await page.check('.rqWarning input');
+    await approve.click();
+    await page.getByText('Imported. Refresh your library after Audiobookshelf scans.').waitFor();
+    await press('‹ Library');
+    await page.waitForSelector('#findBook');
+    console.log('PASS mobile series, upcoming, standalone, download approval, warning and manual import');
   } finally {
     await browser.close();
   }

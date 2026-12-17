@@ -8,6 +8,16 @@ This integration is for **AudioBook Wizarrd 0.15.31** with a dedicated Windows o
 
 The desktop uses the existing series API and a separate pairing secret. Requests to the approval service and its replies use HMAC-SHA256. HTTP still exposes the series API key, catalogue and search results to observers. Keep port 8790 private. Use a dedicated instance for a household with a single shared library. The service checks monitored series with owned items across the server. It does not implement per-user library restrictions.
 
+## Upgrade from 7.10
+
+Back up the database and Compose file. On the pinned 0.15.31 setup replace the approval, control and import modules together. Add the read-only `pagewave_singles.py` mount shown under [Server setup](#server-setup). Keep the existing restricted user, pairing secret, API and tracker mounts. Validate Compose and recreate the service. **Find a book** uses the configured Audible marketplaces to look for standalone editions. Each search stays separate from the watchlist. Only a manual approval creates a standalone transfer.
+
+Standalone requests are associated with their server-side download marker in the settings table. The controls and import service reject unrelated single-book transfers. Keep these records and the cancellation records when upgrading. Do not downgrade while transfers await approval.
+
+For [Pi Companion](../README.md#missing-books), issue a separate API key for the same restricted non-admin integration user. Set up the private owner configuration on the Pi. Leave the Windows key in place. Do not share these credentials with browsers.
+
+Run `test_singles.py` under the same isolation rules as the other tests. Repeat `test_imports.py` with `PAGEWAVE_TEST_SINGLE=1` for standalone checks.
+
 ## Upgrade from 7.9
 
 Windows 7.10 controls require a single Wizarrd worker, qBittorrent 5, category `pagewave` and the matched tracker, search and cleanup overlays. Back up Compose and the database. Keep the pairing file, API, database and import mounts. Copy the new `pagewave_approvals.py`, `pagewave_controls.py` and `prepare_controls.py` to a private `approvals` directory alongside Compose.
@@ -62,6 +72,7 @@ python3 -c "import secrets; open('approvals/pair','x').write(secrets.token_hex(3
 - ./approvals/api.py:/app/abw/api.py:ro
 - ./approvals/pagewave_approvals.py:/app/abw/pagewave_approvals.py:ro
 - ./approvals/pagewave_controls.py:/app/abw/pagewave_controls.py:ro
+- ./approvals/pagewave_singles.py:/app/abw/pagewave_singles.py:ro
 - ./approvals/pagewave_imports.py:/app/abw/pagewave_imports.py:ro
 - ./approvals/pair:/run/secrets/pagewave-approvals:ro
 ```
@@ -71,7 +82,7 @@ python3 -c "import secrets; open('approvals/pair','x').write(secrets.token_hex(3
 
 ## Behaviour and maintenance
 
-Only a missing volume in a monitored edition with an owned Audiobookshelf item can be searched. The server asks its configured torrent sources and retains the original releases. Pagewave receives display fields and short-lived choices. It cannot submit an arbitrary torrent link. Approval consumes the selection and queues a manual transfer. The server's import policy still applies. Only download and share authorised recordings.
+Series searches require a missing volume in a monitored edition with an owned Audiobookshelf item. Standalone searches use a separate catalogue choice. The server asks its configured torrent sources and retains the original releases. Pagewave receives display fields and short-lived choices. It cannot submit an arbitrary torrent link. Approval consumes the selection and queues a manual transfer. The server's import policy still applies. Only download and share authorised recordings.
 
 The import service selects the completed download on the server. Approval uses a separate, single-use choice bound to that review, book and API user. The server compares verification data, the destination and file metadata again before invoking Wizarrd’s standard import with overwrite disabled. This metadata check does not hash the audio. The UI shows a relative destination. A successful import requests an Audiobookshelf scan, which can finish later.
 

@@ -141,9 +141,13 @@ sealed class Sources {
         int book;
         bool ping=op=="ping";
         if(!Int32.TryParse(S(p,"book"),out book))book=0;
-        bool begin=op=="start"||op=="reviewImport", approve=op=="approve"||op=="approveImport";
+        string query=S(p,"query").Trim();
+        bool single=op=="catalogue"||op=="recordings"||op=="singleStatus"||op=="approveSingle";
+        bool begin=op=="start"||op=="reviewImport"||op=="catalogue";
+        bool approve=op=="approve"||op=="approveImport"||op=="recordings"||op=="approveSingle";
+        if(op=="catalogue"&&(query.Length<2||query.Length>120))throw new InvalidDataException("Enter a title or author.");
         bool control=op=="pauseTransfer"||op=="resumeTransfer"||op=="cancelTransfer";
-        if(!ping&&op!="activity"&&((!begin&&!approve&&!control&&op!="poll"&&op!="importStatus")||book<1||
+        if(!ping&&op!="activity"&&((!begin&&!approve&&!control&&!single&&op!="poll"&&op!="importStatus")||(single?book!=0:book<1)||
             (!begin&&!Regex.IsMatch(ticket,@"^[0-9a-f]{32}\z"))||
             (approve&&!Regex.IsMatch(choice,@"^[0-9a-f]{32}\z"))))
             throw new InvalidDataException("Select a fresh search result.");
@@ -151,7 +155,7 @@ sealed class Sources {
         if(!Regex.IsMatch(pairing,@"^[0-9a-fA-F]{64}\z"))throw new InvalidOperationException("Pair this PC with the Wizarrd approval service first.");
         byte[] key=Enumerable.Range(0,32).Select(n=>Convert.ToByte(pairing.Substring(2*n,2),16)).ToArray();
         string nonce=Guid.NewGuid().ToString("N");
-        var data=Utf(json.Serialize(new {op,book,ticket,choice,asin=S(p,"asin"),nonce,time=DateTimeOffset.UtcNow.ToUnixTimeSeconds()}));
+        var data=Utf(json.Serialize(new {op,book,ticket,choice,query,asin=S(p,"asin"),nonce,time=DateTimeOffset.UtcNow.ToUnixTimeSeconds()}));
         using(var req=new HttpRequestMessage(HttpMethod.Post,url+"api/pagewave/release")){
             req.Headers.Add("X-Api-Key",token);
             req.Headers.Add("X-Pagewave-Signature",Sign(key,data));

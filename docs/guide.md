@@ -457,7 +457,7 @@ Click the book cover or the title in the bottom bar to see each chapter’s **St
 
 ## Missing books
 
-[Illustrated walkthrough](wizarrd.md) · [Print the quick guide](Pagewave-Missing-Books-Guide.pdf) · [Check your server](automatic-downloads-plan.md#server-dashboard)
+[Find a standalone book](wizarrd.md#find-a-standalone-book) · [Illustrated walkthrough](wizarrd.md) · [Print the quick guide](Pagewave-Missing-Books-Guide.pdf) · [Check your server](automatic-downloads-plan.md#server-dashboard)
 
 In the Windows owner profile, go to **My Library → Series → Missing books**. Sync Audiobookshelf first. This view supports a direct private IPv4 address with Audiobookshelf on port 13378 and Wizarrd on port 8790 on the same machine.
 

@@ -1,0 +1,157 @@
+'use strict';
+window.CompanionShelf=(()=>{
+  const {node,button,join,size,open}=BookRequests;
+  const main=node('section',null,'msShelf'),sheet=node('dialog',null,'msDialog');
+  main.hidden=true;
+  $('library').after(main);document.body.append(sheet);
+  const entry=button('Missing books',()=>enter('missing'));
+  entry.id='missingBooks';entry.setAttribute('aria-label','Missing books');entry.hidden=!profile?.missing;
+  $('reload').after(entry);
+  const home=button('‹  Library',()=>library()),refresh=button('Refresh',()=>enter(tab));
+  const top=node('div',null,'msTop'),head=node('div',null,'msTop');
+  const find=button('Find a book',()=>open(sheet,api,complete),true);
+  top.append(home,refresh);head.append(node('h1','Missing books'),find);
+  const tabs=node('div',null,'msTabs'),query=node('input'),message=node('p'),list=node('div');
+  tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Book status');
+  const labels={missing:'Missing',upcoming:'Upcoming',activity:'Activity'};
+  const states={queued:'Queued',stalled:'Waiting for peers',paused:'Paused',downloading:'Downloading',
+    checking:'Checking files',problem:'Client error',review:'Review needed',verified:'Verified',
+    arrived:'Verifying',imported:'Imported · Awaiting sync'};
+  let tab='missing',gaps=[],activity=[],epoch=0,timer,unavailable=false;
+  query.type='search';query.placeholder='Filter by book, author or series';
+  query.setAttribute('aria-label',query.placeholder);query.oninput=paint;
+  message.setAttribute('role','status');message.hidden=true;
+  const signal=text=>{message.textContent=text;message.hidden=!text;};
+  for(const [key,label] of Object.entries(labels)){
+    const b=button(label,()=>{tab=key;query.value='';signal('');paint();});
+    b.dataset.tab=key;tabs.append(b);
+  }
+  main.append(top,head,tabs,query,message,list);
+  function display(id,allowed){
+    entry.hidden=!allowed;main.hidden=id!=='missing'||!allowed;
+    if(main.hidden){
+      clearTimeout(timer);epoch++;sheet.close();sheet.replaceChildren();
+      activity=[];gaps=[];list.replaceChildren();query.value='';signal('');
+    }
+  }
+  async function api(data){
+    if(main.hidden||!profile?.missing)throw Error();
+    const res=await request('/missing',JSON.stringify(data));
+    if(res.status===401){lock(expired);throw Error();}
+    if(!res.ok)throw Error();
+    return res.json();
+  }
+  function complete(state){
+    sheet.close();
+    enter('activity',({queued:'Queued. Check here when verification finishes.',imported:'Imported. Refresh your library after Audiobookshelf scans.',
+      paused:'Download paused.',resumed:'Download resumed.',cancelled:'Cancelled. Partial files kept.'})[state]||
+      'Could not confirm the change. Check Activity before retrying.');
+  }
+  function control(row,action){
+    const key=epoch;
+    async function send(){
+      if(key!==epoch)return;
+      clearTimeout(timer);sheet.close();
+      const lock=++epoch;
+      list.replaceChildren();signal('Updating transfer…');
+      try{
+        const reply=await api({action:action+'Transfer',book:row.book,ticket:row.control});
+        if(lock===epoch)complete(reply.state);
+      }catch{if(lock===epoch)complete('uncertain');}
+    }
+    if(action!=='cancel'){send();return;}
+    const wrap=node('section',null,'rqSheet');
+    wrap.append(node('h2','Cancel this download?'),node('strong',row.title),
+      node('p','This removes the transfer and keeps partial files on the server. Automatic retries stop.'),
+      button('Keep transfer',()=>sheet.close()),button('Cancel download',send,true));
+    sheet.replaceChildren(wrap);sheet.showModal();
+  }
+  function paint(){
+    const byID=new Map(activity.map(b=>[b.book,b]));
+    const rows=gaps.filter(b=>!byID.has(b.book)).concat(activity);
+    for(const b of tabs.children){
+      const k=b.dataset.tab;
+      b.textContent=labels[k]+' '+(k==='activity'?activity.length:rows.filter(r=>r.status===k).length);
+      b.setAttribute('aria-pressed',String(tab===k));
+    }
+    const filter=query.value.toLowerCase().trim(),fragment=document.createDocumentFragment();
+    let last=null;
+    for(const b of rows){
+      if((labels[b.status]?b.status:'activity')!==tab)continue;
+      if(!join([b.title,b.author,b.series]).toLowerCase().includes(filter))continue;
+      const group=b.series||(b.single?'Standalone books':'Series downloads');
+      if(last!==group){fragment.append(node('h2',group));last=group;}
+      const row=node('article'),info=node('div');
+      info.append(node('strong',(b.volume?'#'+b.volume+'  ·  ':'')+b.title));
+      if(b.author)info.append(node('small',b.author));
+      row.append(info);
+      if(tab==='missing')row.append(button('Search',()=>open(sheet,api,complete,b)));
+      if(tab==='upcoming')info.append(node('small',b.date||'Date to be confirmed'));
+      if(tab==='activity'){
+        info.append(node('small',states[b.status]||'Checking…','msPhase'));
+        if(Number.isFinite(b.progress)){
+          const meter=node('progress');meter.max=1;meter.value=b.progress;
+          meter.setAttribute('aria-label','Progress for '+b.title);
+          info.append(meter,node('small',join([Math.floor(100*b.progress)+'%',size(b.size),
+            !unavailable&&b.live&&b.speed>0?(b.speed/1048576).toFixed(2)+' MiB/s':'',
+            unavailable||!b.live?'Last known progress':''])));
+        }
+        if(b.ready&&!unavailable)row.append(button('Review import',()=>open(sheet,api,complete,b,true),true));
+        if(b.control&&b.live&&!unavailable){
+          const tools=node('div',null,'msTools'),paused=b.status==='paused';
+          tools.append(button(paused?'Resume':'Pause',()=>control(b,paused?'resume':'pause')),
+            button('Cancel',()=>control(b,'cancel')));
+          row.append(tools);
+        }
+      }
+      fragment.append(row);
+    }
+    if(!fragment.childNodes.length)fragment.append(node('p',filter?'No matching books.':
+      ({missing:'No missing volumes. Try Find a book for a standalone title.',upcoming:'No upcoming volumes.',activity:'No active transfers or imports.'})[tab]));
+    list.replaceChildren(fragment);
+  }
+  async function watch(key){
+    if(key!==epoch||main.hidden)return;
+    try{
+      if(!document.hidden&&!sheet.open){
+        const data=await api({action:'activity'});
+        if(key!==epoch)return;
+        const changed=JSON.stringify(data.rows)!==JSON.stringify(activity);
+        if(unavailable)signal('');
+        if(changed||unavailable){
+          const removed=activity.some(old=>!data.rows.some(r=>r.book===old.book));
+          activity=data.rows;unavailable=false;
+          if(removed){enter(tab);return;}
+          paint();
+        }
+      }
+    }catch{
+      if(key!==epoch)return;
+      unavailable=true;signal('Live updates unavailable. Retrying…');paint();
+    }
+    if(key===epoch)timer=setTimeout(()=>watch(key),activity.length?5000:15000);
+  }
+  async function enter(next,text=''){
+    if(!profile?.missing)return;
+    clearTimeout(timer);
+    const key=++epoch;tab=next;
+    show('missing');query.value='';list.replaceChildren();signal('Checking Wizarrd…');
+    refresh.disabled=true;
+    for(const b of tabs.children)b.disabled=true;
+    query.disabled=true;find.disabled=true;
+    try{
+      const [series,live]=await Promise.all([api({action:'gaps'}),api({action:'activity'})]);
+      if(key!==epoch)return;
+      gaps=series.rows.flatMap(e=>e.books.map(b=>({...b,series:e.series})));
+      activity=live.rows;unavailable=false;signal(text);paint();
+      timer=setTimeout(()=>watch(key),activity.length?5000:15000);
+    }catch{if(key===epoch){unavailable=true;signal('Could not load Wizarrd. Check your server and tap Refresh.');}}
+    finally{
+      if(key===epoch){
+        refresh.disabled=false;find.disabled=false;
+        if(!unavailable){for(const b of tabs.children)b.disabled=false;query.disabled=false;}
+      }
+    }
+  }
+  return {screen:display};
+})();

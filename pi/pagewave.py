@@ -1,5 +1,6 @@
 """Pagewave Companion for a Pi running Audiobookshelf. Python 3.9+, stdlib only."""
 import argparse
+import missing
 import hashlib
 import http.client
 import ipaddress
@@ -13,10 +14,10 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "7.10.1"
+VERSION = "7.11.0"
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "app" if (ROOT / "app").is_dir() else ROOT.parent / "app"
-FILES = {"tv.js": "text/javascript", "welcome.js": "text/javascript", "portraits.js": "text/javascript",
+FILES = {"requests.js": "text/javascript", "requests.css": "text/css", "tv.js": "text/javascript", "welcome.js": "text/javascript", "portraits.js": "text/javascript",
          "tv.css": "text/css", "companion.webmanifest": "application/manifest+json",
          "pagewave.svg": "image/svg+xml", "companion.png": "image/png"}
 LIMIT = 16 * 1024 * 1024
@@ -342,13 +343,34 @@ class Companion(BaseHTTPRequestHandler):
             html = (ASSETS / "tv.html").read_text("utf-8")
             marker = '<section id="pairing" hidden>'
             html = html.replace(marker, marker + (ROOT / "login.html").read_text("utf-8"))
+            if self.server.bridge:
+                html = html.replace("</head>", '<link rel="stylesheet" href="/requests.css">'
+                                    '<script defer src="/requests.js"></script>'
+                                    '<script defer src="/missing.js"></script></head>')
             return self.reply(html.encode(), mime="text/html; charset=utf-8")
         elif self.path[1:] in FILES and self.path.startswith("/"):
             name = self.path[1:]
             return self.reply((ASSETS / name).read_bytes(), mime=FILES[name])
+        elif self.path == "/missing.js" and self.server.bridge:
+            return self.reply((ROOT / "missing.js").read_bytes(), mime="text/javascript")
         elif self.path == "/health":
             return self.reply({"pagewave": VERSION})
         token, user = self.session()
+        bridge = self.server.bridge
+        if post and self.path == "/missing":
+            if not bridge or not bridge.allows(user):
+                raise Problem(403)
+            try:
+                msg = json.loads(body)
+                if not isinstance(msg, dict):
+                    raise Problem(400)
+                me = user.get("api/me")
+                if (me.get("id") != user.user or me.get("username") != user.name
+                        or me.get("isActive") is False or user.expires <= time.monotonic()):
+                    raise Problem(403)
+                return self.reply(bridge.run(user, msg))
+            except (ValueError, TypeError, KeyError):
+                raise Problem(400)
         if post and self.path == "/leave":
             user.expires = 0
             with GUARD:
@@ -356,7 +378,8 @@ class Companion(BaseHTTPRequestHandler):
             return self.reply({}, fields=self.set_cookie("", 0))
         if not post:
             if self.path == "/profiles":
-                return self.reply([dict(id="owner", name=user.name, avatar="library", tone="Cosy", room="day")])
+                return self.reply([dict(id="owner", name=user.name, avatar="library", tone="Cosy", room="day",
+                                        missing=bool(bridge and bridge.allows(user)))])
             if self.path == "/session":
                 return self.reply({})
             if self.path == "/books/owner":
@@ -400,6 +423,7 @@ class HomeServer(ThreadingHTTPServer):
     def __init__(self, address, port, network):
         self.port = port
         self.network = network
+        self.bridge = missing.configured()
         self.sessions = {}
         self.attempts = {}
         self.slots = threading.BoundedSemaphore(24)

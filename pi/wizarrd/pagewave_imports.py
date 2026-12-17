@@ -20,17 +20,21 @@ class Blocked(Exception):
 def preview(book_id):
     book, _ = search.book_ctx(book_id)
     c = db.conn()
-    if (book["owned"] or book["ignored"] or not book["edition_id"] or
+    if (book["owned"] or book["ignored"] or
             (book["release_date"] or "") > date.today().isoformat() or
-            not c.execute("""SELECT 1 FROM edition e WHERE e.id=? AND coalesce(e.monitored,1)=1
+            (book["edition_id"] and not c.execute("""SELECT 1 FROM edition e WHERE e.id=? AND coalesce(e.monitored,1)=1
               AND EXISTS(SELECT 1 FROM book WHERE edition_id=e.id AND owned=1
-                         AND abs_item_id IS NOT NULL)""", (book["edition_id"],)).fetchone()):
+                         AND abs_item_id IS NOT NULL)""", (book["edition_id"],)).fetchone())):
         raise Blocked("The book or its series has changed. Refresh Activity.")
     rows = c.execute("""SELECT * FROM download WHERE book_id=? AND state IN
         ('queued','downloading','arrived','verified','review','imported')""", (book_id,)).fetchall()
     if len(rows) != 1 or rows[0]["state"] not in ("verified", "review"):
         raise Blocked("There is no single completed download ready to review. Refresh Activity.")
     d = dict(rows[0])
+    if not book["edition_id"]:
+        from .pagewave_singles import marked
+        if not marked(d):
+            raise Blocked("This recording was not requested through Pagewave.")
     if not config.IMPORT_ENABLED:
         raise Blocked("Imports are disabled on the server.")
     if d["auto"] and d["state"] == "verified" and db.setting("auto_import") == "1":

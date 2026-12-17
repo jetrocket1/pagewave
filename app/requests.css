@@ -1,0 +1,43 @@
+dialog:has(.rqSheet){width:min(94vw,540px);max-height:88vh;max-height:88dvh;padding:0;overflow-y:auto}
+.rqSheet{padding:22px;overflow-wrap:anywhere;text-align:left}
+.rqSheet .rqHead,.rqSheet .rqSearch,.msTop,.msTabs{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.rqHead h2,.msShelf h2{font:normal 1.55rem/1.25 Georgia,serif;margin:0}
+.rqHead{margin-bottom:18px}
+.rqSheet .rqSearch{padding:0;margin:18px 0 12px}
+.rqSearch input,.msShelf input{border:1px solid var(--line);background:var(--controls);color:inherit;font:inherit;min-width:0;flex:1;padding:.7em;border-radius:9px;min-height:44px}
+.rqSheet button,.msShelf button,#missingBooks{min-height:44px;white-space:normal;line-height:1.3;font-size:.94rem;padding:.6em .85em;border-radius:9px;color:inherit;background:var(--controls);border:1px solid var(--line)}
+.rqSheet button+button{margin:6px}
+.rqSheet button.rqGo,.msShelf .rqGo{background:var(--green);color:var(--paper);border:0}
+.rqSheet button:hover,.msShelf button:hover{border-color:var(--green)}
+.rqSheet button:disabled{opacity:.55}
+.rqSheet p,.msShelf p{line-height:1.5;font-size:.98rem}
+.rqSheet small,.msShelf small{display:block;font-size:.88rem;line-height:1.45;color:var(--muted);margin:4px 0}
+.rqSheet [tabindex="-1"]:focus{outline:none}
+.rqEntry{padding:14px 0;border-top:1px solid var(--line)}
+.rqEntry button{margin-top:6px}
+.rqWarning{display:flex;gap:10px;align-items:start;margin:12px 0;line-height:1.5}
+.rqWarning input{width:22px;height:22px;flex:none;accent-color:var(--green)}
+.msShelf,.msDialog,#missingBooks{--controls:#ffffff0a;--line:#ffffff35;--muted:#c3dbd5;--paper:#112e2b;--green:#f6cb89}
+.msDialog{border:1px solid var(--line);border-radius:18px;color:#fff8e9;background:#102e2e;width:min(94vw,540px);max-height:88vh;padding:0;overflow-y:auto}
+.msDialog::backdrop{background:#061315bb}
+.msDialog .rqSheet button:focus,.msShelf button:focus{outline-offset:2px}
+.msDialog button:focus:not(:focus-visible),.msShelf button:focus:not(:focus-visible){outline:none}
+.msDialog input::placeholder,.msShelf input::placeholder{color:var(--muted)}
+#missingBooks{grid-column:1/-1;text-align:left;display:flex;align-items:center;justify-content:space-between;color:var(--green)}
+#missingBooks:after{content:'›';font:1.45rem/1 Georgia,serif}
+.msShelf{max-width:48rem;margin:0 auto;padding:12px 0 calc(1rem + env(safe-area-inset-bottom))}
+.msShelf h1{font-size:clamp(1.5rem,6vw,2.4rem);margin:.85em 0}
+.msTop button{flex:none}
+.msTop:first-child button{background:transparent;border:0;color:var(--muted);padding:4px}
+.msShelf h2{font-size:1.25rem;color:var(--green);margin:1.65rem 0 .4rem;overflow-wrap:anywhere}
+.msShelf input{width:100%}
+.msTabs{gap:4px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.msTabs button{flex:1;padding:4px 2px;border:none;background:transparent;color:var(--muted);font-size:.85rem;border-radius:0}
+.msTabs button[aria-pressed=true]{color:var(--green);box-shadow:inset 0 -2px var(--green)}
+.msShelf article{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.msShelf article>div:first-child{flex:1;min-width:0}
+.msShelf article>button{max-width:38%}
+.msShelf progress{width:100%;accent-color:var(--green);height:9px}
+.msShelf .msPhase{color:var(--green)}
+.msTools{display:grid;gap:6px}
+@media(max-width:420px){.msDialog .rqSheet{padding:16px}.msShelf .msTabs button{font-size:.8rem}}

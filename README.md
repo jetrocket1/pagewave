@@ -12,7 +12,7 @@
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.5.0/Pagewave-7.5.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v7.4.0/Pagewave-7.4.0-Pi.tar.gz">Companion for Pi</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v7.10.1/Pagewave-7.10.1-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases/tag/v7.10.0">v7.10.0 notes &amp; checksums</a>
 </p>
@@ -23,7 +23,10 @@
 </p>
 
 <p align="center">
-  <a href="docs/guide.md">Windows guide</a> ·
+  <a href="docs/README.md"><strong>All guides</strong></a> ·
+  <a href="docs/guide.md">Windows</a> ·
+  <a href="pi/README.md#open-on-iphone">iPhone</a> ·
+  <a href="docs/wizarrd.md">Wizarrd</a> ·
   <a href="docs/firetv.md">Phone and Fire TV setup</a> ·
   <a href="docs/connect.md">Pair a device</a> ·
   <a href="docs/guide.md#keyboard-shortcuts">Shortcuts</a> ·
@@ -34,13 +37,27 @@
 
 **Windows** · Install on Windows 10 (1809 or later) or Windows 11, x64. Drop an MP3, M4B or folder onto the library and press play. Your files stay where they are. You don’t need a Pagewave account. The installer is unsigned, so Windows may show an unknown publisher. [Check the installer](docs/guide.md#install-on-windows).
 
+**iPhone** · If Audiobookshelf runs on your Raspberry Pi, [open Companion in Safari](pi/README.md#open-on-iphone) and add it to your Home Screen. The PC can stay off. For a Windows library, use [Pagewave Connect](docs/connect.md#pair-your-phone-or-tv) while the PC is awake. [Trouble signing in?](pi/README.md#troubleshoot-sign-in)
+
 **Android phone** · Install the APK on Android 7.1 or later. Open a book, tap **Download** and wait for it to appear in **Downloads**. You can now listen with your phone locked and your PC switched off. [Take a book offline](docs/firetv.md#offline-listening-on-a-phone).
 
 **Fire TV** · Install the same APK on an Android-based Fire TV running Fire OS 6 or later. Use the remote to browse, skip chapters and set a sleep timer. For Vega OS or a TV without Android, try the [browser player](docs/connect.md#pair-your-phone-or-tv) on your home network. [Fire TV installation](docs/firetv.md#fire-tv).
 
 Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v7.5.0) over the existing app to keep your downloads.
 
+## Find a missing book
+
+Already listening to a series? On Windows, open **My Library → Series → Missing books** in the owner profile. Choose a gap, compare recordings and approve one download on your server. In **Activity**, follow its progress, pause it or review the completed recording before adding it to Audiobookshelf.
+
+[![Pagewave Activity with a live download, Pause and Cancel](docs/images/live-download.png)](docs/wizarrd.md#track-the-download)
+
+[Illustrated Wizarrd guide](docs/wizarrd.md) · [Printable guide (PDF)](docs/Pagewave-Missing-Books-Guide.pdf) · [Server dashboard](docs/automatic-downloads-plan.md#server-dashboard) · [Server setup and compatibility](pi/wizarrd/README.md)
+
+This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
+
 ## What’s new in Pagewave
+
+**[v7.10.1 · iPhone Companion sign-in](pi/README.md#update-an-existing-pi)** · Fixes Safari sign-in requests that could be refused before Audiobookshelf checked the password. [Download the Pi archive and checksum](https://github.com/jetrocket1/pagewave/releases/tag/v7.10.1). Windows stays on v7.10.0 and Android and Fire TV stay on v7.5.0.
 
 **[v7.10.0 · Download controls](docs/guide.md#control-a-download)** · Pause, resume or cancel a download in **Missing books → Activity** on Windows. Cancelling keeps partial files on the server and prevents automatic retries. Requires the [updated Wizarrd tracker](pi/wizarrd/README.md#upgrade-from-79).
 
@@ -48,13 +65,16 @@ Already installed? On Windows, open **Settings → Pagewave → Updates → Chec
 
 **[v7.8.0 · Review imports in Pagewave](docs/guide.md#review-an-import)** · Open **Missing books → Activity** on Windows. Check the recording, warnings and destination before adding it to your Audiobookshelf library. Requires the updated [Wizarrd integration](pi/wizarrd/README.md).
 
+<details>
+<summary><strong>Earlier releases and feature highlights</strong></summary>
+
 **[v7.7.0 · Search and approve downloads](docs/guide.md#missing-books)** · Search for a missing volume, compare recordings and approve one download in Pagewave for Windows. Requires the optional [Wizarrd server integration](pi/wizarrd/README.md).
 
 **[v7.6.0 · Missing books on Windows](docs/guide.md#missing-books)** · See gaps in your series, upcoming releases and activity in **My Library → Series → Missing books**. Requires Audiobookshelf sync and an optional Wizarrd connection.
 
 **[v7.5.1 · Audiobookshelf metadata on Windows](docs/guide.md#audiobookshelf)** · Keep titles, series order, cast and covers in step with your server. Open **Settings → Connections**, turn on **Use Audiobookshelf metadata** and choose **Back up and sync**. The option starts off so your existing edits stay intact until you choose to replace them.
 
-**[v7.5.0 · Server dashboard](docs/automatic-downloads-plan.md#server-dashboard)** · Check Audiobookshelf, Pi Companion and Wizarrd from Windows, Android or Fire TV. See which service needs attention before reaching for the server. Companion on the Pi stays at v7.4.0.
+**[v7.5.0 · Server dashboard](docs/automatic-downloads-plan.md#server-dashboard)** · Check Audiobookshelf, Pi Companion and Wizarrd from Windows, Android or Fire TV. See which service needs attention before reaching for the server.
 
 **[v7.4.0 · Quieter players](docs/firetv.md#cinema-and-bedtime)** · See where your progress was saved without a repeating timestamp. On Windows, hover over the cloud beside your book to check Audiobookshelf sync. Android and Companion now have circular 15-second controls and a clearer chapter countdown. Install the [Pi update](pi/README.md) separately if your iPhone connects through the Pi.
 
@@ -74,7 +94,7 @@ Already installed? On Windows, open **Settings → Pagewave → Updates → Chec
 
 **[v7.0.0 · Pagewave Read Along](docs/read-along.md)** · Follow narration with automatic page turns and sync your reading position across Windows, Android and Fire TV.
 
-**[v6.6.0 · Pagewave Companion for Raspberry Pi](pi/README.md)** · Play audiobooks on your iPhone with the PC switched off. The Pi hosts the player and Audiobookshelf syncs your place with Windows, Android and Fire TV. [Download the Pi service](https://github.com/jetrocket1/pagewave/releases/tag/v7.4.0).
+**[v6.6.0 · Pagewave Companion for Raspberry Pi](pi/README.md)** · Play audiobooks on your iPhone with the PC switched off. The Pi hosts the player and Audiobookshelf syncs your place with Windows, Android and Fire TV. [Download the Pi service](https://github.com/jetrocket1/pagewave/releases/tag/v7.10.1).
 
 **[v6.5.0 · Pagewave Companion](docs/connect.md)** · Add Pagewave to your iPhone Home Screen. Search your shared books, continue listening, change chapters or speed and skip 15 seconds in either direction.
 
@@ -138,6 +158,8 @@ Click the **up arrow** beside the current book to [expand the player](docs/guide
 
 [![Expanded player with a cover-inspired background, whole-book progress and an audio waveform](docs/images/expanded.png)](docs/guide.md#expanded-player)
 
+</details>
+
 ## Pick up where you left off
 
 | Where your books live | How to listen | Where your place is saved |
@@ -192,6 +214,6 @@ Returning after a break? **Previously in this book** brings back short extracts 
 
 ## Help and development
 
-[Back up your library](docs/guide.md#storage-and-backups) · [Troubleshoot pairing](docs/connect.md#if-it-wont-connect) · [Browse releases](https://github.com/jetrocket1/pagewave/releases) · [Build and test](docs/development.md)
+[All guides](docs/README.md) · [Back up your library](docs/guide.md#storage-and-backups) · [Troubleshoot pairing](docs/connect.md#if-it-wont-connect) · [Browse releases](https://github.com/jetrocket1/pagewave/releases) · [Build and test](docs/development.md)
 
 [Report a problem or suggest a feature](https://github.com/jetrocket1/pagewave/issues). For a bug, include the Pagewave version, device, operating system, file format or service and the steps to reproduce it. Leave out pairing codes, addresses, private paths, credentials and book files.

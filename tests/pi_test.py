@@ -99,7 +99,9 @@ def main():
 
     call("/books/owner",expect=401)
     call("/",Host="wrong.test",expect=403)
+    assert json.loads(call("/login","{}",403,Origin="null")) == {"error":"origin"}
     call("/login","{}",403,Origin="http://wrong.test")
+    call("/login","{}",403,**{"Sec-Fetch-Site":"cross-site"})
     call("/login",'{"username":"reader","password":"incorrect"}',401)
     call("/login",'{"username":"reader","password":"fixture"}')
     alias = json.loads(call("/books/owner"))[0]["id"]
@@ -108,6 +110,8 @@ def main():
     assert call("/audio/"+alias+"/1",expect=206,Range="bytes=0-1") == upstream.audio[:2]
     call("/audio/"+alias+"/0",expect=416,Range="bytes=0-1,2-3")
     endpoint = "/position/"+alias
+    call(endpoint,"15000,19000,0,1764100000000,0",403,Origin="null")
+    assert upstream.row["currentTime"] == 15
     call(endpoint,"15000,19000,0,1764100000000,0")
     assert upstream.row["currentTime"] == 19
     call(endpoint,"15000,10000,0,1764100000000,0",409)
@@ -120,6 +124,9 @@ def main():
     call("/leave","")
     call("/session",expect=401,Cookie=old)
     print("Pi API, session renewal, media, rewinds, stale writes, finishes and logout passed")
+    if "--webkit" in sys.argv:
+        subprocess.run(["node", str(ROOT/"tests/pi_webkit.cjs")], check=True,
+                       env=dict(os.environ, TEST_PORT=str(server.server_port)), timeout=60)
     if "--ui" in sys.argv:
         p = subprocess.run([str(ROOT/"build/preview/Pagewave.exe"),"pi"],
                            env=dict(os.environ,TEST_PORT=str(server.server_port)),timeout=60)

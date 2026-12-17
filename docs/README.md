@@ -1,0 +1,35 @@
+# Pagewave guides
+
+[Back to Pagewave](../README.md) · [Release history](https://github.com/jetrocket1/pagewave/releases) · [Build and test](development.md)
+
+## Choose where to listen
+
+| Device | Start here | What stays on |
+| --- | --- | --- |
+| Windows | [Install and update](guide.md#install-on-windows) · [Import local books](guide.md#import-your-audiobooks) · [Switch to Audiobookshelf](guide.md#switch-an-existing-windows-library) | Your PC and any server you stream from |
+| iPhone with Audiobookshelf | [Install on a Raspberry Pi](../pi/README.md#install) · [Add to Home Screen](../pi/README.md#open-on-iphone) · [Sign-in help](../pi/README.md#troubleshoot-sign-in) | The Pi running both services |
+| Android phone | [Install the APK](firetv.md#install-on-a-phone) · [Sign in](firetv.md#listen) · [Save an offline copy](firetv.md#offline-listening-on-a-phone) | Your server when streaming directly. Offline copies can play disconnected. |
+| Fire TV | [Install on Fire TV](firetv.md#fire-tv) · [Remote navigation](firetv.md#fire-tv-navigation) · [Cinema and bedtime](firetv.md#cinema-and-bedtime) | Your server when streaming directly |
+| Browser or phone paired to Windows | [Pair a device](connect.md#pair-your-phone-or-tv) · [Manage listeners](connect.md#choose-listeners) · [Fix pairing](connect.md#if-it-wont-connect) | Windows with Pagewave Connect sharing |
+
+**Which login?** A six-digit code pairs a device to a running Windows library. The Pi Companion asks for your Audiobookshelf account. For cross-device progress, use the same Audiobookshelf account everywhere, pause and let the first device save before switching.
+
+## Find books and manage your server
+
+- [Wizarrd walkthrough](wizarrd.md) · [Print the two-page guide](Pagewave-Missing-Books-Guide.pdf)
+- [Check your server](automatic-downloads-plan.md#server-dashboard) · [Connect once](wizarrd.md#connect-once) · [Server administrator setup](../pi/wizarrd/README.md)
+- [Find a missing volume](wizarrd.md#find-the-next-volume) · [Approve one recording](wizarrd.md#choose-a-recording) · [Pause, resume or cancel](wizarrd.md#track-the-download)
+- [Review and import](wizarrd.md#review-and-import) · [Fix missing or delayed books](wizarrd.md#troubleshooting)
+- [Sync metadata and progress](guide.md#audiobookshelf) · [Jellyfin](guide.md#jellyfin) · [Google Drive](guide.md#google-drive)
+
+## Get more from your library
+
+| I want to… | Guides |
+| --- | --- |
+| Organise books | [Scan folders](guide.md#scan-for-new-books) · [Choose covers](guide.md#find-a-cover) · [Series and ratings](guide.md#ratings-series-and-statistics) · [Smart shelves](guide.md#smart-shelves-and-discovery) |
+| Share one PC | [Profiles](guide.md#listener-profiles) · [PINs and access](guide.md#profile-pins-and-access) · [Children and guests](guide.md#family-listening) |
+| Personalise the app | [Home](guide.md#home) · [Sidebar](guide.md#customise-the-sidebar) · [Appearance](guide.md#customise-pagewave) · [Bookcase](guide.md#my-bookcase) · [Personalisation across devices](personal.md) |
+| Improve playback | [Speed and controls](guide.md#playback-controls) · [Chapter timing](guide.md#chapter-or-whole-book-time) · [Waveform](guide.md#waveform-and-fine-seeking) · [Narrator Studio](guide.md#narrator-studio) · [Focus mode](guide.md#listening-environments-and-focus-mode) |
+| Follow the text | [Windows EPUB reader](guide.md#read-along-with-an-epub) · [Android and Fire TV](read-along.md) · [Live captions](guide.md#live-captions) · [Name finder](guide.md#name-finder) · [Character Codex](guide.md#character-codex) |
+| Save and revisit moments | [Bookmarks](guide.md#save-a-bookmark) · [Notes and quotes](guide.md#reading-desk) · [Finish planner](guide.md#plan-a-finish) · [Reading passport](guide.md#reading-passport) · [Statistics](guide.md#reading-journey) |
+| Maintain my library | [Storage](guide.md#storage) · [Manage offline copies](guide.md#offline-downloads) · [Back up and relink](guide.md#storage-and-backups) · [Keyboard shortcuts](guide.md#keyboard-shortcuts) |

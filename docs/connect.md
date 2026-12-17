@@ -6,7 +6,7 @@ Listen in the [Android app](firetv.md) on a phone or Fire TV, or in your TV brow
 
 ## Listen without Windows
 
-If your Raspberry Pi runs Audiobookshelf, [install Pagewave Companion on the Pi](../pi/README.md). Open the Pi address on your iPhone and sign in to Audiobookshelf. The Windows pairing code and PC-hosted shortcut below are only for Windows sharing.
+If your Raspberry Pi runs Audiobookshelf, [install Pagewave Companion on the Pi](../pi/README.md). Open the Pi address on your iPhone and sign in to Audiobookshelf. The Windows pairing code and PC-hosted shortcut below are only for Windows sharing. If the Pi login screen rejects your account, see [Companion sign-in help](../pi/README.md#troubleshoot-sign-in).
 
 ## Seamless handoff · v6.4.0
 

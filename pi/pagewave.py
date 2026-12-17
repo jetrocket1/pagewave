@@ -13,7 +13,7 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "7.4.0"
+VERSION = "7.10.1"
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "app" if (ROOT / "app").is_dir() else ROOT.parent / "app"
 FILES = {"tv.js": "text/javascript", "welcome.js": "text/javascript", "portraits.js": "text/javascript",
@@ -232,7 +232,7 @@ class Companion(BaseHTTPRequestHandler):
         self.send_response(code)
         for name, value in {
             "Content-Length": str(size), "Content-Type": mime, "Connection": "close",
-            "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+            "Cache-Control": "no-store", "Referrer-Policy": "same-origin",
             "X-Content-Type-Options": "nosniff", "Cross-Origin-Resource-Policy": "same-origin",
             "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; object-src 'none'; "
                                        "base-uri 'none'; form-action 'none'",
@@ -326,10 +326,12 @@ class Companion(BaseHTTPRequestHandler):
         post = self.command == "POST"
         if (self.headers.get_all("Host") != [self.server.authority] or self.headers.get("Transfer-Encoding")
                 or self.headers.get("Sec-Fetch-Site") == "cross-site" and self.path != "/"):
-            raise Problem(403)
+            return self.reply({"error": "origin"}, 403)
         if post:
+            # WebKit sends Origin: null on same-origin POSTs under no-referrer.
+            # Keep requiring the exact origin on every write, including login.
             if self.headers.get_all("Origin") != ["http://" + self.server.authority]:
-                raise Problem(403)
+                return self.reply({"error": "origin"}, 403)
             size = int(self.headers.get("Content-Length", "-1"))
             if not 0 <= size <= 4096:
                 raise Problem(400)

@@ -1,6 +1,10 @@
 # Optional Wizarrd approval service
 
-This integration is for **AudioBook Wizarrd 0.15.31** with a dedicated Windows owner account, a trusted private home network, configured torrent indexers and a working download client. It depends on Wizarrd internals. Keep the image pinned. These files do not install an indexer, downloader or VPN, or change your automated download policy.
+[Listener guide](../../docs/wizarrd.md) · [Printable guide](../../docs/Pagewave-Missing-Books-Guide.pdf) · [Service checks](../../docs/automatic-downloads-plan.md#server-dashboard)
+
+**For server administrators.** Start with [Server setup](#server-setup) for a new deployment. For upgrades, read the sections from your installed version forward. Adding the approval and import modules does not enable pause, resume and cancel on its own. Review the pinned tracker requirements below.
+
+This integration is for **AudioBook Wizarrd 0.15.31** with a dedicated Windows owner account, a trusted private home network, configured torrent indexers and a working download client. It depends on Wizarrd internals. Keep the image pinned. These files do not install an indexer, downloader or VPN, or enable automated downloads. The optional tracker suppresses retries for cancelled books.
 
 The desktop uses the existing series API and a separate pairing secret. Requests to the approval service and its replies use HMAC-SHA256. HTTP still exposes the series API key, catalogue and search results to observers. Keep port 8790 private. Use a dedicated instance for a household with a single shared library. The service checks monitored series with owned items across the server. It does not implement per-user library restrictions.
 

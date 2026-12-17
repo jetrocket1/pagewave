@@ -1,0 +1,85 @@
+# Find a missing audiobook with Wizarrd
+
+[Pagewave](../README.md) · [Printable two-page guide](Pagewave-Missing-Books-Guide.pdf) · [Server setup](../pi/wizarrd/README.md) · [Connection checks](automatic-downloads-plan.md#server-dashboard)
+
+Use **My Library → Series → Missing books** in the **Windows owner profile**. You can look for a specific volume, follow its download and check the recording before it joins Audiobookshelf. The examples below use a demo library.
+
+**Already paired?** Go straight to [Find the next volume](#find-the-next-volume). If a download is already running, open [Activity](#track-the-download).
+
+## What you need
+
+| What you want to do | What needs to be running |
+| --- | --- |
+| Stream books you already own | Audiobookshelf. Wizarrd is optional. |
+| See gaps and release dates | Windows with Audiobookshelf sync, plus a linked Wizarrd server monitoring that edition of the series. |
+| Search and approve a recording | A paired PC, the Pagewave approval service, a configured source and a download client. |
+| Review imports | The import module, access to staging and a separate writable destination watched by Audiobookshelf. |
+| Pause, resume or cancel | Windows 7.10 or later and the [matching tracker and cleanup changes](../pi/wizarrd/README.md#upgrade-from-79) for a dedicated qBittorrent 5 client. |
+
+**Server downloads** bring a recording to the Pi. **Offline downloads** copy an existing library book to [Windows](guide.md#offline-downloads) or [Android](firetv.md#offline-listening-on-a-phone). Taking a book offline does not search for a new edition.
+
+## Connect once
+
+1. On Windows, [connect to Audiobookshelf](guide.md#audiobookshelf) and sync the library. This integration expects a private IPv4 address on port 13378, with Wizarrd on the same host on port 8790. Keep these services private. Local HTTP is unencrypted.
+2. In **Settings → Connections → Server dashboard**, check both services. A protected Wizarrd server still needs a library connection. In Wizarrd, link a dedicated Audiobookshelf account limited to the intended library. Enable monitoring for the series and confirm it recognises the owned volumes. Author and series names can be sent to external catalogues.
+3. In Pagewave, choose **My Library → Series → Missing books → Connect Wizarrd**. Enter the dedicated **Wizarrd series API key**. The Audiobookshelf password and the server's administrator password belong to different sign-ins.
+4. To approve downloads, have the server administrator [install the matching modules](../pi/wizarrd/README.md#server-setup). Choose **Pair downloads** and enter the private 64-character pairing key on the PC. If **Search** already appears beside missing books, pairing is complete.
+
+Keep passwords, API keys, pairing secrets, VPN configurations and private server files out of screenshots and issues. You can stop at step 3 for monitoring only.
+
+## Find the next volume
+
+Choose **Refresh**, then **Missing**. Type the series name, author or book title in the search box. Start with the first gap in reading order. **Upcoming** lists later releases. Check **Activity** before searching twice.
+
+![Missing books shows a numbered series and a Search button beside each gap](images/missing-books.png)
+
+In the example, the listener owns book 1. To find book 2, choose **Search** beside *The Midnight Crossing*. The server asks its configured sources for recordings. You can close the dialog and reopen it while the search runs.
+
+## Choose a recording
+
+![Find a recording offers Review for each result, including a strong match and an alternate narration](images/find-recording.png)
+
+1. Compare the title, author, volume, edition, language, narrator and format wherever the listing supplies them. Check whether you want an unabridged reading or a dramatisation.
+2. **Strong match** is an estimate. A result labelled “1 of 2” may be only half the audiobook. **Check edition** can reflect a spelling difference or a different book. If uncertain, leave it unapproved.
+3. Choose **Review**. Use **Back to results** to compare alternatives. Choose **Approve download** once for the specific recording you have permission to download and share. Torrents can upload while downloading.
+4. Go to **Activity**. If the confirmation was interrupted, check the queue before trying again.
+
+Results expire after ten minutes. The integration shows single recordings up to 4 GiB with a known size. A catalogue listing does not guarantee an available recording. A partial search means at least one source failed to respond.
+
+## Track the download
+
+![Activity showing progress, transfer speed, estimated time remaining, Pause and Cancel](images/live-download.png)
+
+- **Queued** means the client has the job. **Waiting for peers** means it needs a source. Leave the transfer in place and check again later.
+- **Pause** keeps the transfer. **Resume** continues it and restarts the stall timer. The Pi can keep working with the PC off.
+- **Cancel** asks for confirmation. **Keep transfer** backs out. Confirming removes the transfer and retains partial files, which still use disk space. The cancellation record prevents automatic retries. A later manual search can start a new transfer.
+- **Last known progress** means live data is unavailable. Controls disappear until Pagewave can verify the specific incomplete transfer again.
+- At **100%**, wait for **Verifying** to finish. Keep the Windows owner profile open with **Import alerts** enabled to receive a notification. Otherwise check Activity next time you open Pagewave.
+
+## Review and import
+
+Choose **Review import** when it appears. Download approval and import approval are separate decisions on a manual queue.
+
+![Review import shows the destination, file count, runtime warning and approval checkbox](images/review-import.png)
+
+Check the narrator, recording, track count, running time and new folder. In this example the runtime differs by 12 minutes. Choose **Later** to investigate, or acknowledge the warning if you have verified the edition. **Approve import** adds the recording in a new folder. Pagewave cannot override failed checks, replace an existing book or merge folders.
+
+**Imported · Awaiting sync** means the server has placed the files. Allow Audiobookshelf to scan, then choose **Settings → Connections → Sync now** on Windows. Check **My Library → All books** for a single playable copy. On Android, Fire TV and [iPhone Companion](../pi/README.md#open-on-iphone), refresh the library using the same Audiobookshelf account.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| No shared series | Match the monitored edition with a synced, available Audiobookshelf item. Check series names and numbers in Audiobookshelf. |
+| No Search button | Use the Windows owner profile on **Missing**. Check the service version and pairing. A read-only connection supports browsing. |
+| No results | Check the source, edition and file size limit. A release date alone does not supply audio. |
+| No live progress | Check the client and its network connection. If you use a VPN kill switch, restore that connection before retrying. |
+| No Review import button | Wait for verification, then refresh. Check the server for blocked files, a destination conflict or an automatic import already in progress. |
+| Imported but missing from Pagewave | Check Audiobookshelf first. Verify its library includes the import folder and the account can see it. Rescan there if necessary, then sync Pagewave. Avoid downloading a second copy. |
+| Old cover or series number | Correct the server metadata, then review [Use Audiobookshelf metadata](guide.md#audiobookshelf) before replacing local edits. |
+
+## How the services fit together
+
+Wizarrd tracks the catalogue. An indexer connection such as Jackett or Prowlarr searches configured sources. The download client writes to staging. Wizarrd checks the recording and handles import. Audiobookshelf indexes the library, streams the audio and stores playback progress.
+
+The Windows app does not install those services or configure automatic approval. A server can have its own scheduled policy. Check it before enabling searches, especially for older volumes. For a manual workflow leave automatic search and import disabled. Keep staging outside the watched library and restrict import writes to a separate folder. The [server guide](../pi/wizarrd/README.md) describes version requirements and the limits of the site-specific overlays.

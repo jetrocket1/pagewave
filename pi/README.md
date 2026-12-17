@@ -2,20 +2,26 @@
 
 Listen in Safari with Windows switched off. The Pi serves the Pagewave player and connects to Audiobookshelf on the same Pi. A cloud with a tick beside Pagewave confirms that Audiobookshelf saved your place. If a save fails, the player shows a retry message. Install the Pi archive separately to update the version served to Safari.
 
+[All guides](https://github.com/jetrocket1/pagewave/blob/main/docs/README.md) · [Windows sharing](https://github.com/jetrocket1/pagewave/blob/main/docs/connect.md) · [Wizarrd](https://github.com/jetrocket1/pagewave/blob/main/docs/wizarrd.md) · [Sign-in help](#troubleshoot-sign-in)
+
 ## Install
 
 Use a Raspberry Pi running Linux with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-7.4.0-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v7.4.0) and put them in a fresh directory on the Pi.
+1. Get the **Pagewave-7.10.1-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v7.10.1) and put them in a fresh directory on the Pi.
 2. In that directory run these commands as your normal user. Replace the example IP with the Pi's home network address.
 
 ```sh
-sha256sum -c Pagewave-7.4.0-Pi.tar.gz.sha256
-tar -xzf Pagewave-7.4.0-Pi.tar.gz
+sha256sum -c Pagewave-7.10.1-Pi.tar.gz.sha256
+tar -xzf Pagewave-7.10.1-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
 The installer creates a user service called `pagewave-companion` and enables lingering for that user so it runs without an SSH session. If your system requires an administrator to enable lingering, follow the printed command. A DHCP reservation keeps the address stable. Rerun setup after a change of address. Use `systemctl --user status pagewave-companion` to check the service.
+
+## Update an existing Pi
+
+Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app and sign in again. Check `/health` for **7.10.1**. The Windows and Android installers are separate.
 
 ## Open on iPhone
 
@@ -23,6 +29,16 @@ The installer creates a user service called `pagewave-companion` and enables lin
 2. Use **Share → Add to Home Screen** and enable **Open as Web App** if shown. Open the new icon.
 3. Sign in using the same Audiobookshelf account as the other devices. There is no Windows pairing code. Library access follows that account's permissions. Windows-only profiles, restrictions, ratings and journals are separate.
 4. Pick a book and tap Play if Safari asks. Pause and wait for **Saved to Audiobookshelf** before switching. Refresh the other app's library, then open the book. Windows needs Audiobookshelf sync enabled. Use direct Audiobookshelf sign-in on Fire TV or Android.
+
+### Troubleshoot sign-in
+
+1. **Check the address.** Open the Pi address directly in Safari on home Wi-Fi, including `:46328/`. A six-digit pairing screen belongs to Windows Connect. If Safari opens an old shortcut, try a fresh tab first.
+2. **Check the service.** Open `http://192.168.1.50:46328/health` with your own Pi address. Expect a Pagewave version. If it does not open, check the Pi address, Wi-Fi and `systemctl --user status pagewave-companion` on the Pi.
+3. **Check the account privately.** Sign in to Audiobookshelf directly on the same network using its usual address, typically port 13378. Use the local Audiobookshelf account. The Pi login, Wizarrd password and Windows profile PIN are separate. Never post passwords, keys or session cookies in an issue.
+4. **If Audiobookshelf works but Companion rejects the same details**, check for a [Pi update](#install). Older versions can show a password error when Safari blocks a sign-in request. Reload Safari and reopen the Home Screen app after updating. An update restarts Companion and ends its sessions. Sign in again from the icon. A Windows update alone cannot change the Pi service.
+5. **If asked to wait**, leave a full minute before trying again. For a persistent problem report the Companion version, iOS version, whether you used Safari or the Home Screen, and the message shown. Redact personal details.
+
+### Switch devices
 
 The player reads the latest position when opening a title and sends playback progress about every five seconds, on pause and on completion. If the server's position changed since opening, playback pauses and you can reopen from the library. Avoid playing the same book on two devices at once. The server does not provide an atomic lock across apps. If the network drops, keep the player open and retry before switching. The Pi must stay on and the audio format must play in Safari. There is no offline cache.
 
@@ -34,4 +50,4 @@ Stop and disable the service with `systemctl --user disable --now pagewave-compa
 
 ## From source
 
-Run `python3 -B tests/pi_test.py` for the loopback integration tests and `python3 -B pi/package.py` to build the release in `build/release`. The archive includes only the Pi service, installer, guide and shared player assets.
+Run `python3 -B tests/pi_test.py` for the loopback integration tests and `python3 -B pi/package.py` to build the release in `build/release`. The archive includes only the Pi service, installer, guide and shared player assets. For the browser regression test, make Playwright available to Node, install its WebKit browser and run `python3 -B tests/pi_test.py --webkit`. It uses a loopback test account. See [testing and releases](https://github.com/jetrocket1/pagewave/blob/main/docs/development.md#pi-companion).

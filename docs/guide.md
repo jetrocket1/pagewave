@@ -15,6 +15,7 @@ This guide covers the Windows app. To take a book with you, [pair your phone or 
 - [Listen while you work or fall asleep](#listening-tools)
 - [Zoom in on the waveform](#waveform-and-fine-seeking)
 - [Plan a session or recover your place](#plan-a-session)
+- [Find missing books with Wizarrd](wizarrd.md) · [Manage a download](#control-a-download) · [Approve an import](#review-an-import)
 - [Track books, series and goals](#ratings-series-and-statistics)
 - [Stream or download](#connections)
 - [Use keyboard shortcuts](#keyboard-shortcuts)
@@ -455,6 +456,8 @@ Click the book cover or the title in the bottom bar to see each chapter’s **St
 ![Window rain, Night tide and Hearth with a background volume slider](images/sounds.png)
 
 ## Missing books
+
+[Illustrated walkthrough](wizarrd.md) · [Print the quick guide](Pagewave-Missing-Books-Guide.pdf) · [Check your server](automatic-downloads-plan.md#server-dashboard)
 
 In the Windows owner profile, go to **My Library → Series → Missing books**. Sync Audiobookshelf first. This view supports a direct private IPv4 address with Audiobookshelf on port 13378 and Wizarrd on port 8790 on the same machine.
 

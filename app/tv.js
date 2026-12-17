@@ -30,7 +30,7 @@ function show(id){
   notice('');
 }
 function request(path,body){
-  const options={cache:'no-store',mode:'same-origin',redirect:'error'};
+  const options={cache:'no-store',mode:'same-origin',redirect:'error',referrerPolicy:'same-origin'};
   if(body!=null)Object.assign(options,{method:'POST',body,keepalive:true});
   return fetch(path,options);
 }
@@ -478,7 +478,9 @@ if(direct){
     try{
       const res=await request('/login',JSON.stringify({username:$('user').value.trim(),password:$('pass').value}));
       if(!res.ok){
-        $('loginError').textContent=res.status===429?'Wait a minute before trying again.':
+        const blocked=res.status===403&&(await res.json().catch(()=>null))?.error==='origin';
+        $('loginError').textContent=blocked?'Pagewave blocked this request. Reopen the Pi address directly in Safari and reload the page.':
+          res.status===429?'Wait a minute before trying again.':
           [400,401,403].includes(res.status)?'Check your Audiobookshelf username and password.':'Audiobookshelf is unavailable. Try again.';
         return;
       }

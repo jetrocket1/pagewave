@@ -70,6 +70,21 @@ For client tests, put org.json 20250517 from Maven Central at build/android/json
 
 The separate Android emulator fixture sets `$env:PAGEWAVE_TEST_AVD='1'` for the Windows test process with the connect argument. It binds only to loopback on 46327 and accepts the emulator host alias 10.0.2.2. Pair with the temporary code in build/preview/avd-ready.txt. Play the first book past 13 seconds, pause and check for AVD PROGRESS PASS. Write the literal string `stop` without a newline to that file to end the test. For a four-listener picker, also set `PAGEWAVE_TEST_AVD_PROFILES=1`. Leave both variables unset for the normal Connect test.
 
+## Pi Companion
+
+The Pi and Windows share browser assets. Test the Pi server with its own loopback Audiobookshelf fixture. Run these commands at the repository root with Python 3, Node and Playwright available. The WebKit test uses an iPhone viewport and confirms that the browser supplies the exact origin, displays the shelf and keeps the session after reload.
+
+```sh
+python3 -B tests/pi_test.py
+npx playwright install webkit
+python3 -B tests/pi_test.py --webkit
+python3 -B pi/package.py
+```
+
+On Windows, run `tests/pi_test.py --ui` with Python after the test build and audio fixtures are ready for the mobile playback and position checks. To test packaged assets, set `PAGEWAVE_PI_PACKAGE` to the absolute path of a freshly extracted archive before running the tests again.
+
+Publish both Pi archive and checksum. For a Pi-only release, leave GitHub's **Latest** designation on the Windows release. Windows Updates expects a matching installer on that release.
+
 ## Package a Windows release
 
 1. Set the version in [AssemblyInfo.cs](../AssemblyInfo.cs). Use the matching `vMAJOR.MINOR.PATCH` Git tag. Update the matching-version fixture in [tests/services.mjs](../tests/services.mjs).

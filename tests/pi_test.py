@@ -42,7 +42,11 @@ class Shelf(BaseHTTPRequestHandler):
         if self.path == "/api/me/progress/story":
             if self.command == "PATCH":
                 data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-                self.server.row = dict(data, libraryItemId="story", lastUpdate=self.server.row["lastUpdate"]+1)
+                if "finishedAt" in data:
+                    assert set(data) == {"finishedAt"}
+                    self.server.row.update(data, lastUpdate=self.server.row["lastUpdate"]+1)
+                else:
+                    self.server.row = dict(data, libraryItemId="story", lastUpdate=self.server.row["lastUpdate"]+1)
             return self.send(self.server.row)
         if self.path == "/api/libraries":
             return self.send({"libraries":[{"id":"a","mediaType":"book"},{"id":"b","mediaType":"podcast"}]})
@@ -159,7 +163,20 @@ def main():
     assert upstream.row["currentTime"] == 19
     call(endpoint,"19000,84000,1,1764100000001,0")
     assert upstream.row["isFinished"] and upstream.row["progress"] == 1
-    call(endpoint,"84000,15000,0,1764100000002,1")
+    upstream.row["ebookProgress"] = .42
+    edit = "/finish/"+alias
+    fields = dict(expected=0, revision=1764100000002, date="2024-02-29")
+    call(edit, json.dumps(fields), 403, Origin="null")
+    call(edit, json.dumps(dict(fields,date="2024-02-30")), 400)
+    call(edit, json.dumps(dict(fields,date="2999-01-02")), 400)
+    call(edit, json.dumps(dict(fields,expected=1)), 409)
+    changed = json.loads(call(edit,json.dumps(fields)))
+    assert changed["finishedAt"] == 1709208000000 and changed["done"]
+    assert upstream.row["currentTime"] == 84 and upstream.row["ebookProgress"] == .42
+    call(edit,json.dumps(fields),409)
+    assert json.loads(call("/books/owner"))[0]["finishedAt"] == changed["finishedAt"]
+    call(endpoint,"84000,15000,0,1764100000003,1")
+    call(edit,json.dumps(fields),409)
     assert not upstream.row["isFinished"]
     old = cookie
     call("/leave","")
@@ -171,8 +188,12 @@ def main():
         subprocess.run(["java", "-cp", cp, "app.pagewave.tv.BookRequestsTest", str(server.server_port)],
                        timeout=30, check=True)
     if "--webkit" in sys.argv:
+        upstream.row.update(isFinished=True, currentTime=84, finishedAt=1709208000000, ebookProgress=.42)
         subprocess.run(["node", str(ROOT/"tests/pi_webkit.cjs")], check=True,
                        env=dict(os.environ, TEST_PORT=str(server.server_port)), timeout=60)
+        assert upstream.row["finishedAt"] == 1709294400000 and upstream.row["currentTime"] == 84
+        assert upstream.row["ebookProgress"] == .42
+        upstream.row.update(isFinished=False,currentTime=15,finishedAt=None)
     if "--ui" in sys.argv:
         p = subprocess.run([str(ROOT/"build/preview/Pagewave.exe"),"pi"],
                            env=dict(os.environ,TEST_PORT=str(server.server_port)),timeout=60)

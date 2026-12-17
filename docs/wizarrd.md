@@ -29,7 +29,7 @@ Use the filter to narrow existing gaps. **Upcoming** lists announcements. **Acti
 
 ## Find a standalone book
 
-In **Missing books**, choose **Find a book** on Windows, iPhone, Android or Fire TV. This needs the matching [7.11 server modules](../pi/wizarrd/README.md#upgrade-from-710). For artwork on all four apps, [upgrade the standalone module](../pi/wizarrd/README.md#upgrade-from-711-or-712) and Pi Companion to v7.13.0.
+On Windows, choose **My Library → Find a book** from any library tab in the owner profile. After approval Pagewave opens Activity. The same search is also available under **Missing books** on Windows, iPhone, Android and Fire TV. This needs the matching [7.11 server modules](../pi/wizarrd/README.md#upgrade-from-710). For artwork on all four apps, [upgrade the standalone module](../pi/wizarrd/README.md#upgrade-from-711-or-712) and Pi Companion to v7.13.0.
 
 1. Enter at least two characters of a title or author and tap **Search**. Wizarrd sends the query to its configured Audible catalogue. Results exclude recognised series and bundles. No title is enrolled for automatic downloads.
 2. Compare the cover, subtitle, author, narrator, language, runtime and date. Listener ratings and genres appear when supplied by the catalogue. Ratings are separate from your personal Pagewave stars. If artwork is unavailable you can still compare editions and choose a recording. **Already listed** flags a possible duplicate. **Upcoming** cannot be approved yet.

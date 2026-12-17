@@ -10,8 +10,12 @@ body.thinNav:not(.mini){grid-template-columns:68px minmax(0,1fr)}
 .thinNav aside button{font-size:0;gap:0;justify-content:center;padding:0}
 .thinNav .sideActions{flex-direction:column}
 .thinNav #historyNav{padding:0;margin:0;border:none}
-#libraryPages{display:flex;gap:clamp(16px,2.4vw,42px);padding:0 var(--gutter);border-bottom:1px solid var(--line)}
+#libraryPages{display:flex;flex-wrap:wrap;gap:0 clamp(12px,2vw,36px);padding:0 var(--gutter);border-bottom:1px solid var(--line)}
 #libraryPages button{padding:11px 0 10px;color:var(--muted);border-radius:0;border-bottom:3px solid transparent}
+#libraryPages #libraryFind{margin-left:auto;display:inline-flex;align-items:center;gap:6px;color:var(--green);font-weight:600}
+#libraryFind svg{width:1.1em;height:1.1em}
+#libraryPages #libraryFind[hidden]{display:none}
+@media(max-width:920px){#libraryPages{column-gap:12px}#libraryFind svg{display:none}}
 #libraryPages button:is([aria-current],:hover){color:var(--green);border-color:currentColor}
 #openFilters{background:var(--hover);color:var(--green)}
 #libraryFilters{inset:0;margin:auto;width:min(460px,94vw);max-height:90vh;padding:22px;box-shadow:0 18px 64px #0004;border:1px solid var(--line);border-radius:15px;color:var(--ink);background:var(--paper)}

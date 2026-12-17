@@ -18,12 +18,16 @@ function finishField(b){
   const when=Library.finishDate(state.activity,b.id);
   return '<label class="field">Finished on<input name="finishedOn" type="date" min="1000-01-01" max="'+
     Library.dayKey(new Date())+'" value="'+esc(when)+'" '+(when?'required':'')+'>'+
-    '<small>Latest finish for this profile. Changes your reading statistics only.</small></label>';
+    '<small>'+(AbsShelf.linked(b)?'Syncs with this Audiobookshelf account. Review conflicting dates in Connections.':'Latest finish for this profile. Changes your reading statistics only.')+'</small></label>';
 }
 function saveFinishField(b,data){
   if(!b.done||!data.has('finishedOn'))return true;
-  const error=Library.changeFinishDate(state.activity,b.id,data.get('finishedOn'));
-  if(!error)return true;
+  const before=Library.finishDate(state.activity,b.id),value=data.get('finishedOn');
+  const error=Library.changeFinishDate(state.activity,b.id,value);
+  if(!error){
+    if(before!==value&&AbsShelf.linked(b))AbsShelf.dateEdited(b);
+    return true;
+  }
   const field=dialog.querySelector('[name=finishedOn]');
   field.setCustomValidity(error);field.reportValidity();field.oninput=()=>field.setCustomValidity('');
   return false;
@@ -62,6 +66,7 @@ function confirmReset(){
     <label class="turnChoice"><input type="checkbox" name="pause" ${state.trackingPaused?'checked':''}>Keep tracking paused after reset</label>`,'Reset statistics',data=>{
     measurePlayback(true);
     state.activity={days:{},completed:{},earlier:[],goals:state.activity.goals};
+    for(const b of [...state.books,...(state.absHidden||[])])if(b.done&&b.absId)b.absFinish={reset:true};
     state.trackingPaused=data.has('pause');
     statsYear=new Date().getFullYear();
     journeyMonth=journeyDay=null;
@@ -605,20 +610,36 @@ const MissingBooks=(()=>{
     keep.textContent='Keep transfer';
     keep.focus();
   }
-  function action(name,el){
-    if(!ownerActive())return;
-    if(name==='wizTransfer')manageTransfer(el);
-    if(name==='wizFind'&&account()&&result?.paired){
+  async function findBook(){
+      if(!ownerActive()||switchingListener)return;
       const id=account();
+      if(!id)return modal('Find a book','<p>Connect Audiobookshelf and set up Wizarrd to search for standalone audiobooks.</p><button type="button" class="primary" data-do="connections">Connections</button>');
+      if(!result?.paired||bound!==id){
+        // Read only the local pairing status. A standalone search does not
+        // require fetching the user's entire monitored series catalogue.
+        let status;
+        try{status=await call('wizStatus',args());}
+        catch(e){toast(e.message);return;}
+        if(id!==account()||switchingListener||dialog.open||$('libraryPages').hidden)return;
+        if(!status.paired){
+          navigate('series');view='missing';load();
+          toast(status.linked?'Choose Pair downloads to enable catalogue search.':'Choose Connect Wizarrd to enable catalogue search.');
+          return;
+        }
+      }
       BookRequests.open(dialog,params=>{
         if(!id||id!==account()||switchingListener)throw Error();
         return call('wizRelease',{...args(),...params});
       },()=>{
         if(id!==account())return;
-        view='activity';$('search').value='';load();
+        openActivity();
         toast('Download queued. Review the import when it finishes.');
       });
-    }
+  }
+  function action(name,el){
+    if(!ownerActive())return;
+    if(name==='wizTransfer')manageTransfer(el);
+    if(name==='wizFind')return findBook();
     if(name==='wizPair')pair();
     if(name==='wizImport')reviewImport(el.dataset.book);
     if(name==='wizSearch')releases(el.dataset.book);

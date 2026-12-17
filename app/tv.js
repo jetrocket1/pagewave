@@ -22,6 +22,7 @@ function savedMark(visible){
 }
 function notice(message){$('notice').textContent=message;}
 function show(id){
+  document.querySelector('.finishEditor')?.remove();
   screen=id;
   if(direct)window.CompanionShelf?.screen(id,profile?.missing===true);
   savedMark(false);
@@ -89,6 +90,41 @@ function art(b){
   return div;
 }
 $('findBook').oninput=()=>list();
+function calendarDay(stamp,manual=true){
+  if(!stamp)return '';
+  const d=new Date(stamp);
+  if(!Number.isFinite(d.getTime()))return '';
+  if(manual&&d.getUTCHours()===12&&stamp%3600000===0)return d.toISOString().slice(0,10);
+  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+}
+function editFinish(b,trigger){
+  const sheet=document.createElement('dialog');
+  sheet.className='finishEditor';
+  sheet.innerHTML='<form><h2>Finished on</h2><p></p><input type="date" required min="1000-01-01" aria-label="Finish date"><small>Updates this Audiobookshelf account on all devices. Your listening position stays the same.</small><p role="alert"></p><footer><button type="button">Cancel</button><button type="submit">Save date</button></footer></form>';
+  const form=sheet.firstChild,input=form.querySelector('input'),save=form.querySelector('[type=submit]'),error=form.querySelector('[role=alert]');
+  form.querySelector('p').textContent=b.title;
+  input.max=calendarDay(Date.now(),false);input.value=calendarDay(b.finishedAt)||input.max;
+  const expected=b.finishedAt||0,revision=b.played;
+  sheet.onclose=()=>sheet.remove();
+  form.querySelector('button').onclick=()=>sheet.close();
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    if(save.disabled||!books.includes(b))return;
+    if(input.value===calendarDay(expected)){sheet.close();return;}
+    save.disabled=input.disabled=true;error.textContent='Saving…';
+    try{
+      const r=await request('/finish/'+b.id,JSON.stringify({date:input.value,expected,revision}));
+      if(!sheet.isConnected||!books.includes(b))return;
+      if(r.status===401)return lock(expired);
+      if(!r.ok)throw Error();
+      const value=await r.json();
+      if(!value.done||calendarDay(value.finishedAt)!==input.value)throw Error();
+      Object.assign(b,value);trigger.textContent='Finished · '+input.value;
+      sheet.close();notice('Finish date saved to Audiobookshelf.');
+    }catch{error.textContent='Could not confirm this date. Refresh your library to check for changes before trying again.';}
+  };
+  document.body.append(sheet);sheet.showModal();
+}
 function list(focus){
   const shelf=$('shelf'),fragment=document.createDocumentFragment();
   $('filter').setAttribute('aria-pressed',String(filter));
@@ -101,11 +137,20 @@ function list(focus){
     title.textContent=b.title;
     detail.textContent=(b.done?'Finished':b.pos?Math.floor(b.pos/10/b.duration)+'% · '+clock(b.pos/1000):clock(b.duration))+' · '+(b.author||'Unknown author');
     btn.append(art(b),title,detail);btn.onclick=()=>openBook(b);
-    fragment.appendChild(btn);if(focus===b.id)target=btn;
+    if(direct&&b.done){
+      const card=document.createElement('div'),edit=document.createElement('button');
+      card.className='finishedCard';edit.className='editFinish';
+      edit.textContent=b.finishedAt?'Finished · '+calendarDay(b.finishedAt):'Set finish date';
+      edit.setAttribute('aria-label','Edit finish date for '+b.title);
+      edit.onclick=()=>editFinish(b,edit);
+      detail.textContent=b.author||'Unknown author';
+      card.append(btn,edit);fragment.appendChild(card);
+    }else fragment.appendChild(btn);
+    if(focus===b.id)target=btn;
   }
   shelf.textContent='';shelf.appendChild(fragment);
   if(!shelf.children.length)shelf.textContent=query?'No matching books.':filter?'No books in progress.':direct?'No audiobooks found for this account.':'No books available. Check sharing on the PC.';
-  if(!compact.matches)(target||(!$('handoff').hidden&&$('handoff'))||shelf.firstElementChild||$('filter')).focus();
+  if(!compact.matches)(target||(!$('handoff').hidden&&$('handoff'))||shelf.querySelector('button')||$('filter')).focus();
 }
 function portrait(p){
   const face=document.createElement('span');

@@ -8,12 +8,12 @@ Listen in Safari with Windows switched off. The Pi serves the Pagewave player an
 
 Use a Raspberry Pi running Linux with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-7.13.0-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v7.13.0) and put them in a fresh directory on the Pi.
+1. Get the **Pagewave-7.14.0-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v7.14.0) and put them in a fresh directory on the Pi.
 2. In that directory run these commands as your normal user. Replace the example IP with the Pi's home network address.
 
 ```sh
-sha256sum -c Pagewave-7.13.0-Pi.tar.gz.sha256
-tar -xzf Pagewave-7.13.0-Pi.tar.gz
+sha256sum -c Pagewave-7.14.0-Pi.tar.gz.sha256
+tar -xzf Pagewave-7.14.0-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
@@ -21,7 +21,7 @@ The installer creates a user service called `pagewave-companion` and enables lin
 
 ## Update an existing Pi
 
-Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app and sign in again. Check `/health` for **7.13.0**. The Windows and Android installers are separate.
+Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app and sign in again. Check `/health` for **7.14.0**. The Windows and Android installers are separate.
 
 ## Open on iPhone
 
@@ -38,6 +38,10 @@ Pause playback and wait for the save indicator. Use the same Pi user, address an
 4. **If Audiobookshelf works but Companion rejects the same details**, check for a [Pi update](#install). Older versions can show a password error when Safari blocks a sign-in request. Reload Safari and reopen the Home Screen app after updating. An update restarts Companion and ends its sessions. Sign in again from the icon. A Windows update alone cannot change the Pi service.
 5. **If asked to wait**, leave a full minute before trying again. For a persistent problem report the Companion version, iOS version, whether you used Safari or the Home Screen, and the message shown. Redact personal details.
 
+### Edit a finish date
+
+Tap **Finished** under a completed book on your iPhone shelf to edit the date without starting playback. Choose a day and tap **Save date**. Refresh on your other devices signed into the same Audiobookshelf account. Companion checks the current server revision before saving a date and asks you to refresh if it has changed. [Finish date guide](https://github.com/jetrocket1/pagewave/blob/main/docs/guide.md#sync-finish-dates).
+
 ### Switch devices
 
 The player reads the latest position when opening a title and sends playback progress about every five seconds, on pause and on completion. If the server's position changed since opening, playback pauses and you can reopen from the library. Avoid playing the same book on two devices at once. The server does not provide an atomic lock across apps. If the network drops, keep the player open and retry before switching. The Pi must stay on and the audio format must play in Safari. There is no offline cache.
@@ -50,7 +54,7 @@ Stop and disable the service with `systemctl --user disable --now pagewave-compa
 
 ## Missing books
 
-Android and Fire TV v7.13.0 also use this optional integration. Connect directly to Audiobookshelf at `http://PI_IP:13378` on a trusted home network. Select **Missing books** and confirm the Companion address on port 46328. Each native request sends the current Audiobookshelf access token over unencrypted HTTP. Companion validates it locally and checks the configured account ID and username. No password, refresh token or Wizarrd keys are exchanged between the device and Companion. Disconnect the account or unlink from Missing books to clear consent.
+Android and Fire TV v7.14.0 also use this optional integration. Connect directly to Audiobookshelf at `http://PI_IP:13378` on a trusted home network. Select **Missing books** and confirm the Companion address on port 46328. Each native request sends the current Audiobookshelf access token over unencrypted HTTP. Companion validates it locally and checks the configured account ID and username. No password, refresh token or Wizarrd keys are exchanged between the device and Companion. Disconnect the account or unlink from Missing books to clear consent.
 
 For artwork and edition details on all devices, [update the standalone catalogue module](https://github.com/jetrocket1/pagewave/blob/main/pi/wizarrd/README.md#upgrade-from-711-or-712). Search works without thumbnails if the image service is unavailable.
 

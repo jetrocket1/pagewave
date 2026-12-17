@@ -68,6 +68,9 @@ public class ProviderTest {
                         if(change.has("ebookProgress")){
                             if(change.length()!=1)throw new AssertionError("Reading changed audio");
                             progress[0].put("ebookProgress",change.getDouble("ebookProgress"));
+                        }else if(change.has("finishedAt")){
+                            FireTest.check(change.length()==1);
+                            progress[0].put("finishedAt",change.getLong("finishedAt")).put("lastUpdate",progress[0].getLong("lastUpdate")+1);
                         }else progress[0]=change.put("lastUpdate",System.currentTimeMillis()).put("libraryItemId","abc");
                         data="{}";
                     }else if(progress[0]!=null)data=progress[0].toString();
@@ -186,6 +189,13 @@ public class ProviderTest {
                     FireTest.check(c.books().get(0).pos==20000);
                     c.save(b,30000,true);
                     FireTest.check(c.books().get(0).done&&progress[0].getBoolean("isFinished"));
+                    Connect.Book doneBook=c.books().get(0);
+                    long stamp=1709208000000L,rev=doneBook.source.getLong("finishRevision");
+                    progress[0].put("ebookProgress",0.87);
+                    FireTest.check(c.saveFinish(doneBook,0,rev,stamp));
+                    FireTest.check(!c.saveFinish(doneBook,0,rev,stamp-86400000L));
+                    FireTest.check(c.books().get(0).source.getLong("finishedAt")==stamp);
+                    FireTest.check(progress[0].getDouble("currentTime")==30&&progress[0].getDouble("ebookProgress")==0.87);
                     places.put(b.id,"24000,false,1000");
                     c.books();FireTest.check(c.choices.containsKey(b.id));
                 }

@@ -943,6 +943,7 @@ public final class Main extends Activity {
                     if(g!=generation)return;
                     long now=SystemClock.elapsedRealtime();
                     if(now>=coverCheckAt){checkedCovers.clear();coverCheckAt=now+300000;}
+                    if(client instanceof Provider&&!((Provider)client).jelly&&insights())syncFinishLog(next);
                     books=next;lastCheck=SystemClock.elapsedRealtime();shelf(0);
                     if(client instanceof Provider&&!((Provider)client).choices.isEmpty()){
                         review((Provider)client,((Provider)client).choices.values().iterator().next());return;
@@ -1268,6 +1269,7 @@ public final class Main extends Activity {
         String key="finish:"+date.substring(0,4)+":"+b.id;
         SharedPreferences log=history();
         if(!log.contains(key))log.edit().putString(key,date).apply();
+        if(pc instanceof Provider&&!((Provider)pc).jelly)log.edit().putString("absFinish:"+b.id,date).apply();
         if(!foreground||night||!hasWindowFocus()||"Minimal".equals(tone()))return;
         ambient(false);
         Book next=Connect.nextVolume(books,b);
@@ -1428,7 +1430,124 @@ public final class Main extends Activity {
             });}
         });
     }
+    private static Calendar finishCalendar(long stamp){
+        Calendar c=Calendar.getInstance(TimeZone.getTimeZone("UTC"),Locale.ROOT);
+        c.setTimeInMillis(stamp);
+        if(c.get(Calendar.HOUR_OF_DAY)!=12||stamp%3600000L!=0)c.setTimeZone(TimeZone.getDefault());
+        return c;
+    }
+    private static String finishDay(long stamp){
+        Calendar c=finishCalendar(stamp);
+        return String.format(Locale.ROOT,"%04d-%02d-%02d",c.get(Calendar.YEAR),c.get(Calendar.MONTH)+1,c.get(Calendar.DAY_OF_MONTH));
+    }
+    private void syncFinishLog(List<Book> shelf){
+        SharedPreferences log=history();
+        SharedPreferences.Editor edit=log.edit();
+        for(Book b:shelf){
+            long stamp=b.source.optLong("finishedAt");
+            if(!b.done||stamp==0)continue;
+            String day=finishDay(stamp),key="absFinish:"+b.id;
+            String old=log.getString(key,"");
+            if(day.equals(old))continue;
+            if(old.length()==10){
+                String oldKey="finish:"+old.substring(0,4)+":"+b.id;
+                if(old.equals(log.getString(oldKey,"")))edit.remove(oldKey);
+            }
+            edit.putString("finish:"+day.substring(0,4)+":"+b.id,day).putString(key,day);
+        }
+        edit.apply();
+    }
+    private void editFinish(Book b,Provider server){
+        long stamp=b.source.optLong("finishedAt"),revision=b.source.optLong("finishRevision");
+        Calendar day=stamp==0?Calendar.getInstance():finishCalendar(stamp);
+        int g=generation;
+        android.app.DatePickerDialog.OnDateSetListener submit=(dialog,year,month,date)->{
+            if(g!=generation||pc!=server)return;
+            Calendar edited=Calendar.getInstance(TimeZone.getTimeZone("UTC"),Locale.ROOT);
+            edited.clear();edited.set(year,month,date,12,0);
+            long value=edited.getTimeInMillis();
+            if(stamp!=0&&finishDay(stamp).equals(finishDay(value)))return;
+            waitForPC();int token=generation;
+            jobs.execute(()->{
+                boolean ok=false;
+                try{ok=server.saveFinish(b,stamp,revision,value);}catch(Exception ignored){}
+                String message=ok?"Finish date saved to Audiobookshelf.":"Date not confirmed. Check the refreshed library before retrying.";
+                ui.post(()->{
+                    if(token!=generation||pc!=server)return;
+                    Toast.makeText(this,message,Toast.LENGTH_LONG).show();load();
+                });
+            });
+        };
+        if(!phone){tvFinishDate(day,submit);return;}
+        android.app.DatePickerDialog picker=new android.app.DatePickerDialog(this,submit,
+            day.get(Calendar.YEAR),day.get(Calendar.MONTH),day.get(Calendar.DAY_OF_MONTH));
+        picker.setTitle("Finished on · Audiobookshelf");
+        picker.getDatePicker().setMaxDate(System.currentTimeMillis());
+        picker.show();
+    }
+    // A TV remote can adjust each field without opening a touch calendar.
+    private void tvFinishDate(Calendar day,android.app.DatePickerDialog.OnDateSetListener submit){
+        android.app.Dialog dialog=new android.app.Dialog(this,android.R.style.Theme_Material_Dialog_NoActionBar);
+        LinearLayout column=new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);column.setPadding(px(24),px(20),px(24),px(20));
+        TextView title=new TextView(this);
+        title.setText("Finished on");title.setTypeface(Typeface.SERIF);title.setTextColor(TVArt.TEXT);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(26));column.addView(title);
+        TextView hint=new TextView(this);
+        hint.setText("Use left and right to change the date.\nSyncs with your Audiobookshelf account.");
+        hint.setTextColor(TVArt.MUTED);hint.setPadding(0,px(5),0,px(12));
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(15));column.addView(hint);
+        TextView[] rows=new TextView[4];
+        int[] fields={Calendar.DAY_OF_MONTH,Calendar.MONTH,Calendar.YEAR};
+        Runnable paint=()->{
+            rows[0].setText("‹     Day     "+day.get(Calendar.DAY_OF_MONTH)+"     ›");
+            rows[1].setText("‹     "+day.getDisplayName(Calendar.MONTH,Calendar.LONG,Locale.ENGLISH)+"     ›");
+            rows[2].setText("‹     Year     "+day.get(Calendar.YEAR)+"     ›");
+            rows[3].setText("Save date");
+        };
+        for(int i=0;i<4;i++){
+            TextView v=rows[i]=new TextView(this);
+            v.setFocusable(true);v.setFocusableInTouchMode(true);v.setGravity(Gravity.CENTER);
+            v.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(18));tvFocus(v,10,0);
+            column.addView(v,-1,px(48));
+            if(i==3)break;
+            final int index=i;
+            v.setOnClickListener(ignored->rows[index+1].requestFocus());
+            v.setOnKeyListener((view,key,event)->{
+                if(key!=KeyEvent.KEYCODE_DPAD_LEFT&&key!=KeyEvent.KEYCODE_DPAD_RIGHT)return false;
+                if(event.getAction()==KeyEvent.ACTION_DOWN){
+                    long old=day.getTimeInMillis();
+                    day.add(fields[index],key==KeyEvent.KEYCODE_DPAD_RIGHT?1:-1);
+                    Calendar today=Calendar.getInstance();
+                    if(day.get(Calendar.YEAR)<1000||day.get(Calendar.YEAR)>today.get(Calendar.YEAR)||
+                        day.get(Calendar.YEAR)==today.get(Calendar.YEAR)&&day.get(Calendar.DAY_OF_YEAR)>today.get(Calendar.DAY_OF_YEAR))
+                        day.setTimeInMillis(old);
+                    paint.run();
+                }
+                return true;
+            });
+        }
+        rows[3].setOnClickListener(v->{
+            dialog.dismiss();submit.onDateSet(null,day.get(Calendar.YEAR),day.get(Calendar.MONTH),day.get(Calendar.DAY_OF_MONTH));
+        });
+        paint.run();dialog.setContentView(column);
+        dialog.getWindow().setBackgroundDrawable(tile(0xff1a1c23,18,0));
+        dialog.getWindow().setLayout(px(430),-2);dialog.show();rows[0].requestFocus();
+    }
     private void choose(Book b){
+        if(b.done&&pc instanceof Provider&&!((Provider)pc).jelly&&b.source.has("finishRevision")
+                &&!((Provider)pc).choices.containsKey(b.id)){
+            Provider server=(Provider)pc;
+            long stamp=b.source.optLong("finishedAt");
+            String[] options={"Open book","Edit finish date"+(stamp==0?"":" · "+finishDay(stamp))};
+            java.util.function.IntConsumer select=i->{if(i==0)prepareChoice(b);else editFinish(b,server);};
+            if(phone)dialogBuilder().setTitle(b.title).setItems(options,(d,i)->select.accept(i)).show();
+            else tvMenu(b.title,options,select,null);
+            return;
+        }
+        prepareChoice(b);
+    }
+    private void prepareChoice(Book b){
         if(!(pc instanceof Provider)){offerBook(b);return;}
         Provider direct=(Provider)pc;
         if(direct.choices.containsKey(b.id)){review(direct,direct.choices.get(b.id));return;}

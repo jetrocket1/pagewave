@@ -2,9 +2,11 @@
 const libraryPages=['all','progress','series','finished','dnf'];
 const filterInputs=Array.from($('libraryFilters').querySelectorAll('input,select'));
 $('libraryPages').innerHTML=libraryPages.map((id,i)=>'<button data-do="nav" data-id="'+id+'">'+
-  ['All books','In progress','Series','Finished','DNF'][i]+'</button>').join('');
+  ['All books','In progress','Series','Finished','DNF'][i]+'</button>').join('')+
+  '<button id="libraryFind" data-do="wizFind" aria-haspopup="dialog" hidden>'+icon('search')+'Find a book</button>';
 function updateLibraryTabs(){
   $('libraryPages').hidden=!libraryPages.includes(page);
+  $('libraryFind').hidden=!ownerActive();
   for(const btn of $('libraryPages').children){
     if(btn.dataset.id===page)btn.setAttribute('aria-current','page');
     else btn.removeAttribute('aria-current');
@@ -172,7 +174,7 @@ setInterval(greetOnReturn,60000);
 
 // Move between the library views without requiring a mouse.
 $('libraryPages').onkeydown=e=>{
-  const buttons=Array.from($('libraryPages').children);
+  const buttons=Array.from($('libraryPages').children).filter(b=>!b.hidden);
   const i=buttons.indexOf(e.target);
   if(i<0||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
   const next={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:buttons.length-1}[e.key];

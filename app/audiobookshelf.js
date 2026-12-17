@@ -176,10 +176,87 @@ const AbsShelf=(()=>{
     if(next===(r.pendingPage??r.pageBase??0))return;
     r.pendingPage=next;schedule();
   }
+  const linked=b=>!!(active()&&bound(b));
+  const finishKey=b=>JSON.stringify([b.absKey,b.absId,state.absSync.user]);
+  function finishDay(stamp){
+    if(!stamp)return '';
+    const d=new Date(stamp);
+    if(!Number.isFinite(d.getTime()))throw Error('Invalid Audiobookshelf finish date.');
+    return d.getUTCHours()===12&&stamp%3600000===0?d.toISOString().slice(0,10):Library.dayKey(d);
+  }
+  function dateDecision(local,remote,base){
+    if(local===remote)return 'equal';
+    if(!local)return 'pull';
+    if(base===undefined)return remote?'conflict':'push';
+    if(base===remote)return 'push';
+    if(base===local&&remote)return 'pull';
+    return 'conflict';
+  }
+  const dateConflicts=()=>state.books.filter(b=>linked(b)&&b.done&&!b.absConflict&&
+    b.absFinish?.key===finishKey(b)&&b.absFinish.conflict);
+  function dateEdited(b){
+    if(b.absFinish?.key!==finishKey(b))b.absFinish={key:finishKey(b)};
+    b.absFinish.edited=true;
+    schedule();
+  }
+  async function syncDate(b,config,row){
+    const key=finishKey(b),prior=b.absFinish;
+    const base=prior?.key===key?prior:null;
+    if(prior?.reset||state.trackingPaused&&!base?.edited)return false;
+    const stamp=Number(row.finishedAt||0);
+    const remote=finishDay(stamp),local=Library.finishDate(state.activity,b.id);
+    const decision=base?.approved!==undefined&&base.approved!==remote&&local!==remote?
+      'conflict':dateDecision(local,remote,base?.day);
+    if(decision==='equal'&&base?.day===local&&!base.conflict&&!base.edited)return false;
+    if(decision==='conflict'){
+      if(base?.conflict&&base.remote===remote&&base.local===local)return false;
+      b.absFinish={key,conflict:true,local,remote};
+      return true;
+    }
+    if(decision==='push'){
+      const ok=await call('absFinish',{kind:'abs',account:config.account,user:config.user,item:b.absId,
+        expected:stamp,revision:String(row.lastUpdate),finishedAt:Date.parse(local+'T12:00:00Z')});
+      if(config!==active()||!bound(b)||!b.done||b.absFinish!==prior)return false;
+      if(!ok)throw Error('Finish date changed on another device. Sync again to review.');
+    }else if(decision==='pull'){
+      const error=Library.changeFinishDate(state.activity,b.id,remote);
+      if(error){
+        if(base?.conflict&&base.remote===remote&&base.local===local)return false;
+        b.absFinish={key,conflict:true,local,remote,error};
+        return true;
+      }
+    }
+    b.absFinish={key,day:decision==='pull'?remote:local};
+    return true;
+  }
+  function reviewDates(){
+    const items=dateConflicts().map(b=>({b,record:b.absFinish}));
+    modal('Choose finish dates','<div class="absReview">'+items.map(({b,record:r},i)=>
+      '<label class="absRow"><strong>'+esc(b.title)+'</strong><select name="date'+i+'"><option value="">Decide later</option>'+
+      (r.local?'<option value="local">Pagewave · '+esc(r.local)+'</option>':'')+
+      (r.remote&&!r.error?'<option value="server">Audiobookshelf · '+esc(r.remote)+'</option>':'')+
+      '</select>'+(r.error?'<small>'+esc(r.error)+'</small>':'')+'</label>').join('')+
+      '</div><p class="absText">The date you choose will sync across this account. Listening positions stay the same.</p>',
+      'Apply choices',data=>{
+        if(working||items.some(({b,record})=>!linked(b)||!b.done||b.absFinish!==record||
+            record.local!==Library.finishDate(state.activity,b.id))){
+          toast('Sync or finish dates changed. Reopen Review dates.');return false;
+        }
+        items.forEach(({b,record},i)=>{
+          const choice=data.get('date'+i);
+          if(!choice)return;
+          // Re-read before applying either direction. A newer remote change
+          // must not be overwritten by a choice made against an older date.
+          b.absFinish={key:record.key,day:choice==='local'?record.remote:record.local,
+            approved:record.remote,edited:true};
+        });
+        schedule();
+      });
+  }
   async function sync(config){
     const {map}=await read(config);
     let changed=false,visible=false;
-    const before=conflicts().length;
+    const before=conflicts().length,dateBefore=dateConflicts().length;
     try{
       for(const b of state.books){
         if(!bound(b)||b.absUnavailable||!active()||config!==state.absSync)continue;
@@ -203,6 +280,13 @@ const AbsShelf=(()=>{
         }
       }
       for(const b of state.books){
+        if(config!==active()||!bound(b)||b.absUnavailable||b.absConflict)continue;
+        const row=map.get(b.absId);
+        if(b.done&&row?.isFinished){
+          if(await syncDate(b,config,row))changed=visible=true;
+        }else if(!b.done&&b.absFinish){delete b.absFinish;changed=true;}
+      }
+      for(const b of state.books){
         if(!edition(b)||b.absUnavailable||b.reader.pendingPage==null||config!==active())continue;
         const r=b.reader,value=r.pendingPage;
         if(Math.abs(fraction(map.get(b.absId))-(r.pageBase??0))>1&&Math.abs(fraction(map.get(b.absId))-value)>1){
@@ -220,6 +304,7 @@ const AbsShelf=(()=>{
         saved();
         if(visible){if(!reading)render();updatePlayer();}
       }
+      if(dateConflicts().length>dateBefore)toast('Two finish dates saved. Choose one in Settings → Connections → Review dates.',9000);
       if(conflicts().length>before)toast('Two listening positions saved. Choose one in Settings → Connections.',9000);
     }
   }
@@ -360,7 +445,7 @@ const AbsShelf=(()=>{
       await sync(config);
       config.last=Date.now();
       if(manual)saved();
-      if(manual)toast('Audiobookshelf synced · '+added+' added · '+updated+' updated · '+conflicts().length+' to review');
+      if(manual)toast('Audiobookshelf synced · '+added+' added · '+updated+' updated · '+(conflicts().length+dateConflicts().length)+' to review');
     }catch(e){
       lastError=e.message;
       if(manual)toast('Sync paused. '+lastError,7500);
@@ -378,7 +463,7 @@ const AbsShelf=(()=>{
       (config?'<label><input type="checkbox" id="absOnly"> Audiobookshelf only</label>'+
       '<label class="absMetadata"><input type="checkbox" id="absMetadata" aria-describedby="absMetaHint"> Use Audiobookshelf metadata</label>'+
       '<small id="absMetaHint">Replace local book details and custom covers on sync. Ratings, notes and shelves stay yours.</small>'+
-      '<div class="absActions"><button class="primary" id="absNow">Sync now</button><button class="secondary" id="absReview">Review positions</button><button id="absUndo">Roll back</button></div>':
+      '<div class="absActions"><button class="primary" id="absNow">Sync now</button><button class="secondary" id="absReview">Review positions</button><button class="secondary" id="absDates">Review dates</button><button id="absUndo">Roll back</button></div>':
       '<button class="primary" id="absSetup">Preview migration</button>')+'</section>';
   }
   function bind(){
@@ -433,6 +518,9 @@ const AbsShelf=(()=>{
     $('absNow').onclick=()=>refresh(true);
     $('absReview').hidden=!n;$('absReview').textContent='Review positions ('+n+')';
     $('absReview').onclick=review;
+    const dates=dateConflicts().length;
+    $('absDates').hidden=!dates;$('absDates').textContent='Review dates ('+dates+')';
+    $('absDates').onclick=reviewDates;
     $('absUndo').onclick=()=>modal('Restore pre-migration library?',
       '<p class="absText">This restores every Windows profile to the snapshot taken before migration. Changes since then will be saved separately in your Pagewave data folder. Your Audiobookshelf server will keep its current progress. Audio files stay in place.</p><p id="absError" role="alert"></p>',
       'Restore snapshot',()=>{
@@ -587,6 +675,6 @@ const AbsShelf=(()=>{
     clearTimeout(pending);
     await refresh(false,false);
   }
-  return {playerState,saveState,resumeText,saveText,primaryEpub,controls,bind,preview,refresh,schedule,boot,flush,suggest,decide,server,importedCover};
+  return {dateDecision,linked,dateEdited,playerState,saveState,resumeText,saveText,primaryEpub,controls,bind,preview,refresh,schedule,boot,flush,suggest,decide,server,importedCover};
 })();
 if(typeof module!=='undefined')module.exports=AbsShelf;

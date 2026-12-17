@@ -512,6 +512,21 @@ Without pairing, the view only reads series. Installing Pagewave does not set up
 
 ## Ratings, series and statistics
 
+### Sync finish dates
+
+Sign in to the same Audiobookshelf account on each device. Use Windows library sync in the owner profile, direct Audiobookshelf sign-in on Android and Fire TV, and Pi Companion on iPhone. Finish date sync requires v7.14.0 or later. Other Windows profiles keep their own reading history.
+
+| Device | How to change a completed book |
+| --- | --- |
+| Windows | Open the book menu, choose **Edit finish date**, select the day and save. You can also use **Edit book → Finished on**. |
+| iPhone | Tap the date under a finished book on your Pi Companion shelf. Select a day and tap **Save date**. |
+| Android | Select the completed book, choose **Edit finish date**, pick a date and confirm. |
+| Fire TV | Select the completed book and choose **Edit finish date**. Move up and down between the day, month and year. Press left or right to change the selected field, then choose **Save date**. Back cancels. |
+
+Refresh the library on your other devices. Windows also checks periodically. If dates disagree on the first sync, or both copies changed independently, use **Settings → Connections → Audiobookshelf → Review dates**. You can keep the Windows date, use the server date or decide later. When a phone or TV detects a stale edit, refresh and check the current date before trying again.
+
+Audiobookshelf stores the latest completion. Windows retains its local history with one entry per title per year. A correction cannot replace an existing entry in another year. Listening time, bookmarks and EPUB positions stay separate. Editing a date requires a finished book. Pausing or resetting Windows statistics does not erase the date on Audiobookshelf.
+
 Open a cover to rate the book from one to five stars, or give an exceptional book six. Choose **Clear** to remove a rating. Use **All ratings** to filter or **Highest rated** to sort. **DNF** means “did not finish”. It pauses the book and keeps your place and rating. Choose **Undo DNF** in **History → Did not finish**, or play the book again.
 
 **Series** uses available metadata, titles such as “River Road, Book 2” and folders such as “River Road/Book 2 – Winter”. **Up next** skips finished and DNF books. Choose **Edit book** to fix a series, enter a fractional number such as 0.5 for a prequel, or clear its series name.

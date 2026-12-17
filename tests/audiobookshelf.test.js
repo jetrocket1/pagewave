@@ -2,6 +2,17 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {decide,suggest,server}=require('../app/audiobookshelf');
+test('finish dates require a choice on first mismatch and after independent edits',()=>{
+  const {dateDecision}=require('../app/audiobookshelf');
+  const a='2024-02-29',b='2024-03-01',c='2025-01-02';
+  assert.equal(dateDecision(a,b),'conflict');
+  assert.equal(dateDecision(a,b,c),'conflict');
+  assert.equal(dateDecision(a,b,a),'pull');
+  assert.equal(dateDecision(a,b,b),'push');
+  assert.equal(dateDecision(a,a),'equal');
+  assert.equal(dateDecision('',a),'pull');
+  assert.equal(dateDecision(a,'',a),'conflict');
+});
 test('Only a primary EPUB with a safe file identifier can be imported',()=>{
   const {primaryEpub}=require('../app/audiobookshelf');
   assert.equal(primaryEpub({ebookFile:{ino:22,metadata:{ext:'.EPUB'}}}),'22');

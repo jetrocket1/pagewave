@@ -51,6 +51,17 @@ p{line-height:1.55;max-width:32em}
 #shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(155px,15vw),1fr));gap:2.5rem 1.7rem}
 #shelf button{display:block;text-align:left;padding:0;background:none;color:inherit;border:0;min-width:0}
 #shelf button:focus{outline-offset:.45em}
+.finishedCard{min-width:0}
+.finishedCard>button:first-child{width:100%}
+#shelf .editFinish{min-height:44px;color:#ffda9b;font-size:.88rem;line-height:1.35;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.finishEditor{max-width:min(92vw,420px);box-sizing:border-box;color:#fff5e4;background:#102e2e;border:1px solid #ffffff30;border-radius:20px;padding:1.4rem}
+.finishEditor::backdrop{background:#020b0dcc}
+.finishEditor h2{font:1.7rem Georgia,serif;margin:0}
+.finishEditor input{color-scheme:dark;box-sizing:border-box;min-height:48px;min-width:0;width:100%;font:inherit;background:#0c2324;border:1px solid #ffffff67;color:inherit;border-radius:10px;padding:8px}
+.finishEditor small{display:block;margin-top:12px;line-height:1.45;color:#c3dbd5}
+.finishEditor footer{display:flex;justify-content:flex-end;gap:10px}
+.finishEditor button{font-size:1rem;min-height:44px;padding:.6em 1em}
+.finishEditor [type=submit]{background:#f6cb89;color:#102e2e}
 #shelf b,#shelf small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #shelf b{margin:.7em 0 .18em}
 #shelf small{font-weight:400}

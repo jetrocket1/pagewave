@@ -32,6 +32,16 @@ const assert = require('node:assert/strict');
     };
     assert.equal(await page.evaluate(()=>nextVolume({series:'DCC',volume:4},
       [1,8,3,5].map(volume=>({series:'DCC',volume}))).volume),5);
+    await page.locator('.editFinish').click();
+    const date=page.locator('.finishEditor input');
+    assert.equal(await date.inputValue(),'2024-02-29');
+    await date.fill('2024-03-01');
+    await capture('iphone-finish-date');
+    await press('Save date');
+    await page.getByText('Finished · 2024-03-01').waitFor();
+    await page.reload();
+    await page.getByText('Finished · 2024-03-01').waitFor();
+    console.log('PASS Companion calendar edit and reload');
     await capture('iphone-entry');
     await press('Missing books');
     await page.getByText('A Green Door',{exact:false}).first().waitFor();

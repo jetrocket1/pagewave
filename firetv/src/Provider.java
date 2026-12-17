@@ -190,6 +190,18 @@ class Provider extends Connect {
         try{return spot(b,json("api/me/progress/"+segment(ids.get(b.id)),null));}
         catch(Failure error){if(error.status==404)return new Spot(0,false);throw error;}
     }
+    // Use a date-only PATCH so an edit cannot rewind audio or move an EPUB.
+    boolean saveFinish(Book b,long expected,long revision,long stamp)throws Exception{
+        if(jelly||!b.done||!ids.containsKey(b.id)||stamp==0||stamp>System.currentTimeMillis()+86400000L)
+            return false;
+        String path="api/me/progress/"+segment(ids.get(b.id));
+        JSONObject before=json(path,null);
+        if(!before.optBoolean("isFinished")||before.optLong("finishedAt")!=expected||
+                before.getLong("lastUpdate")!=revision)return false;
+        patch(path,new JSONObject().put("finishedAt",stamp));
+        JSONObject after=json(path,null);
+        return after.optBoolean("isFinished")&&after.optLong("finishedAt")==stamp;
+    }
     int readingPlace(Book b)throws Exception{
         try{
             JSONObject row=json("api/me/progress/"+segment(ids.get(b.id)),null);
@@ -333,7 +345,11 @@ class Provider extends Connect {
         }
         if(!jelly){
             JSONObject server=progress.get(id);
-            if(server!=null&&local==null)row.put("played",server.optLong("lastUpdate"));
+            if(server!=null){
+                if(local==null)row.put("played",server.optLong("lastUpdate"));
+                if(server.optBoolean("isFinished"))row.put("finishedAt",server.optLong("finishedAt"))
+                    .put("finishRevision",server.optLong("lastUpdate"));
+            }
             Book b=new Book(row);
             if(seconds>1)merge(b,spot(b,server),false);
             return b;

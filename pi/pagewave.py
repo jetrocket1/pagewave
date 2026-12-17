@@ -1,5 +1,6 @@
 """Pagewave Companion for a Pi running Audiobookshelf. Python 3.9+, stdlib only."""
 import argparse
+from datetime import date, datetime, timezone, timedelta
 import missing
 import hashlib
 import http.client
@@ -14,7 +15,7 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "7.13.0"
+VERSION = "7.14.0"
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "app" if (ROOT / "app").is_dir() else ROOT.parent / "app"
 FILES = {"requests.js": "text/javascript", "requests.css": "text/css", "tv.js": "text/javascript", "welcome.js": "text/javascript", "portraits.js": "text/javascript",
@@ -73,7 +74,8 @@ def progress(row, duration):
     stamp = int(row["lastUpdate"])
     if not isinstance(done, bool) or not math.isfinite(at) or at < 0 or stamp <= 0:
         raise Problem(502)
-    return {"pos": round(min(at, duration) * 1000), "done": done, "played": stamp}
+    return {"pos": round(min(at, duration) * 1000), "done": done, "played": stamp,
+            "finishedAt": int(row.get("finishedAt") or 0) if done else 0}
 
 
 class Listener:
@@ -200,6 +202,31 @@ class Listener:
         self.files[key] = ([(segment(f["ino"]), str((f.get("metadata") or {}).get("filename") or f.get("filename") or "").lower())
                             for f in files], duration)
         return dict(book, duration=duration, tracks=lengths, chapters=parts, **place)
+
+    def edit_finish(self, key, duration, body):
+        try:
+            data = json.loads(body)
+            chosen = date.fromisoformat(data["date"])
+            expected = data["expected"]
+            revision = data["revision"]
+            if (chosen.isoformat() != data["date"] or chosen.year < 1000
+                    or chosen > (datetime.now(timezone.utc) + timedelta(hours=14)).date()
+                    or type(expected) is not int or type(revision) is not int):
+                raise Problem(400)
+            stamp = int(datetime(chosen.year, chosen.month, chosen.day, 12, tzinfo=timezone.utc).timestamp()*1000)
+        except (KeyError, ValueError, TypeError, OverflowError):
+            raise Problem(400)
+        with WRITES[hash((self.user, key)) % len(WRITES)]:
+            before = self.current(key, duration)
+            if not before["done"] or before["played"] != revision or before["finishedAt"] != expected:
+                raise Problem(409)
+            with self.request("api/me/progress/" + key, "PATCH", {"finishedAt": stamp}) as response:
+                if not 200 <= response.status < 300:
+                    raise Problem(401 if response.status == 401 else 502)
+            after = self.current(key, duration)
+            if not after["done"] or after["finishedAt"] != stamp:
+                raise Problem(409)
+            return after
 
     def save(self, key, data):
         if key not in self.files:
@@ -428,12 +455,14 @@ class Companion(BaseHTTPRequestHandler):
                 return self.reply({})
             if self.path == "/books/owner":
                 return self.reply(user.catalogue())
-        match = re.fullmatch(r"/(book|audio|cover|position)/([a-f0-9]{32})(?:/([0-9]{1,6}))?", self.path)
+        match = re.fullmatch(r"/(book|audio|cover|position|finish)/([a-f0-9]{32})(?:/([0-9]{1,6}))?", self.path)
         if not match or match[2] not in user.books:
             raise Problem(404)
         action, alias, index = match.groups()
         key, book = user.books[alias]
         if post:
+            if action == "finish" and not index:
+                return self.reply(user.edit_finish(key, book["duration"], body))
             if action != "position" or index or not re.fullmatch(r"\d{1,13},\d{1,13},[01],\d{1,16},[01]", body):
                 raise Problem(400)
             return self.reply(user.save(key, body))

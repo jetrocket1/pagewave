@@ -201,6 +201,7 @@ sealed class Sources {
         }
         if(!Regex.IsMatch(token,@"^abw_[A-Za-z0-9_-]{43}\z"))throw new InvalidOperationException("Enter a Wizarrd API key.");
         string binding=prefix+Hash(token)+"\n";
+        if(op=="wizStatus")return new {linked=true,paired=ApprovalKey(binding).Length==64};
         if(op=="wizRelease"&&S(p,"action")=="activity"&&!File.Exists(ApprovalPath))return new {paired=false};
         if(op=="wizRelease")return await ReleaseAction(a,url,token,binding,p);
         if(await Probe(host,8790,"/api/auth/state")!="protected")
@@ -660,6 +661,24 @@ sealed class Sources {
             if(S(me,"id")!=Segment(S(p,"user")))throw new InvalidOperationException("Audiobookshelf account changed.");
         }else if(a.user!=S(p,"user"))throw new InvalidOperationException("Audiobookshelf account changed.");
         var path="api/me/progress/"+Segment(S(p,"item"));
+        if(S(p,"op")=="absFinish"){
+            long stamp=Convert.ToInt64(p["finishedAt"]),expected=Convert.ToInt64(p["expected"]);
+            var selected=DateTimeOffset.FromUnixTimeMilliseconds(stamp);
+            if(selected.Year<1000||selected.TimeOfDay!=TimeSpan.FromHours(12)||selected.Date>DateTime.Today)
+                throw new InvalidDataException("Choose a valid finish date up to today.");
+            for(int attempt=0;attempt<2;attempt++){
+                var row=await Json(await Request(a,path));
+                if(!row.ContainsKey("isFinished")||!Convert.ToBoolean(row["isFinished"]))return false;
+                long current=row.ContainsKey("finishedAt")?Convert.ToInt64(row["finishedAt"]):0;
+                if(current==stamp)return true;
+                if(attempt!=0||current!=expected||S(row,"lastUpdate")==""||S(row,"lastUpdate")!=S(p,"revision"))return false;
+                using(var req=await Request(a,path,new StringContent(json.Serialize(new {finishedAt=stamp}),Encoding.UTF8,"application/json"))){
+                    req.Method=new HttpMethod("PATCH");
+                    using(var res=await http.SendAsync(req))Success(res);
+                }
+            }
+            return false;
+        }
         if(S(p,"op")=="absReading"){
             int value=Convert.ToInt32(p["value"]),expected=Convert.ToInt32(p["expected"]);
             if(value<0||value>1000000)throw new InvalidDataException("Invalid reading progress.");
@@ -817,7 +836,7 @@ sealed class Sources {
         }
         if(!accounts.ContainsKey(kind))throw new InvalidOperationException("Reconnect this service first.");
         var a=accounts[kind];
-        if(kind=="abs"&&(op=="wizRelease"||op=="wizSeries"||op=="wizRemove"||op=="wizOpen"))return await MissingBooks(a,p,op);
+        if(kind=="abs"&&(op=="wizStatus"||op=="wizRelease"||op=="wizSeries"||op=="wizRemove"||op=="wizOpen"))return await MissingBooks(a,p,op);
         if(op=="mappedStorage"&&(kind=="abs"||kind=="jelly"))
             return await Task.Run(()=>NetworkStorage(new Uri(a.server).Host));
         if(op=="storage"){
@@ -831,7 +850,7 @@ sealed class Sources {
         }
         if(kind=="abs"&&op=="absEpub")return await AbsEpub(a,p);
         if(kind=="abs"&&op=="absCover")return await AbsCover(a,p);
-        if(kind=="abs"&&(op=="absRead"||op=="absWrite"||op=="absReading"))return await AbsProgress(a,p);
+        if(kind=="abs"&&(op=="absRead"||op=="absWrite"||op=="absReading"||op=="absFinish"))return await AbsProgress(a,p);
         if(op=="browse")return await Browse(a,p);
         if(op=="item"&&kind=="abs")return await Json(await Request(a,"api/items/"+Segment(S(p,"item"))+"?expanded=1"));
         throw new InvalidOperationException("Unknown request.");

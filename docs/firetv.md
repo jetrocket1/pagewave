@@ -1,6 +1,6 @@
 # Pagewave for Android phones and Fire TV
 
-[Overview](../README.md) · [Latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v7.13.0) · [Pair with Windows](connect.md) · [Direct sign-in](#listen)
+[Overview](../README.md) · [Latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v7.14.0) · [Pair with Windows](connect.md) · [Direct sign-in](#listen)
 
 The same APK runs on phones and Android-based Fire TV devices. Phones use a touch layout with offline downloads. Fire TV uses a landscape player with remote controls. The screenshots below show a sample book in the Android emulator.
 
@@ -10,6 +10,8 @@ The same APK runs on phones and Android-based Fire TV devices. Phones use a touc
 </p>
 
 ## Fire TV navigation
+
+When signed in directly to Audiobookshelf, select a completed book and choose **Edit finish date**. On TV use up and down to select a field and left and right to adjust it, then choose **Save date**. Android phones use the calendar picker. [See how finish dates sync](guide.md#sync-finish-dates).
 
 **Home** opens with your current book. Select **Resume** to pick up where you left off, or move down to browse other books. If Pagewave finds the next volume in your series, it appears first in the row.
 
@@ -52,7 +54,7 @@ When you open Downloads from a connected listener’s shelf, the phone filters t
 
 ## Install on a phone
 
-On Android 7.1 or later, open the [latest release](https://github.com/jetrocket1/pagewave/releases/tag/v7.13.0) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again. Install new releases over the existing app to keep your downloads.
+On Android 7.1 or later, open the [latest release](https://github.com/jetrocket1/pagewave/releases/tag/v7.14.0) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again. Install new releases over the existing app to keep your downloads.
 
 Choose your PC, Jellyfin or Audiobookshelf. The **Listen** section below covers pairing and direct sign-in. Tap a cover to play. Tap the timeline to seek, use **Library** to stop, or leave the player open to listen with the screen locked.
 

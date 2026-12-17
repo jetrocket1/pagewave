@@ -66,6 +66,10 @@ const server=http.createServer((req,res)=>{
     if(req.method!=='PATCH')return error(405);
     let text='';req.on('data',chunk=>text+=chunk);req.on('end',()=>{
       const p=JSON.parse(text);
+      if('finishedAt' in p){
+        if(!position?.isFinished||Object.keys(p).length!==1||!Number.isSafeInteger(p.finishedAt))return error(400);
+        position.finishedAt=p.finishedAt;position.lastUpdate=Math.max(position.lastUpdate+1,Date.now());res.end();return;
+      }
       if('ebookProgress' in p){
         if(!position||Object.keys(p).length!==1||!(p.ebookProgress>=0&&p.ebookProgress<=1))return error(400);
         position.ebookProgress=p.ebookProgress;position.lastUpdate=Date.now();res.end();return;

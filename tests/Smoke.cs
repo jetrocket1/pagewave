@@ -463,7 +463,7 @@ sealed partial class Bookrest {
         var initial=ClientSize;
         ClientSize=new Size(1280,820);
         await Js("window.previousNav=state.sidebar;delete state.sidebar;navigate('all');$('status').hidden=true");
-        await Check("$('nav').querySelector('[data-side=progress]').hidden && $('libraryPages').children.length===5");
+        await Check("$('nav').querySelector('[data-side=progress]').hidden && $('libraryPages').querySelectorAll('[data-do=nav]').length===5&&!$('libraryFind').hidden");
         await Js("$('libraryPages').children[4].click()");
         await Check("page==='dnf' && document.activeElement=== $('libraryPages').children[4]");
         await Js("navigate('all');$('collapseNav').click()");
@@ -1175,6 +1175,7 @@ sealed partial class Bookrest {
             await Check("document.querySelectorAll('.gapSearch').length===2");
             await Js(@"window.beforeSingle=call;window.soloQueue=0;
               call=async(op,p)=>{
+                if(op==='wizStatus')return {linked:true,paired:true};
                 if(op!=='wizRelease')return beforeSingle(op,p);
                 if(p.action==='catalogue'&&p.query==='Amber')return {state:'catalogue',ticket:'catalog',rows:[
                   {title:'An Amber Window',author:'Della Grove',narrator:'Lee Moss',lang:'en',minutes:630,choice:'book',subtitle:'A novel',genres:['Fantasy'],rating:4.7,ratings:123,cover:'NOT_AN_IMAGE'}]};
@@ -1183,7 +1184,9 @@ sealed partial class Bookrest {
                 if(p.action==='approveSingle'&&p.ticket==='recordings'&&p.choice==='recording'){soloQueue++;return {state:'queued'}}
                 return {state:'activity',rows:soloQueue?[{single:true,book:'777',title:'An Amber Window',author:'Della Grove',anchors:[],transfer:'777@test',status:'queued'}]:[]}
               };
-              document.querySelector('[data-do=wizFind]').click();dialog.querySelector('input').value='Amber';dialog.querySelector('form').requestSubmit()");
+              document.querySelector('.gapBar [data-do=wizFind]').click();dialog.close();navigate('all');$('libraryFind').click()");
+            await WaitJs("dialog.open&&dialog.querySelector('.rqSearch input')&&page==='all'");
+            await Js("dialog.querySelector('input').value='Amber';dialog.querySelector('form').requestSubmit()");
             await WaitJs("dialog.textContent.includes('Find recordings')");
             await Check("dialog.textContent.includes('4.7')&&dialog.textContent.includes('Fantasy')&&dialog.textContent.includes('A novel')&&!dialog.querySelector('.rqEdition img')");
             await Shot("standalone");
@@ -1303,6 +1306,30 @@ sealed partial class Bookrest {
             await WaitJs("$('absOnly')");
             await Js("$('absOnly').click()");
             await Check("state.books.length===3 && !errors.length");
+            await Js(@"window.finishTest=async()=>{
+              const c=state.absSync,auth={kind:'abs',account:c.account,user:c.user,item:'book'};
+              await readPos();
+              if(!await call('absWrite',{...auth,pos:42,duration:42,done:true,revision:String(row.lastUpdate)}))throw Error('fixture finish');
+              await readPos();
+              const edit={...auth,revision:String(row.lastUpdate),expected:0,finishedAt:1709294400000};
+              if(!await call('absFinish',edit)||await call('absFinish',{...edit,finishedAt:1709208000000}))throw Error('date revision');
+              sample.done=true;sample.pos=42;delete sample.absFinish;
+              state.activity.completed[sample.id]={2024:'2024-02-29'};
+              await AbsShelf.flush();await readPos();
+              window.dateCheckReady=true;
+            };finishTest()");
+            await WaitJs("window.dateCheckReady&&sample.absFinish?.conflict&&!$('absDates').hidden");
+            await Check("row.finishedAt===1709294400000&&Library.finishDate(state.activity,sample.id)==='2024-02-29'");
+            await Js("$('absDates').click();dialog.querySelector('select').value='local';dialog.querySelector('form').requestSubmit();AbsShelf.flush().then(readPos)");
+            await WaitJs("row.finishedAt===1709208000000&&row.currentTime===42&&row.isFinished&&!sample.absFinish.conflict");
+            await Js(@"window.serverEdit=async()=>{
+              const c=state.absSync;
+              await call('absFinish',{kind:'abs',account:c.account,user:c.user,item:'book',expected:row.finishedAt,revision:String(row.lastUpdate),finishedAt:1709294400000});
+              await AbsShelf.flush();
+              await connections()
+            };serverEdit()");
+            await WaitJs("Library.finishDate(state.activity,sample.id)==='2024-03-01'&&$('absUndo')");
+            await Check("sample.done&&sample.pos===42&&!sample.absConflict");
             await Js("$('absUndo').click();dialog.querySelector('form').requestSubmit()");
             await Task.Delay(950);
             await WaitJs("!state.absSync && state.books.length===2 && current().pos===13 && !current().remote && !current().absArt && current().rating===6");

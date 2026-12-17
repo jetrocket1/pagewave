@@ -8,12 +8,12 @@ Listen in Safari with Windows switched off. The Pi serves the Pagewave player an
 
 Use a Raspberry Pi running Linux with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-7.20.0-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v7.20.0) and put them in a fresh directory on the Pi.
+1. Get the **Pagewave-7.21.0-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v7.21.0) and put them in a fresh directory on the Pi.
 2. In that directory run these commands as your normal user. Replace the example IP with the Pi's home network address.
 
 ```sh
-sha256sum -c Pagewave-7.20.0-Pi.tar.gz.sha256
-tar -xzf Pagewave-7.20.0-Pi.tar.gz
+sha256sum -c Pagewave-7.21.0-Pi.tar.gz.sha256
+tar -xzf Pagewave-7.21.0-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
@@ -23,11 +23,11 @@ The installer creates a user service called `pagewave-companion` and enables lin
 
 Open a book or tap **Continue listening** on the shelf. On a phone, use the large centre button to play or pause and the circular arrows to move 15 seconds. Tap the chapter name to jump to a chapter, or use the buttons on either side to move one chapter at a time. Tap the speed at the top right to choose a rate from 0.5× to 2×.
 
-The outer times show your position and the length of the book. The centre estimate shows how much listening time remains in the chapter at your current speed. The small cloud tick confirms a successful save. Tap **Library** to go back to your books or sign out.
+The outer times show your position and the length of the book. The centre estimate shows how much listening time remains in the chapter at your current speed. The small cloud tick confirms a successful save. Tap **Minimise** to browse while the book keeps playing. The mini-player above the bottom tabs shows your chapter and progress. Tap the title to reopen the player, use Play or Pause, or tap **×** to stop and close the book. Playback uses the same audio stream as you move between tabs. Accounts with Missing books access also get Find, Missing and Activity. You can sign out at the top of the library.
 
 ## Update an existing Pi
 
-Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **7.20.0**. The Windows and Android installers are separate.
+Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **7.21.0**. The Windows and Android installers are separate.
 
 ## Open on iPhone
 

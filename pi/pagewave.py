@@ -18,7 +18,7 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "7.20.0"
+VERSION = "7.21.0"
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "app" if (ROOT / "app").is_dir() else ROOT.parent / "app"
 FILES = {"series-picker.js": "text/javascript", "requests.js": "text/javascript", "requests.css": "text/css", "tv.js": "text/javascript", "welcome.js": "text/javascript", "portraits.js": "text/javascript",
@@ -475,7 +475,12 @@ class Companion(BaseHTTPRequestHandler):
                                     '<script defer src="/requests.js"></script>'
                                     '<script defer src="/series-picker.js"></script>'
                                     '<script defer src="/missing.js"></script></head>')
+            html = html.replace("</head>", '<link rel="stylesheet" href="/companion.css">'
+                                '<script defer src="/companion.js"></script></head>')
             return self.reply(html.encode(), mime="text/html; charset=utf-8")
+        elif self.path in ("/companion.js", "/companion.css"):
+            mime = "text/css" if self.path.endswith(".css") else "text/javascript"
+            return self.reply((ROOT / self.path[1:]).read_bytes(), mime=mime)
         elif self.path[1:] in FILES and self.path.startswith("/"):
             name = self.path[1:]
             return self.reply((ASSETS / name).read_bytes(), mime=FILES[name])

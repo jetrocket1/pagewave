@@ -43,6 +43,7 @@ window.CompanionShelf=(()=>{
   }
   main.append(top,head,tabs,query,message,list);
   function display(id,allowed){
+    window.Pocket?.permissions(allowed);
     if(!allowed)BookRequests.endSession();
     actions.hidden=id!=='library'||!allowed;main.hidden=id!=='missing'||!allowed;
     if(main.hidden){
@@ -84,6 +85,7 @@ window.CompanionShelf=(()=>{
     sheet.replaceChildren(wrap);sheet.showModal();
   }
   function paint(){
+    window.Pocket?.tab(tab);
     const byID=new Map(activity.map(b=>[b.book,b]));
     const rows=gaps.filter(b=>!byID.has(b.book)).concat(activity);
     for(const b of tabs.children){
@@ -179,5 +181,5 @@ window.CompanionShelf=(()=>{
       }
     }
   }
-  return {screen:display};
+  return {screen:display,enter,catalogue,current:()=>tab};
 })();

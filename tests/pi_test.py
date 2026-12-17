@@ -36,6 +36,9 @@ class Shelf(BaseHTTPRequestHandler):
             return self.send({"user": {"id":"user", "username":"reader", "accessToken":"expired",
                                        "refreshToken":"privateRefresh"}})
         if self.path == "/auth/refresh":
+            # Consume the POST before closing the loopback connection. An unread
+            # body can cause a TCP reset on Windows during repeated restarts.
+            assert json.loads(self.rfile.read(int(self.headers["Content-Length"]))) == {}
             if self.headers.get("x-refresh-token") != getattr(self.server, "refresh", "privateRefresh"):
                 return self.send({}, 401)
             if getattr(self.server, "offline", False):
@@ -289,12 +292,18 @@ def main():
             with wave.open(buf, "wb") as wav:
                 wav.setparams((1, 2, 8000, 4000, "NONE", ""))
                 wav.writeframes(bytes(8000))
-            silence = buf.getvalue()
+            short_audio = buf.getvalue()
+        with io.BytesIO() as buf:
+            with wave.open(buf, "wb") as wav:
+                wav.setparams((1, 2, 8000, 480000, "NONE", ""))
+                wav.writeframes(bytes(960000))
+            long_audio = buf.getvalue()
 
         class MediaFixture(pagewave.Companion):
             def do_GET(self):
-                if self.path not in ("/audio/ga1/0", "/audio/ga1/1", "/audio/ga2/0"):
+                if self.path not in ("/audio/ga1/0", "/audio/ga1/1", "/audio/ga2/0", "/audio/ga3/0"):
                     return super().do_GET()
+                silence = long_audio if self.path == "/audio/ga3/0" else short_audio
                 span = self.headers.get("Range")
                 start, stop = span[6:].split("-") if span else ("0", "")
                 start, stop = int(start), min(len(silence)-1, int(stop or len(silence)-1))
@@ -310,7 +319,7 @@ def main():
         server.RequestHandlerClass = MediaFixture
         upstream.row.update(isFinished=True, currentTime=84, finishedAt=1709208000000, ebookProgress=.42)
         subprocess.run(["node", str(ROOT/"tests/pi_webkit.cjs")], check=True,
-                       env=dict(os.environ, TEST_PORT=str(server.server_port)), timeout=60)
+                       env=dict(os.environ, TEST_PORT=str(server.server_port)), timeout=105)
         assert upstream.row["finishedAt"] == 1709294400000 and upstream.row["currentTime"] == 84
         assert upstream.row["ebookProgress"] == .42
         upstream.row.update(isFinished=False,currentTime=15,finishedAt=None)

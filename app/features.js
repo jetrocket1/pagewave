@@ -250,32 +250,41 @@ const MissingBooks=(()=>{
   let checking=false,again=false,offline=false,watchEpoch=0;
   const transferStates=new Set(['queued','downloading','paused','stalled','checking','problem','arrived']);
   const schedule=seconds=>host.postMessage('liveDelay:'+seconds);
+  let importJob=null,noticeKind='';
   function dismiss(){
+    noticeKind='';
     $('importNotice').hidden=true;
     host.postMessage('clearImportAlert');
   }
   function stop(){
-    watchEpoch++;again=false;offline=false;schedule(0);dismiss();
+    importJob=null;watchEpoch++;again=false;offline=false;schedule(0);dismiss();
   }
   function openActivity(){
     if(!account()||switchingListener||document.querySelector('dialog[open]'))return;
     dismiss();navigate('series');view='activity';load();
   }
+  function notifyImport(outcome,title,detail=''){
+    if(state.importAlerts===false)return;
+    noticeKind=outcome;
+    $('importHeading').textContent=({ready:'Ready to import',imported:'Import complete',attention:'Import needs attention'})[outcome];
+    $('importTitle').textContent=title;
+    $('importDetail').textContent=detail;
+    $('importDetail').hidden=!detail;
+    $('importNotice').hidden=false;
+    call('wizAlert',{outcome}).catch(()=>{}); // The in-app alert works if Windows silences banners.
+  }
   function announce(rows,id){
-    const ready=rows.filter(r=>r.ready);
+    const ready=rows.filter(r=>r.ready&&r.book!==importJob?.book);
     const seen=state.importNotices?.account===id?state.importNotices.seen:[];
     const fresh=ready.filter(r=>!seen.includes(r.transfer));
     const banner=$('importNotice');
-    if(!ready.length||state.importAlerts===false){
+    if((!ready.length&&noticeKind==='ready')||state.importAlerts===false){
       if(!banner.hidden)dismiss();
     }
     if(!fresh.length)return;
     state.importNotices={account:id,seen:[...new Set([...seen,...fresh.map(r=>r.transfer)])].slice(-500)};
     saved();
-    if(state.importAlerts===false)return;
-    $('importTitle').textContent=fresh.length===1?fresh[0].title:fresh.length+' recordings';
-    banner.hidden=false;
-    call('wizAlert').catch(()=>{}); // The in-app alert works if Windows silences banners.
+    notifyImport('ready',fresh.length===1?fresh[0].title:fresh.length+' recordings');
   }
   function repaint(){
     const active=document.activeElement,container=$('collection');
@@ -401,9 +410,61 @@ const MissingBooks=(()=>{
         return false;
       });
   }
+  function importProblem(reply){
+    if(reply.state==='blocked'&&reply.message)return reply.message;
+    if(reply.state==='changed')return 'The review expired or the recording changed. Review it again in Activity.';
+    if(reply.state==='busy')return 'Another import is in progress. Try again shortly.';
+    return 'Couldn’t confirm the import. Refresh Activity before trying again.';
+  }
+  // A lost reply may still mean the server started. Only retry status reads.
+  async function followImport(job,choice,current){
+    const until=Date.now()+10*60*1000;
+    let reply={state:'importing'},failures=0;
+    if(choice){
+      try{reply=await call('wizRelease',{...job,action:'approveImport',choice});}
+      catch{ /* Check the original ticket below. */ }
+    }
+    while(current()&&['checking','importing'].includes(reply?.state)&&Date.now()<until){
+      await new Promise(resolve=>setTimeout(resolve,1500*(1+failures)));
+      if(!current())break;
+      try{
+        reply=await call('wizRelease',{...job,action:'importStatus'});
+        failures=0;
+      }catch{
+        if(++failures>=3)break;
+      }
+    }
+    return reply||{state:'uncertain'};
+  }
+  // The owner session owns the ticket. Closing the review or browsing away
+  // must never stop tracking it or bring the listener back to Activity.
+  async function trackImport(book,title,ticket,choice){
+    if(importJob||!ticket||!bound||bound!==account()||switchingListener)return;
+    const job=importJob={...args(),book,ticket};
+    const current=()=>job===importJob&&job.account===account()&&!switchingListener;
+    dialog.close();
+    dismiss();
+    repaint();
+    const progress='Importing in the background · '+title;
+    toast(progress);
+    const reply=await followImport(job,choice,current);
+    const active=current();
+    if(job===importJob)importJob=null;
+    if($('status').textContent===progress)$('status').hidden=true;
+    if(!active)return;
+    const ok=reply.state==='imported';
+    const detail=ok?'Sync your library after Audiobookshelf scans the folder.':importProblem(reply);
+    if(state.importAlerts!==false)notifyImport(ok?'imported':'attention',title,detail);
+    else if(!ok)toast(detail,7000);
+    if(page==='series'&&view==='activity'&&bound===job.account){
+      if(!dialog.open){load();return;}
+      repaint();
+    }
+    watch();
+  }
   function reviewImport(book){
     const group=groups().find(g=>g.books.some(b=>b.book===book&&['verified','review'].includes(b.status)));
-    if(!group||!result.paired)return;
+    if(!group||!result.paired||importJob||bound!==account())return;
     const seq=request;
     dialog.innerHTML='<section class="releaseSheet">'+dialogHeader('Review import')+
       '<div id="importPreview" tabindex="-1"></div></section>';
@@ -412,10 +473,12 @@ const MissingBooks=(()=>{
     const current=()=>seq===request&&bound===account()&&page==='series'&&dialog.open&&panel===$('importPreview');
     const later='<button class="secondary" data-do="close">Later</button>';
     let ticket='',choice='',pending=false;
+    let title=group.books.find(b=>b.book===book).title;
     function status(text,refresh=false){
       panel.innerHTML='<p role="status">'+esc(text)+'</p>'+(refresh?'<div class="actions"><button class="secondary" data-import="refresh">Refresh activity</button></div>':'');
     }
     function preview(d){
+      title=d.title||title;
       const checks=[...d.checks].sort((a,b)=>Number(b.status==='warn')-Number(a.status==='warn'));
       const count=(n,unit)=>n+' '+unit+(n===1?'':'s');
       panel.innerHTML='<div class="releaseBook">'+cover(group.anchor)+'<div><small>'+esc(d.series||group.name)+
@@ -433,45 +496,40 @@ const MissingBooks=(()=>{
       if(check)check.onchange=()=>panel.querySelector('[data-import=approve]').disabled=!check.checked;
       panel.focus({preventScroll:true});
     }
-    async function run(commit){
-      if(pending||!current()||(commit&&!choice))return;
+    async function prepare(){
       pending=true;
-      status(commit?'Importing the recording on your server…':'Checking the recording and destination…');
-      const ask=action=>call('wizRelease',{...args(),book,action,ticket,choice});
-      const uncertain='Couldn’t confirm the import. Refresh Activity before trying again.';
-      let started=commit;
+      status('Checking the recording and destination…');
+      const ask=action=>call('wizRelease',{...args(),book,action,ticket});
       try{
-        let reply=await ask(commit?'approveImport':'reviewImport');
-        if(!commit)ticket=reply.ticket;
+        let reply=await ask('reviewImport');
+        ticket=reply.ticket;
         const until=Date.now()+10*60*1000;
-        while(current()&&['checking','importing'].includes(reply.state)){
-          if(reply.state==='importing')started=true;
+        while(current()&&reply.state==='checking'){
           if(Date.now()>until)throw new Error('The server is still busy. Refresh Activity shortly.');
-          await new Promise(resolve=>setTimeout(resolve,started?1500:550));
+          await new Promise(resolve=>setTimeout(resolve,550));
           if(!current())return;
           reply=await ask('importStatus');
         }
         if(!current())return;
-        if(reply.state==='review'&&!started){
+        if(reply.state==='review'&&ticket&&reply.choice){
           choice=reply.choice;
           preview(reply.details);
-        }else if(reply.state==='imported'){
+        }else if(reply.state==='importing'&&ticket)trackImport(book,title,ticket);
+        else if(reply.state==='imported'){
           dialog.close();load();
           toast('Imported. The book will appear after Audiobookshelf scans the folder.',7000);
-        }else if(reply.state==='blocked')status(reply.message,true);
-        else if(reply.state==='changed')status('The review has expired or the recording has changed. Refresh Activity to review it again.',true);
-        else if(reply.state==='busy')status('Another import is in progress. Try again shortly.',true);
-        else status(started||reply.state==='uncertain'?uncertain:'Couldn’t prepare the review. Check that the server supports import approvals.',true);
-      }catch(e){if(current())status(started?uncertain:e.message,true);}
+        }else if(['blocked','changed','busy','uncertain'].includes(reply.state))status(importProblem(reply),true);
+        else status('Couldn’t prepare the review. Check that the server supports import approvals.',true);
+      }catch(e){if(current())status(e.message,true);}
       finally{pending=false;}
     }
     panel.onclick=e=>{
       const button=e.target.closest('[data-import]');
       if(!button||button.disabled||pending||!current())return;
       if(button.dataset.import==='refresh'){dialog.close();load();}
-      else if(button.dataset.import==='approve')run(true);
+      else if(button.dataset.import==='approve'&&choice)trackImport(book,title,ticket,choice);
     };
-    run(false);
+    prepare();
   }
   function releases(book){
     const group=groups().find(g=>g.books.some(b=>b.book===book&&b.status==='missing'));
@@ -694,9 +752,10 @@ const MissingBooks=(()=>{
   const category=b=>['missing','upcoming'].includes(b.status)?b.status:'activity';
   function row(b){
     const date=/^(19|20)\d\d-\d\d-\d\d$/.test(b.date)?new Date(b.date+'T12:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'Date to be confirmed';
-    const label=category(b)==='activity'?({queued:'Queued',paused:'Paused',stalled:'Waiting for peers',checking:'Checking files',problem:'Client error',review:'Review needed',failed:'Failed',downloading:'Downloading',searching:'Searching',verified:'Verified',arrived:'Verifying',imported:'Imported · Awaiting sync'})[b.status]||'Check Wizarrd':date;
-    const find=result.paired&&['review','verified'].includes(b.status)?
-      '<button class="gapSearch" data-do="wizImport" data-book="'+esc(b.book)+'" aria-label="Review import for '+esc(b.title)+'">Review import</button>':
+    const importing=importJob?.account===bound&&importJob.book===b.book;
+    const label=importing?'Importing…':category(b)==='activity'?({queued:'Queued',paused:'Paused',stalled:'Waiting for peers',checking:'Checking files',problem:'Client error',review:'Review needed',failed:'Failed',downloading:'Downloading',searching:'Searching',verified:'Verified',arrived:'Verifying',imported:'Imported · Awaiting sync'})[b.status]||'Check Wizarrd':date;
+    const find=importing?'':result.paired&&['review','verified'].includes(b.status)?
+      '<button class="gapSearch" '+(importJob?'disabled title="Wait for the current import to finish" ':'')+'data-do="wizImport" data-book="'+esc(b.book)+'" aria-label="Review import for '+esc(b.title)+'">Review import</button>':
       b.status==='missing'&&result.paired?'<button class="gapSearch" data-do="wizSearch" data-book="'+esc(b.book)+'" aria-label="Search for '+esc(b.title)+'">'+icon('search')+'Search</button>':'';
     return '<li><span class="gapVolume">'+(b.volume?'#'+esc(b.volume):'—')+'</span><div><strong>'+esc(b.title)+'</strong><small>'+esc(b.author)+'</small>'+transferMeter(b.transfer)+'</div><span class="gapDate">'+esc(label)+'</span>'+(find||transferButtons(b))+'</li>';
   }

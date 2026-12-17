@@ -10,6 +10,7 @@ footer:not([hidden])~#importNotice{bottom:126px}
 #importNotice>div{min-width:0}
 #importNotice strong{color:var(--green)}
 #importNotice span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#importNotice small{display:block;margin-top:4px;overflow-wrap:anywhere}
 #importNotice button{flex:none}
 body.member #importNotice,body.mini #importNotice{display:none}
 

@@ -502,7 +502,8 @@ With the Windows owner profile and the [v7.8 server integration](../pi/wizarrd/R
 1. Choose **Refresh**. When verification finishes, choose **Review import** beside the recording.
 2. Compare the release, narrator, file count, size and destination. The folder shown is relative to your server’s library root. Expand the verification checks to see details. Warnings require acknowledgement.
 3. Choose **Later** to leave the recording untouched or **Approve import** to add it to a new folder. The server checks the files and destination again. Reviews expire after ten minutes.
-4. **Imported · Awaiting sync** means the files are in place and the library is catching up. Give Audiobookshelf time to scan and Pagewave time to sync. Refresh Activity if you closed the dialog while the import was running.
+4. On Windows, the review closes and [the import runs in the background](wizarrd.md#background-imports-on-windows). Keep listening with **Import alerts** enabled to see a notice when it finishes or needs attention.
+5. **Imported · Awaiting sync** means the files are in place. Give Audiobookshelf time to scan, then sync your library. If you closed Pagewave, refresh Activity before trying again.
 
 This workflow supports single torrent recordings for monitored series. It cannot force failed checks, overwrite an existing book, merge into a folder, import a bundle or delete a recording. Automatic imports keep their existing policy. If a check blocks the import, resolve the issue on the server before trying again.
 

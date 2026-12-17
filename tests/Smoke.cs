@@ -1296,20 +1296,35 @@ sealed partial class Bookrest {
             await WaitJs("state.importNotices.seen.includes('26@test')");
             await Check("!state.importAlerts&&$('importNotice').hidden&&progressAlerts===1");
             await Js("$('gapAlerts').click();call=liveCall;delete demoBook.transfer");
+            web.IsMuted=true;
+            await Js("start(sample,22)");
+            await WaitJs("current()===sample&&!audio.paused&&audio.currentTime>22.1");
             await Js(@"window.transfer=wizData.editions[0].books.find(b=>b.book==='25');
-              window.filesApproved=0;
+              window.filesApproved=0;window.importOutcomes=[];window.statusChecks=0;
               call=async(op,p)=>{
+                if(op==='wizAlert'){importOutcomes.push(p.outcome);return true}
                 if(op==='wizSeries')return wizData;
                 if(op==='wizRelease'&&p.action==='activity')return {state:'activity',rows:[]};
                 if(op!=='wizRelease')return normalCall(op,p);
                 if(p.action==='reviewImport')return {state:'checking',ticket:'import-job'};
+                if(p.action==='importStatus'&&window.awaitingFiles){
+                  if(p.ticket!=='import-job'||p.book!=='25'||p.choice)throw Error('Incorrect status request');
+                  if(++statusChecks===1)throw Error('Network interrupted');
+                  window.awaitingFiles=false;transfer.status='imported';return {state:'imported'};
+                }
                 if(p.action==='importStatus')return {state:'review',choice:'checked',details:{
                   title:'Harbour Lights',author:'A. Writer',series:'The Demo Series',volume:'5',narrator:'Robin Reed',
                   release:'Harbour Lights · Unabridged',source:'The Audio Library',size:643000000,audio:1,files:2,
                   destination:'The Demo Series/05 - Harbour Lights',warning:true,checks:[
                     {status:'ok',name:'Audio',text:'One M4B file'},
                     {status:'warn',name:'Runtime',text:'12 minutes longer than the catalogue edition.'}]}};
-                if(p.action==='approveImport'){filesApproved++;window.importMessage=p;transfer.status='imported';return {state:'imported'}}
+                if(p.action==='approveImport'){
+                  filesApproved++;window.importMessage=p;
+                  if(filesApproved===1)return {state:'blocked',message:'Destination unavailable.'};
+                  window.awaitingFiles=true;
+                  if(filesApproved===3)throw Error('Approval response lost');
+                  return {state:'importing'};
+                }
                 throw new Error('Unexpected request')};
               document.querySelector('[data-do=wizImport]').click()");
             await WaitJs("dialog.querySelector('[data-import=approve]')?.disabled");
@@ -1320,9 +1335,29 @@ sealed partial class Bookrest {
             await Js("document.querySelector('[data-do=wizImport]').click()");
             await WaitJs("dialog.querySelector('.importAck input')");
             await Js("dialog.querySelector('.importAck input').click();window.importButton=dialog.querySelector('[data-import=approve]');importButton.click();importButton.click()");
-            await WaitJs("!dialog.open&&filesApproved===1&&$('collection').textContent.includes('Awaiting sync')");
+            await WaitJs("!dialog.open&&filesApproved===1&&importOutcomes.join()==='attention'&&document.querySelector('[data-do=wizImport]')");
+            await Check("!$('importNotice').hidden&&$('importDetail').textContent==='Destination unavailable.'");
+            await Js("$('dismissImport').click();document.querySelector('[data-do=wizImport]').click()");
+            await WaitJs("dialog.querySelector('.importAck input')");
+            await Js("dialog.querySelector('.importAck input').click();window.playingBefore=audio.currentTime;window.importButton=dialog.querySelector('[data-import=approve]');importButton.click();importButton.click()");
+            await Check("!dialog.open&&filesApproved===2&&$('collection').textContent.includes('Importing…')&&!document.querySelector('[data-do=wizImport]')");
+            await Js("navigate('all');MissingBooks.watch()");
+            await WaitJs("!$('importNotice').hidden&&importOutcomes.join()==='attention,imported'");
+            await Check("page==='all'&&!dialog.open&&current()===sample&&!audio.paused&&audio.currentTime>playingBefore+1&&statusChecks===2&&filesApproved===2");
+            await Check("$('importTitle').textContent==='Harbour Lights'&&$('importHeading').textContent==='Import complete'");
+            await Shot("background-import");
+            await Js("start(sample,22,false);$('noticeActivity').click()");
+            await WaitJs("$('importNotice').hidden&&$('collection').textContent.includes('Awaiting sync')&&sample.pos===22");
             await Check("!document.querySelector('[data-do=wizImport]')&&importMessage.book==='25'&&importMessage.ticket==='import-job'&&importMessage.choice==='checked'&&!importMessage.path&&!importMessage.overwrite");
-            await Js("document.querySelector('[data-view=missing]').click();$('search').value='crossing';render()");
+            await Js("$('gapAlerts').click();transfer.status='review';render();document.querySelector('[data-do=wizImport]').click()");
+            await WaitJs("dialog.querySelector('.importAck input')");
+            await Js("dialog.querySelector('.importAck input').click();dialog.querySelector('[data-import=approve]').click();navigate('all');navigate('series');document.querySelector('[data-view=missing]').click()");
+            await WaitJs("document.querySelector('[data-view=activity]')");
+            await Js("document.querySelector('[data-view=activity]').click()");
+            await Check("$('collection').textContent.includes('Importing…')&&!document.querySelector('[data-do=wizImport]')");
+            await WaitJs("$('collection').textContent.includes('Awaiting sync')&&statusChecks===3");
+            await Check("filesApproved===3&&$('importNotice').hidden&&importOutcomes.length===2&&!dialog.open");
+            await Js("$('gapAlerts').click();document.querySelector('[data-view=missing]').click();$('search').value='crossing';render()");
             await Check("document.querySelectorAll('.gapSeries li').length===1");
             await Js("call=()=>new Promise(r=>window.finishWiz=r);document.querySelector('[data-do=wizReload]').click();navigate('all');finishWiz(wizData);call=normalCall");
             await Check("!MissingBooks.active()&&!document.querySelector('.gapSeries')&&sample.pos===22");

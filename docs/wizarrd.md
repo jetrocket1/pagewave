@@ -125,6 +125,12 @@ Choose **Review import** when it appears. Download approval and import approval 
 
 Check the narrator, recording, track count, running time and new folder. In this example the runtime differs by 12 minutes. Choose **Later** to investigate, or acknowledge the warning if you have verified the edition. **Approve import** adds the recording in a new folder. Pagewave cannot override failed checks, replace an existing book or merge folders.
 
+### Background imports on Windows
+
+From v7.24.0, **Approve import** closes the review immediately. Keep listening, browse your library or minimise Pagewave. **Activity** shows **Importing…** while Wizarrd processes one recording at a time.
+
+Leave **Import alerts** on for a completion or problem notice. When Pagewave is in the background, Windows can also show a notification. Choose **View activity** to return to the queue. Keep the owner profile open to receive updates. If you close Pagewave or lose the connection, check Activity before trying again. Pagewave retries status checks without resending your approval.
+
 **Imported · Awaiting sync** means the server has placed the files. Allow Audiobookshelf to scan, then choose **Settings → Connections → Sync now** on Windows. Check **My Library → All books** for a single playable copy. On Android, Fire TV and [iPhone Companion](../pi/README.md#open-on-iphone), refresh the library using the same Audiobookshelf account.
 
 ## Multipart GraphicAudio books

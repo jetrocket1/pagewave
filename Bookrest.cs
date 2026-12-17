@@ -41,7 +41,7 @@ sealed partial class Bookrest : Form {
         ShowDesktop();
         Send(new {type="showActivity"});
     }
-    void AlertReady(){
+    void AlertImport(string outcome){
 #if !TEST
         ClearImportAlert();
         if(Visible&&WindowState!=FormWindowState.Minimized&&ContainsFocus)return;
@@ -49,7 +49,10 @@ sealed partial class Bookrest : Form {
             importAlert=new NotifyIcon{Icon=Icon,Text="Pagewave",Visible=true};
             importAlert.BalloonTipClicked+=(s,e)=>ActivityClicked();
             importAlert.MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left)ActivityClicked();};
-            importAlert.ShowBalloonTip(12000,"Pagewave","Ready to import. Open Activity to review completed downloads.",ToolTipIcon.Info);
+            string message=outcome=="imported"?"Import complete. Sync your library after Audiobookshelf scans the folder.":
+                outcome=="attention"?"Import needs attention. Open Activity to check the recording.":
+                "Ready to import. Open Activity to review completed downloads.";
+            importAlert.ShowBalloonTip(12000,"Pagewave",message,outcome=="attention"?ToolTipIcon.Warning:ToolTipIcon.Info);
             alertClock.Start();
         }catch{ClearImportAlert();} // The in-app alert remains available.
 #endif
@@ -259,7 +262,7 @@ sealed partial class Bookrest : Form {
                     object result;
                     if((op=="wizAlert"||op=="wizRelease"||op=="wizSeries"||op=="wizRemove"||op=="wizOpen")&&await web.ExecuteScriptAsync("Boolean(ownerActive() && state.absSync)")!="true")
                         throw new InvalidOperationException("Only the library owner can use Wizarrd.");
-                    if(op=="wizAlert"){AlertReady();result=true;}
+                    if(op=="wizAlert"){AlertImport(Sources.S(args,"outcome"));result=true;}
                     else if(op=="waveTile")result=await WaveTile(args);
                     else if(op=="attach"){
                         if(path==null||!path.EndsWith(".epub",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Choose an EPUB file.");

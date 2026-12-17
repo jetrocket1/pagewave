@@ -109,19 +109,98 @@ final class BookRequests {
         }
         return list;
     }
+    static final class Match {
+        final JSONObject book, result;
+        final String volume;
+        JSONObject selected;
+        Match(JSONObject book,JSONObject result){
+            this.book=book;this.result=result;
+            String n=book.optString("volume","").trim();
+            volume=n.isEmpty()?"title:"+book.optString("title").trim().toLowerCase(Locale.ROOT):"v:"+n;
+        }
+        String title(){
+            String n=book.optString("volume","").trim();
+            return (n.isEmpty()?"":"#"+n+"   ")+book.optString("title");
+        }
+    }
+    static final class Batch {
+        final String name;
+        final List<JSONObject> tracked;
+        final List<Match> matches=new ArrayList<>();
+        boolean submitted;
+        Batch(String name,List<JSONObject> tracked){this.name=name;this.tracked=tracked;}
+        void find(Api api,Wait wait,java.util.function.Consumer<String> progress)throws Exception{
+            JSONObject cat=tracked==null?run(api,wait,"catalogue","0","","",name):null;
+            if(cat!=null&&!"catalogue".equals(cat.optString("state")))throw new IOException();
+            List<JSONObject> eligible=new ArrayList<>();
+            Set<String> seen=new HashSet<>();
+            for(JSONObject b:cat==null?tracked:rows(cat)){
+                String id=b.optString(cat==null?"book":"choice","");
+                String status=b.optString("status");
+                if(cat==null?!"missing".equals(status):!name.equalsIgnoreCase(b.optString("series","").trim())
+                    ||"upcoming".equals(status)||"listed".equals(status))continue;
+                if(!id.isEmpty()&&seen.add(id))eligible.add(b);
+            }
+            for(JSONObject b:eligible){
+                progress.accept("Searching "+(matches.size()+1)+" of "+eligible.size()+" · "+b.optString("title"));
+                JSONObject result=cat==null?run(api,wait,"start",b.getString("book"),"","",""):
+                    run(api,wait,"recordings","0",cat.getString("ticket"),b.getString("choice"),"");
+                matches.add(new Match(b,result));
+            }
+        }
+        void select(Match match,JSONObject recording){
+            for(Match other:matches)if(match.volume.equals(other.volume))other.selected=null;
+            match.selected=recording;
+        }
+        int count(){
+            int n=0;for(Match m:matches)if(m.selected!=null)n++;
+            return n;
+        }
+        String total(){
+            long bytes=0;
+            for(Match m:matches)if(m.selected!=null)bytes+=m.selected.optLong("size");
+            return count()+" selected · "+Math.round(bytes/1048576.0)+" MiB";
+        }
+        String send(Api api,Wait wait,java.util.function.Consumer<String> progress)throws Exception{
+            if(submitted||count()==0)throw new IllegalStateException();
+            submitted=true;
+            int queued=0,attempted=0;
+            StringBuilder problems=new StringBuilder();
+            for(Match m:matches){
+                if(m.selected==null)continue;
+                progress.accept("Sending "+(++attempted)+" of "+count()+" · "+m.title());
+                String state;
+                try{
+                    state=run(api,wait,tracked==null?"approveSingle":"approve",m.book.optString("book","0"),
+                        m.result.getString("ticket"),m.selected.getString("choice"),"").optString("state");
+                }catch(IOException e){state="uncertain";}
+                if("queued".equals(state))queued++;
+                else if(Arrays.asList("changed","busy","blocked").contains(state))
+                    problems.append("\n").append(m.title()).append(" · Not queued");
+                else{
+                    problems.append("\n").append(m.title()).append(" · Unconfirmed. Check Activity before retrying.");
+                    break;
+                }
+            }
+            if(attempted<count())problems.append("\n").append(count()-attempted).append(" not sent.");
+            return queued+" of "+count()+" queued."+problems;
+        }
+    }
     static List<JSONObject> filter(JSONObject gaps,JSONObject activity,String tab){
         List<JSONObject> active=rows(activity);
         if("activity".equals(tab))return active;
         Set<String> ids=new HashSet<>();
         for(JSONObject item:active)ids.add(item.optString("book"));
         List<JSONObject> list=new ArrayList<>();
+        int groupIndex=0;
         for(JSONObject group:rows(gaps)){
+            groupIndex++;
             JSONArray books=group.optJSONArray("books");
             if(books==null)continue;
             for(int i=0;i<books.length();i++){
                 JSONObject b=books.optJSONObject(i);
                 if(b==null||!tab.equals(b.optString("status"))||ids.contains(b.optString("book")))continue;
-                try{b.put("series",group.optString("series"));}catch(JSONException ignored){continue;}
+                try{b.put("series",group.optString("series")).put("groupIndex",groupIndex);}catch(JSONException ignored){continue;}
                 list.add(b);
             }
         }

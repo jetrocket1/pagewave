@@ -9,8 +9,12 @@ window.CompanionShelf=(()=>{
   const entry=button('Missing books',()=>enter('missing'));
   entry.id='missingBooks';
   const actions=node('div',null,'msActions');
+  function catalogue(){
+    BookRequests.openCatalogue(sheet,profile?.searchScope,api,complete,name=>
+      SeriesPicker.open(sheet,api,name,null,()=>enter('activity'),catalogue));
+  }
   const shortcut=button('Find a book',()=>{
-    if(!actions.hidden&&profile?.missing&&screen==='library')BookRequests.openCatalogue(sheet,profile?.searchScope,api,complete);
+    if(!actions.hidden&&profile?.missing&&screen==='library')catalogue();
   },true);
   actions.hidden=true;actions.append(shortcut,entry);
   const filters=node('div',null,'msFilters');
@@ -20,7 +24,7 @@ window.CompanionShelf=(()=>{
   $('findBook').setAttribute('aria-label','Filter my library by title, author or narrator');
   const home=button('‹  Library',()=>library()),refresh=button('Refresh',()=>enter(tab));
   const top=node('div',null,'msTop'),head=node('div',null,'msTop');
-  const find=button('Find a book',()=>BookRequests.openCatalogue(sheet,profile?.searchScope,api,complete),true);
+  const find=button('Find a book',catalogue,true);
   top.append(home,refresh);head.append(node('h1','Missing books'),find);
   const tabs=node('div',null,'msTabs'),query=node('input'),message=node('p'),list=node('div');
   tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Book status');
@@ -93,7 +97,15 @@ window.CompanionShelf=(()=>{
       if((labels[b.status]?b.status:'activity')!==tab)continue;
       if(!join([b.title,b.author,b.series]).toLowerCase().includes(filter))continue;
       const group=b.series||(b.single?'Catalogue requests':'Series downloads');
-      if(last!==group){fragment.append(node('h2',group));last=group;}
+      if(tab==='missing'&&b.series){
+        if(last!==b.group){
+          const heading=node('div',null,'msGroup');
+          const volumes=rows.filter(r=>r.status==='missing'&&r.group===b.group);
+          heading.append(node('h2',group),button('Search series',()=>
+            SeriesPicker.open(sheet,api,group,volumes,()=>enter('activity'))));
+          fragment.append(heading);last=b.group;
+        }
+      }else if(last!==group){fragment.append(node('h2',group));last=group;}
       const row=node('article'),info=node('div');
       info.append(node('strong',(b.volume?'#'+b.volume+'  ·  ':'')+b.title));
       if(b.author)info.append(node('small',b.author));
@@ -129,6 +141,7 @@ window.CompanionShelf=(()=>{
       if(!document.hidden&&!sheet.open){
         const data=await api({action:'activity'});
         if(key!==epoch)return;
+        if(sheet.open){timer=setTimeout(()=>watch(key),5000);return;}
         const changed=JSON.stringify(data.rows)!==JSON.stringify(activity);
         if(unavailable)signal('');
         if(changed||unavailable){
@@ -155,7 +168,7 @@ window.CompanionShelf=(()=>{
     try{
       const [series,live]=await Promise.all([api({action:'gaps'}),api({action:'activity'})]);
       if(key!==epoch)return;
-      gaps=series.rows.flatMap(e=>e.books.map(b=>({...b,series:e.series})));
+      gaps=series.rows.flatMap((e,group)=>e.books.map(b=>({...b,series:e.series,group})));
       activity=live.rows;unavailable=false;signal(text);paint();
       timer=setTimeout(()=>watch(key),activity.length?5000:15000);
     }catch{if(key===epoch){unavailable=true;signal('Could not load Wizarrd. Check your server and tap Refresh.');}}

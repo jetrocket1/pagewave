@@ -1172,6 +1172,18 @@ sealed partial class Bookrest {
             await WaitJs("document.querySelectorAll('.gapSeries li').length===2");
             await Check("document.querySelector('.gapVolume').textContent==='#2'&&!$('collection').textContent.includes('Excluded')");
             await Shot("missing-books");
+            await Js(@"window.beforeBatch=call;window.batchSteps=[];
+              call=async(op,p)=>{
+                if(op!=='wizRelease')return beforeBatch(op,p);
+                batchSteps.push(p.action+p.book);
+                return {state:'ready',ticket:'series'+p.book,rows:[{choice:'example',source:'Test',title:'Sample '+p.book,size:200000000,confident:true}]}
+              };
+              document.querySelector('[data-do=wizSeriesSearch]').click()");
+            await WaitJs("dialog.open&&dialog.querySelectorAll('.seriesVolume').length===2");
+            await Js("dialog.querySelectorAll('.seriesOption').forEach(el=>el.click());dialog.querySelector('.seriesFoot .rqGo').click()");
+            await Check("batchSteps.join(',')==='start22,start30'&&dialog.textContent.includes('Approve 2 downloads')");
+            await Shot("series-review");
+            await Js("dialog.close();call=beforeBatch");
             await Check("document.querySelectorAll('.gapSearch').length===2");
             await Js(@"window.beforeSingle=call;window.soloQueue=0;
               call=async(op,p)=>{

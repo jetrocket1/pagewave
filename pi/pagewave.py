@@ -18,10 +18,10 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "7.19.1"
+VERSION = "7.20.0"
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "app" if (ROOT / "app").is_dir() else ROOT.parent / "app"
-FILES = {"requests.js": "text/javascript", "requests.css": "text/css", "tv.js": "text/javascript", "welcome.js": "text/javascript", "portraits.js": "text/javascript",
+FILES = {"series-picker.js": "text/javascript", "requests.js": "text/javascript", "requests.css": "text/css", "tv.js": "text/javascript", "welcome.js": "text/javascript", "portraits.js": "text/javascript",
          "tv.css": "text/css", "companion.webmanifest": "application/manifest+json",
          "pagewave.svg": "image/svg+xml", "companion.png": "image/png"}
 LIMIT = 16 * 1024 * 1024
@@ -473,13 +473,14 @@ class Companion(BaseHTTPRequestHandler):
             if self.server.bridge:
                 html = html.replace("</head>", '<link rel="stylesheet" href="/requests.css">'
                                     '<script defer src="/requests.js"></script>'
+                                    '<script defer src="/series-picker.js"></script>'
                                     '<script defer src="/missing.js"></script></head>')
             return self.reply(html.encode(), mime="text/html; charset=utf-8")
         elif self.path[1:] in FILES and self.path.startswith("/"):
             name = self.path[1:]
             return self.reply((ASSETS / name).read_bytes(), mime=FILES[name])
         elif self.path == "/missing.js" and self.server.bridge:
-            return self.reply((ROOT / "missing.js").read_bytes(), mime="text/javascript")
+            return self.reply((ROOT / self.path[1:]).read_bytes(), mime="text/javascript")
         elif self.path == "/health":
             return self.reply({"pagewave": VERSION})
         user = self.session()

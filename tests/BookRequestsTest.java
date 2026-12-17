@@ -10,7 +10,45 @@ public final class BookRequestsTest {
         return BookRequests.run(api,()->true,op,book,job==null?"":job.getString("ticket"),
                 choice==null?"":choice.getString("choice")," Amber ");
     }
+    static void batchTest()throws Exception{
+        List<String> sent=new ArrayList<>();
+        BookRequests.Api api=m->{
+            String op=m.getString("action");
+            sent.add(op);
+            if(op.equals("catalogue"))return new JSONObject("{state:'catalogue',ticket:'cat',rows:["+
+                "{title:'One',series:'Coast',volume:'1',choice:'a'},{title:'Other',series:'Coast',volume:'1',choice:'b'},"+
+                "{title:'Two',series:'Coast',volume:'2',choice:'c'},{series:'Coast',status:'listed'},"+
+                "{series:'Other',choice:'x'},{series:'Coast',choice:'y',status:'upcoming'}]}");
+            if(op.equals("recordings")||op.equals("start")){
+                String id=op.equals("start")?m.getString("book"):m.getString("choice");
+                return new JSONObject("{state:'ready',rows:[{choice:'r',size:1048576}]}").put("ticket",id);
+            }
+            if(op.equals("approveSingle")){
+                check(m.getString("choice").equals("r"));
+                check(Arrays.asList("b","c").contains(m.getString("ticket")));
+                return new JSONObject().put("state",m.getString("ticket").equals("b")?"sending":"changed");
+            }
+            if(op.equals("singleStatus"))return new JSONObject("{state:'queued'}");
+            check(op.equals("approve")&&m.getString("book").equals("42"));
+            throw new java.io.IOException();
+        };
+        BookRequests.Batch batch=new BookRequests.Batch("Coast",null);
+        batch.find(api,()->true,text->{});
+        check(batch.matches.size()==3&&sent.size()==4);
+        for(BookRequests.Match m:batch.matches)batch.select(m,BookRequests.rows(m.result).get(0));
+        check(batch.count()==2&&batch.total().endsWith("2 MiB")&&batch.matches.get(0).selected==null);
+        check(batch.send(api,()->true,text->{}).startsWith("1 of 2 queued."));
+        check(sent.size()==7);
+        try{batch.send(api,()->true,text->{});throw new AssertionError();}catch(IllegalStateException expected){}
+        batch=new BookRequests.Batch("Mine",BookRequests.rows(new JSONObject("{rows:[{book:'42',volume:1,status:'missing'},"+
+            "{book:'43',volume:2,status:'missing'},{book:'44',status:'upcoming'}]}")));
+        batch.find(api,()->true,text->{});
+        for(BookRequests.Match m:batch.matches)batch.select(m,BookRequests.rows(m.result).get(0));
+        check(batch.send(api,()->true,text->{}).contains("1 not sent.")&&sent.size()==10);
+        System.out.println("PASS native series eligibility, choices, approvals and interrupted batch");
+    }
     public static void main(String[] args)throws Exception{
+        batchTest();
         BookRequests.History memory=new BookRequests.History();
         JSONObject results=new JSONObject().put("ticket","memory-only");
         memory.remember("Amber",results,100);

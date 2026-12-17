@@ -1,0 +1,164 @@
+'use strict';
+// Windows and Pi Companion use the same per-recording tickets. Nothing here
+// adds a monitored series, imports files or persists approval choices.
+const SeriesPicker=(()=>{
+  const {node,button,join,size,search}=BookRequests;
+  const normal=s=>String(s??'').trim().replace(/\s+/g,' ').toLowerCase();
+  const number=b=>String(b.volume??'').trim();
+  const part=b=>number(b)?'Book '+number(b):'';
+  const key=b=>number(b)?'v'+(Number(number(b))||normal(number(b))):'t'+normal(b.title);
+  const detail=r=>join([r.source,size(r.size),r.confident?'Strong match':'Check edition']);
+  function eligible(rows,name,tracked){
+    const seen=new Set();
+    return rows.filter(b=>{
+      if(tracked?b.status!=='missing'||!b.book||b.transfer:
+        normal(b.series)!==normal(name)||!b.choice||['listed','upcoming'].includes(b.status))return false;
+      const id=tracked?b.book:b.choice;
+      if(seen.has(id))return false;
+      seen.add(id);return true;
+    }).sort((a,b)=>(number(a)||'~').localeCompare(number(b)||'~',undefined,{numeric:true}));
+  }
+  async function open(dialog,api,name,tracked,activity,back){
+    const root=node('section',null,'rqSheet rqBrowse seriesPicker'),head=node('div',null,'rqHead');
+    const panel=node('div',null,'rqBody'),foot=node('div',null,'seriesFoot');
+    const heading=node('h2',name),close=button('Close',()=>dialog.close());
+    head.append(heading,close);panel.tabIndex=-1;
+    root.append(head,panel,foot);dialog.replaceChildren(root);
+    dialog.setAttribute('aria-label','Search series · '+name);
+    dialog.addEventListener('close',()=>dialog.removeAttribute('aria-label'),{once:true});
+    if(!dialog.open)dialog.showModal();
+    const live=()=>dialog.open&&root.isConnected;
+    const status=node('p','Checking available books…');
+    status.setAttribute('role','status');
+    const results=node('div'),choices=new Map();
+    const leave=button(back?'Back to books':'Back',()=>{dialog.close();back?.();});
+    panel.append(status,results);foot.append(leave);
+    const showActivity=()=>{dialog.close();activity();};
+    const focus=()=>{panel.scrollTop=0;panel.focus({preventScroll:true});};
+    focus();
+    async function run(action,book,fields={}){
+      const params={book:book?.book||0,asin:book?.asin||''};
+      const ask=()=>api({action,...params,...fields});
+      let reply=await search(action,ask,live,()=>{status.textContent='Waiting for Wizarrd…';});
+      const ticket=reply.ticket||fields.ticket,limit=Date.now()+600000;
+      while(live()&&['searching','sending'].includes(reply.state)){
+        if(!ticket||Date.now()>limit)throw Error();
+        await new Promise(resolve=>setTimeout(resolve,1300));
+        if(!live())throw Error();
+        reply=await api({action:params.book?'poll':'singleStatus',...params,ticket});
+      }
+      return {...reply,ticket};
+    }
+    const review=button('Review selection',confirm,true);
+    let sending=false,position=0,searching=true;
+    function total(){
+      const chosen=[...choices.values()];
+      return join([chosen.length+' selected',size(chosen.reduce((n,c)=>n+Number(c.r.size||0),0))]);
+    }
+    function update(){
+      review.disabled=!choices.size||searching;
+      review.textContent=choices.size?'Review · '+total():'Review selection';
+    }
+    function add(b,result){
+      const section=node('details',null,'seriesVolume'),summary=node('summary');
+      summary.append(node('strong',join([part(b),b.title])),
+        node('small',join([b.author,b.narrator,b.lang?.toUpperCase(),b.minutes&&b.minutes+' min'])));
+      const list=result.rows?.filter(r=>r.choice)||[];
+      const caption=list.length+' recording'+(list.length===1?'':'s');
+      const state=node('small',list.length?caption:result.state==='ready'?'No recordings found':
+        result.state==='changed'?'Already listed or expired':'Search unavailable');
+      state.className='seriesState';summary.append(state);
+      section.append(summary);results.append(section);
+      if(result.partial)state.append(' · Some sources unavailable');
+      for(const r of list){
+        const action=button('',()=>{
+          const previous=choices.get(key(b));
+          if(previous){
+            choices.delete(key(b));previous.toggle(false);
+          }
+          if(previous?.r!==r){
+            choices.set(key(b),{b,r,ticket:result.ticket,toggle});toggle(true);
+          }
+          update();
+        });
+        function toggle(on){
+          action.setAttribute('aria-pressed',String(on));
+          marker.textContent=on?'✓ Selected':'Select';
+          state.textContent=on?'✓ '+join([r.source,size(r.size)]):caption;
+          section.classList.toggle('picked',on);
+        }
+        const marker=node('span','Select');
+        action.className='seriesOption';action.setAttribute('aria-pressed','false');
+        action.append(node('strong',r.title),node('small',detail(r)),marker);section.append(action);
+      }
+    }
+    function confirm(){
+      if(!live()||sending||searching||!choices.size)return;
+      position=panel.scrollTop;
+      panel.replaceChildren(node('p',total()),node('small','Torrents may upload while downloading. Approve only recordings you can download and share. You’ll review imports separately in Activity.'));
+      for(const {b,r} of choices.values()){
+        const row=node('div',null,'rqEntry');
+        row.append(node('strong',join([part(b),b.title])),node('small',r.title),node('small',detail(r)));
+        panel.append(row);
+      }
+      foot.replaceChildren(button('Edit',()=>{
+        panel.replaceChildren(status,results);panel.scrollTop=position;
+        foot.replaceChildren(leave,review);review.focus();
+      }),button('Approve '+choices.size+' download'+(choices.size===1?'':'s'),submit,true));
+      focus();
+    }
+    async function submit(){
+      if(!live()||sending)return;
+      sending=true;
+      if(!tracked)BookRequests.endSession();
+      panel.replaceChildren(status,node('small','Keep this window open. Closing stops any approvals that haven’t been sent.'));
+      foot.replaceChildren();focus();
+      let queued=0,attempted=0;
+      for(const {b,r,ticket} of choices.values()){
+        if(!live())return;
+        status.textContent='Sending '+(++attempted)+' of '+choices.size+'…';
+        let state;
+        try{state=(await run(tracked?'approve':'approveSingle',b,{ticket,choice:r.choice})).state;}
+        catch{state='uncertain';}
+        if(!live())return;
+        const ok=state==='queued',known=['changed','blocked','busy'].includes(state);
+        if(ok)queued++;
+        panel.append(node('p',join([b.title,ok?'Queued':known?'Not queued · Search again':'Unconfirmed · Check Activity'])));
+        if(!ok&&!known)break;
+      }
+      const skipped=choices.size-attempted;
+      status.textContent=queued+' of '+choices.size+' queued.'+(skipped?' '+skipped+' not sent.':'');
+      foot.append(button('View Activity',showActivity,true));focus();
+    }
+    try{
+      const cat=tracked?null:await run('catalogue',null,{query:name});
+      if(!live())return;
+      if(cat&&cat.state!=='catalogue')throw Error();
+      const rows=eligible(tracked||cat.rows,name,!!tracked);
+      if(!rows.length){
+        status.textContent='No available volumes found. Check Missing books for monitored titles or try another series name.';
+        return;
+      }
+      // Each source lookup runs individually. Display completed results as
+      // they arrive, and stop submitting work when this sheet is dismissed.
+      foot.append(review);update();
+      let count=0,found=0;
+      for(const b of rows){
+        if(!live())return;
+        status.textContent='Searching '+(++count)+' of '+rows.length+' · '+b.title;
+        const result=tracked?await run('start',b):await run('recordings',b,{ticket:cat.ticket,choice:b.choice});
+        if(!live())return;
+        if(result.state==='ready'&&result.ticket&&result.rows?.length)found++;
+        add(b,result.state==='ready'&&result.ticket?result:{state:result.state});
+      }
+      searching=false;update();
+      status.textContent=found+' of '+rows.length+' editions matched. '+(found?'Choose one recording per volume.':'Try another search later.');
+    }catch{
+      if(live()){
+        searching=false;update();
+        status.textContent='Search interrupted. Review any matches below or go back and search again.';
+      }
+    }
+  }
+  return {open,eligible};
+})();

@@ -31,7 +31,7 @@ const BookRequests=(()=>{
   // in this page's memory, scoped to the current signed-in catalogue owner.
   let session;
   function endSession(){session=null;}
-  function openCatalogue(dialog,scope,request,done){
+  function openCatalogue(dialog,scope,request,done,seriesAction){
     if(!scope)return;
     if(session?.scope!==scope){
       const key='pagewave.recent.'+scope;
@@ -48,9 +48,9 @@ const BookRequests=(()=>{
         }catch{}
       }};
     }
-    open(dialog,request,done,null,false,session);
+    open(dialog,request,done,null,false,session,seriesAction);
   }
-  function open(dialog,request,done,book=null,review=false,memory=null){
+  function open(dialog,request,done,book=null,review=false,memory=null,seriesAction=null){
     const root=node('section',null,'rqSheet rqBrowse'),panel=node('div',null,'rqBody'),header=node('div',null,'rqHead');
     const heading=node('h2',review?'Review import':book?'Find a recording':'Find a book');
     const close=()=>dialog.close();
@@ -134,7 +134,18 @@ const BookRequests=(()=>{
       if(memory)memory.recording=null;
       if(!fresh())panel.append(status('Saved results. Search again to refresh the choices.'));
       panel.append(status(rows.length?rows.length+' edition'+(rows.length===1?'':'s'):'No editions found. Try a title, author or series name.'));
+      const shown=new Set();
       for(const b of rows){
+        const name=b.series?.trim();
+        if(seriesAction&&name&&!shown.has(name.toLowerCase())){
+          shown.add(name.toLowerCase());
+          const series=button('Search series',()=>{
+            scroll();
+            seriesAction(name);
+          });
+          const group=node('div',null,'msGroup');
+          group.append(node('strong',name),series);panel.append(group);
+        }
         const find=button(b.status==='upcoming'?'Upcoming':!b.choice?'Already listed':'Find recordings',()=>{
           if(!fresh()){titles();panel.scrollTop=0;return;}
           selected=b;run('recordings',{ticket:catalogue.ticket,choice:b.choice});

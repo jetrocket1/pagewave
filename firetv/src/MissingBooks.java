@@ -239,7 +239,17 @@ final class MissingBooks {
             tab.equals("upcoming")?"No upcoming volumes.":"No active transfers or imports.");
         for(JSONObject b:all){
             String group=b.optString("series",b.optBoolean("single")?"Catalogue requests":"Series downloads");
-            if(!group.equals(last)){heading(group);last=group;}
+            String section=group+"#"+b.optInt("groupIndex");
+            if(!section.equals(last)){
+                heading(group);last=section;
+                if(tab.equals("missing")&&!group.trim().isEmpty()){
+                    button(list,"Search series",false,()->{
+                        List<JSONObject> missing=new ArrayList<>();
+                        for(JSONObject v:all)if(v.optInt("groupIndex")==b.optInt("groupIndex"))missing.add(v);
+                        startSeries(new BookRequests.Batch(group,missing),this::shelf);
+                    });
+                }
+            }
             String volume=b.isNull("volume")?"":b.optString("volume","");
             String title=(volume.isEmpty()?"":"#"+volume+"   ")+b.optString("title");
             if(tab.equals("activity"))transfer(b,title);
@@ -390,7 +400,14 @@ final class MissingBooks {
         List<JSONObject> books=BookRequests.rows(catalogue);
         if(books.isEmpty())note("No editions found. Try a title, author or series name.");
         TextView first=null,restoreFocus=null;
+        Set<String> shown=new HashSet<>();
         for(JSONObject b:books){
+            String name=b.optString("series","").trim();
+            if(!name.isEmpty()&&shown.add(name.toLowerCase(Locale.ROOT))){
+                TextView findSeries=button(list,"Search series · "+name,false,
+                    ()->startSeries(new BookRequests.Batch(name,null),this::titles));
+                if(first==null)first=findSeries;
+            }
             String status=b.optString("status");
             boolean enabled=!b.optString("choice","").isEmpty()&&!status.equals("upcoming")&&!status.equals("listed");
             String label=status.equals("upcoming")?"Upcoming":"Already listed";
@@ -416,6 +433,84 @@ final class MissingBooks {
             scroll.post(()->{if(current(key))scroll.scrollTo(0,top);});
             scroll.setOnScrollChangeListener((v,x,y,oldX,oldY)->{if(current(key))history.offset=y;});
         }
+    }
+    private void startSeries(BookRequests.Batch batch,Runnable back){
+        header("Search series",back);content();heading(batch.name);
+        TextView progress=label("Checking available books…",16,MUTED);add(list,progress,12,false);
+        note("Stay here while Pagewave searches. Back stops new searches.");
+        int key=epoch;
+        request(()->{
+            batch.find(msg->{if(!current(key))throw new InterruptedException();return ask(msg);},
+                ()->{Thread.sleep(1300);return current(key);},
+                text->ui.post(()->{if(current(key))progress.setText(text);}));
+            return new JSONObject();
+        },ok->seriesList(batch,back,null),e->{
+            if(e instanceof Connect.Failure)failed(e);
+            else problem("Could not finish the series search. Check your connection and retry.",back);
+        });
+    }
+    private static String releaseInfo(JSONObject r){
+        return join(r.optString("source"),size(r),r.optBoolean("confident")?"Strong match":"Check edition");
+    }
+    private void seriesList(BookRequests.Batch batch,Runnable back,BookRequests.Match focus){
+        header("Search series",back);content();heading(batch.name);
+        if(batch.matches.isEmpty())note("No available volumes found. Check Missing books for monitored titles.");
+        else note("Choose one recording per volume. Review your choices together.");
+        TextView target=null;
+        for(BookRequests.Match m:batch.matches){
+            List<JSONObject> options=BookRequests.rows(m.result);
+            if(!"ready".equals(m.result.optString("state"))||m.result.optString("ticket","").isEmpty()){
+                detail(m.title(),"Unavailable or changed");continue;
+            }
+            if(options.isEmpty()){detail(m.title(),m.result.optBoolean("partial")?"Some sources unavailable":"No recordings found");continue;}
+            String label=m.selected==null?options.size()+" recording"+(options.size()==1?"":"s"):"Selected · "+size(m.selected);
+            TextView v=row(m.title(),info(m.book),label,()->seriesOptions(batch,back,m,options));
+            if(target==null||m==focus)target=v;
+            if(m.selected!=null){v.setSelected(true);v.setTextColor(GOLD);}
+        }
+        if(batch.count()>0)button(root,"Review · "+batch.total(),false,()->reviewSeries(batch,back));
+        if(target!=null){
+            TextView chosen=target;
+            if(!phone)chosen.requestFocus();
+            else if(focus!=null)chosen.post(()->chosen.requestRectangleOnScreen(new android.graphics.Rect(0,0,chosen.getWidth(),chosen.getHeight()),true));
+        }
+    }
+    private void seriesOptions(BookRequests.Batch batch,Runnable back,BookRequests.Match m,List<JSONObject> options){
+        Runnable again=()->seriesList(batch,back,m);
+        header("Choose recording",again);content();heading(m.title());note(info(m.book));
+        if(m.result.optBoolean("partial"))note("Some sources didn’t respond.");
+        if(m.selected!=null)button(list,"Remove selection",false,()->{batch.select(m,null);again.run();});
+        for(JSONObject r:options){
+            TextView v=row(r.optString("title"),releaseInfo(r),r==m.selected?"Selected":"Select",()->{
+                batch.select(m,r);again.run();
+            });
+            if(!phone&&(options.get(0)==r||m.selected==r))v.requestFocus();
+        }
+    }
+    private void reviewSeries(BookRequests.Batch batch,Runnable back){
+        Runnable again=()->seriesList(batch,back,null);
+        header("Review downloads",again);content();heading(batch.name);note(batch.total());
+        note("Torrents may upload while downloading. Approve only recordings you can download and share. Review imports separately in Activity.");
+        for(BookRequests.Match m:batch.matches)if(m.selected!=null)
+            detail(m.title(),m.selected.optString("title")+"\n"+releaseInfo(m.selected));
+        button(list,"Edit selection",false,again);
+        button(list,"Approve "+batch.count()+" download"+(batch.count()==1?"":"s"),false,()->{
+            if(batch.tracked==null)server.searches.until=0;
+            header("Sending approvals",()->complete(UNKNOWN));content();
+            TextView progress=label("Sending…",18,TEXT);add(list,progress,8,false);
+            note("Leaving stops approvals that haven’t been sent. Check Activity before retrying.");
+            int key=epoch;
+            request(()->new JSONObject().put("summary",batch.send(msg->{
+                if(!current(key))throw new InterruptedException();
+                return ask(msg);
+            },()->{Thread.sleep(1300);return current(key);},text->ui.post(()->{if(current(key))progress.setText(text);}))),
+            result->{
+                String summary=result.optString("summary");
+                header("Downloads",()->complete(""));content();heading(batch.name);note(summary);
+                TextView activity=button(list,"View Activity",false,()->complete(""));
+                if(!phone)activity.requestFocus();
+            },e->complete(UNKNOWN));
+        });
     }
     private void recordings(JSONObject book,JSONObject result,Runnable back){
         header("Find a recording",back);content();

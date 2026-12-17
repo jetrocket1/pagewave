@@ -630,14 +630,18 @@ const MissingBooks=(()=>{
           return;
         }
       }
-      BookRequests.openCatalogue(dialog,id,params=>{
-        if(!id||id!==account()||switchingListener)throw Error();
-        return call('wizRelease',{...args(),...params});
-      },()=>{
+      const send=seriesApi(id);
+      BookRequests.openCatalogue(dialog,id,send,()=>{
         if(id!==account())return;
         openActivity();
         toast('Download queued. Review the import when it finishes.');
-      });
+      },name=>SeriesPicker.open(dialog,send,name,null,openActivity,findBook));
+  }
+  function seriesApi(id){
+    return params=>{
+      if(!id||!ownerActive()||id!==account()||switchingListener)throw Error();
+      return call('wizRelease',{...args(),...params});
+    };
   }
   function action(name,el){
     if(!ownerActive())return;
@@ -646,6 +650,11 @@ const MissingBooks=(()=>{
     if(name==='wizPair')pair();
     if(name==='wizImport')reviewImport(el.dataset.book);
     if(name==='wizSearch')releases(el.dataset.book);
+    if(name==='wizSeriesSearch'&&result?.paired&&bound===account()){
+      const group=groups().find(g=>g.books.some(b=>b.book===el.dataset.book&&b.status==='missing'));
+      if(group)SeriesPicker.open(dialog,seriesApi(bound),group.name,
+        group.books.filter(b=>b.status==='missing'&&!b.transfer),openActivity);
+    }
     if(name==='seriesView'){
       const next=el.dataset.view;
       if(!next)reset();
@@ -713,7 +722,8 @@ const MissingBooks=(()=>{
     const sections=all.map(g=>{
       const entries=g.books.filter(b=>category(b)===view&&[g.name,b.title,b.author].join(' ').toLowerCase().includes(query));
       if(!entries.length)return '';
-      return '<section class="gapSeries">'+cover(g.anchor)+'<div><h3>'+esc(g.name)+'</h3><ul>'+entries.map(row).join('')+'</ul></div></section>';
+      const series=view==='missing'&&result.paired?'<button class="secondary" data-do="wizSeriesSearch" data-book="'+esc(entries[0].book)+'">Search series</button>':'';
+      return '<section class="gapSeries">'+cover(g.anchor)+'<div><div class="msGroup"><h3>'+esc(g.name)+'</h3>'+series+'</div><ul>'+entries.map(row).join('')+'</ul></div></section>';
     }).join('');
     return top+(sections||empty(query?'No matches':!all.length?'No shared series':view==='missing'?'No missing volumes':view==='upcoming'?'No releases announced':'No current activity',
       query?'Try another title, author or series.':!all.length?'Check that Wizarrd monitors a series in your synced library.':'Refresh after the next Wizarrd scan.',query?button('clear','Clear search'):''));
@@ -876,7 +886,7 @@ function featureAction(action,el,b){
   const id=el.closest('[data-mark]')?.dataset.mark;
   const mark=id&&b?.bookmarks?.find(m=>m.id===id);
   switch(action){
-    case 'wizFind':case 'wizTransfer':case 'wizPair':case 'wizImport':case 'wizSearch':case 'seriesView':case 'wizOpen':case 'wizReload':case 'wizLink':case 'wizForget':
+    case 'wizFind':case 'wizTransfer':case 'wizPair':case 'wizImport':case 'wizSearch':case 'wizSeriesSearch':case 'seriesView':case 'wizOpen':case 'wizReload':case 'wizLink':case 'wizForget':
       MissingBooks.action(action,el);break;
     case 'desk':openDesk();break;
     case 'plan':listeningPlan(b);break;

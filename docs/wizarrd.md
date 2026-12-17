@@ -27,6 +27,21 @@ Open the [Pi Companion](../pi/README.md#missing-books) in Safari or from the Hom
 
 Use the filter to narrow existing gaps. **Upcoming** lists announcements. **Activity** updates while the panel is open. Pause, resume or cancel a supported transfer there. After **Review import → Approve import**, tap **Library** to reload your shelf. Refresh again if Audiobookshelf is still scanning.
 
+## Search a whole series
+
+[Pagewave v7.20.0](https://github.com/jetrocket1/pagewave/releases/tag/v7.20.0) adds **Search series** on Windows, iPhone Companion, Android and Fire TV. Use the existing Wizarrd pairing and download permissions.
+
+<p>
+  <img src="images/iphone-series.png" width="36%" alt="Choosing a recording for each volume of Amber Coast">
+  <img src="images/iphone-series-review.png" width="36%" alt="Reviewing three selected downloads and their combined size">
+</p>
+
+1. In **Missing books**, choose **Search series** beside the series name. This searches the full set of missing volumes in that monitored edition, even if you filtered the list. For a new series, use **Find a book**, search by title, author or series and choose **Search series** beside the name. Pagewave searches the catalogue again using that name, skips upcoming and already listed editions and checks the available volumes. The catalogue may omit books. For monitored titles, use Missing books.
+2. Keep the screen open. Pagewave searches one edition at a time. Open a volume to compare matches. Check the narrator, listing, source and size. Pick one recording per volume or leave it unselected. Picking another edition of the same numbered volume replaces your choice.
+3. Choose **Review**, check the total size and edit your selection if needed. Only approve recordings you have permission to download and share. Torrents can upload while downloading.
+4. Choose **Approve downloads** for the selected count. Each approval goes to Wizarrd separately. If a request cannot be confirmed, the remaining approvals stop. Leaving early stops further submissions. Already submitted requests can still finish. Check **Activity** before retrying. Search again if a choice has expired.
+5. Check **Activity** for progress and review each import separately. Searching a new series does not turn on monitoring.
+
 ## Recent searches
 
 **Find a book** remembers the last six searches for the signed-in account on this device. Select a term to run it again. Repeated terms move to the front. **Clear history** removes those terms and the saved results on this device. On phones, scroll sideways through recent searches.

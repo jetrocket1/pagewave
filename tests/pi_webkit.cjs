@@ -100,6 +100,13 @@ const assert = require('node:assert/strict');
     await press('Missing books');
     await page.getByText('A Green Door',{exact:false}).first().waitFor();
     await capture('iphone-gaps');
+    await press('Search series');
+    await page.locator('.seriesVolume summary').click();
+    await page.locator('.seriesOption').click();
+    await page.locator('.seriesFoot .rqGo').click();
+    await page.getByText('Approve 1 download',{exact:true}).waitFor();
+    assert(!requests.includes('approve'));
+    await press('Close');
     await press('Search');
     await press('Review');
     await page.getByText('Approve download',{exact:true}).waitFor();
@@ -153,6 +160,53 @@ const assert = require('node:assert/strict');
     await shortcut.tap();
     assert.equal(await page.locator('.rqRecent').count(),0);
     console.log('PASS recent searches, reopen without requests, stale choices, approvals and clearing history');
+    const batch=[];
+    const seriesFixture=async route=>{
+      const p=route.request().postDataJSON();
+      batch.push(p);
+      const reply=json=>route.fulfill({json});
+      const book=(volume,title,choice,extras)=>({series:'Amber Coast',volume,title,author:'Della Grove',choice,...extras});
+      if(p.action==='catalogue')return reply({state:'catalogue',ticket:'cat',rows:[
+        book('1','A Quiet Harbour','a'),book('1','A Quiet Harbour','b',{narrator:'Jo Lane'}),
+        book('2','An Amber Window','c'),book('3','The Winter Crossing','d'),
+        book('4','Not released','x',{status:'upcoming'}),book('5','Already owned','',{status:'listed'}),
+        book('4','Wrong series','y',{series:'Amber Sea'})]});
+      if(p.action==='recordings')return reply({state:'ready',ticket:p.choice,rows:[
+        {title:'Unabridged · M4B',size:524288000,choice:'r'+p.choice,source:'Demo',confident:true}]});
+      if(p.action==='approveSingle'&&p.ticket==='b')return reply({state:'sending'});
+      if(p.action==='singleStatus')return reply({state:'queued'});
+      return route.abort();
+    };
+    await page.route('**/missing',seriesFixture);
+    await field.fill('Harbour');
+    await press('Search');
+    await page.locator('.msDialog .msGroup button').first().click();
+    await page.getByText(/4 of 4 editions matched/).waitFor();
+    assert.equal(batch[1].query,'Amber Coast');
+    assert.deepEqual(batch.slice(2).map(p=>p.choice),['a','b','c','d']);
+    const volumes=page.locator('.seriesVolume');
+    for(let i=0;i<4;i++){
+      await volumes.nth(i).locator('summary').click();
+      await volumes.nth(i).locator('.seriesOption').click();
+      await volumes.nth(i).locator('summary').click();
+    }
+    assert.equal(await page.locator('.seriesOption[aria-pressed=true]').count(),3);
+    await capture('iphone-series');
+    await page.setViewportSize({width:320,height:568});
+    assert(await page.locator('.seriesFoot .rqGo').evaluate(b=>b.offsetHeight>=44&&b.closest('dialog').scrollWidth<=b.closest('dialog').clientWidth));
+    await page.locator('.seriesFoot .rqGo').click();
+    await press('Edit');
+    await page.setViewportSize(viewport);
+    await page.locator('.seriesFoot .rqGo').click();
+    assert(!batch.some(p=>p.action.startsWith('approve')));
+    await capture('iphone-series-review');
+    await press('Approve 3 downloads');
+    await page.getByText('1 of 3 queued. 1 not sent.').waitFor();
+    assert.deepEqual(batch.filter(p=>p.action==='approveSingle').map(p=>[p.ticket,p.choice]),[['b','rb'],['c','rc']]);
+    await page.unroute('**/missing',seriesFixture);
+    await press('View Activity');
+    await page.getByText('No active transfers or imports.').waitFor();
+    console.log('PASS series filtering, one choice per volume, manual approval and stop on lost reply');
     await page.reload();
     await page.waitForSelector('#findBook');
     // A short silent WAV drives real WebKit ended events, including the track boundary.

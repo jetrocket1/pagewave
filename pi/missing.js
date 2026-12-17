@@ -91,7 +91,7 @@ window.CompanionShelf=(()=>{
     for(const b of rows){
       if((labels[b.status]?b.status:'activity')!==tab)continue;
       if(!join([b.title,b.author,b.series]).toLowerCase().includes(filter))continue;
-      const group=b.series||(b.single?'Standalone books':'Series downloads');
+      const group=b.series||(b.single?'Catalogue requests':'Series downloads');
       if(last!==group){fragment.append(node('h2',group));last=group;}
       const row=node('article'),info=node('div');
       info.append(node('strong',(b.volume?'#'+b.volume+'  ·  ':'')+b.title));
@@ -119,7 +119,7 @@ window.CompanionShelf=(()=>{
       fragment.append(row);
     }
     if(!fragment.childNodes.length)fragment.append(node('p',filter?'No matching books.':
-      ({missing:'No missing volumes. Try Find a book for a standalone title.',upcoming:'No upcoming volumes.',activity:'No active transfers or imports.'})[tab]));
+      ({missing:'No missing volumes. Try Find a book to explore another series.',upcoming:'No upcoming volumes.',activity:'No active transfers or imports.'})[tab]));
     list.replaceChildren(fragment);
   }
   async function watch(key){

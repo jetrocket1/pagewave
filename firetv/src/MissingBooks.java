@@ -150,7 +150,7 @@ final class MissingBooks {
         if(consent.equals(server.companionScope())){start.run();return;}
         header(find?"Find a book":"Missing books",exit);content();
         heading("Link Pagewave Companion");
-        note("Use your Audiobookshelf sign-in to see missing volumes, find standalone books and manage downloads on your Pi.");
+        note("Use your Audiobookshelf sign-in to see missing volumes, find books and series and manage downloads on your Pi.");
         detail("Companion address","http://"+ServerHealth.host(server.base)+":46328");
         note("Only link on a trusted home network. HTTP sends your access token and searches unencrypted. Anyone using this device with your account can approve downloads and imports.");
         button(list,"Go back",false,exit);
@@ -234,10 +234,10 @@ final class MissingBooks {
         note(notice);if(stale)note("Showing last known progress. Retrying…");
         String last="";
         List<JSONObject> all=BookRequests.filter(gaps,activity,tab);
-        if(all.isEmpty())note(tab.equals("missing")?"No missing volumes. Try Find a book for a standalone title.":
+        if(all.isEmpty())note(tab.equals("missing")?"No missing volumes. Try Find a book to explore another series.":
             tab.equals("upcoming")?"No upcoming volumes.":"No active transfers or imports.");
         for(JSONObject b:all){
-            String group=b.optString("series",b.optBoolean("single")?"Standalone books":"Series downloads");
+            String group=b.optString("series",b.optBoolean("single")?"Catalogue requests":"Series downloads");
             if(!group.equals(last)){heading(group);last=group;}
             String volume=b.isNull("volume")?"":b.optString("volume","");
             String title=(volume.isEmpty()?"":"#"+volume+"   ")+b.optString("title");
@@ -314,6 +314,8 @@ final class MissingBooks {
             text.setSpan(new StyleSpan(Typeface.BOLD),0,title.length(),33);
             text.setSpan(new RelativeSizeSpan(1.15f),0,title.length(),33);
         }
+        String series=BookRequests.seriesLine(b);
+        if(!series.isEmpty())text.append("\n").append(series);
         if(!sub.isEmpty()&&!sub.equals(title))text.append("\n").append(sub);
         String line=info(b),extra=BookRequests.metadata(b);
         if(!line.isEmpty())text.append("\n").append(line);
@@ -335,9 +337,9 @@ final class MissingBooks {
     private void titles(){
         // A direct search skips the series and activity fetch. Back returns to its launch point.
         header("Find a book",gaps==null?exit:this::shelf);content();
-        note("Search standalone titles. Wizarrd sends your search to the Audible catalogue.");
+        note("Search any series, even one you haven’t started. Wizarrd sends your search to the Audible catalogue.");
         LinearLayout form=box(true);add(list,form,14,false);
-        EditText field=new EditText(context);field.setHint("Title or author");field.setSingleLine();
+        EditText field=new EditText(context);field.setHint("Title, author or series");field.setSingleLine();
         field.setTextColor(TEXT);field.setHintTextColor(MUTED);field.setText(query);field.setSelection(query.length());
         field.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(17));field.setMinHeight(px(48));
         field.setImeOptions(EditorInfo.IME_ACTION_SEARCH);field.setSaveEnabled(false);
@@ -355,7 +357,7 @@ final class MissingBooks {
         });
         if(catalogue==null){field.requestFocus();return;}
         List<JSONObject> books=BookRequests.rows(catalogue);
-        if(books.isEmpty())note("No standalone editions found. Try another title or author.");
+        if(books.isEmpty())note("No editions found. Try a title, author or series name.");
         boolean first=true;
         for(JSONObject b:books){
             String status=b.optString("status");

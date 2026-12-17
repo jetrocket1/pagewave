@@ -8,11 +8,17 @@ This integration is for **AudioBook Wizarrd 0.15.31** with a dedicated Windows o
 
 The desktop uses the existing series API and a separate pairing secret. Requests to the approval service and its replies use HMAC-SHA256. HTTP still exposes the series API key, catalogue and search results to observers. Keep port 8790 private. Use a dedicated instance for a household with a single shared library. The service checks monitored series with owned items across the server. It does not implement per-user library restrictions.
 
+## Upgrade from 7.13 or 7.14
+
+Back up Compose, the database and the existing modules. Replace the read-only `pagewave_singles.py` mount with the v7.15.0 version. Validate Compose and recreate only Wizarrd when there are no active transfers or approvals. Update the apps and Companion. No new pairing or database migration is required.
+
+**Find a book** now includes series volumes returned by the configured marketplaces. Try a series name outside your library and check the numbers on the results. Selecting a recording still requires explicit approval. A request stores the catalogue sequence and available series metadata without creating a monitored edition. The existing marker, import review, duplicate protection and transfer controls apply. Use the isolated test instructions below before deploying.
+
 ## Upgrade from 7.11 or 7.12
 
 For v7.13 artwork, back up the Compose file, existing modules and database. Replace only the read-only `pagewave_singles.py` mount with the current version. Validate Compose and recreate Wizarrd when no transfer or approval is in progress. Keep the existing pairing and account settings. Update Pi Companion and your client apps. Older search results remain usable without artwork.
 
-For standalone searches the adapter requests up to 32 small JPEGs from `m.media-amazon.com` over HTTPS. The image service sees the Pi’s outbound IP address and requested image identifiers. Only fixed-format IDs are accepted and redirects are disabled. The adapter caches thumbnails in memory, places them in the signed catalogue response and omits unavailable images. Ratings, subtitle and genres depend on the marketplace. These display fields do not change edition matching, monitoring or approval.
+For catalogue searches the adapter requests up to 32 small JPEGs from `m.media-amazon.com` over HTTPS. The image service sees the Pi’s outbound IP address and requested image identifiers. Only fixed-format IDs are accepted and redirects are disabled. The adapter caches thumbnails in memory, places them in the signed catalogue response and omits unavailable images. Ratings, subtitle and genres depend on the marketplace. These display fields do not change edition matching, monitoring or approval.
 
 ## Upgrade from 7.10
 
@@ -88,7 +94,7 @@ python3 -c "import secrets; open('approvals/pair','x').write(secrets.token_hex(3
 
 ## Behaviour and maintenance
 
-Series searches require a missing volume in a monitored edition with an owned Audiobookshelf item. Standalone searches use a separate catalogue choice. The server asks its configured torrent sources and retains the original releases. Pagewave receives display fields and short-lived choices. It cannot submit an arbitrary torrent link. Approval consumes the selection and queues a manual transfer. The server's import policy still applies. Only download and share authorised recordings.
+The **Missing books** route requires a missing volume in a monitored edition with an owned Audiobookshelf item. **Find a book** uses a separate catalogue choice for standalone books and series volumes. The server asks its configured torrent sources and retains the original releases. Pagewave receives display fields and short-lived choices. It cannot submit an arbitrary torrent link. Approval consumes the selection and queues a manual transfer. The server's import policy still applies. Only download and share authorised recordings.
 
 The import service selects the completed download on the server. Approval uses a separate, single-use choice bound to that review, book and API user. The server compares verification data, the destination and file metadata again before invoking Wizarrd’s standard import with overwrite disabled. This metadata check does not hash the audio. The UI shows a relative destination. A successful import requests an Audiobookshelf scan, which can finish later.
 

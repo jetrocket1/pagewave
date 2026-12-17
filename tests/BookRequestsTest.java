@@ -11,6 +11,9 @@ public final class BookRequestsTest {
                 choice==null?"":choice.getString("choice")," Amber ");
     }
     public static void main(String[] args)throws Exception{
+        check(BookRequests.seriesLine(new JSONObject()).isEmpty());
+        check(BookRequests.seriesLine(new JSONObject().put("series","Coast")).equals("Coast"));
+        check(BookRequests.seriesLine(new JSONObject().put("series","Coast").put("volume","0")).equals("Coast · Book 0"));
         check(BookRequests.metadata(new JSONObject()).isEmpty());
         check(BookRequests.metadata(new JSONObject("{rating:4.7,ratings:1250,genres:['Fantasy','Mystery']}"))
             .equals("★ 4.7 (1,250 ratings)  ·  Fantasy  ·  Mystery"));
@@ -56,6 +59,7 @@ public final class BookRequestsTest {
         check(run(api,"start","13",null,null).getString("state").equals("changed"));
         JSONObject cat=run(api,"catalogue","0",null,null);
         JSONObject book=BookRequests.rows(cat).get(0);
+        check(BookRequests.seriesLine(book).equals("Amber Coast · Book 2.5"));
         check(book.getString("cover").startsWith("/9j/")&&BookRequests.metadata(book).contains("Fantasy"));
         JSONObject available=run(api,"recordings","0",cat,BookRequests.rows(cat).get(0));
         check(BookRequests.rows(run(api,"activity","0",null,null)).isEmpty());

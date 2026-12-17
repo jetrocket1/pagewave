@@ -9,15 +9,15 @@ Use **My Library → Series → Missing books** in the **Windows owner profile**
 ## On Android and Fire TV
 
 1. Install [v7.13.0](https://github.com/jetrocket1/pagewave/releases/tag/v7.13.0) or later on the device and [update Companion on the Pi](../pi/README.md#update-an-existing-pi). Enable [Missing books](../pi/README.md#missing-books) for one Audiobookshelf account. The Windows PC can stay off.
-2. Sign in directly to Audiobookshelf at `http://PI_IP:13378` using that account. At the top of Home or Library, choose **Missing books** for series or **Find a book** for standalone titles (v7.14.1 and later). This option requires a private IPv4 address and the default ports. It is unavailable with Windows pairing, Jellyfin, offline playback, HTTPS and custom server paths.
+2. Sign in directly to Audiobookshelf at `http://PI_IP:13378` using that account. At the top of Home or Library, choose **Missing books** for series or **Find a book** for any title or series (v7.15.0 and later). This option requires a private IPv4 address and the default ports. It is unavailable with Windows pairing, Jellyfin, offline playback, HTTPS and custom server paths.
 3. Verify the same Pi address on port 46328 before selecting **Link Companion**. The device sends your current Audiobookshelf access token over unencrypted HTTP. Use this only on a trusted home network. Anyone using the linked account on the TV can approve requests. **Unlink Companion** at the bottom of the list removes this permission on the device.
-4. Pick a volume under **Missing** to search for recordings. **Upcoming** is for release dates. To search outside a series choose **Find a book** and use the keyboard to enter a title or author. On Fire TV move with the direction pad, select with the centre button and press Back to return.
+4. Pick a volume under **Missing** to search for recordings. **Upcoming** is for release dates. For a new series, choose **Find a book** and enter a title, author or series name. On Fire TV move with the direction pad, select with the centre button and press Back to return.
 5. Select a recording to compare the edition and size, then **Approve download**. Follow it under **Activity**. **Downloads** on Home holds offline copies on this device. Cancelling a Pi transfer keeps partial files.
 6. Select **Review import**, check the destination and any warnings, then **Approve import**. Refresh your library after Audiobookshelf scans. If a request is interrupted, check Activity before submitting it again.
 
 ## On iPhone
 
-Open the [Pi Companion](../pi/README.md#missing-books) in Safari or from the Home Screen. Sign in with the authorised Audiobookshelf account and tap **Find a book** for standalone titles or **Missing books** for series. **Filter my library** only searches books you already have. The Pi can run this entire workflow with the PC off. Windows Connect pairing does not provide download approvals.
+Open the [Pi Companion](../pi/README.md#missing-books) in Safari or from the Home Screen. Sign in with the authorised Audiobookshelf account and tap **Find a book** for any title or series, or **Missing books** for monitored volumes. **Filter my library** only searches books you already have. The Pi can run this entire workflow with the PC off. Windows Connect pairing does not provide download approvals.
 
 <p>
   <img src="images/iphone-gaps.png" width="31%" alt="Missing and upcoming volumes on iPhone">
@@ -27,14 +27,16 @@ Open the [Pi Companion](../pi/README.md#missing-books) in Safari or from the Hom
 
 Use the filter to narrow existing gaps. **Upcoming** lists announcements. **Activity** updates while the panel is open. Pause, resume or cancel a supported transfer there. After **Review import → Approve import**, tap **Library** to reload your shelf. Refresh again if Audiobookshelf is still scanning.
 
-## Find a standalone book
+## Find a book or series
+
+With v7.15.0 and the [updated Wizarrd catalogue module](../pi/wizarrd/README.md#upgrade-from-713-or-714), you can look up a volume without owning any books in that series. For example, search for **The Stormlight Archive** and look for **The Way of Kings** with **Book 1**. Search the exact series name to put matching results in reading order. For a specific edition, try the book title or author. Results depend on the marketplace and may omit some volumes or numbers.
 
 On Windows, choose **My Library → Find a book** from any library tab in the owner profile. After approval Pagewave opens Activity. The same search is also available under **Missing books** on Windows, iPhone, Android and Fire TV. This needs the matching [7.11 server modules](../pi/wizarrd/README.md#upgrade-from-710). For artwork on all four apps, [upgrade the standalone module](../pi/wizarrd/README.md#upgrade-from-711-or-712) and Pi Companion to v7.13.0.
 
-1. Enter at least two characters of a title or author and tap **Search**. Wizarrd sends the query to its configured Audible catalogue. Results exclude recognised series and bundles. No title is enrolled for automatic downloads.
-2. Compare the cover, subtitle, author, narrator, language, runtime and date. Listener ratings and genres appear when supplied by the catalogue. Ratings are separate from your personal Pagewave stars. If artwork is unavailable you can still compare editions and choose a recording. **Already listed** flags a possible duplicate. **Upcoming** cannot be approved yet.
+1. Enter at least two characters of a title, author or series name and tap **Search**. Wizarrd sends the query to its configured Audible catalogue. Recognised bundles are excluded. Searching never starts monitoring or a download.
+2. Compare the cover, subtitle, author, narrator, language, runtime and date. Listener ratings and genres appear when supplied by the catalogue. Ratings are separate from your personal Pagewave stars. If artwork is unavailable you can still compare editions and choose a recording. **Already listed** flags a possible duplicate. For a volume already tracked by Wizarrd, check **Missing books**. **Upcoming** cannot be approved yet.
 3. Choose **Find recordings** for one edition. The configured sources may have no copies. Check the listing under **Review** and approve only a recording you have permission to download and share.
-4. Check **Activity → Standalone books** on any linked device. When verification completes, [review the import](#review-and-import) separately. Closing a dialog after sending an approval does not cancel the server request.
+4. Check **Activity → Catalogue requests** on any linked device. When verification completes, [review the import](#review-and-import) separately. Closing a dialog after sending an approval does not cancel the server request.
 
 ## What you need
 

@@ -145,7 +145,7 @@ sealed class Sources {
         bool single=op=="catalogue"||op=="recordings"||op=="singleStatus"||op=="approveSingle";
         bool begin=op=="start"||op=="reviewImport"||op=="catalogue";
         bool approve=op=="approve"||op=="approveImport"||op=="recordings"||op=="approveSingle";
-        if(op=="catalogue"&&(query.Length<2||query.Length>120))throw new InvalidDataException("Enter a title or author.");
+        if(op=="catalogue"&&(query.Length<2||query.Length>120))throw new InvalidDataException("Enter a title, author or series.");
         bool control=op=="pauseTransfer"||op=="resumeTransfer"||op=="cancelTransfer";
         if(!ping&&op!="activity"&&((!begin&&!approve&&!control&&!single&&op!="poll"&&op!="importStatus")||(single?book!=0:book<1)||
             (!begin&&!Regex.IsMatch(ticket,@"^[0-9a-f]{32}\z"))||

@@ -18,7 +18,7 @@
 
 - [Wizarrd walkthrough](wizarrd.md) · [Print the two-page guide](Pagewave-Missing-Books-Guide.pdf)
 - [Check your server](automatic-downloads-plan.md#server-dashboard) · [Connect once](wizarrd.md#connect-once) · [Server administrator setup](../pi/wizarrd/README.md)
-- [Missing books on Android and Fire TV](wizarrd.md#on-android-and-fire-tv) · [Missing books on iPhone](wizarrd.md#on-iphone) · [Search for a standalone](wizarrd.md#find-a-standalone-book)
+- [Missing books on Android and Fire TV](wizarrd.md#on-android-and-fire-tv) · [Missing books on iPhone](wizarrd.md#on-iphone) · [Find a book or series](wizarrd.md#find-a-book-or-series)
 - [Find a missing volume](wizarrd.md#find-the-next-volume) · [Approve one recording](wizarrd.md#choose-a-recording) · [Pause, resume or cancel](wizarrd.md#track-the-download)
 - [Review and import](wizarrd.md#review-and-import) · [Fix missing or delayed books](wizarrd.md#troubleshooting)
 - [Sync metadata and progress](guide.md#audiobookshelf) · [Jellyfin](guide.md#jellyfin) · [Google Drive](guide.md#google-drive)

@@ -36,8 +36,8 @@ const BookRequests=(()=>{
     function searchForm(){
       const form=node('form',null,'rqSearch'),field=node('input');
       field.type='search';field.required=true;field.minLength=2;field.maxLength=120;
-      field.autocomplete='off';field.placeholder='Title or author';field.value=query;
-      field.setAttribute('aria-label','Standalone title or author');
+      field.autocomplete='off';field.placeholder='Title, author or series';field.value=query;
+      field.setAttribute('aria-label','Title, author or series');
       const submit=node('button','Search','rqGo');submit.type='submit';
       form.append(field,submit);
       form.onsubmit=e=>{
@@ -56,6 +56,7 @@ const BookRequests=(()=>{
       }
       details.append(node('strong',b.title));
       const line=(text,cls)=>{if(text)details.append(node('small',text,cls));};
+      if(b.series)line(join([b.series,b.volume!=null&&b.volume!==''?'Book '+b.volume:'']),'rqRating');
       if(b.subtitle&&b.subtitle!==b.title)line(b.subtitle);
       line(join([b.author,b.narrator&&'Read by '+b.narrator]),'rqCredit');
       line(join([b.lang?.toUpperCase(),b.date,b.minutes&&Math.floor(b.minutes/60)+'h '+b.minutes%60+'m']));
@@ -67,9 +68,9 @@ const BookRequests=(()=>{
     }
     function titles(){
       const rows=catalogue?.rows||[];
-      draw(searchForm(),node('small','Search for standalone audiobooks. Wizarrd sends your query to the Audible catalogue.'));
+      draw(searchForm(),node('small','Search any series, even one you haven’t started. Wizarrd sends your query to the Audible catalogue.'));
       if(!catalogue){panel.querySelector('input').focus();return;}
-      panel.append(status(rows.length?rows.length+' standalone edition'+(rows.length===1?'':'s'):'No standalone editions found. Try a different title or author.'));
+      panel.append(status(rows.length?rows.length+' edition'+(rows.length===1?'':'s'):'No editions found. Try a title, author or series name.'));
       for(const b of rows){
         const find=button(b.status==='upcoming'?'Upcoming':!b.choice?'Already listed':'Find recordings',()=>{
           selected=b;run('recordings',{ticket:catalogue.ticket,choice:b.choice});

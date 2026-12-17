@@ -27,7 +27,7 @@ For a monitoring-only trial, protect Wizarrd with a separate admin password and 
 | 7.9 | [Live progress and import alerts](guide.md#live-download-progress) |
 | 7.10 | [Pause, resume and cancel](guide.md#control-a-download) on supported transfers |
 
-Windows and Pi Companion 7.11 also support [standalone catalogue search](wizarrd.md#find-a-standalone-book) and separate manual approvals. Companion needs the [owner configuration](../pi/README.md#missing-books).
+Windows and Pi Companion 7.11 also support [standalone catalogue search](wizarrd.md#find-a-book-or-series) and separate manual approvals. Companion needs the [owner configuration](../pi/README.md#missing-books).
 
 Start with the [illustrated walkthrough](wizarrd.md) or [printable guide](Pagewave-Missing-Books-Guide.pdf). These controls need the corresponding [server integration](../pi/wizarrd/README.md). The dashboard on Android and Fire TV only checks services. Use the Windows owner profile or an authorised Pi Companion account for approvals.
 

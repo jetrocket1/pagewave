@@ -1178,7 +1178,7 @@ sealed partial class Bookrest {
                 if(op==='wizStatus')return {linked:true,paired:true};
                 if(op!=='wizRelease')return beforeSingle(op,p);
                 if(p.action==='catalogue'&&p.query==='Amber')return {state:'catalogue',ticket:'catalog',rows:[
-                  {title:'An Amber Window',author:'Della Grove',narrator:'Lee Moss',lang:'en',minutes:630,choice:'book',subtitle:'A novel',genres:['Fantasy'],rating:4.7,ratings:123,cover:'NOT_AN_IMAGE'}]};
+                  {title:'An Amber Window',author:'Della Grove',narrator:'Lee Moss',lang:'en',series:'Amber Coast',volume:'2.5',minutes:630,choice:'book',subtitle:'A novel',genres:['Fantasy'],rating:4.7,ratings:123,cover:'NOT_AN_IMAGE'}]};
                 if(p.action==='recordings'&&p.ticket==='catalog'&&p.choice==='book')return {state:'ready',ticket:'recordings',rows:[
                   {title:'An Amber Window <test>',choice:'recording',confident:true,source:'Test',size:320000000}]};
                 if(p.action==='approveSingle'&&p.ticket==='recordings'&&p.choice==='recording'){soloQueue++;return {state:'queued'}}
@@ -1188,7 +1188,7 @@ sealed partial class Bookrest {
             await WaitJs("dialog.open&&dialog.querySelector('.rqSearch input')&&page==='all'");
             await Js("dialog.querySelector('input').value='Amber';dialog.querySelector('form').requestSubmit()");
             await WaitJs("dialog.textContent.includes('Find recordings')");
-            await Check("dialog.textContent.includes('4.7')&&dialog.textContent.includes('Fantasy')&&dialog.textContent.includes('A novel')&&!dialog.querySelector('.rqEdition img')");
+            await Check("dialog.textContent.includes('Amber Coast · Book 2.5')&&dialog.textContent.includes('4.7')&&dialog.textContent.includes('Fantasy')&&dialog.textContent.includes('A novel')&&!dialog.querySelector('.rqEdition img')");
             await Shot("standalone");
             await Js("dialog.querySelector('.rqEntry button').click()");
             await WaitJs("dialog.textContent.includes('<test>')&&!dialog.querySelector('test')");

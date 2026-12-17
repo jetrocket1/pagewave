@@ -613,9 +613,9 @@ const MissingBooks=(()=>{
   async function findBook(){
       if(!ownerActive()||switchingListener)return;
       const id=account();
-      if(!id)return modal('Find a book','<p>Connect Audiobookshelf and set up Wizarrd to search for standalone audiobooks.</p><button type="button" class="primary" data-do="connections">Connections</button>');
+      if(!id)return modal('Find a book','<p>Connect Audiobookshelf and set up Wizarrd to search for books and series.</p><button type="button" class="primary" data-do="connections">Connections</button>');
       if(!result?.paired||bound!==id){
-        // Read only the local pairing status. A standalone search does not
+        // Read only the local pairing status. A catalogue search does not
         // require fetching the user's entire monitored series catalogue.
         let status;
         try{status=await call('wizStatus',args());}
@@ -673,8 +673,8 @@ const MissingBooks=(()=>{
         .sort((a,b)=>Number(a.volume)-Number(b.volume)||a.volume.localeCompare(b.volume,undefined,{numeric:true}));
       return {...e,anchor:owned[0],books};
     }).filter(e=>e.anchor);
-    if(result.singles?.length)grouped.unshift({name:'Standalone books',single:true,
-      anchor:{title:'Standalone books',author:'Wizarrd'},books:result.singles.map(t=>({
+    if(result.singles?.length)grouped.unshift({name:'Catalogue requests',single:true,
+      anchor:{title:'Catalogue requests',author:'Wizarrd'},books:result.singles.map(t=>({
         book:t.book,title:t.title,author:t.author,volume:'',status:t.status,transfer:t
       }))});
     return grouped;

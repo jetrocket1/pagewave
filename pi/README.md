@@ -8,12 +8,12 @@ Listen in Safari with Windows switched off. The Pi serves the Pagewave player an
 
 Use a Raspberry Pi running Linux with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-7.14.1-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v7.14.1) and put them in a fresh directory on the Pi.
+1. Get the **Pagewave-7.15.0-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v7.15.0) and put them in a fresh directory on the Pi.
 2. In that directory run these commands as your normal user. Replace the example IP with the Pi's home network address.
 
 ```sh
-sha256sum -c Pagewave-7.14.1-Pi.tar.gz.sha256
-tar -xzf Pagewave-7.14.1-Pi.tar.gz
+sha256sum -c Pagewave-7.15.0-Pi.tar.gz.sha256
+tar -xzf Pagewave-7.15.0-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
@@ -21,7 +21,7 @@ The installer creates a user service called `pagewave-companion` and enables lin
 
 ## Update an existing Pi
 
-Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app and sign in again. Check `/health` for **7.14.1**. The Windows and Android installers are separate.
+Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app and sign in again. Check `/health` for **7.15.0**. The Windows and Android installers are separate.
 
 ## Open on iPhone
 
@@ -54,9 +54,9 @@ Stop and disable the service with `systemctl --user disable --now pagewave-compa
 
 ## Missing books
 
-Android and Fire TV v7.14.1 also use this optional integration. Connect directly to Audiobookshelf at `http://PI_IP:13378` on a trusted home network. Select **Find a book** or **Missing books** at the top of Home or Library and confirm the Companion address on port 46328. Each native request sends the current Audiobookshelf access token over unencrypted HTTP. Companion validates it locally and checks the configured account ID and username. No password, refresh token or Wizarrd keys are exchanged between the device and Companion. Disconnect the account or unlink from Missing books to clear consent.
+Android and Fire TV v7.15.0 also use this optional integration. Connect directly to Audiobookshelf at `http://PI_IP:13378` on a trusted home network. Select **Find a book** or **Missing books** at the top of Home or Library and confirm the Companion address on port 46328. Each native request sends the current Audiobookshelf access token over unencrypted HTTP. Companion validates it locally and checks the configured account ID and username. No password, refresh token or Wizarrd keys are exchanged between the device and Companion. Disconnect the account or unlink from Missing books to clear consent.
 
-For artwork and edition details on all devices, [update the standalone catalogue module](https://github.com/jetrocket1/pagewave/blob/main/pi/wizarrd/README.md#upgrade-from-711-or-712). Search works without thumbnails if the image service is unavailable.
+For series results, artwork and edition details on all devices, [update the catalogue module](https://github.com/jetrocket1/pagewave/blob/main/pi/wizarrd/README.md#upgrade-from-713-or-714). Search works without thumbnails if the image service is unavailable.
 
 Optional in 7.11 and later. Streaming works without Wizarrd. To enable approvals, first install the [7.11 Wizarrd modules](https://github.com/jetrocket1/pagewave/blob/main/pi/wizarrd/README.md) on the same Pi. Use a dedicated restricted API key and the matching Pagewave pairing secret. The bridge connects only to `127.0.0.1:8790`. It will not use administrator credentials or forward arbitrary requests.
 
@@ -73,7 +73,7 @@ As the Linux user running Companion, create a private `~/.config/pagewave-compan
 }
 ```
 
-Restart with `systemctl --user restart pagewave-companion`. Sign in again. Tap **Find a book** in your library for a standalone title or author. To search a series, tap **Missing books** and choose **Search** beside a volume. Check **Activity** to review an import. [Full instructions](https://github.com/jetrocket1/pagewave/blob/main/docs/wizarrd.md).
+Restart with `systemctl --user restart pagewave-companion`. Sign in again. Tap **Find a book** in your library to search by title, author or series, including a series you have never started. For monitored series, tap **Missing books** and choose **Search** beside a volume. Check **Activity** to review an import. [Full instructions](https://github.com/jetrocket1/pagewave/blob/main/docs/wizarrd.md).
 
 If the button is absent, check the file owner, mode, account ID and login name. If the button appears but the list fails, check the local Wizarrd port, service modules, clock and pairing. To disable it, move the configuration out of that directory, restart Companion and revoke its dedicated Wizarrd key.
 

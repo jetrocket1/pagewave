@@ -12,6 +12,11 @@ final class BookRequests {
     interface Api { JSONObject ask(JSONObject message)throws Exception; }
     interface Wait { boolean next()throws InterruptedException; }
 
+    static String seriesLine(JSONObject book){
+        String series=book.optString("series","").trim(),number=book.optString("volume","").trim();
+        return series.isEmpty()||number.isEmpty()?series:series+" · Book "+number;
+    }
+
     static JSONObject send(HttpURLConnection c,String token,JSONObject message)throws Exception{
         try{
             c.setConnectTimeout(6000);c.setReadTimeout(35000);

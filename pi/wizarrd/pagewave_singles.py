@@ -1,5 +1,6 @@
 """Explicit, one-recording catalogue requests. Never call watchlist.add or schedule a search."""
 import base64
+import json
 from concurrent.futures import ThreadPoolExecutor, wait
 from functools import lru_cache
 import httpx
@@ -83,14 +84,35 @@ def illustrate(rows):
                 pending[future]["cover"] = future.result()
 
 
+def series_info(b, target):
+    # Audible can put the same book in both a subseries and a larger sequence.
+    # Use the numbering from the series the listener searched for.
+    name = b.get("series") or ""
+    number = b.get("sequence")
+    if b.get("series_all"):
+        try:
+            for _, title, volume in json.loads(b["series_all"]):
+                if title and (not name or db.series_key(title) == target):
+                    name, number = title, volume
+                    if db.series_key(title) == target:
+                        break
+        except (ValueError, TypeError):
+            pass
+    return name, str(number).strip() if name and number is not None else ""
+
+
 def catalogue(query):
+    target = db.series_key(query)
     choices, rows, seen = {}, [], set()
     for lang in config.LANGS:
         for b in audible.search(query, lang):
             asin = b.get("asin") or ""
             if (asin in seen or not re.fullmatch("[A-Z0-9]{10}", asin) or not b.get("title")
-                    or not b.get("author") or b.get("series_asin") or b.get("series") or b.get("series_all")
+                    or not b.get("author")
                     or library.is_bundle(b)):
+                continue
+            name, volume = series_info(b, target)
+            if volume and volume != b.get("sequence") and library.is_bundle(dict(b, sequence=volume)):
                 continue
             seen.add(asin)
             state = ("listed" if duplicate(b) else "upcoming" if
@@ -99,9 +121,17 @@ def catalogue(query):
             if key:
                 choices[key] = b
             rows.append(dict(choice=key, title=b["title"], author=b["author"], narrator=b.get("narrator"),
+                             series=name, volume=volume,
                              minutes=b.get("runtime_min"), lang=lang, date=b.get("release_date"), status=state,
                              subtitle=b.get("subtitle") or "", genres=(b.get("genres") or [])[:3],
                              rating=b.get("rating"), ratings=b.get("ratings"), _image=b.get("cover_url")))
+    # Keep marketplace relevance for title/author searches and alternate editions.
+    def order(row):
+        if not row["series"] or db.series_key(row["series"]) != target:
+            return (1, 0)
+        seq = db.parse_seq(row["volume"])
+        return (0, seq if seq is not None else float("inf"))
+    rows.sort(key=order)
     illustrate(rows)
     return dict(state="catalogue", choices=choices, rows=rows)
 
@@ -111,6 +141,7 @@ def context(b):
     # entry exists until a particular recording has been approved.
     base = {r[1]: None for r in db.conn().execute("PRAGMA table_info(book)")}
     base.update(b, id=0, owned=0, edition_id=None, drama_series=None)
+    base["seq"] = db.parse_seq(b.get("sequence"))
     return base, []
 
 
@@ -119,11 +150,13 @@ def queue(b, release):
     if not acceptable(release) or not torrent.known(release["guid"]) or duplicate(b):
         raise Changed()
     c = db.conn()
-    fields = ("lang","asin","title","subtitle","author","narrator","release_date","runtime_min","cover_url")
-    # No wanted flag, series, priority search or automatic retry.
+    fields = ("lang","asin","title","subtitle","author","narrator","release_date","runtime_min","cover_url",
+              "sequence","series_all")
+    # Store bibliographic metadata only. Never create a monitored edition or wanted flag.
     retry = retry_id(b)
-    bid = retry or c.execute("""INSERT INTO book(lang,asin,title,subtitle,author,narrator,release_date,runtime_min,cover_url)
-                       VALUES(?,?,?,?,?,?,?,?,?)""", tuple(b.get(k) for k in fields)).lastrowid
+    bid = retry or c.execute("""INSERT INTO book(lang,asin,title,subtitle,author,narrator,release_date,runtime_min,cover_url,
+                       sequence,series_all,seq) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
+                       (*[b.get(k) for k in fields], db.parse_seq(b.get("sequence")))).lastrowid
     try:
         did = search.grab(bid, release, auto=False)
     except Exception:

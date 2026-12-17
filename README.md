@@ -8,13 +8,13 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.14.0/Pagewave-7.14.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.15.0/Pagewave-7.15.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.14.1/Pagewave-7.14.1-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.15.0/Pagewave-7.15.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v7.14.1/Pagewave-7.14.1-Pi.tar.gz">Companion for Pi</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v7.15.0/Pagewave-7.15.0-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v7.14.1">Android &amp; Pi checksums</a> · <a href="https://github.com/jetrocket1/pagewave/releases/tag/v7.14.0">Windows checksums</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/tag/v7.15.0">v7.15.0 notes &amp; checksums</a>
 </p>
 
 <p align="center">
@@ -43,11 +43,11 @@
 
 **Fire TV** · Install the same APK on an Android-based Fire TV running Fire OS 6 or later. Use the remote to browse, skip chapters and set a sleep timer. For Vega OS or a TV without Android, try the [browser player](docs/connect.md#pair-your-phone-or-tv) on your home network. [Fire TV installation](docs/firetv.md#fire-tv).
 
-Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v7.14.1) over the existing app to keep your downloads.
+Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v7.15.0) over the existing app to keep your downloads.
 
 ## Find a missing book
 
-Choose **My Library → Find a book** on Windows to search by title or author. For missing volumes open **My Library → Series → Missing books** on Windows or **Missing books** on [Android and Fire TV](docs/wizarrd.md#on-android-and-fire-tv) or [iPhone Companion](docs/wizarrd.md#on-iphone). Choose **Find a book** to look up a [standalone title or author](docs/wizarrd.md#find-a-standalone-book). For series, use **Search** beside a volume. Compare recordings and approve one download on your server. In **Activity**, follow its progress, pause it or review the completed recording before adding it to Audiobookshelf.
+Choose **My Library → Find a book** on Windows to search by title, author or series. For missing volumes open **My Library → Series → Missing books** on Windows or **Missing books** on [Android and Fire TV](docs/wizarrd.md#on-android-and-fire-tv) or [iPhone Companion](docs/wizarrd.md#on-iphone). Use **Search** beside a missing volume or **Find a book** to explore a new series. Compare recordings and approve one download on your server. In **Activity**, follow its progress, pause it or review the completed recording before adding it to Audiobookshelf.
 
 [![Pagewave Activity with a live download, Pause and Cancel](docs/images/live-download.png)](docs/wizarrd.md#track-the-download)
 
@@ -57,11 +57,13 @@ This optional workflow needs a configured Wizarrd server. Search and approval re
 
 ## What’s new in Pagewave
 
-**[v7.14.1 · Find a book shortcuts](docs/wizarrd.md#find-a-standalone-book)** · Search by title or author directly from your library on iPhone Companion or from Home and Library on Android and Fire TV. The existing shortcut in Missing books still works.
+**[v7.15.0 · Discover a new series](docs/wizarrd.md#find-a-book-or-series)** · Find individual volumes before you own any of the series. Search by series name to see matching titles in reading order. [Update the Wizarrd catalogue module](pi/wizarrd/README.md#upgrade-from-713-or-714) to enable this on all four apps.
+
+**[v7.14.1 · Find a book shortcuts](docs/wizarrd.md#find-a-book-or-series)** · Search by title or author directly from your library on iPhone Companion or from Home and Library on Android and Fire TV. The existing shortcut in Missing books still works.
 
 **[v7.14.0 · Shared finish dates](docs/guide.md#sync-finish-dates)** · Correct the date you finished an audiobook on Windows, iPhone Companion, Android or Fire TV. Use the same Audiobookshelf account across devices. Windows lets you review conflicting dates before changing either copy.
 
-**[v7.13.0 · Compare editions in Find a book](docs/wizarrd.md#find-a-standalone-book)** · See covers, subtitles, listener ratings and genres alongside the narrator and running time on Windows, iPhone, Android and Fire TV. [Update the Wizarrd catalogue module](pi/wizarrd/README.md#upgrade-from-711-or-712) to enable artwork. Series recommendations now advance past finished numbered volumes. On Windows choose **Edit finish date** on a finished book to correct your profile’s reading journey without changing your listening position.
+**[v7.13.0 · Compare editions in Find a book](docs/wizarrd.md#find-a-book-or-series)** · See covers, subtitles, listener ratings and genres alongside the narrator and running time on Windows, iPhone, Android and Fire TV. [Update the Wizarrd catalogue module](pi/wizarrd/README.md#upgrade-from-711-or-712) to enable artwork. Series recommendations now advance past finished numbered volumes. On Windows choose **Edit finish date** on a finished book to correct your profile’s reading journey without changing your listening position.
 
 **[v7.12.0 · Missing books on Android and Fire TV](docs/wizarrd.md#on-android-and-fire-tv)** · Find a series volume or a standalone audiobook, follow its progress and review the import with your remote or phone. Install the [APK and Pi Companion together](https://github.com/jetrocket1/pagewave/releases/tag/v7.12.0). Your Windows PC can stay off.
 
@@ -104,7 +106,7 @@ This optional workflow needs a configured Wizarrd server. Search and approval re
 
 **[v7.0.0 · Pagewave Read Along](docs/read-along.md)** · Follow narration with automatic page turns and sync your reading position across Windows, Android and Fire TV.
 
-**[v6.6.0 · Pagewave Companion for Raspberry Pi](pi/README.md)** · Play audiobooks on your iPhone with the PC switched off. The Pi hosts the player and Audiobookshelf syncs your place with Windows, Android and Fire TV. [Download the Pi service](https://github.com/jetrocket1/pagewave/releases/tag/v7.14.1).
+**[v6.6.0 · Pagewave Companion for Raspberry Pi](pi/README.md)** · Play audiobooks on your iPhone with the PC switched off. The Pi hosts the player and Audiobookshelf syncs your place with Windows, Android and Fire TV. [Download the Pi service](https://github.com/jetrocket1/pagewave/releases/tag/v7.15.0).
 
 **[v6.5.0 · Pagewave Companion](docs/connect.md)** · Add Pagewave to your iPhone Home Screen. Search your shared books, continue listening, change chapters or speed and skip 15 seconds in either direction.
 

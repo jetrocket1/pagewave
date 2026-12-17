@@ -9,6 +9,8 @@ import re
 import subprocess
 import sys
 import threading
+import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, os.environ.get("PAGEWAVE_PI_PACKAGE", str(ROOT / "pi")))
@@ -33,8 +35,15 @@ class Shelf(BaseHTTPRequestHandler):
                 return self.send({}, 401)
             return self.send({"user": {"id":"user", "username":"reader", "accessToken":"expired",
                                        "refreshToken":"privateRefresh"}})
-        if self.path == "/auth/refresh" and self.headers.get("x-refresh-token") == "privateRefresh":
-            return self.send({"user":{"id":"user", "username":"reader", "accessToken":"privateAccess"}})
+        if self.path == "/auth/refresh":
+            if self.headers.get("x-refresh-token") != getattr(self.server, "refresh", "privateRefresh"):
+                return self.send({}, 401)
+            if getattr(self.server, "offline", False):
+                return self.send({}, 503)
+            user = dict(id=getattr(self.server, "identity", "user"), username="reader", accessToken="privateAccess")
+            if getattr(self.server, "rotate", False):
+                self.server.refresh = user["refreshToken"] = self.server.refresh + "R"
+            return self.send({"user": user})
         if self.headers.get("Authorization") != "Bearer privateAccess":
             return self.send({}, 401)
         if self.path == "/api/me":
@@ -81,7 +90,12 @@ def main():
     upstream = ThreadingHTTPServer(("127.0.0.1",0),Shelf)
     upstream.audio = (ROOT/"build/fixtures/Glasshouse #1.m4b").read_bytes() if "--ui" in sys.argv else b"0123456789"
     upstream.row = dict(libraryItemId="story",currentTime=15,isFinished=False,lastUpdate=1764100000000)
-    server = pagewave.HomeServer(("127.0.0.1",0),upstream.server_port,ipaddress.ip_network("127.0.0.0/8"))
+    storage = tempfile.TemporaryDirectory()
+    directory = Path(storage.name) / "sessions"
+    def companion():
+        return pagewave.HomeServer(("127.0.0.1",0),upstream.server_port,ipaddress.ip_network("127.0.0.0/8"), directory)
+
+    server = companion()
     import pi_missing
     server.bridge = pi_missing.setup()
     for s in (server,upstream):
@@ -182,6 +196,87 @@ def main():
     call("/leave","")
     call("/session",expect=401,Cookie=old)
     print("Pi API, session renewal, media, rewinds, stale writes, finishes and logout passed")
+    def restart():
+        nonlocal server, origin, cookie
+        server.shutdown()
+        server.server_close()
+        server = companion()
+        server.bridge = pi_missing.setup()
+        threading.Thread(target=server.serve_forever,daemon=True).start()
+        origin = "http://" + server.authority
+        # The fixture gets a random port each time. Keep the same cookie value.
+        cookie = server.cookie + "=" + cookie.split("=", 1)[1]
+
+    def signin(remember=True, expect=200):
+        upstream.refresh = "privateRefresh"
+        call("/login",json.dumps(dict(username="reader",password="fixture",remember=remember)), expect)
+
+    server.storage = None
+    signin(True, 422)
+    call("/session", expect=401)
+    server.storage = directory
+    signin("true", 400)
+    signin(False)
+    assert not list(directory.iterdir())
+    restart()
+    call("/profiles",expect=401)
+    signin()
+    record, = directory.iterdir()
+    secret = cookie.split("=", 1)[1]
+    assert secret not in record.name and secret not in record.read_text()
+    first = json.loads(record.read_bytes())
+    assert first == dict(user="user",refresh="privateRefresh",until=first["until"])
+    assert 0 < first["until"] - time.time() <= pagewave.TTL
+    if os.name == "posix":
+        assert not (record.stat().st_mode & 0o077 or directory.stat().st_mode & 0o077)
+    upstream.rotate = True
+    restart()
+    upstream.offline = True
+    call("/profiles",expect=502)
+    assert record.exists()
+    upstream.offline = False
+    assert json.loads(call("/profiles"))[0]["name"] == "reader"
+    assert json.loads(record.read_bytes()) == dict(first, refresh="privateRefreshR")
+    restart()
+    call("/books/owner")
+    assert upstream.refresh == "privateRefreshRR"
+    call("/leave","",403,Origin="null")
+    assert record.exists()
+    restart()
+    upstream.offline = True
+    call("/leave","")
+    assert not record.exists()
+    restart()
+    call("/session",expect=401,Cookie=server.cookie+"="+secret)
+    upstream.offline = upstream.rotate = False
+    for kind in ("revoked", "wrong user", "expired", "corrupt", "opt out"):
+        signin()
+        record, = directory.iterdir()
+        if kind == "revoked":
+            upstream.refresh = "invalid"
+        if kind == "wrong user":
+            upstream.identity = "different"
+        if kind == "expired":
+            record.write_bytes(pagewave.encode(dict(first,until=int(time.time())-1)))
+        if kind == "corrupt":
+            record.write_bytes(b"{")
+        if kind == "opt out":
+            signin(False)
+        restart()
+        call("/profiles",expect=401)
+        upstream.identity = "user"
+        if kind == "corrupt":
+            record.unlink()
+        assert not record.exists()
+    signin()
+    pending = next(iter(server.sessions.values()))
+    call("/leave","")
+    try:
+        pending.persist()
+        raise AssertionError("Late rotation recreated a removed session")
+    except pagewave.Problem as err:
+        assert err.status == 401 and not list(directory.iterdir())
+    print("PASS opt-in, restart, rotation, offline recovery, logout, revocation, identity and expiry")
     if "--android" in sys.argv:
         android = ROOT/"build/android"
         cp = os.pathsep.join(map(str, [android/"test", android/"json.jar"]))

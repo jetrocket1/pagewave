@@ -12,7 +12,9 @@ const assert = require('node:assert/strict');
     await page.goto(origin);
     await page.fill('#user', 'reader');
     await page.fill('#pass', 'fixture');
-    await page.check('#absLogin input[type=checkbox]');
+    assert.equal(await page.isChecked('#rememberDevice'),false);
+    await page.check('#absLogin input[required][type=checkbox]');
+    await page.check('#rememberDevice');
     const [login] = await Promise.all([
       page.waitForResponse(r => r.url() === origin + '/login'),
       page.click('#absLogin button')
@@ -21,6 +23,12 @@ const assert = require('node:assert/strict');
     console.log('WebKit login status', login.status(), 'origin', sent);
     assert.equal(sent, origin);
     assert.equal(login.status(), 200);
+    const [session] = await page.context().cookies(origin);
+    const flags=(await login.headerValue('set-cookie')).split(';').slice(1).map(s=>s.trim());
+    // Check the response directly. WebKit's cookie inspector can omit SameSite.
+    assert(flags.includes('SameSite=Strict') && session.httpOnly);
+    assert.equal(await page.evaluate(()=>document.cookie),'');
+    assert(Math.abs(session.expires-Date.now()/1000-30*86400)<60);
     await page.getByText('The Glasshouse', {exact:true}).first().waitFor({state:'visible'});
     await page.reload();
     await page.waitForSelector('#findBook');
@@ -198,6 +206,17 @@ const assert = require('node:assert/strict');
     await capture('iphone-player');
     console.log('PASS Companion touch targets, narrow view, landscape and direct speed selection');
     console.log('PASS WebKit multi-track GraphicAudio continuation after confirmed save');
+    const reopened=await browser.newPage({...devices['iPhone 13'],storageState:{cookies:[session],origins:[]}});
+    reopened.setDefaultTimeout(8000);
+    await reopened.goto(origin);
+    await reopened.waitForSelector('#findBook');
+    await reopened.click('#leave');
+    await reopened.waitForSelector('#absLogin');
+    assert.equal((await reopened.context().cookies(origin)).length,0);
+    await page.reload();
+    await page.waitForSelector('#absLogin');
+    assert.equal(await page.isChecked('#rememberDevice'),false);
+    console.log('PASS WebKit reopen, sign-out and invalidation of the previous cookie');
   } finally {
     await browser.close();
   }

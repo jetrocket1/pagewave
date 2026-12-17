@@ -59,7 +59,7 @@ sealed partial class Bookrest {
             tv.IsMuted=true;tv.Navigate("http://127.0.0.1:"+Int32.Parse(Environment.GetEnvironmentVariable("TEST_PORT")));
             await TvWait(tv,"screen==='pairing' && direct && !$('keypad').offsetWidth && direct.offsetWidth && document.documentElement.scrollWidth<=innerWidth");
             await TvShot(tv,"pi-login");
-            await tv.ExecuteScriptAsync("$('user').value='reader';$('pass').value='fixture';direct.querySelector('[type=checkbox]').click();direct.requestSubmit()");
+            await tv.ExecuteScriptAsync("$('user').value='reader';$('pass').value='fixture';direct.querySelector('[required][type=checkbox]').click();direct.requestSubmit()");
             await TvWait(tv,"screen==='library' && books[0].pos===15000 && !$('handoff').hidden");
             await TvShot(tv,"pi-library");
             await tv.ExecuteScriptAsync("$('handoff').click()");

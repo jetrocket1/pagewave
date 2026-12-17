@@ -8,12 +8,12 @@ Listen in Safari with Windows switched off. The Pi serves the Pagewave player an
 
 Use a Raspberry Pi running Linux with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-7.19.0-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v7.19.0) and put them in a fresh directory on the Pi.
+1. Get the **Pagewave-7.19.1-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v7.19.1) and put them in a fresh directory on the Pi.
 2. In that directory run these commands as your normal user. Replace the example IP with the Pi's home network address.
 
 ```sh
-sha256sum -c Pagewave-7.19.0-Pi.tar.gz.sha256
-tar -xzf Pagewave-7.19.0-Pi.tar.gz
+sha256sum -c Pagewave-7.19.1-Pi.tar.gz.sha256
+tar -xzf Pagewave-7.19.1-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
@@ -27,7 +27,7 @@ The outer times show your position and the length of the book. The centre estima
 
 ## Update an existing Pi
 
-Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app and sign in again. Check `/health` for **7.19.0**. The Windows and Android installers are separate.
+Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **7.19.1**. The Windows and Android installers are separate.
 
 ## Open on iPhone
 
@@ -36,12 +36,18 @@ Pause playback and wait for the save indicator. Use the same Pi user, address an
 3. Sign in using the same Audiobookshelf account as the other devices. There is no Windows pairing code. Library access follows that account's permissions. Windows-only profiles, restrictions, ratings and journals are separate.
 4. Pick a book and tap Play if Safari asks. Pause and wait for **Saved to Audiobookshelf** before switching. Refresh the other app's library, then open the book. Windows needs Audiobookshelf sync enabled. Use direct Audiobookshelf sign-in on Fire TV or Android.
 
+### Keep me signed in
+
+On your own iPhone, open Pagewave from the Home Screen icon, tick **Keep me signed in for 30 days on this device** and sign in. Open that same icon each time. Safari and the Home Screen app can have separate sessions. Leave this option off on shared devices. **Sign out** removes the current session from the Pi, including when Audiobookshelf is offline.
+
+The 30 days start at sign-in. Reopening the app does not extend them. Restarting Companion or rebooting the Pi keeps remembered sessions. You may need to sign in sooner if Audiobookshelf ends your session or the browser clears its cookies. If the server is temporarily offline, wait for it to come back and reload the page.
+
 ### Troubleshoot sign-in
 
 1. **Check the address.** Open the Pi address directly in Safari on home Wi-Fi, including `:46328/`. A six-digit pairing screen belongs to Windows Connect. If Safari opens an old shortcut, try a fresh tab first.
 2. **Check the service.** Open `http://192.168.1.50:46328/health` with your own Pi address. Expect a Pagewave version. If it does not open, check the Pi address, Wi-Fi and `systemctl --user status pagewave-companion` on the Pi.
 3. **Check the account privately.** Sign in to Audiobookshelf directly on the same network using its usual address, typically port 13378. Use the local Audiobookshelf account. The Pi login, Wizarrd password and Windows profile PIN are separate. Never post passwords, keys or session cookies in an issue.
-4. **If Audiobookshelf works but Companion rejects the same details**, check for a [Pi update](#install). Older versions can show a password error when Safari blocks a sign-in request. Reload Safari and reopen the Home Screen app after updating. An update restarts Companion and ends its sessions. Sign in again from the icon. A Windows update alone cannot change the Pi service.
+4. **If Audiobookshelf works but Companion rejects the same details**, check for a [Pi update](#install). Older versions can show a password error when Safari blocks a sign-in request. After updating, reload Safari or reopen the same Home Screen icon you used to sign in. A Windows update alone cannot change the Pi service.
 5. **If asked to wait**, leave a full minute before trying again. For a persistent problem report the Companion version, iOS version, whether you used Safari or the Home Screen, and the message shown. Redact personal details.
 
 ### Edit a finish date
@@ -54,7 +60,9 @@ The player reads the latest position when opening a title and sends playback pro
 
 ## Privacy and removal
 
-Use this on a trusted private network only. HTTP sends credentials, cookies and audio unencrypted. Never forward port 46328 to the internet. The service binds to the specified IPv4 address and accepts clients on that subnet. It uses the local Audiobookshelf password login. It keeps access and refresh tokens in Pi memory and sets an HTTP-only session cookie. Sign out on a shared device. Sessions last up to 30 days and end earlier on service restart, token expiry or sign-out.
+Use this on a trusted private network only. HTTP sends credentials, cookies and audio unencrypted. Never forward port 46328 to the internet. The service binds to the specified IPv4 address and accepts clients on that subnet. It uses the local Audiobookshelf password login. Companion gives the browser an HTTP-only cookie and never saves your password. Ordinary sessions use a browser session cookie and stay in Pi memory only. They end on service restart or after 30 days at most.
+
+When you opt in, the Pi stores your Audiobookshelf user ID, refresh token and expiry in an owner-only folder under `~/.local/share/pagewave-companion/sessions-46328-13378/` for the default ports. It uses a hash of the random cookie as the filename. The files contain usable credentials protected by Linux permissions. Keep them private and exclude them from shared backups. After a restart, Companion checks the saved session with Audiobookshelf before showing your profile. To forget all devices on the Pi, stop the service, remove the session files in that folder and start the service again.
 
 Stop and disable the service with `systemctl --user disable --now pagewave-companion`. To remove it, delete the unit `~/.config/systemd/user/pagewave-companion.service` and the files under `~/.local/share/pagewave-companion`, then run `systemctl --user daemon-reload`. If lingering was previously off, you may disable it with `loginctl disable-linger "$USER"` after checking no other services depend on it. Your books and progress remain in Audiobookshelf.
 

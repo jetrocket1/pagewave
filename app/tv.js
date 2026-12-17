@@ -578,10 +578,11 @@ if(direct){
     busy=button.disabled=true;
     notice('');$('loginError').textContent='';button.textContent='Opening your shelf…';
     try{
-      const res=await request('/login',JSON.stringify({username:$('user').value.trim(),password:$('pass').value}));
+      const res=await request('/login',JSON.stringify({username:$('user').value.trim(),password:$('pass').value,remember:$('rememberDevice').checked}));
       if(!res.ok){
         const blocked=res.status===403&&(await res.json().catch(()=>null))?.error==='origin';
         $('loginError').textContent=blocked?'Pagewave blocked this request. Reopen the Pi address directly in Safari and reload the page.':
+          res.status===422?'Pagewave cannot remember this device. Untick “Keep me signed in” and try again.':
           res.status===429?'Wait a minute before trying again.':
           [400,401,403].includes(res.status)?'Check your Audiobookshelf username and password.':'Audiobookshelf is unavailable. Try again.';
         return;

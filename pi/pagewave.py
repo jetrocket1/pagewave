@@ -7,6 +7,9 @@ import http.client
 import ipaddress
 import json
 import math
+import os
+import stat
+import tempfile
 import re
 import secrets
 import threading
@@ -15,7 +18,7 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "7.19.0"
+VERSION = "7.19.1"
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "app" if (ROOT / "app").is_dir() else ROOT.parent / "app"
 FILES = {"requests.js": "text/javascript", "requests.css": "text/css", "tv.js": "text/javascript", "welcome.js": "text/javascript", "portraits.js": "text/javascript",
@@ -78,13 +81,24 @@ def progress(row, duration):
             "finishedAt": int(row.get("finishedAt") or 0) if done else 0}
 
 
+def valid_refresh(value):
+    return isinstance(value, str) and bool(re.fullmatch(r"[!-~]{1,8192}", value))
+
+
+def session_key(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
 class Listener:
-    def __init__(self, port, login):
+    def __init__(self, port, login=None):
         self.port = port
         self.lock = threading.Lock()
         self.expires = time.monotonic() + TTL
-        self.user = self.refresh = ""
-        self.tokens(login)
+        self.until = int(time.time()) + TTL
+        self.user = self.access = self.refresh = ""
+        self.persist = None
+        if login:
+            self.tokens(login)
         self.books = {}
         self.files = {}
 
@@ -92,18 +106,32 @@ class Listener:
         user = login["user"]
         identity = segment(user["id"])
         token = user.get("accessToken") or user.get("token")
-        if not isinstance(token, str) or not token or (self.user and identity != self.user):
+        if (not isinstance(token, str) or not token or user.get("isActive") is False
+                or (self.user and identity != self.user)):
             raise Problem(401)
+        refresh = user.get("refreshToken") or self.refresh
+        if refresh and not valid_refresh(refresh):
+            raise Problem(502)
         self.user = identity
         self.name = user.get("username") or "Reader"
         self.access = token
-        self.refresh = user.get("refreshToken", self.refresh)
+        self.refresh = refresh
         self.issued = time.monotonic()
 
     def renew(self):
-        data = read_json(upstream(self.port, "auth/refresh", "POST", {},
-                                  {"x-return-tokens": "true", "x-refresh-token": self.refresh}))
-        self.tokens(data)
+        try:
+            data = read_json(upstream(self.port, "auth/refresh", "POST", {},
+                                      {"x-return-tokens": "true", "x-refresh-token": self.refresh}))
+            self.tokens(data)
+        except Problem as error:
+            if error.status in (401, 403):
+                self.expires = 0
+                if self.persist:
+                    self.persist()
+                raise Problem(401)
+            raise
+        if self.persist:
+            self.persist()
 
     def request(self, path, method="GET", body=None, headers=None):
         with self.lock:
@@ -323,41 +351,65 @@ class Companion(BaseHTTPRequestHandler):
                 self.wfile.write(data)
                 length -= len(data)
 
-    def session(self):
+    def cookie_key(self):
         jar = SimpleCookie(self.headers.get("Cookie", ""))
         token = jar[self.server.cookie].value if self.server.cookie in jar else ""
-        with GUARD:
-            user = self.server.sessions.get(token)
-            if not user or user.expires <= time.monotonic():
-                self.server.sessions.pop(token, None)
-                raise Problem(401)
-        return token, user
+        return session_key(token) if re.fullmatch(r"[A-Za-z0-9_-]{43}", token) else None
 
-    def set_cookie(self, token, age):
-        return {"Set-Cookie": f"{self.server.cookie}={token}; Max-Age={age}; HttpOnly; SameSite=Strict; Path=/"}
+    def session(self):
+        key = self.cookie_key()
+        with GUARD:
+            user = self.server.sessions.get(key)
+            if not user or user.expires <= time.monotonic() or user.until <= time.time():
+                self.server.forget(key)
+                raise Problem(401)
+        # After a restart, verify identity with Audiobookshelf before returning
+        # even the profile name. Concurrent tabs share one token rotation.
+        with user.lock:
+            if user.expires <= time.monotonic():
+                raise Problem(401)
+            if not user.access:
+                user.renew()
+        if user.expires <= time.monotonic():
+            raise Problem(401)
+        return user
+
+    def set_cookie(self, token, age=None):
+        lifetime = "" if age is None else f"; Max-Age={age}"
+        return {"Set-Cookie": f"{self.server.cookie}={token}{lifetime}; HttpOnly; SameSite=Strict; Path=/"}
 
     def login(self, data):
         credentials = json.loads(data)
         name, password = credentials["username"], credentials["password"]
         if not isinstance(name, str) or not isinstance(password, str) or not name or not password:
             raise Problem(400)
+        remember = credentials.get("remember", False)
+        if not isinstance(remember, bool):
+            raise Problem(400)
+        old = self.cookie_key()
         ip, now = self.client_address[0], time.monotonic()
         with GUARD:
-            for t, s in list(self.server.sessions.items()):
-                if s.expires <= now:
-                    del self.server.sessions[t]
+            self.server.prune()
             tries = [v for v in self.server.attempts.get(ip, []) if now - v < 60]
-            if len(tries) >= 6 or len(self.server.sessions) >= 32:
+            if len(tries) >= 6 or (len(self.server.sessions) >= 32 and old not in self.server.sessions):
                 raise Problem(429)
             self.server.attempts[ip] = tries + [now]
         auth = read_json(upstream(self.server.port, "login", "POST", {"username": name, "password": password},
                                   {"x-return-tokens": "true"}))
         user = Listener(self.server.port, auth)
         token = secrets.token_urlsafe(32)
+        key = session_key(token)
         with GUARD:
             self.server.attempts.pop(ip, None)
-            self.server.sessions[token] = user
-        self.reply({}, fields=self.set_cookie(token, TTL))
+            if len(self.server.sessions) >= 32 and old not in self.server.sessions:
+                raise Problem(429)
+            if remember and (not user.refresh or not self.server.storage):
+                raise Problem(422)
+            self.server.forget(old)
+            if remember:
+                self.server.remember(key, user)
+            self.server.sessions[key] = user
+        self.reply({}, fields=self.set_cookie(token, TTL if remember else None))
 
     def native_missing(self):
         # Native requests never use a browser session. Verify the short-lived
@@ -410,6 +462,10 @@ class Companion(BaseHTTPRequestHandler):
             body = self.rfile.read(size).decode()
             if self.path == "/login":
                 return self.login(body)
+            if self.path == "/leave":
+                with GUARD:
+                    self.server.forget(self.cookie_key())
+                return self.reply({}, fields=self.set_cookie("", 0))
         elif self.path == "/":
             html = (ASSETS / "tv.html").read_text("utf-8")
             marker = '<section id="pairing" hidden>'
@@ -426,7 +482,7 @@ class Companion(BaseHTTPRequestHandler):
             return self.reply((ROOT / "missing.js").read_bytes(), mime="text/javascript")
         elif self.path == "/health":
             return self.reply({"pagewave": VERSION})
-        token, user = self.session()
+        user = self.session()
         bridge = self.server.bridge
         if post and self.path == "/missing":
             if not bridge or not bridge.allows(user):
@@ -442,11 +498,6 @@ class Companion(BaseHTTPRequestHandler):
                 return self.reply(bridge.run(user, msg))
             except (ValueError, TypeError, KeyError):
                 raise Problem(400)
-        if post and self.path == "/leave":
-            user.expires = 0
-            with GUARD:
-                self.server.sessions.pop(token, None)
-            return self.reply({}, fields=self.set_cookie("", 0))
         if not post:
             if self.path == "/profiles":
                 return self.reply([dict(id="owner", name=user.name, avatar="library", tone="Cosy", room="day",
@@ -494,15 +545,108 @@ class Companion(BaseHTTPRequestHandler):
 
 
 class HomeServer(ThreadingHTTPServer):
-    def __init__(self, address, port, network):
+    def __init__(self, address, port, network, session_dir=None):
         self.port = port
         self.network = network
         self.bridge = missing.configured()
         self.sessions = {}
+        self.storage = None
+        self.next_prune = 0
+        if session_dir:
+            self.restore(session_dir)
         self.attempts = {}
         self.slots = threading.BoundedSemaphore(24)
         super().__init__(address, Companion)
         self.authority = "%s:%d" % self.server_address
+
+    def restore(self, directory):
+        # Only a digest of the browser secret names a file. Never persist
+        # passwords, access tokens, library data or the cookie itself.
+        try:
+            directory.mkdir(parents=True, mode=0o700, exist_ok=True)
+            info = directory.lstat()
+            if not stat.S_ISDIR(info.st_mode) or (os.name == "posix" and
+                    (info.st_uid != os.getuid() or info.st_mode & 0o077)):
+                return
+            paths = list(directory.glob("*.json"))
+        except OSError:
+            return
+        self.storage = directory
+        for path in paths:
+            if not re.fullmatch("[0-9a-f]{64}", path.stem):
+                continue
+            try:
+                info = path.lstat()
+                if (not stat.S_ISREG(info.st_mode) or info.st_size > 20000 or
+                        (os.name == "posix" and (info.st_uid != os.getuid() or info.st_mode & 0o077))):
+                    continue
+                record = json.loads(path.read_bytes())
+                until = record["until"]
+                if type(until) is not int or not time.time() < until <= time.time() + TTL:
+                    path.unlink()
+                    continue
+                if not valid_refresh(record["refresh"]) or len(self.sessions) >= 32:
+                    continue
+                user = Listener(self.port)
+                user.user = segment(record["user"])
+                user.refresh = record["refresh"]
+                user.until = until
+                user.expires = time.monotonic() + (until - time.time())
+                self.remember(path.stem, user, restored=True)
+                self.sessions[path.stem] = user
+            except (Problem, OSError, KeyError, TypeError, ValueError, RecursionError):
+                continue
+
+    def remember(self, key, user, restored=False):
+        path = self.storage / (key + ".json")
+
+        def save():
+            temp = tempfile.NamedTemporaryFile(dir=self.storage, delete=False)
+            try:
+                with temp:
+                    temp.write(encode(dict(user=user.user, refresh=user.refresh, until=user.until)))
+                os.replace(temp.name, path)
+            finally:
+                Path(temp.name).unlink(missing_ok=True)
+
+        def after_refresh():
+            with GUARD:
+                # Sign-out can race the network call. Never restore a removed grant.
+                if self.sessions.get(key) is not user:
+                    raise Problem(401)
+                if user.expires <= time.monotonic() or user.until <= time.time():
+                    self.forget(key)
+                    raise Problem(401)
+                save()
+
+        if not restored:
+            try:
+                save()
+            except OSError:
+                raise Problem(422)
+        user.persist = after_refresh
+
+    def forget(self, key):
+        user = self.sessions.get(key)
+        if user:
+            user.expires = 0
+            if user.persist:
+                (self.storage / (key + ".json")).unlink(missing_ok=True)
+            del self.sessions[key]
+
+    def prune(self):
+        for key, user in list(self.sessions.items()):
+            if user.expires <= time.monotonic() or user.until <= time.time():
+                self.forget(key)
+
+    def service_actions(self):
+        if time.monotonic() >= self.next_prune:
+            self.next_prune = time.monotonic() + 3600
+            with GUARD:
+                try:
+                    self.prune()
+                except OSError:
+                    pass
 
     def verify_request(self, sock, client):
         sock.settimeout(30)
@@ -531,5 +675,6 @@ if __name__ == "__main__":
     if not any(opts.bind.network.subnet_of(ipaddress.ip_network(cidr))
                for cidr in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8")):
         parser.error("Choose the private home network interface")
-    with HomeServer((str(opts.bind.ip), opts.port), opts.abs_port, opts.bind.network) as server:
+    directory = Path.home() / ".local/share/pagewave-companion" / f"sessions-{opts.port}-{opts.abs_port}"
+    with HomeServer((str(opts.bind.ip), opts.port), opts.abs_port, opts.bind.network, directory) as server:
         server.serve_forever()

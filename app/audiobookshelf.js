@@ -58,6 +58,7 @@ const AbsShelf=(()=>{
       return existing&&!group.length?existing:null;
     });
   }
+  let exiting=false,progressSync=null;
   let working=false,pending,dirty=false,lastError='',nextCatalog=0;
   const active=()=>ownerActive()&&!switchingListener&&state.absSync;
   const all=()=>state.books.concat(state.absHidden||[]);
@@ -309,7 +310,7 @@ const AbsShelf=(()=>{
     }
   }
   function schedule(){
-    if(!active())return;
+    if(exiting||!active())return;
     clearTimeout(pending);pending=setTimeout(()=>refresh(false,false),350);
   }
   async function catalogue(a,report,manual=false){
@@ -431,6 +432,7 @@ const AbsShelf=(()=>{
   async function refresh(manual=false,catalog=true){
     const config=active();
     if(!config)return;
+    if(exiting)return;
     if(working){dirty=true;if(manual)toast('Audiobookshelf sync is already running.');return;}
     working=true;lastError='';
     if($('absStatus'))$('absStatus').textContent='Syncing with Audiobookshelf…';
@@ -442,10 +444,13 @@ const AbsShelf=(()=>{
         if(!a)throw Error('Reconnect the original Audiobookshelf account.');
         await read(config);
         const data=await catalogue(a,(n,total)=>{if(manual&&$('absStatus'))$('absStatus').textContent='Checking '+n+' of '+total;},manual);
-        if(active()!==config)return;
+        if(exiting||active()!==config)return;
         ({added,updated}=updateCatalog(data,config,manual));
       }
-      await sync(config);
+      if(exiting)return;
+      progressSync=sync(config);
+      try{await progressSync;}finally{progressSync=null;}
+      if(exiting)return;
       if(active()===config){SharedRatings.sync();SharedJournal.sync();}
       config.last=Date.now();
       Edition.syncStatus(config);
@@ -680,12 +685,39 @@ const AbsShelf=(()=>{
     window.addEventListener('focus',schedule);
     setTimeout(()=>refresh(),100);
   }
+  // Closing is a local save plus, only if needed, a final position push.
+  // Never wait for a catalogue scan or start background account refreshes.
+  function needsPush(){
+    return state.books.some(b=>{
+      if(!bound(b)||b.absUnavailable)return false;
+      if(edition(b)&&b.reader.pendingPage!=null&&!b.reader.pageConflict)return true;
+      if(b.absConflict)return false;
+      if(b.done&&b.absFinish?.edited)return true;
+      const here=point(b);
+      return b.absBase?!same(here,b.absBase):started(here);
+    });
+  }
+  async function finishSync(config){
+    try{
+      if(progressSync)await progressSync;
+      if(active()===config&&exiting&&needsPush())await sync(config);
+    }catch{
+      // Keep the last acknowledged baseline in the snapshot for next launch.
+    }finally{host.postMessage('absFlushed');}
+  }
+  function beginClose(){
+    exiting=true;clearTimeout(pending);
+    const config=active();
+    if(!config||!needsPush())return false;
+    finishSync(config);return true;
+  }
+  function cancelClose(){exiting=false;schedule();}
   async function flush(){
     clearTimeout(pending);
     while(working)await new Promise(resolve=>setTimeout(resolve,60));
     clearTimeout(pending);
     await refresh(false,false);
   }
-  return {dateDecision,linked,dateEdited,playerState,saveState,resumeText,saveText,primaryEpub,controls,bind,preview,refresh,schedule,boot,flush,suggest,decide,server,importedCover};
+  return {beginClose,cancelClose,dateDecision,linked,dateEdited,playerState,saveState,resumeText,saveText,primaryEpub,controls,bind,preview,refresh,schedule,boot,flush,suggest,decide,server,importedCover};
 })();
 if(typeof module!=='undefined')module.exports=AbsShelf;

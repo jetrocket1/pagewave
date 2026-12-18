@@ -1166,7 +1166,44 @@ sealed partial class Bookrest {
         await Js("state=beforeExplore;navigate('all');saved()");
     }
 
+    string shutdownMode;
+    int shutdownReads,shutdownWrites,shutdownPages;
+    async Task<object> ShutdownFixture(string op,System.Collections.Generic.Dictionary<string,object> args){
+        if(op=="absRead"){
+            shutdownReads++;
+            if(shutdownMode=="offline")await Task.Delay(10000);
+            if(shutdownMode=="busy")await Task.Delay(150);
+            if(shutdownMode=="error")throw new IOException("Offline test");
+            return new {user="reader",progress=new[]{new {libraryItemId="item",currentTime=shutdownMode=="conflict"?23:shutdownWrites==0?5:17,isFinished=false,lastUpdate=100}}};
+        }
+        if(op=="absWrite"){
+            if(Convert.ToDouble(args["pos"])!=17)throw new Exception("Wrong final position");
+            shutdownWrites++;return true;
+        }
+        if(op=="absReading"){shutdownPages++;return true;}
+        throw new Exception("Unexpected request "+op);
+    }
+    async Task ShutdownTest(){
+        await WaitJs("ownerActive() && !!state.activity");
+        shutdownMode=Environment.GetCommandLineArgs().Last();
+        await Js(@"window.fixtureBook={id:uid(),title:'Exit test',absId:'item',absKey:'fixture',tracks:[{src:'file:///book.m4b',name:'Book',seconds:42}],duration:42,played:1,pos:5,done:false,shelves:[],absBase:{pos:5,done:false,revision:'100'}};
+          state.books=[fixtureBook];state.current=fixtureBook.id;state.absSync={account:'fixture',user:'reader'}");
+        if(shutdownMode=="page")await Js("fixtureBook.absEpub='file';fixtureBook.reader={ino:'file',pendingPage:12000}");
+        else if(shutdownMode!="idle")await Js("fixtureBook.pos=17");
+        if(shutdownMode=="busy"){await Js("AbsShelf.refresh(false,false);true");await Task.Delay(25);}
+        var watch=System.Diagnostics.Stopwatch.StartNew();
+        FormClosed+=(sender,e)=>{
+            long elapsed=watch.ElapsedMilliseconds;
+            var doc=File.ReadAllText(library);
+            File.WriteAllText(Path.Combine(home,"shutdown-"+shutdownMode+".json"),json.Serialize(new {
+                mode=shutdownMode,ms=elapsed,reads=shutdownReads,writes=shutdownWrites,
+                pages=shutdownPages,snapshot=json.DeserializeObject(doc)
+            }));
+        };
+        Close();
+    }
     async Task RunTests() {
+        if(Environment.GetCommandLineArgs().Contains("shutdown")){await ShutdownTest();return;}
         if(Environment.GetCommandLineArgs().Contains("pi")){
             await PiTest();Close();return;
         }

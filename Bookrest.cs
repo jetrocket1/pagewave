@@ -16,7 +16,7 @@ sealed partial class Bookrest : Form {
     readonly string home = AppDomain.CurrentDomain.BaseDirectory;
 #if TEST
     readonly string data = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,
-        Environment.GetCommandLineArgs().Contains("abs")?"test-abs-"+Guid.NewGuid().ToString("N"):"test-data");
+        (Environment.GetCommandLineArgs().Contains("abs")||Environment.GetCommandLineArgs().Contains("shutdown"))?"test-abs-"+Guid.NewGuid().ToString("N"):"test-data");
 #else
     readonly string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bookrest");
 #endif
@@ -225,6 +225,15 @@ sealed partial class Bookrest : Form {
         if (!IsDisposed && !closing) web.PostWebMessageAsJson(json.Serialize(value));
     }
 
+    // Suppress background notifications during shutdown, but the final
+    // position check must still receive its own success and error replies.
+    void Reply(string op,object value) {
+        if(!closing){Send(value);return;}
+        if(absClosing!=null && ready && !IsDisposed &&
+           (op=="absRead"||op=="absWrite"||op=="absReading"||op=="absFinish"))
+            web.PostWebMessageAsJson(json.Serialize(value));
+    }
+
     void Save(string contents) {
         string tmp = library + ".tmp";
         File.WriteAllText(tmp,contents);
@@ -350,10 +359,14 @@ sealed partial class Bookrest : Form {
                         await InstallUpdate();
                         return;
                     }else if(op.StartsWith("update",StringComparison.Ordinal))result=await updates.Call(op);
+#if TEST
+                    else if(shutdownMode!=null&&op.StartsWith("abs",StringComparison.Ordinal))
+                        result=await ShutdownFixture(op,args);
+#endif
                     else result=await sources.Call(args,path);
-                    Send(new {type="reply",id,result});
+                    Reply(op,new {type="reply",id,result});
                 }catch(Exception ex){
-                    Send(new {type="reply",id,error=op=="attach"?"Could not read that EPUB. Choose a valid, unencrypted text EPUB. "+ex.Message:ex.Message});
+                    Reply(op,new {type="reply",id,error=op=="attach"?"Could not read that EPUB. Choose a valid, unencrypted text EPUB. "+ex.Message:ex.Message});
                 }
             } else if (msg.StartsWith("save:") && ready) {
                 Save(msg.Substring(5));
@@ -562,19 +575,23 @@ sealed partial class Bookrest : Form {
         closing = true;
         try {
             absClosing=new TaskCompletionSource<bool>();
-            if(await web.ExecuteScriptAsync("Boolean(ownerActive() && state.absSync)")=="true"){
-                await web.ExecuteScriptAsync("window.finalState();AbsShelf.flush().finally(()=>host.postMessage('absFlushed'));true");
-                await Task.WhenAny(absClosing.Task,Task.Delay(3200));
-            }
+            string pending=await web.ExecuteScriptAsync("window.finishPlayback();AbsShelf.beginClose()");
+            if(pending!="true"&&pending!="false")throw new IOException("Could not capture the current position.");
+            if(pending=="true")await Task.WhenAny(absClosing.Task,Task.Delay(1200));
             absClosing=null;
-            var snapshot = await web.ExecuteScriptAsync("window.finalState()");
-            if (snapshot.StartsWith("{")) Save(snapshot);
+            string snapshot=await web.ExecuteScriptAsync("profileSnapshot()");
+            if(!snapshot.StartsWith("{"))throw new IOException("Could not read the final library state.");
+            Save(snapshot);
         } catch(Exception ex) {
+            absClosing=null;
             if (MessageBox.Show(this,"Could not save the latest position. " + ex.Message +
                 "\nClose anyway?",Text,MessageBoxButtons.YesNo) != DialogResult.Yes) {
                 closing = false;
-                return;
             }
+        }
+        if(!closing){
+            await web.ExecuteScriptAsync("AbsShelf.cancelClose()");
+            return;
         }
         ready = false;
         BeginInvoke((Action)Close);

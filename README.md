@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v9.7.0/Pagewave-9.7.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v9.7.1/Pagewave-9.7.1-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v9.7.0/Pagewave-9.7.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
@@ -56,6 +56,8 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**[v9.7.1 · Faster closing on Windows](https://github.com/jetrocket1/pagewave/releases/tag/v9.7.1)** · Pagewave skips the final Audiobookshelf check when your position is already saved. If the server is unavailable, your latest position stays on the PC for the next sync.
 
 **[v9.7.0 · Bookmarks, notes and DNF](https://github.com/jetrocket1/pagewave/releases/tag/v9.7.0)** · Save a moment on your phone and jump to it on Windows or Fire TV. Pi Companion syncs audio bookmarks, notes and did-not-finish status for the authorised Audiobookshelf account. EPUB excerpts and locations stay local. [Set up bookmark sync](docs/guide.md#bookmarks-across-devices).
 

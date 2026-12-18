@@ -49,6 +49,8 @@ Check for `PASS`, `STARTUP SCAN PASS`, `REOPEN PASS` and `SCAN OFF PASS`. The te
 
 ## Audiobookshelf migration and handoff
 
+Run `node tests/shutdown.mjs` after building the Windows test app. It times the close handler separately from startup and checks the saved library for idle, dirty, in-flight, EPUB, conflicted, failed and stalled progress requests. Each run uses isolated test data and simulated Audiobookshelf replies.
+
 After building the sample fixtures and test app, run `node tests/services.mjs --abs` for migration, sync, conflict resolution, discovery and rollback on a separate sample library. To exercise the Windows → phone → TV → Windows round trip, run `firetv/build.ps1 -Test` and set `PAGEWAVE_TEST_JAVA` to the JDK 17 java.exe path first. Look for `ABS PASS`. The harness runs the shared Android provider on the JVM with a JDK HTTP client for PATCH requests against the same loopback server.
 
 ## Pagewave Connect preview

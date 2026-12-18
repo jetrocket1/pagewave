@@ -57,21 +57,33 @@ const BookRequests=(()=>{
   }
   // A rolling slot returns when its own grab expires. Refresh the signed count
   // at that boundary rather than assuming another device hasn't used it.
-  function allowance(dialog,root,head,request){
+  function allowance(dialog,root,head,request,showSaved){
     const box=node('div',null,'rqQuota');
     head.after(box);
     box.hidden=true;
-    let timer,rows=[],until=0,loading=false,again=false;
+    let timer,rows=[],until=0,loading=false,again=false,sources=null,gate;
+    function check(){
+      if(!gate||!root.contains(gate.button))return;
+      const counts=new Map();
+      gate.button.disabled=gate.items.some(item=>{
+        const r=sources?.find(row=>item.sourceId?row.sourceId===item.sourceId:row.source===item.source);
+        if(!r)return !!item.sourceId;
+        const n=(counts.get(r)||0)+1;counts.set(r,n);
+        return r.availability==='paused'||r.availability==='unknown'||r.status==='unknown'||(Number.isInteger(r.left)&&r.left<n);
+      });
+      gate.button.title=gate.button.disabled?'Check source availability and remaining slots':'';
+    }
+    refresh.guard=(button,items)=>{gate={button,items};check();};
     const live=()=>dialog.open&&root.isConnected&&box.isConnected;
     const clock=n=>[Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(v=>String(v).padStart(2,'0')).join(':');
     function tick(){
       if(!live())return;
       const now=Date.now();
       if(!document.hidden&&now>=until)return refresh();
-      for(const {el,end} of rows){
+      for(const {el,end,prefix} of rows){
         const left=Math.ceil((end-now)/1000);
         if(!document.hidden&&left<=0)return refresh();
-        el.textContent='Next slot in '+clock(Math.max(0,left));
+        el.textContent=prefix+clock(Math.max(0,left));
       }
       timer=setTimeout(tick,1000);
     }
@@ -86,17 +98,28 @@ const BookRequests=(()=>{
       if(again){again=false;return refresh();}
       rows=[];box.replaceChildren();
       const entries=info?.state==='allowance'&&Array.isArray(info.rows)?info.rows:[];
+      sources=entries;check();
+      if(showSaved&&info?.saved?.length){
+        box.append(button('Saved recordings ('+info.saved.length+')',()=>showSaved(info.saved)));
+      }
       for(const item of entries){
         const line=node('div',null,'rqBudget');
         const {status,source,limit,left,nextIn,hours}=item;
         const valid=status==='limited'&&Number.isInteger(limit)&&limit>0&&Number.isInteger(left)&&
           left>=0&&left<=limit&&[1,24].includes(hours)&&Number.isInteger(nextIn)&&nextIn>=0;
         const label=valid?left+' of '+limit+' downloads left':status==='uncapped'?'No local download limit':'Allowance unavailable';
+        if(item.availability==='paused'){
+          const pause=node('strong');
+          pause.setAttribute('role','timer');
+          rows.push({el:pause,end:Date.now()+item.cooldown*1000,prefix:'Source paused · recheck in '});
+          line.append(pause,node('div',item.reason||'Prowlarr paused this source','rqReason'));
+        }else if(item.availability==='unknown')line.append(node('strong',item.reason||'Source status unavailable'));
+        else if(item.recovery)line.append(node('strong','Source available again'));
         line.append(node('strong',label));
         if(valid&&nextIn>0){
           const el=node('span');
           el.setAttribute('role','timer');
-          rows.push({el,end:Date.now()+nextIn*1000});line.append(el);
+          rows.push({el,end:Date.now()+nextIn*1000,prefix:'Next slot in '});line.append(el);
         }
         line.append(node('small',join([source,valid?'Rolling '+hours+'h':''])));
         if(valid){
@@ -279,7 +302,7 @@ const BookRequests=(()=>{
     dialog.addEventListener('close',()=>dialog.removeAttribute('aria-label'),{once:true});
     panel.tabIndex=-1;
     dialog.showModal();
-    const updateSlots=review?null:allowance(dialog,root,header,request);
+    const updateSlots=review?null:allowance(dialog,root,header,request,savedChoices);
     let busy=false,query=memory?.query||'',catalogue=memory?.catalogue||null,selected=memory?.selected||book;
     const fresh=()=>!memory||Date.now()<memory.until;
     let view='';
@@ -379,6 +402,27 @@ const BookRequests=(()=>{
     function retry(result){
       return button('Retry failed sources',()=>run('retrySources',{ticket:result.ticket}));
     }
+    function savedChoices(rows){
+      if(busy)return;
+      draw(node('h3','Saved recordings'),node('small','Available for up to 24 hours or until Wizarrd restarts. Review each recording before approving.'));
+      for(const row of rows){
+        const act=async action=>{
+          if(busy)return;
+          busy=true;
+          try{
+            const reply=await request({action,ticket:row.ticket});
+            if(!active())return;
+            if(reply?.state==='forgotten'){item.remove();updateSlots();return;}
+            if(reply?.state!=='ready')throw Error();
+            const b=reply.bookInfo;
+            open(dialog,request,done,b.book?b:null,false,b.book?null:{selected:b,until:Date.now()+600000},seriesAction,{held:reply});
+          }catch{if(active())draw(status('This choice could not be verified. Check Activity or run a fresh search.'));}
+          finally{busy=false;}
+        };
+        const item=entry(row.title,join([row.source,size(row.size)]),button('Open recording',()=>act('resumeRecording')),button('Forget',()=>act('forgetRecording')));
+        panel.append(item);
+      }
+    }
     function releases(result){
       const back=button('Back to books',titles);
       const summary=book?entry(selected.title,join([selected.author,selected.narrator])):edition(selected);
@@ -398,7 +442,20 @@ const BookRequests=(()=>{
               button('Approve download',()=>run(book?'approve':'approveSingle',{ticket:result.ticket,choice:r.choice}),true));
             const controls=panel.querySelectorAll('button');
             controls[controls.length-2].dataset.release='back';
-            controls[controls.length-1].dataset.release='approve';
+            const confirm=controls[controls.length-1];
+            confirm.dataset.release='approve';
+            updateSlots.guard(confirm,[r]);
+            if(r.sourceId){
+              const save=button('Save for later',async()=>{
+                save.disabled=true;
+                try{
+                  const out=await request({action:'saveRecording',book:book?.book||0,ticket:result.ticket,choice:r.choice});
+                  if(out.state!=='saved')throw Error();
+                  save.textContent='Saved for later';updateSlots();
+                }catch{save.textContent='Could not save · refresh results';}
+              });
+              confirm.before(save);
+            }
           });
           reviewButton.dataset.release='review';
           reviewButton.disabled=!fresh();
@@ -547,7 +604,7 @@ const BookRequests=(()=>{
         else if(active())draw(status(committing?unknown:'Cannot reach the search service. Check your connection and server version.'));
       }finally{busy=false;}
     }
-    if(resume)run('reopenSearch',{ticket:resume.ticket});else if(book)run(review?'reviewImport':'start');else if(memory?.recording&&fresh())releases(memory.recording);else titles();
+    if(resume?.held)releases(resume.held);else if(resume)run('reopenSearch',{ticket:resume.ticket});else if(book)run(review?'reviewImport':'start');else if(memory?.recording&&fresh())releases(memory.recording);else titles();
   }
   return {allowance,health,system,open,openCatalogue,endSession,node,button,join,size,search};
 })();

@@ -161,7 +161,10 @@ def main():
     assert native(200,"cleanupStatus")["cleanup"]["ids"]==["fixture-ready"]
     native(400,"approveCleanupBatch",fields=dict(ticket="all"))
     assert native(200,"approveCleanupBatch",fields=dict(ticket="d"*32))["busy"]
-    print("PASS signed cleanup requests and validation")
+    for action in ("saveRecording","resumeRecording","forgetRecording"):
+        native(400,action,fields=dict(ticket="bad"))
+        assert native(200,action,fields=dict(ticket="7"*32,choice="8"*32))["state"]==action
+    print("PASS signed recording choices and cleanup requests")
     server.bridge.name = "someone"
     native(403)
     server.bridge.name = "reader"

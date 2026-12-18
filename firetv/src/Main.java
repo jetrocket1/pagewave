@@ -2338,7 +2338,18 @@ public final class Main extends Activity {
         cleanupPending=true;
         reports.execute(()->{
             try{
-                JSONObject info=server.missing(scope,new JSONObject().put("action","cleanupStatus")).optJSONObject("cleanup");
+                JSONObject report=server.missing(scope,new JSONObject().put("action","cleanupStatus"));
+                JSONArray recoveries=report.optJSONArray("recoveries");
+                if(recoveries!=null)for(int j=0;j<recoveries.length();j++){
+                    JSONObject source=recoveries.getJSONObject(j);
+                    String event=source.getString("id"),name=source.getString("source"),pref="recovery:"+scope+":"+name;
+                    if(!event.equals(prefs.getString(pref,"")))ui.post(()->{
+                        if(!foreground||pc!=server||!scope.equals(prefs.getString("companionConsent","")))return;
+                        prefs.edit().putString(pref,event).apply();
+                        Toast.makeText(this,name+" is available again. Open Find a book.",Toast.LENGTH_LONG).show();
+                    });
+                }
+                JSONObject info=report.optJSONObject("cleanup");
                 JSONArray ids=info==null?null:info.optJSONArray("ids");
                 if(ids==null||ids.length()==0)return;
                 String key="cleanupSeen:"+scope;

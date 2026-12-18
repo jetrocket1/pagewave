@@ -158,7 +158,8 @@ sealed class Sources {
                 throw new InvalidDataException("Refresh the EPUB report before reviewing this edition.");
             approve=op!="epubPreview";
         }
-        bool searchControl=op=="stopSearch"||op=="retrySources"||op=="reopenSearch";
+        if(op=="saveRecording")approve=true;
+        bool searchControl=op=="resumeRecording"||op=="forgetRecording"||op=="saveRecording"||op=="stopSearch"||op=="retrySources"||op=="reopenSearch";
         if(searchControl&&book==0)single=true;
         bool cleanup=op=="cleanupList"||op=="cleanupHours"||op=="approveCleanup"||op=="approveCleanupBatch";
         if((op=="cleanupHours"&&!Regex.IsMatch(S(p,"book"),@"^(0|24|72|168|336|720)\z"))||

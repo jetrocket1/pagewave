@@ -9,6 +9,18 @@ Open **Find a book → System health** on Windows, Companion, Android or Fire TV
 | Checks | See the signed Wizarrd connection, library access, qBittorrent, Prowlarr, reported VPN status, storage, backup and possible library discrepancies. Open Search health for allowance and source response times. |
 | Cleanup | See verified duplicates and reasons for keeping other folders. Change the review delay for all devices. Requires the v10.2 integration. |
 
+## Source cooldowns and saved recordings
+
+Open **Find a book** on Windows, iPhone Companion, Android or Fire TV. A source can be paused even when you have download slots left.
+
+- **Next slot** shows when a previous download leaves the rolling allowance.
+- **Source paused** counts down to the next check against Prowlarr’s reported pause end. Pagewave shows a reason when it can match the failure to a known error category. A pause can be extended. Wait for a fresh status before trying again.
+- **Save for later** keeps your recording selection on the Pi. You can also save a series selection from the approval screen. If a request is refused before transfer, check **Saved recordings** for the selected edition. An unconfirmed request needs an Activity check instead.
+- **Saved recordings** appears in Find a book when choices exist. Open a recording, review its details again and approve manually. A saved selection never starts a transfer on its own. **Forget** removes the choice. Selections are shared through the paired Wizarrd owner, stay in memory for up to 24 hours and expire on restart. A recording can become unavailable in the meantime.
+- Pagewave checks the source during approval and checks for recovery in the background on the Pi. While Pagewave is running, Windows can show desktop alerts. Companion and the Android and Fire TV apps check while open. Alerts are deduplicated per device. Check Activity for any existing request before resubmitting.
+
+For the source status and saved recordings, upgrade both the Wizarrd integration and Companion. Keep the Pi and trusted clients on the same private network.
+
 ## Leave a series running
 
 On Windows or iPhone, select **Search series → Finish searches on Pi** while the search is running. On Android or Fire TV choose **Search on Pi → Queue searches**. In **System health → Searches** open the results and review the edition, narrator and file size. Approve only recordings you have permission to download and share. Use **Activity → Review import** for the separate import decision.
@@ -39,14 +51,14 @@ Choose **Review** for one title, check the size, then choose **Keep files** or *
 
 ## Upgrade an existing Pi
 
-This installer targets a single-owner Pagewave 10.1 Wizarrd overlay on pinned AudioBook Wizarrd 0.15.31, Docker Compose, the existing read-only Python module mounts and a paired Companion 10.1.0 service. It does not install a new download stack. Wait for transfers and imports to finish and pause playback. The combined update restarts only Wizarrd and Companion. Temporary sessions and searches can end.
+This installer targets a single-owner Pagewave 10.2 Wizarrd overlay on pinned AudioBook Wizarrd 0.15.31, Docker Compose, the existing read-only Python module mounts and a paired Companion 10.2.0 service. It does not install a new download stack. Wait for transfers and imports to finish and pause playback. The combined update restarts only Wizarrd and Companion. Temporary sessions and searches can end.
 
-1. Download the [v10 Wizarrd archive and checksum](https://github.com/jetrocket1/pagewave/releases/tag/v10.2.0) to a new private directory on the Pi. It includes the matching Companion under `companion/`. The smaller standalone Pi archive only updates Companion.
+1. Download the [v10 Wizarrd archive and checksum](https://github.com/jetrocket1/pagewave/releases/tag/v10.3.0) to a new private directory on the Pi. It includes the matching Companion under `companion/`. The smaller standalone Pi archive only updates Companion.
 2. As the normal Pi user, verify and extract the archive. Replace `PI_ADDRESS` with your Pi’s private IPv4 address.
 
 ```sh
-sha256sum -c Pagewave-10.2.0-Wizarrd.tar.gz.sha256 &&
-tar -xzf Pagewave-10.2.0-Wizarrd.tar.gz &&
+sha256sum -c Pagewave-10.3.0-Wizarrd.tar.gz.sha256 &&
+tar -xzf Pagewave-10.3.0-Wizarrd.tar.gz &&
 python3 -B upgrade.py --companion companion --ip PI_ADDRESS
 ```
 

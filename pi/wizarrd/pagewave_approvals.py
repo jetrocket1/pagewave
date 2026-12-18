@@ -132,40 +132,131 @@ def quota(indexer, history, now):
                 nextIn=ceil(min(slots)-now) if slots else 0)
 
 
-def allowances():
+# Never pass through Prowlarr messages. Exceptions can contain credentials or download URLs.
+def cause(data):
+    text=" ".join(str(data.get(k) or "")[:500] for k in
+                  ("errorMessage","message","failureReason","reason","statusCode")).lower()
+    for tokens,label in [
+        (("429","too many requests","rate limit"),"Rate limit reported"),
+        (("query limit","search limit"),"Search limit reached"),
+        (("grab limit","download limit"),"Download limit reached"),
+        (("401","403","unauthorized","forbidden"),"Access refused"),
+        (("timed out","timeout"),"Source timed out"),
+        (("name resolution","dns"),"Name resolution failed"),
+        (("connection refused","connection reset"),"Connection failed"),
+        (("502","503","504"),"Upstream service unavailable")]:
+        if any(t in text for t in tokens):
+            return label
+    return ""
+
+
+def timestamp(value):
+    from datetime import datetime
+    dt=datetime.fromisoformat(value.replace("Z","+00:00"))
+    if dt.tzinfo is None:
+        raise ValueError()
+    return dt.timestamp()
+
+
+def source_status(client,ident,states,now):
+    from math import ceil
+    if not isinstance(states,list):
+        return dict(availability="unknown")
+    item=next((r for r in states if r["indexerId"]==ident),{})
+    if not item.get("disabledTill") or timestamp(item["disabledTill"])<=now:
+        return dict(availability="ready")
+    why=cause(item)
+    if not why and item.get("mostRecentFailure"):
+        try:
+            failed=timestamp(item["mostRecentFailure"])
+            events=client.get("history/indexer",params=dict(indexerId=ident,limit=8),timeout=2).raise_for_status().json()
+            for event in events:
+                if (event.get("indexerId")==ident and event.get("successful") is False
+                        and abs(timestamp(event["date"])-failed)<=10):
+                    why=cause(event.get("data") or {}) or {
+                        "indexerAuth":"Source sign-in failed","indexerQuery":"Search request failed",
+                        "indexerRss":"Feed refresh failed","releaseGrabbed":"Recording request failed"
+                    }.get(event.get("eventType"),"")
+                    if why:
+                        break
+        except Exception:
+            pass
+    return dict(availability="paused",cooldown=ceil(timestamp(item["disabledTill"])-now),
+                reason=why or ("Prowlarr recorded a source failure" if item.get("mostRecentFailure")
+                               else "Prowlarr did not report a reason"))
+
+
+def blocked(row):
+    return row.get("availability")=="paused" or row.get("left")==0
+
+
+# A single server-side transition ID lets each device suppress duplicate banners.
+_WATCH={}
+_RECENT={}
+def observe(rows):
+    now=time.monotonic()
+    for row in rows:
+        key=row["sourceId"]
+        if blocked(row):
+            _WATCH[key]=True
+            _RECENT.pop(key,None)
+        elif (row.get("availability")=="ready" and row["status"]!="unknown"
+              and _WATCH.pop(key,False)):
+            _RECENT[key]=(now,secrets.token_hex(12),row["source"])
+        if key in _RECENT and now-_RECENT[key][0]>=3600:
+            del _RECENT[key]
+        if key in _RECENT and row.get("availability")=="ready" and row["status"]!="unknown":
+            row["recovery"]=_RECENT[key][1]
+
+
+def recoveries():
+    if not _allowance or time.monotonic()-_allowance[0]>90:
+        return []
+    return [dict(id=r["recovery"],source=r["source"]) for r in _allowance[1] if r.get("recovery")]
+
+
+def allowances(force=False):
     import httpx
     import re
     global _allowance
     with _ALLOWANCE_LOCK:
-        if _allowance:
+        if _allowance and not force:
             at, rows = _allowance
             age = int(time.monotonic()-at)
-            if 0 <= age < 8 and not any(0 < r.get("nextIn", 0) <= age for r in rows):
-                return [dict(r, nextIn=r["nextIn"]-age) if r.get("nextIn") else r for r in rows]
+            if 0 <= age < 8 and not any(0 < r.get(k,0) <= age for r in rows for k in ("nextIn","cooldown")):
+                return [dict(r,**{k:r[k]-age for k in ("nextIn","cooldown") if r.get(k)}) for r in rows]
         ids = list(dict.fromkeys(torrent.config.TORRENT_INDEXER_IDS))
         rows = []
         started = time.monotonic()
         with httpx.Client(base_url=torrent.config.PROWLARR_URL.rstrip("/")+"/api/v1/",
                           headers={"X-Api-Key": torrent.config.secret("PROWLARR_API_KEY")},
                           follow_redirects=False, timeout=3, trust_env=False) as client:
+            try:
+                states=client.get("indexerstatus").raise_for_status().json()
+            except Exception:
+                states=None
             def history(ident, limit):
                 return client.get("history/indexer", params=dict(indexerId=ident,
                                   eventType="releaseGrabbed", limit=limit)).raise_for_status().json()
             for ident in ids:
-                row = dict(source="Indexer "+str(int(ident)), status="unknown")
+                row = dict(source="Indexer "+str(int(ident)),sourceId=ident,status="unknown",availability="unknown")
                 rows.append(row)
                 if time.monotonic()-started >= 5:
                     continue
                 try:
+                    row.update(source_status(client,ident,states,time.time()))
                     data = client.get("indexer/"+str(int(ident))).raise_for_status().json()
                     if data["id"] != ident:
                         continue
                     label = data["name"]
                     if re.fullmatch(r"[\w .()&+-]{1,60}", label) and not re.search(r"[\w-]{24,}", label):
                         row["source"] = label
+                    if data.get("enable") is False:
+                        row.update(availability="unknown",reason="Source disabled in Prowlarr")
                     row.update(quota(data, history, time.time()))
                 except (httpx.HTTPError, KeyError, ValueError, TypeError, AttributeError, OverflowError):
                     pass
+        observe(rows)
         _allowance = (started, rows)
         return [dict(r) for r in rows]
 
@@ -242,7 +333,7 @@ def lookup(job, ident, queries, enough, retries=0):
                         continue
                     torrent.remember(raw)
                     found.setdefault(raw["guid"], dict(guid=raw["guid"], source="audiobookbay",
-                        title=raw["title"], indexer=job["sources"][ident]["name"], size=raw.get("size"),
+                        title=raw["title"], indexer=job["sources"][ident]["name"],sourceId=ident, size=raw.get("size"),
                         age_days=raw.get("age"), grabs=raw.get("grabs"), seeders=raw.get("seeders"),
                         info_url=raw.get("infoUrl")))
                 if found and enough(list(found.values())):
@@ -310,7 +401,7 @@ def recordings(job, book, siblings, enough):
             choice = secrets.token_hex(16)
             choices[choice] = hit
             rows.append(dict(choice=choice, title=str(hit["title"])[:360],
-                             source=str(hit.get("indexer") or "Torrent")[:96],
+                             source=str(hit.get("indexer") or "Torrent")[:96],sourceId=hit.get("sourceId"),
                              size=int(hit["size"]), confident=hit["verdict"] == "sicher"))
             if len(rows) >= 40:
                 break
@@ -387,8 +478,10 @@ def worker(job, release=None):
         update = {"state": "changed"}
     except torrent.IndexerLocked:
         # Wizarrd raises this during fetch, before handing anything to the client.
-        update = dict(state="blocked", issue="limited",
-                      message="Prowlarr paused this source or reached its limit. No download was sent. Check the allowance before trying again.")
+        update=dict(state="blocked",issue="limited",message="Prowlarr refused this request (HTTP 429). Nothing was sent.")
+        if release and release.get("sourceId") and release.get("guid"):
+            with LOCK:
+                update=hold_reply(job,release,"Prowlarr refused this request (HTTP 429).")
     except Exception as exc:
         # Never expose upstream errors, source URLs or credentials.
         update = {"state": "uncertain" if release is not None else "failed", "issue":reason(exc)}
@@ -411,6 +504,10 @@ def worker(job, release=None):
                     if (prior is not job and prior["book"]==job["book"] and prior["user"]==job["user"]
                             and prior["state"]=="ready"):
                         prior.update(state="changed",choices={},rows=[])
+            if release and update["state"]=="queued":
+                for k,v in list(HELD.items()):
+                    if v["user"]==job["user"] and v["hit"]["guid"]==release.get("guid"):
+                        del HELD[k]
             job.update(update, finished=now, until=now+TTL)
         health.store.complete(job["ticket"],job["state"])
 
@@ -522,7 +619,7 @@ def activity():
             if key not in keep:
                 del _checked[key]
         from . import pagewave_cleanup
-        return dict(state="activity",rows=snapshots,cleanup=pagewave_cleanup.summary())
+        return dict(state="activity",rows=snapshots,cleanup=pagewave_cleanup.summary(),recoveries=recoveries())
 
 
 def gaps(user):
@@ -713,6 +810,8 @@ def background():
                 try:
                     from . import pagewave_cleanup
                     pagewave_cleanup.schedule()
+                    if _WATCH or _RECENT:
+                        allowances()
                 except Exception:
                     pass  # Cleanup must not block search recovery.
                 next_check=time.monotonic()+60
@@ -723,11 +822,100 @@ def background():
 
 
 
+# Account-scoped, in-memory only. No links or approval tokens are written to disk.
+HELD={}
+
+
+def prune_saved():
+    now=time.monotonic()
+    for key in list(HELD):
+        if HELD[key]["until"]<=now:
+            del HELD[key]
+
+
+def remember(job,hit):
+    prune_saved()
+    raw=getattr(torrent,"_releases",{}).get(hit["guid"])
+    if not raw or raw[1].get("indexerId")!=hit.get("sourceId"):
+        return False
+    for key,item in list(HELD.items()):
+        if item["user"]==job["user"] and item["hit"]["guid"]==hit["guid"]:
+            del HELD[key]
+    if len(HELD)>=100:
+        return False
+    metadata={k:job[k] for k in ("book","user","identity","single") if k in job}
+    HELD[secrets.token_hex(16)]=dict(**metadata,until=time.monotonic()+86400,hit=dict(hit),raw=dict(raw[1]))
+    return True
+
+
+def saved_list(user):
+    prune_saved()
+    return [dict(ticket=k,title=v["hit"]["title"][:360],source=v["hit"]["indexer"],
+                 sourceId=v["hit"]["sourceId"],size=v["hit"]["size"])
+            for k,v in reversed(list(HELD.items())) if v["user"]==user]
+
+
+def restore_saved(msg,user):
+    prune_saved()
+    key=msg["ticket"]
+    item=HELD.get(key)
+    if not item or item["user"]!=user:
+        raise Changed()
+    if msg["op"]=="forgetRecording":
+        del HELD[key]
+        return dict(state="forgotten")
+    hit=dict(item["hit"])
+    if hit["sourceId"] not in torrent.config.TORRENT_INDEXER_IDS:
+        raise Changed()
+    if item["book"]:
+        book,siblings=missing(item["book"])
+        if identity(book)!=item["identity"]:
+            raise Changed()
+    else:
+        if singles.duplicate(item["single"]):
+            raise Changed()
+        book,siblings=singles.context(item["single"])
+    hit.update(search.scoring.score(book,hit,siblings))
+    search._mark_blocked(book["id"],[hit])
+    if not acceptable(hit):
+        raise Changed()
+    if len(JOBS)>=MAX_RESULTS:
+        candidates=[k for k,v in JOBS.items() if v["state"] in ("ready","changed","catalogue","failed","cancelled","timeout")]
+        if not candidates:
+            return dict(state="busy")
+        del JOBS[min(candidates,key=lambda k:JOBS[k]["until"])]
+    torrent.remember(dict(item["raw"]))
+    ticket,choice=secrets.token_hex(16),secrets.token_hex(16)
+    row=dict(choice=choice,title=hit["title"][:360],source=hit["indexer"],sourceId=hit["sourceId"],
+             size=int(hit["size"]),confident=hit["verdict"]=="sicher")
+    meta=dict(title=book["title"],author=book["author"],asin=book["asin"])
+    if item["book"]:
+        meta["book"]=str(item["book"])
+    job={k:item[k] for k in ("book","user","identity","single") if k in item}
+    JOBS[ticket]=dict(job,ticket=ticket,until=time.monotonic()+TTL,state="ready",choices={choice:hit},rows=[row])
+    return dict(state="ready",ticket=ticket,bookInfo=meta,rows=[row])
+
+
+def hold_reply(job,hit,message):
+    saved=remember(job,hit)
+    return dict(state="blocked",issue="limited",message=message+" Nothing was sent."+
+                (" Find this choice in Saved recordings." if saved else ""))
+
+
 def handle(msg, user):
     op = msg["op"]
     if op in ("cleanupList","cleanupStatus","cleanupHours","approveCleanup","approveCleanupBatch"):
         from . import pagewave_cleanup
-        return pagewave_cleanup.handle(msg,user)
+        response=pagewave_cleanup.handle(msg,user)
+        if op=="cleanupStatus":
+            response["recoveries"]=recoveries()
+        return response
+    if op in ("resumeRecording","forgetRecording"):
+        with LOCK:
+            for key,item in list(JOBS.items()):
+                if item["until"]<=time.monotonic() and item["state"] not in ("searching","sending"):
+                    del JOBS[key]
+            return restore_saved(msg,user)
     if op=="queueSeries":
         return schedule_series(msg,user)
     if op=="reliability":
@@ -756,7 +944,9 @@ def handle(msg, user):
         return pagewave_imports.handle(msg, user)
     if op == "allowance":
         try:
-            return dict(state=op, rows=allowances())
+            rows=allowances()
+            with LOCK:
+                return dict(state=op,rows=rows,saved=saved_list(user))
         except Exception:
             return dict(state="unavailable")
     if op == "searchHealth":
@@ -776,7 +966,13 @@ def handle(msg, user):
             return dict(state=op,rows=recent[:12],**service)
     book_id = int(msg["book"])
     solo = op in ("catalogue", "recordings", "singleStatus", "approveSingle")
-    if op in ("retrySources","stopSearch"):
+    if op in ("approve","approveSingle"):
+        # Fetch manager state outside the job lock. Fresh checks also protect older clients.
+        try:
+            source_rows=allowances(force=True)
+        except Exception:
+            source_rows=[]
+    if op in ("retrySources","stopSearch","saveRecording"):
         solo=book_id==0
     if (book_id < 1 and not solo) or (solo and book_id != 0):
         raise Changed()
@@ -845,12 +1041,28 @@ def handle(msg, user):
             if retry.get("single") and singles.duplicate(retry["single"]):
                 raise Changed()
             return start_search(retry,job["fingerprint"],msg["ticket"])
+        if op=="saveRecording":
+            choice=job.get("choices",{}).get(msg["choice"])
+            if job["state"]!="ready" or not choice or not remember(job,choice):
+                raise Changed()
+            return dict(state="saved")
         if op in ("approve", "approveSingle"):
             if job["state"] != "ready" or msg["choice"] not in job["choices"]:
                 raise Changed()
             if any(j["state"] == "sending" for j in JOBS.values()):
                 return {"state": "busy"}
             selected = job["choices"][msg["choice"]]
+            if selected.get("sourceId"):
+                ident=selected["sourceId"]
+                row=next((r for r in source_rows if r["sourceId"]==ident),None)
+                if not row or row["availability"]=="unknown" or row["status"]=="unknown":
+                    return hold_reply(job,selected,"Could not verify source availability.")
+                if blocked(row):
+                    return hold_reply(job,selected,"Prowlarr has paused this source." if row["availability"]=="paused"
+                                      else "No local download slots remain.")
+                raw=torrent._releases.get(selected["guid"])
+                if not raw or raw[1].get("indexerId")!=ident:
+                    raise Changed()
             if vpn_status() in ("unhealthy","starting","offline"):
                 return dict(state="blocked",message="The VPN is not ready. Check System health before approving. Nothing was sent.")
             if not health.space(torrent.config.TORRENT_COMPLETE_ROOT,selected["size"]):

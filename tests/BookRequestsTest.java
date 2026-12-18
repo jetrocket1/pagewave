@@ -53,7 +53,17 @@ public final class BookRequestsTest {
         check(BookRequests.allowance(allowance.put("left",0),3662).contains("00:00:00"));
         check(!BookRequests.allowance(allowance.put("nextIn",0),0).contains("Next slot"));
         check(BookRequests.allowance(allowance.put("status","unknown"),0).contains("unavailable"));
-        System.out.println("PASS download allowance and countdown");
+        JSONObject pause=new JSONObject("{sourceId:3,source:'Demo',availability:'paused',reason:'Source timed out',cooldown:125,status:'limited',hours:24,limit:24,left:15,nextIn:3662}");
+        JSONObject selected=new JSONObject("{sourceId:3}");
+        String timers=BookRequests.allowance(pause,1);
+        check(timers.contains("00:02:04")&&timers.contains("01:01:01")&&timers.contains("Source timed out"));
+        check(!BookRequests.canApprove(java.util.Arrays.asList(pause),java.util.Arrays.asList(selected)));
+        pause.put("availability","ready").put("left",1);
+        check(BookRequests.canApprove(java.util.Arrays.asList(pause),java.util.Arrays.asList(selected)));
+        check(!BookRequests.canApprove(java.util.Arrays.asList(pause),java.util.Arrays.asList(selected,selected)));
+        pause.put("status","unknown");
+        check(!BookRequests.canApprove(java.util.Arrays.asList(pause),java.util.Arrays.asList(selected)));
+        System.out.println("PASS allowance, separate cooldown, recovery and series limits");
         batchTest();
         BookRequests.History memory=new BookRequests.History();
         JSONObject results=new JSONObject().put("ticket","memory-only");

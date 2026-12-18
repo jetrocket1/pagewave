@@ -51,12 +51,24 @@ window.CompanionShelf=(()=>{
     if(!scope||checking||document.hidden||sheet.open||Date.now()-lastCheck<60000)return;
     checking=true;lastCheck=Date.now();
     try{
-      const info=(await api({action:'cleanupStatus'})).cleanup;
+      const report=await api({action:'cleanupStatus'}),info=report.cleanup;
+      if(scope!==owner||document.hidden||sheet.open)return;
+      const sources=(report.recoveries||[]).filter(r=>!seen.includes(r.id));
+      if(sources.length){
+        seen=[...seen,...sources.map(r=>r.id)].slice(-500);
+        try{localStorage.setItem('pwCleanup:'+scope,JSON.stringify(seen));}catch{}
+        alert.dataset.kind='source';
+        alert.replaceChildren(node('strong',sources.map(r=>r.source).join(', ')+' available again'),
+          button('Find a book',()=>{hideAlert();show('library');catalogue();},true),button('Dismiss',hideAlert));
+        alert.hidden=false;return;
+      }
+      if(!alert.hidden&&alert.dataset.kind==='source')return;
       if(scope!==owner||document.hidden||sheet.open||!Array.isArray(info?.ids))return;
       if(!info.ids.length){hideAlert();return;}
       if(!info.ids.some(id=>!seen.includes(id)))return;
       seen=[...new Set([...seen,...info.ids])].slice(-500);
       try{localStorage.setItem('pwCleanup:'+scope,JSON.stringify(seen));}catch{}
+      alert.dataset.kind='cleanup';
       alert.replaceChildren(node('strong',info.ids.length+' ready for cleanup · '+size(info.size)),
         button('Review',()=>{hideAlert();BookRequests.system(sheet,api,null,null,'Cleanup');},true),
         button('Dismiss',hideAlert));

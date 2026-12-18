@@ -274,6 +274,7 @@ const MissingBooks=(()=>{
   }
   function openActivity(){
     if(!account()||switchingListener||document.querySelector('dialog[open]'))return;
+    if(noticeKind==='source'){dismiss();navigate('all');findBook();return;}
     if(noticeKind==='cleanup'){
       dismiss();BookRequests.system(dialog,seriesApi(account()),null,null,'Cleanup');return;
     }
@@ -282,9 +283,9 @@ const MissingBooks=(()=>{
   function notifyImport(outcome,title,detail=''){
     if(state.importAlerts===false)return;
     noticeKind=outcome;
-    $('noticeActivity').textContent=outcome==='cleanup'?'Review cleanup':'View activity';
-    if(outcome!=='ready'&&outcome!=='cleanup')Edition.event(outcome==='imported'?'Import complete':'Import needs attention',title,'activityList');
-    $('importHeading').textContent=({cleanup:'Ready for cleanup',ready:'Ready to import',imported:'Import complete',attention:'Import needs attention'})[outcome];
+    $('noticeActivity').textContent=outcome==='cleanup'?'Review cleanup':outcome==='source'?'Find a book':'View activity';
+    if(outcome!=='ready'&&outcome!=='cleanup'&&outcome!=='source')Edition.event(outcome==='imported'?'Import complete':'Import needs attention',title,'activityList');
+    $('importHeading').textContent=({source:'Source available again',cleanup:'Ready for cleanup',ready:'Ready to import',imported:'Import complete',attention:'Import needs attention'})[outcome];
     $('importTitle').textContent=title;
     $('importDetail').textContent=detail;
     $('importDetail').hidden=!detail;
@@ -351,6 +352,15 @@ const MissingBooks=(()=>{
       if(!running&&!(page==='series'&&view==='activity'))delay=30;
       announce(rows,id);
       announceCleanup(data.cleanup,id);
+      if(!noticeKind&&state.importAlerts!==false&&data.recoveries?.length){
+        const seen=state.sourceNotices?.account===id?state.sourceNotices.seen:[];
+        const fresh=data.recoveries.filter(r=>!seen.includes(r.id));
+        if(fresh.length){
+          state.sourceNotices={account:id,seen:[...seen,...fresh.map(r=>r.id)].slice(-100)};
+          saved();
+          notifyImport('source',fresh.map(r=>r.source).join(', '),'Review saved recordings in Find a book. No automatic retry.');
+        }
+      }
       const wasOffline=offline;offline=false;
       if(!view||!result?.paired||bound!==id)return;
       const byBook=new Map(rows.map(r=>[r.book,r]));
@@ -918,7 +928,7 @@ const MissingBooks=(()=>{
       '<div class="gapActions">'+(error?refresh:open)+button('wizLink','Connect Wizarrd')+(error?forget:'')+'</div>');
     const all=groups(),books=all.flatMap(g=>g.books);
     const count=kind=>books.filter(b=>category(b)===kind).length;
-    const alerts=result.paired&&view==='activity'?'<label class="gapAlerts"><input id="gapAlerts" type="checkbox" '+(state.importAlerts!==false?'checked':'')+'>Import and cleanup alerts</label>':'';
+    const alerts=result.paired&&view==='activity'?'<label class="gapAlerts"><input id="gapAlerts" type="checkbox" '+(state.importAlerts!==false?'checked':'')+'>Download, import and cleanup alerts</label>':'';
     const signal=result.paired&&view==='activity'&&offline?'<span class="gapSignal" role="status">Live updates unavailable · Retrying</span>':'';
     const top='<div class="gapBar"><div class="seriesViews" role="group" aria-label="Book status">'+tab('missing','Missing · '+count('missing'))+
       tab('upcoming','Upcoming · '+count('upcoming'))+tab('activity','Activity · '+count('activity'))+(result.paired?tab('epubs','EPUBs'):'')+'</div><div class="gapActions">'+alerts+(result.paired?button('wizFind','Find a book','primary'):'')+refresh+pairing+'</div></div>'+

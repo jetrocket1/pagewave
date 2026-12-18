@@ -96,7 +96,7 @@ final class MissingBooks {
     }
     private boolean current(int key){return !closed&&key==epoch;}
     private LinearLayout header(String title,Runnable back){
-        previous=back;epoch++;ui.removeCallbacksAndMessages(null);
+        approvalButton=null;selectedSources.clear();previous=back;epoch++;ui.removeCallbacksAndMessages(null);
         View focus=root.findFocus();
         if(focus instanceof EditText)((InputMethodManager)context.getSystemService(Context.INPUT_METHOD_SERVICE))
             .hideSoftInputFromWindow(root.getWindowToken(),0);
@@ -533,7 +533,22 @@ final class MissingBooks {
         for(BookRequests.Match m:batch.matches)if(m.selected!=null)
             detail(m.title(),m.selected.optString("title")+"\n"+releaseInfo(m.selected));
         button(list,"Edit selection",false,again);
-        button(list,"Approve "+batch.count()+" download"+(batch.count()==1?"":"s"),false,()->{
+        button(list,"Save selection for later",false,()->{
+            int key=epoch;
+            request(()->{
+                int count=0;
+                for(BookRequests.Match m:batch.matches)if(m.selected!=null&&current(key)){
+                    JSONObject out=ask(new JSONObject().put("action","saveRecording").put("book",m.book.optInt("book"))
+                        .put("ticket",m.result.getString("ticket")).put("choice",m.selected.getString("choice")));
+                    if("saved".equals(out.optString("state")))count++;
+                }
+                return new JSONObject().put("count",count);
+            },out->{
+                Toast.makeText(context,out.optInt("count")+" of "+batch.count()+" saved",Toast.LENGTH_LONG).show();titles();
+            },e->problem("Check Saved recordings before retrying.",again));
+        });
+        for(BookRequests.Match m:batch.matches)if(m.selected!=null)selectedSources.add(m.selected);
+        approvalButton=button(list,"Approve "+batch.count()+" download"+(batch.count()==1?"":"s"),false,()->{
             if(batch.tracked==null)server.searches.until=0;
             header("Sending approvals",()->complete(UNKNOWN));content();
             TextView progress=label("Sending…",18,TEXT);add(list,progress,8,false);
@@ -550,6 +565,7 @@ final class MissingBooks {
                 if(!phone)activity.requestFocus();
             },e->complete(UNKNOWN));
         });
+        approvalButton.setEnabled(false);
     }
     private void recordings(JSONObject book,JSONObject result,Runnable back){
         header("Find a recording",back);content();allowance();
@@ -569,7 +585,16 @@ final class MissingBooks {
                 detail(r.optString("title"),summary);
                 note("Torrents can upload while downloading. Only approve recordings you have permission to download and share. Review the import separately in Activity.");
                 button(list,"Back to results",false,again);
-                button(list,"Approve download",false,()->run(book.has("book")?"approve":"approveSingle",book,result,r,again));
+                if(r.has("sourceId"))button(list,"Save for later",false,()->request(()->ask(new JSONObject()
+                        .put("action","saveRecording").put("book",book.optInt("book")).put("ticket",result.getString("ticket"))
+                        .put("choice",r.getString("choice"))),reply->{
+                    if("saved".equals(reply.optString("state"))){
+                        Toast.makeText(context,"Saved for later",Toast.LENGTH_SHORT).show();titles();
+                    }else problem("Refresh results to save this recording.",again);
+                },e->problem("Cannot save this recording.",again)));
+                selectedSources.add(r);
+                approvalButton=button(list,"Approve download",false,()->run(book.has("book")?"approve":"approveSingle",book,result,r,again));
+                approvalButton.setEnabled(false);
             });
         }
     }
@@ -638,10 +663,31 @@ final class MissingBooks {
         }
         return text.toString();
     }
+    private TextView approvalButton;
+    private final List<JSONObject> selectedSources=new ArrayList<>();
+    private void savedRecordings(JSONArray saved){
+        header("Saved recordings",this::titles);content();
+        note("Saved on the Pi for up to 24 hours or until Wizarrd restarts. Approval is still required.");
+        for(int i=0;i<saved.length();i++){
+            JSONObject r=saved.optJSONObject(i);
+            String ticket=r.optString("ticket");
+            row(r.optString("title"),join(r.optString("source"),size(r)),"Open recording",()->{
+                request(()->ask(new JSONObject().put("action","resumeRecording").put("ticket",ticket)),reply->{
+                    if("ready".equals(reply.optString("state"))&&reply.has("bookInfo"))
+                        recordings(reply.optJSONObject("bookInfo"),reply,this::titles);
+                    else problem("Selection unavailable. Check Activity or run a fresh search.",this::titles);
+                },e->problem("Cannot reopen this recording.",this::titles));
+            });
+            button(list,"Forget",false,()->request(()->ask(new JSONObject().put("action","forgetRecording").put("ticket",ticket)),
+                    result->titles(),e->problem("Check saved recordings.",this::titles)));
+        }
+    }
     private void allowance(){
         TextView value=label("Checking download allowance…",phone?14:16,GOLD);
         value.setBackground(tile(panel));value.setPadding(px(12),px(8),px(12),px(8));
         add(list,value,9,false);
+        TextView savedButton=button(list,"Saved recordings",false,()->{});
+        savedButton.setVisibility(View.GONE);
         int key=epoch;
         // The screen's epoch cancels timers and ignores old network responses.
         class Clock implements Runnable {
@@ -655,15 +701,26 @@ final class MissingBooks {
                 boolean due=entries==null||elapsed>=60;
                 if(!due)for(JSONObject row:entries){
                     int slot=row.optInt("nextIn");
-                    if(slot>0&&elapsed>=slot){due=true;break;}
+                    if((slot>0&&elapsed>=slot)||(row.optInt("cooldown")>0&&elapsed>=row.optInt("cooldown"))){due=true;break;}
                     if(text.length()>0)text.append("\n");
                     text.append(BookRequests.allowance(row,elapsed));
                 }
                 if(due){
                     request(()->read("allowance"),info->{
                         checked=SystemClock.elapsedRealtime();entries=BookRequests.rows(info);
+                        if(approvalButton!=null){
+                            approvalButton.setEnabled(BookRequests.canApprove(entries,selectedSources));
+                            approvalButton.setAlpha(approvalButton.isEnabled()?1f:.45f);
+                        }
+                        JSONArray saved=info.optJSONArray("saved");
+                        savedButton.setVisibility(saved!=null&&saved.length()>0?View.VISIBLE:View.GONE);
+                        if(saved!=null){
+                            savedButton.setText("Saved recordings ("+saved.length()+")");
+                            savedButton.setOnClickListener(v->{if(current(key))savedRecordings(saved);});
+                        }
                         run();
                     },ex->{
+                        if(approvalButton!=null)approvalButton.setEnabled(false);
                         value.setText("Download allowance unavailable");
                         ui.postDelayed(this,60000);
                     });

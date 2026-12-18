@@ -115,7 +115,34 @@ final class BookRequests {
         return reply.put("ticket",ticket);
     }
 
+    static boolean canApprove(List<JSONObject> limits,List<JSONObject> selections){
+        Map<Integer,Integer> needed=new HashMap<>();
+        for(JSONObject selection:selections){
+            int id=selection.optInt("sourceId",-1);
+            int count=needed.containsKey(id)?needed.get(id)+1:1;
+            needed.put(id,count);
+            boolean found=false;
+            for(JSONObject r:limits){
+                if(id<0?!r.optString("source").equals(selection.optString("source")):r.optInt("sourceId",-2)!=id)continue;
+                found=true;
+                if("paused".equals(r.optString("availability"))||"unknown".equals(r.optString("availability"))||
+                        "unknown".equals(r.optString("status"))||r.optInt("left",Integer.MAX_VALUE)<count)return false;
+            }
+            if(!found&&id>=0)return false;
+        }
+        return true;
+    }
     static String allowance(JSONObject r,long elapsed){
+        String prefix="";
+        if("paused".equals(r.optString("availability"))){
+            long wait=Math.max(0,r.optLong("cooldown")-elapsed);
+            prefix=String.format(Locale.ROOT,"Source paused · recheck in %02d:%02d:%02d\n",wait/3600,wait/60%60,wait%60)
+                +r.optString("reason","Prowlarr paused this source")+"\n";
+        }else if("unknown".equals(r.optString("availability")))prefix=r.optString("reason","Source status unavailable")+"\n";
+        else if(r.has("recovery"))prefix="Source available again\n";
+        return prefix+budget(r,elapsed);
+    }
+    private static String budget(JSONObject r,long elapsed){
         String name=r.optString("source","Indexer");
         if("uncapped".equals(r.optString("status")))return name+" · No local download limit";
         int left=r.optInt("left",-1),limit=r.optInt("limit",-1),hours=r.optInt("hours",-1);

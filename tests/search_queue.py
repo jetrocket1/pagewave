@@ -80,6 +80,70 @@ class Allowance(unittest.TestCase):
             self.assertNotIn("private",str(a.snapshot(job)))
 
 
+class Cooldowns(unittest.TestCase):
+    def setUp(self):
+        a.JOBS.clear()
+        a.HELD.clear()
+        a._WATCH.clear()
+        a._RECENT.clear()
+        a.torrent.config.TORRENT_INDEXER_IDS=[4]
+        self.row=dict(sourceId=4,source="Demo",availability="paused",cooldown=300,status="limited",left=15)
+        self.hit=dict(sourceId=4,indexer="Demo",guid="private-guid",title="Edition",size=12345,
+                      verdict="sicher",source="audiobookbay")
+        a.torrent._releases={"private-guid":(time.time(),dict(indexerId=4,downloadUrl="private-url"))}
+        a.JOBS["t"]=dict(book=0,user=1,state="ready",ticket="t",single=dict(asin="abc",title="Book",author="Author"),
+                         choices={"c":self.hit},until=time.monotonic()+600)
+        self.msg=dict(book=0,ticket="t",choice="c")
+
+    def test_cause_and_recovery(self):
+        states=[dict(indexerId=4,disabledTill="2025-01-02T00:05:00Z",mostRecentFailure="2025-01-02T00:00:00Z")]
+        client=Mock()
+        event=dict(indexerId=4,date="2025-01-02T00:00:00Z",successful=False,
+                   data=dict(message="private-url timed out secret"))
+        client.get.return_value.raise_for_status.return_value.json.return_value=[event]
+        paused=a.source_status(client,4,states,1735776000)
+        self.assertEqual(paused,dict(availability="paused",cooldown=300,reason="Source timed out"))
+        self.assertEqual(a.source_status(client,4,states,1735776300)["availability"],"ready")
+        a.observe([self.row])
+        for fields in (dict(availability="unknown"),dict(availability="ready",left=0)):
+            row=dict(self.row,**fields)
+            a.observe([row])
+            self.assertNotIn("recovery",row)
+        ready=dict(self.row,availability="ready")
+        a.observe([ready])
+        key=ready.pop("recovery")
+        a.observe([ready])
+        self.assertEqual(ready["recovery"],key)
+
+    def test_pause_saves_without_submitting(self):
+        with patch.object(a,"allowances",return_value=[self.row]),patch.object(a.singles,"queue") as send:
+            reply=a.handle(dict(self.msg,op="approveSingle"),1)
+            self.assertEqual(reply["state"],"blocked")
+            self.assertIn("Saved recordings",reply["message"])
+            self.assertFalse(send.called)
+            saved=a.handle(dict(op="allowance"),1)["saved"]
+            self.assertEqual(a.saved_list(2),[])
+            self.assertNotIn("private",str(saved))
+            req=dict(op="resumeRecording",ticket=saved[0]["ticket"])
+            with self.assertRaises(a.Changed):
+                a.handle(req,2)
+            a.singles.duplicate.return_value=False
+            a.singles.context.return_value=(dict(id=0,title="Book",author="Author",asin="abc"),[])
+            a.search.scoring.score.return_value={}
+            a.JOBS.clear()
+            result=a.handle(req,1)
+            self.assertEqual(result["rows"][0]["title"],"Edition")
+            self.assertNotIn("private",str(result))
+            self.assertFalse(send.called)
+            self.assertEqual(a.handle(dict(req,op="forgetRecording"),1)["state"],"forgotten")
+            self.assertFalse(a.saved_list(1))
+
+    def test_expiry(self):
+        self.assertEqual(a.handle(dict(self.msg,op="saveRecording"),1)["state"],"saved")
+        next(iter(a.HELD.values()))["until"]=0
+        self.assertEqual(a.saved_list(1),[])
+
+
 class Searches(unittest.TestCase):
     def setUp(self):
         a.JOBS.clear()

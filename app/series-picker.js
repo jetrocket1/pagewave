@@ -109,6 +109,22 @@ const SeriesPicker=(()=>{
         panel.replaceChildren(status,results);panel.scrollTop=position;
         foot.replaceChildren(leave,review);review.focus();
       }),button('Approve '+choices.size+' download'+(choices.size===1?'':'s'),submit,true));
+      updateSlots.guard(foot.lastElementChild,[...choices.values()].map(v=>v.r));
+      if([...choices.values()].some(v=>v.r.sourceId)){
+        const save=button('Save for later',async()=>{
+          save.disabled=true;
+          let count=0;
+          for(const {b,r,ticket} of choices.values()){
+            if(!live()||sending)break;
+            try{
+              const response=await api({action:'saveRecording',book:b.book||0,ticket,choice:r.choice});
+              if(response.state==='saved')count++;
+            }catch{break;}
+          }
+          save.textContent=count+' saved';updateSlots();
+        });
+        foot.lastElementChild.before(save);
+      }
       focus();
     }
     async function submit(){
@@ -130,7 +146,7 @@ const SeriesPicker=(()=>{
         if(!live())return;
         const ok=state==='queued',known=['changed','blocked','busy'].includes(state);
         if(ok)queued++;
-        panel.append(node('p',join([b.title,ok?'Queued':limited?'Source limit reached':known?'Not queued · Search again':'Unconfirmed · Check Activity'])));
+        panel.append(node('p',join([b.title,ok?'Queued':limited?'Source unavailable · check saved recordings':known?'Not queued · Search again':'Unconfirmed · Check Activity'])));
         if(limited||(!ok&&!known))break;
       }
       updateSlots();

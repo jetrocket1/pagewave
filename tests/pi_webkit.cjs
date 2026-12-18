@@ -332,6 +332,40 @@ const assert = require('node:assert/strict');
     assert.equal(checks,2);
     await page.unroute('**/missing',expiry);
     console.log('PASS countdown refreshes a full allowance from the server without approval');
+    await press('Close');
+    let restored=false;
+    const heldCalls=[];
+    const heldFixture=async route=>{
+      const p=route.request().postDataJSON();
+      const r={title:'Saved edition',source:'Demo',sourceId:4,size:200000000,choice:'d'.repeat(32)};
+      if(p.action==='allowance')return route.fulfill({json:{state:'allowance',saved:[{...r,ticket:'a'.repeat(32)}],
+        rows:[{source:'Demo',sourceId:4,availability:restored?'ready':'paused',cooldown:250,reason:'Search request failed',
+               status:'limited',hours:24,limit:24,left:15,nextIn:9500}]}});
+      if(p.action==='cleanupStatus')return route.continue();
+      heldCalls.push(p.action);
+      if(p.action==='resumeRecording')return route.fulfill({json:{state:'ready',bookInfo:{title:'Fixture',author:'Writer'},ticket:'c'.repeat(32),rows:[r]}});
+      if(p.action==='saveRecording'){restored=true;return route.fulfill({json:{state:'saved'}});}
+      return route.abort();
+    };
+    await page.route('**/missing',heldFixture);
+    await shortcut.tap();
+    await page.getByText('15 of 24 downloads left').waitFor();
+    await page.getByText('Search request failed').waitFor();
+    assert.equal(await page.locator('.rqQuota [role=timer]').count(),2);
+    await press('Saved recordings (1)');
+    await press('Open recording');
+    await press('Review');
+    const locked=page.getByRole('button',{name:'Approve download',exact:true});
+    assert(await locked.isDisabled());
+    assert(await page.locator('.rqQuota').evaluate(el=>el.scrollHeight<=el.clientHeight));
+    await capture('iphone-cooldown');
+    await press('Save for later');
+    await page.waitForFunction(()=>!document.querySelector('[data-release=approve]').disabled);
+    assert.deepEqual(heldCalls,['resumeRecording','saveRecording']);
+    await press('Close');
+    await page.unroute('**/missing',heldFixture);
+    await shortcut.tap();
+    console.log('PASS separate cooldown and slot clocks, gated saved edition, confirmed recovery without submission');
     const batch=[];
     const seriesFixture=async route=>{
       const p=route.request().postDataJSON();

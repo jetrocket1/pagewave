@@ -31,6 +31,11 @@ class Fixture(BaseHTTPRequestHandler):
 
     def result(self, msg):
         op = msg["op"]
+        if op in ("saveRecording","resumeRecording","forgetRecording"):
+            assert msg["ticket"]=="7"*32
+            if op=="saveRecording":
+                assert msg["book"]==0 and msg["choice"]=="8"*32
+            return dict(state=op)
         if op=="cleanupStatus":
             return dict(state=op,cleanup=dict(ids=["fixture-ready"],size=1048576))
         if op=="approveCleanupBatch":

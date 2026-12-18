@@ -66,6 +66,16 @@ class Bridge:
 
     def run(self, user, msg):
         op = msg["action"]
+        if op in ("saveRecording","resumeRecording","forgetRecording"):
+            ticket=msg.get("ticket","")
+            if not isinstance(ticket,str) or not re.fullmatch("[0-9a-f]{32}",ticket):
+                raise ValueError()
+            if op=="saveRecording":
+                choice=msg.get("choice","")
+                if not isinstance(choice,str) or not re.fullmatch("[0-9a-f]{32}",choice):
+                    raise ValueError()
+                return self.signed(op,ticket=ticket,book=int(msg.get("book",0)),choice=choice)
+            return self.signed(op,ticket=ticket)
         if op in ("cleanupList","cleanupStatus"):
             return self.signed(op)
         if op=="cleanupHours":

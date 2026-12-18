@@ -153,10 +153,17 @@ def main():
     native(403, Host="wrong.test")
     native(403, **{"Sec-Fetch-Site":"same-origin"})
     native(400, "unknown")
+    assert native(200,"cleanupList")["hours"]==24
+    assert native(200,"cleanupHours",fields=dict(book=72))["hours"]==72
+    native(400,"cleanupHours",fields=dict(book=False))
+    native(400,"approveCleanup",fields=dict(ticket="../bad"))
+    assert native(200,"approveCleanup",fields=dict(ticket="c"*32))["busy"]
+    print("PASS signed cleanup requests and validation")
     server.bridge.name = "someone"
     native(403)
     server.bridge.name = "reader"
     server.bridge.owner = "other"
+    native(403,"approveCleanup",fields=dict(ticket="c"*32))
     native(403)
     server.bridge.owner = "user"
     call("/books/owner",expect=401)

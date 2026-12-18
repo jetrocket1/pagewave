@@ -709,6 +709,11 @@ def background():
         try:
             if time.monotonic()>=next_check:
                 health.maintain()
+                try:
+                    from . import pagewave_cleanup
+                    pagewave_cleanup.schedule()
+                except Exception:
+                    pass  # Cleanup must not block search recovery.
                 next_check=time.monotonic()+60
             restore_queue()
         except Exception:
@@ -719,6 +724,9 @@ def background():
 
 def handle(msg, user):
     op = msg["op"]
+    if op in ("cleanupList","cleanupHours","approveCleanup"):
+        from . import pagewave_cleanup
+        return pagewave_cleanup.handle(msg,user)
     if op=="queueSeries":
         return schedule_series(msg,user)
     if op=="reliability":

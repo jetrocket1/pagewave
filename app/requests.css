@@ -1,5 +1,7 @@
+.rqDelay{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0;font-weight:600}
+.rqDelay select{font:inherit;font-weight:400;border-radius:9px;background:var(--controls);color:inherit;border:1px solid var(--line);min-height:44px;padding:6px}
 .rqNav:not([hidden]){display:flex;gap:4px;margin:6px 0 16px;flex-wrap:wrap}
-.rqSheet .rqNav button{margin:0;flex:1;padding:8px}
+.rqSheet .rqNav button{margin:0;flex:1 1 80px;padding:8px}
 .rqNav button[aria-pressed=true]{border-color:var(--green);font-weight:700}
 .rqReceipt{border-top:1px solid var(--line);padding:12px 0}
 .rqReceipt summary{cursor:pointer;line-height:1.4}

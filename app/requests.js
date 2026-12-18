@@ -124,9 +124,53 @@ const BookRequests=(()=>{
       const item=node('div',null,'rqEntry');
       item.append(node('strong',title),node('small',detail));parent.append(item);return item;
     }
+    let generation=0;
+    async function cleanup(message={action:'cleanupList'}){
+      const key=++generation,active=()=>dialog.open&&dialog.contains(list)&&key===generation;
+      list.textContent='Checking download copies…';
+      try{
+        const result=await request(message);
+        if(!active())return;
+        if(result?.state!=='cleanup')throw Error();
+        list.replaceChildren();
+        if(result.notice)list.append(node('p',result.notice));
+        if(result.busy){
+          const status=node('p','Checking files on the Pi. You can close this window.');
+          status.setAttribute('role','status');list.append(status);
+          setTimeout(()=>{if(active())cleanup();},3500);return;
+        }
+        const label=node('label','Review after import','rqDelay'),select=node('select');
+        for(const h of [0,24,72,168,336,720]){
+          const option=node('option',h===0?'Immediately':h===24?'24 hours':h/24+' days');
+          option.value=h;option.selected=h===result.hours;select.append(option);
+        }
+        select.onchange=()=>cleanup({action:'cleanupHours',book:Number(select.value)});
+        label.append(select);list.append(label,node('small','Applies to all devices. Pagewave checks automatically and asks before each removal.'));
+        if(!result.rows.length)list.append(node('p','No download folders to review.'));
+        for(const r of result.rows){
+          const row=line(list,r.title,join([size(r.size),r.detail]));
+          if(!r.ticket)continue;
+          row.append(button('Review',()=>{
+            const keep=button('Keep files',()=>cleanup());
+            list.replaceChildren(node('h3',r.title),node('p','Permanently remove the duplicate download folder ('+size(r.size)+') and its stopped qBittorrent entry? The Audiobookshelf copy stays.'),
+              keep,button('Remove duplicate',()=>cleanup({action:'approveCleanup',ticket:r.ticket})));
+            body.scrollTop=0;keep.focus();
+          }));
+        }
+        list.append(button('Refresh',()=>cleanup()));
+      }catch{
+        if(active()){
+          list.textContent=message.action==='approveCleanup'?'Removal unconfirmed. Refresh to check the latest status.':'Review unavailable. Check that Wizarrd and Companion are updated.';
+          list.append(button('Refresh',()=>cleanup()));
+        }
+      }
+    }
     function paint(){
+      generation++;
       list.replaceChildren();
       for(const b of nav.children)b.setAttribute('aria-pressed',String(b.textContent===selected));
+      refresh.hidden=selected==='Cleanup';
+      if(selected==='Cleanup'){cleanup();return;}
       if(selected==='Activity'){
         list.append(node('p','Approval history · newest first'));
         for(const item of data.history){
@@ -157,7 +201,7 @@ const BookRequests=(()=>{
         list.append(button('Search health',()=>health(dialog,request)));
       }
     }
-    for(const name of ['Activity','Searches','Checks'])nav.append(button(name,()=>{selected=name;paint();body.scrollTop=0;}));
+    for(const name of ['Activity','Searches','Checks','Cleanup'])nav.append(button(name,()=>{selected=name;paint();body.scrollTop=0;}));
     const refresh=button('Run diagnostics',async()=>{
       refresh.disabled=true;nav.hidden=true;list.textContent='Checking services…';
       try{

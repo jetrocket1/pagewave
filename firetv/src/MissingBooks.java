@@ -684,9 +684,13 @@ final class MissingBooks {
     }
     private void report(JSONObject data,Runnable back,String tab){
         header("System health",back);content();
-        for(String t:new String[]{"Activity","Searches","Checks"})
+        for(String t:new String[]{"Activity","Searches","Checks","Cleanup"})
             button(list,t,t.equals(tab),()->report(data,back,t));
         Runnable here=()->report(data,back,tab);
+        if(tab.equals("Cleanup")){
+            cleanup(()->report(data,back,"Checks"),"cleanupList",0,"");
+            return;
+        }
         if(tab.equals("Checks")){
             for(String key:new String[]{"checks","issues"}){
                 JSONArray rows=data.optJSONArray(key);
@@ -724,6 +728,47 @@ final class MissingBooks {
             }
         }
         button(list,"Run diagnostics",false,()->system(back));
+    }
+    private String delayName(int hours){
+        return hours==0?"Immediately":hours==24?"24 hours":(hours/24)+" days";
+    }
+    private void cleanup(Runnable back,String action,int hours,String ticket){
+        header("Cleanup",back);content();note("Checking download copies…");
+        Runnable reload=()->cleanup(back,"cleanupList",0,"");
+        request(()->ask(new JSONObject().put("action",action).put("book",hours).put("ticket",ticket)),data->{
+            list.removeAllViews();
+            if(!"cleanup".equals(data.optString("state"))){
+                problem("Review unavailable or expired. Refresh Cleanup before trying again.",reload);return;
+            }
+            if(data.optBoolean("busy")){
+                note("Checking files on the Pi. You can leave this screen.");
+                ui.postDelayed(reload,3500);return;
+            }
+            String notice=data.optString("notice");
+            if(!notice.isEmpty())note(notice);
+            int current=data.optInt("hours",24);
+            row("Review after import",delayName(current)+" · All devices · Approval required","Change",()->{
+                header("Review delay",reload);content();
+                note("The Pi checks automatically. Every removal needs your approval.");
+                for(int h:new int[]{0,24,72,168,336,720})
+                    button(list,delayName(h)+(current==h?"  ✓":""),false,()->cleanup(back,"cleanupHours",h,""));
+            });
+            JSONArray rows=data.optJSONArray("rows");
+            if(rows==null||rows.length()==0)note("No download folders to review.");
+            else for(int i=0;i<rows.length();i++){
+                JSONObject r=rows.optJSONObject(i);
+                String title=r.optString("title"),info=r.optString("detail");
+                if(!r.has("ticket")){detail(title,info);continue;}
+                String amount=Math.round(r.optLong("size")/1048576.0)+" MiB";
+                row(title,amount+" · "+info,"Review",()->{
+                    header("Remove duplicate?",reload);content();heading(title);
+                    note("Permanently remove the download folder ("+amount+") and its stopped qBittorrent entry. The library copy stays.");
+                    button(list,"Keep files",false,reload).requestFocus();
+                    button(list,"Remove duplicate",false,()->cleanup(back,"approveCleanup",0,r.optString("ticket")));
+                });
+            }
+            button(list,"Refresh",false,reload);
+        },e->problem("No confirmation. Refresh Cleanup to check the latest status.",reload));
     }
     private String eventText(JSONObject event){
         return java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT)

@@ -31,6 +31,14 @@ class Fixture(BaseHTTPRequestHandler):
 
     def result(self, msg):
         op = msg["op"]
+        if op=="cleanupList":
+            return dict(state="cleanup",hours=24,rows=[])
+        if op=="cleanupHours":
+            assert msg["book"]==72
+            return dict(state="cleanup",hours=msg["book"])
+        if op=="approveCleanup":
+            assert msg["ticket"]=="c"*32
+            return dict(state="cleanup",busy=True)
         if op == "allowance":
             return dict(state="allowance",rows=[dict(source="Test source",status="limited",
                         left=16,limit=24,hours=24,nextIn=3662)])

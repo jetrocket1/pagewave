@@ -8,6 +8,28 @@ This integration is for **AudioBook Wizarrd 0.15.31** with a dedicated Windows o
 
 The desktop uses the existing series API and a separate pairing secret. Requests to the approval service and its replies use HMAC-SHA256. HTTP still exposes the series API key, catalogue and search results to observers. Keep port 8790 private. Use a dedicated instance for a household with a single shared library. The service checks monitored series with owned items across the server. It does not implement per-user library restrictions.
 
+## EPUB search task
+
+The [Windows EPUBs tab](../../docs/wizarrd.md#epub-discovery) uses the existing signed approval channel. The search task is separate from Wizarrd’s automatic ebook downloader. Leave that downloader disabled for manual review. The task opens Wizarrd’s database read-only and reads attachments from the configured Audiobookshelf libraries. It never approves or imports a file.
+
+**Upgrade from the v7.17.0 integration** on a Linux host with systemd user services and the pinned Wizarrd container. Back up the database, Compose file and existing approval module. Wait for a quiet queue. Verify the v7.25.0 Wizarrd archive against the release checksum, then extract into a private directory.
+
+1. Copy `pagewave_epubs.py` to the host directory mounted at `/data`. The task maintains a private cache under `/data/pagewave-epubs`. Keep this folder out of public shares.
+2. Mount the new `pagewave_approvals.py` read-only at `/app/abw/pagewave_approvals.py`, replacing the prior mapping. Keep the other modules and pairing secret. Validate Compose, then recreate only Wizarrd. This clears temporary search tickets.
+3. Edit `pagewave-epubs.service` if your Docker binary or container name differs. Install the service and timer under `~/.config/systemd/user/` on the Docker host. Use a user with Docker access and lingering enabled so the timer runs after logout. Run these commands in that account.
+
+```sh
+systemctl --user daemon-reload
+systemctl --user enable --now pagewave-epubs.timer
+systemctl --user start pagewave-epubs.service
+systemctl --user list-timers pagewave-epubs.timer
+journalctl --user -u pagewave-epubs.service -n 10
+```
+
+The timer checks for changes every ten minutes. The first run fetches public catalogue metadata. Project Gutenberg refreshes weekly and Standard Ebooks new releases daily. Title and author searches go only to enabled Prowlarr indexers selected in Wizarrd that advertise category 7020. Each pass sends up to three new queries. Completed queries are cached until the title, author, language or set of eligible providers changes. There is no new listening port.
+
+To stop further searches, run `systemctl --user disable --now pagewave-epubs.timer`. Restore the previous Compose mapping and recreate Wizarrd to remove report access. Stopping this task leaves your audiobook files and listening progress intact.
+
 ## GraphicAudio grouping
 
 The [v7.17.0 add-on](https://github.com/jetrocket1/pagewave/releases/tag/v7.17.0) is optional for an existing Pagewave 7.16 installation with Wizarrd 0.15.31. Only Wizarrd changes. See the [listener examples](../../docs/wizarrd.md#multipart-graphicaudio-books). The add-on writes the series into the new book’s `metadata.json` before the scan. Keep Audiobookshelf’s metadata.json scanner enabled. No API key or new network service is required.

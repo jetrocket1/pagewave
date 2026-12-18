@@ -1,0 +1,10 @@
+[Unit]
+Description=Check new Wizarrd downloads and Audiobookshelf attachments
+
+[Timer]
+OnStartupSec=2min
+OnUnitInactiveSec=10min
+AccuracySec=20s
+
+[Install]
+WantedBy=timers.target

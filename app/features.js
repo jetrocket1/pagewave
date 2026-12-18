@@ -235,7 +235,8 @@ const MissingBooks=(()=>{
   let view='',request=0,result=null,bound='',loading=false,error='';
   const account=()=>ownerActive()&&state.absSync?.account||'';
   const args=()=>({kind:'abs',account:account()});
-  const reset=()=>{request++;view=bound=error='';result=null;loading=false;};
+  let epubReport=null,epubRequest=0;
+  const reset=()=>{request++;epubRequest++;epubReport=null;view=bound=error='';result=null;loading=false;};
   function tab(value,label){
     return '<button data-do="seriesView" data-view="'+value+'" aria-pressed="'+(view===value)+'">'+esc(label)+'</button>';
   }
@@ -379,7 +380,13 @@ const MissingBooks=(()=>{
       const data=await call('wizSeries',{...args(),token});
       if(seq===request&&bound===account()){
         result=data;
-        if(data.paired)watch();else stop();
+        if(data.paired){
+          watch();
+          if(view==='epubs')readEpubs();
+        }else{
+          if(view==='epubs')view='missing';
+          stop();
+        }
       }
     }catch(e){
       if(seq===request)error=e.message;
@@ -720,15 +727,19 @@ const MissingBooks=(()=>{
         const start=!view;
         view=next;
         if(start)load();
+        else if(next==='epubs')readEpubs();
       }
       redraw();
       if(next==='activity')watch();
       const group=el.closest('.gapBar')?'.gapBar ':'.seriesList > .seriesViews ';
       document.querySelector(group+'[data-view="'+next+'"]')?.focus({preventScroll:true});
     }
-    if(name==='wizReload')load();
+    if(name==='wizReload'){
+      if(view==='epubs'&&result?.paired)readEpubs();
+      else load();
+    }
     if(name==='wizLink')link();
-    if(name==='wizOpen')call('wizOpen',args()).catch(e=>toast(e.message));
+    if(name==='wizOpen')call('wizOpen',{...args(),reference:el.dataset.reference||''}).catch(e=>toast(e.message));
     if(name==='wizForget')modal('Disconnect Wizarrd?','<p>Remove the saved key from this PC. Monitoring and downloads on your server will continue.</p>','Disconnect',()=>{
       stop();
       const seq=++request;
@@ -748,6 +759,53 @@ const MissingBooks=(()=>{
         book:t.book,title:t.title,author:t.author,volume:'',status:t.status,transfer:t
       }))});
     return grouped;
+  }
+  async function readEpubs(){
+    const id=account(),seq=++epubRequest;
+    epubReport=null;
+    if(!id||id!==bound||!result?.paired)return;
+    redraw();
+    let data;
+    try{data=await seriesApi(id)({action:'epubs'});}
+    catch{data={state:'offline'};}
+    if(seq!==epubRequest||id!==account()||id!==bound||view!=='epubs'||switchingListener)return;
+    epubReport=data||{state:'offline'};
+    repaint();
+  }
+  function epubView(query,empty){
+    const data=epubReport;
+    if(!data)return empty('Checking for EPUBs…','Reading the latest search from your server.');
+    if(data.state!=='epubs')return data.state==='offline'?
+      empty('Search report unavailable','Check your Wizarrd connection, then choose Refresh.'):
+      empty('Set up EPUB discovery','Install the Pagewave EPUB search task on your Wizarrd server, then choose Refresh after its first check.');
+    const local=new Map(state.books.filter(b=>b.absKey===bound&&!b.absUnavailable).map(b=>[b.absId,b]));
+    const rows=data.rows.filter(r=>!r.item||local.has(r.item));
+    const hits=r=>[...r.public,...r.index];
+    const matches=rows.filter(r=>hits(r).length);
+    const shown=rows.filter(r=>[r.title,r.author].join(' ').toLowerCase().includes(query));
+    const sources=data.indexers.length?data.indexers.join(', '):'No ebook indexers active';
+    const stamp=new Date(data.checked*1000).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
+    const status=data.problems.length?'Some sources unavailable · '+data.problems.join(', '):
+      Date.now()/1000-data.checked>1800?'Check the search task on your server. This report is over 30 minutes old.':'';
+    const intro='<section class="epubReport" role="status"><h2>'+
+      (matches.length?matches.length+' '+(matches.length===1?'book has':'books have')+' possible matches':'No EPUB matches yet')+'</h2>'+
+      '<p>'+rows.length+' without an EPUB · '+Number(data.attached)+' already attached · Last check '+esc(stamp)+'</p>'+
+      '<small>Project Gutenberg · Standard Ebooks new releases · '+esc(sources)+'</small>'+
+      (status?'<p class="gapSignal">'+esc(status)+'</p>':'')+
+      '<p>Search only. Check the edition and your right to use it before downloading.</p></section>';
+    if(!shown.length)return intro+(query?empty('No matching titles','Try another title or author.'):'');
+    const cards=shown.filter(r=>hits(r).length).map(r=>{
+      const art=local.get(r.item)||r;
+      const entries=hits(r).map(h=>'<li><div><strong>'+esc(h.title)+'</strong><small>'+
+        esc([h.source,h.author,h.size?diskSize(h.size):''].filter(Boolean).join(' · '))+'</small></div>'+
+        (h.ref?'<button class="gapSearch" data-do="wizOpen" data-reference="'+esc(h.ref)+'" aria-label="Open '+esc(h.title)+' at '+esc(h.source)+'">View edition ↗</button>':
+          '<small>Review in Prowlarr</small>')+'</li>').join('');
+      return '<section class="gapSeries epubMatch">'+cover(art)+'<div><h3>'+esc(r.title)+'</h3><small>'+esc(r.author)+'</small><ul>'+entries+'</ul></div></section>';
+    }).join('');
+    const rest=shown.filter(r=>!hits(r).length);
+    return intro+cards+(rest.length?'<details class="epubList" '+(!cards?'open':'')+'><summary>Without matches · '+rest.length+'</summary>'+
+      rest.map(r=>'<div><strong>'+esc(r.title)+'</strong><span>'+esc(r.author)+'</span><small>'+
+        (r.waiting?'Search pending':'No match')+'</small></div>').join('')+'</details>':'');
   }
   const category=b=>['missing','upcoming'].includes(b.status)?b.status:'activity';
   function row(b){
@@ -776,8 +834,9 @@ const MissingBooks=(()=>{
     const alerts=result.paired&&view==='activity'?'<label class="gapAlerts"><input id="gapAlerts" type="checkbox" '+(state.importAlerts!==false?'checked':'')+'>Import alerts</label>':'';
     const signal=result.paired&&view==='activity'&&offline?'<span class="gapSignal" role="status">Live updates unavailable · Retrying</span>':'';
     const top='<div class="gapBar"><div class="seriesViews" role="group" aria-label="Book status">'+tab('missing','Missing · '+count('missing'))+
-      tab('upcoming','Upcoming · '+count('upcoming'))+tab('activity','Activity · '+count('activity'))+'</div><div class="gapActions">'+alerts+(result.paired?button('wizFind','Find a book','primary'):'')+refresh+pairing+'</div></div>'+
+      tab('upcoming','Upcoming · '+count('upcoming'))+tab('activity','Activity · '+count('activity'))+(result.paired?tab('epubs','EPUBs'):'')+'</div><div class="gapActions">'+alerts+(result.paired?button('wizFind','Find a book','primary'):'')+refresh+pairing+'</div></div>'+
       '<div class="gapSource">Wizarrd · '+all.filter(e=>!e.single).length+' monitored series'+(all.some(g=>g.stale)?' · Some catalogue entries may be out of date':'')+signal+open+forget+'</div>';
+    if(view==='epubs'&&result.paired)return top+epubView(query,empty);
     const sections=all.map(g=>{
       const entries=g.books.filter(b=>category(b)===view&&[g.name,b.title,b.author].join(' ').toLowerCase().includes(query));
       if(!entries.length)return '';

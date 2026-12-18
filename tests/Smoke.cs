@@ -1359,7 +1359,29 @@ sealed partial class Bookrest {
             await Check("filesApproved===3&&$('importNotice').hidden&&importOutcomes.length===2&&!dialog.open");
             await Js("$('gapAlerts').click();document.querySelector('[data-view=missing]').click();$('search').value='crossing';render()");
             await Check("document.querySelectorAll('.gapSeries li').length===1");
-            await Js("call=()=>new Promise(r=>window.finishWiz=r);document.querySelector('[data-do=wizReload]').click();navigate('all');finishWiz(wizData);call=normalCall");
+            await Js(@"$('search').value='';window.epubRows=[
+              {book:'1',title:'Jane Eyre',author:'Charlotte Brontë',item:sample.absId,
+                public:[{source:'Project Gutenberg',title:'Jane Eyre',ref:'1260'}],index:[{title:'Jane Eyre · Charlotte Brontë EPUB',source:'Books',size:2400000}]},
+              {book:'2',title:'Pending download',author:'A. Writer',item:'',waiting:true,public:[],index:[]},
+              {book:'3',title:'Private book',author:'Private',item:'another-library',public:[],index:[]}];
+              window.epubCalls=[];
+              call=async(op,p)=>{
+                if(op==='wizOpen'){window.editionRef=p.reference;return true}
+                if(op==='wizSeries')return wizData;
+                if(op==='wizRelease'&&p.action==='activity')return {state:'activity',rows:[]};
+                if(op==='wizRelease'&&p.action==='epubs'){
+                  epubCalls.push(p.action);
+                  return {state:'epubs',rows:epubRows,checked:Date.now()/1000,attached:2,indexers:['Books'],problems:[]};
+                }
+                throw Error('Unexpected action')};
+              document.querySelector('[data-view=epubs]').click()");
+            await WaitJs("document.querySelector('.epubMatch')");
+            await Check("!$('collection').textContent.includes('Private book')&&$('collection').textContent.includes('Search pending')&&!document.querySelector('[data-do=wizImport]')");
+            await Shot("epub-discovery");
+            await Js("document.querySelector('[data-reference]').click();epubRows[0].public=[];epubRows[0].index=[];document.querySelector('[data-do=wizReload]').click()");
+            await WaitJs("document.querySelector('.epubReport')?.textContent.includes('No EPUB matches')");
+            await Check("editionRef==='1260'&&epubCalls.length===2&&document.querySelector('.epubList').open");
+            await Js("document.querySelector('[data-view=missing]').click();call=()=>new Promise(r=>window.finishWiz=r);document.querySelector('[data-do=wizReload]').click();navigate('all');finishWiz(wizData);call=normalCall");
             await Check("!MissingBooks.active()&&!document.querySelector('.gapSeries')&&sample.pos===22");
             await Js("dialog.close();window.localReader=sample.reader;delete sample.reader;importServerEpub(sample)");
             await WaitJs("reading?.b===sample && sample.reader.ino==='456' && sample.reader.section===1");

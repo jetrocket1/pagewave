@@ -147,7 +147,7 @@ sealed class Sources {
         bool approve=op=="approve"||op=="approveImport"||op=="recordings"||op=="approveSingle";
         if(op=="catalogue"&&(query.Length<2||query.Length>120))throw new InvalidDataException("Enter a title, author or series.");
         bool control=op=="pauseTransfer"||op=="resumeTransfer"||op=="cancelTransfer";
-        if(!ping&&op!="activity"&&((!begin&&!approve&&!control&&!single&&op!="poll"&&op!="importStatus")||(single?book!=0:book<1)||
+        if(!ping&&op!="activity"&&op!="epubs"&&((!begin&&!approve&&!control&&!single&&op!="poll"&&op!="importStatus")||(single?book!=0:book<1)||
             (!begin&&!Regex.IsMatch(ticket,@"^[0-9a-f]{32}\z"))||
             (approve&&!Regex.IsMatch(choice,@"^[0-9a-f]{32}\z"))))
             throw new InvalidDataException("Select a fresh search result.");
@@ -189,7 +189,16 @@ sealed class Sources {
         if(host==null||a.key!=S(p,"account"))throw new InvalidOperationException("Connect directly to your home Audiobookshelf server on port 13378 first.");
         var path=Path.Combine(root,"wizarrd.key");
         var url="http://"+host+":8790/";
-        if(op=="wizOpen"){Process.Start(new ProcessStartInfo(url){UseShellExecute=true});return true;}
+        if(op=="wizOpen"){
+            string reference=S(p,"reference");
+            if(reference!=""){
+                if(Regex.IsMatch(reference,@"^[0-9]{1,8}\z"))url="https://www.gutenberg.org/ebooks/"+reference;
+                else if(reference.Length<=400&&Regex.IsMatch(reference,@"^[a-z0-9_-]+(?:/[a-z0-9_-]+){1,5}\z"))
+                    url="https://standardebooks.org/ebooks/"+reference;
+                else throw new InvalidDataException("Invalid catalogue reference.");
+            }
+            Process.Start(new ProcessStartInfo(url){UseShellExecute=true});return true;
+        }
         if(op=="wizRemove"){File.Delete(ApprovalPath);File.Delete(path);return true;}
         string prefix=host+"\n"+a.key+"\n", token=S(p,"token").Trim();
         bool save=token.Length>0&&op=="wizSeries";

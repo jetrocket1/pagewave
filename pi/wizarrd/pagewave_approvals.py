@@ -278,6 +278,18 @@ def handle(msg, user):
         return gaps(user)
     if op == "activity":
         return activity()
+    if op == "epubs":
+        try:
+            report = json.loads(Path("/data/pagewave-epubs/results.json").read_text(encoding="utf-8"))
+            if report["state"] == "epubs":
+                report.pop("providers", None)
+                report.pop("feeds", None)
+                for row in report["rows"]:
+                    row.pop("digest", None)
+                return report
+        except (OSError, KeyError, ValueError, TypeError):
+            pass
+        return {"state": "unavailable"}
     if op == "ping":
         return {"state": "paired"}
     if op in ("reviewImport", "approveImport", "importStatus"):

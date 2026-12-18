@@ -77,6 +77,14 @@ dialog:has(.releaseSheet){width:min(640px,92vw)}
 .gapSeries ul{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--line)}
 .gapSeries li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
 .gapSeries li>span:last-child,.gapSeries small{display:block;color:var(--muted);font-size:13px}
+.epubReport{border-left:3px solid var(--green);padding:2px 18px;margin-bottom:26px;overflow-wrap:anywhere}
+.epubReport h2,.epubMatch h3{margin:0}
+.epubReport p{margin:6px 0;font-size:14px}
+.epubReport small,.epubList span,.epubList small{color:var(--muted)}
+.epubMatch li,.epubMatch li:has(.gapSearch){grid-template-columns:minmax(0,1fr) auto}
+.epubMatch li>div{user-select:text}
+.epubList summary{cursor:pointer;font-weight:600;padding:10px 0}
+.epubList>div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:15px;align-items:center;padding:14px 0;font-size:14px;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .gapVolume{font-variant-numeric:tabular-nums;color:var(--terra);font-weight:600}
 @media(max-width:920px){
   .gapSeries{grid-template-columns:58px minmax(0,1fr);gap:14px}

@@ -1,0 +1,7 @@
+[Unit]
+Description=Check Wizarrd audiobooks for matching EPUB editions
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker exec -e PYTHONPATH=/app pagewave-wizarrd python -B /data/pagewave_epubs.py
+TimeoutStartSec=6min

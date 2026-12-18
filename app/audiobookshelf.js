@@ -389,10 +389,11 @@ const AbsShelf=(()=>{
   }
   function updateCatalog(data,config,manual){
     const books=all(),byId=new Map(books.filter(bound).map(b=>[b.absId,b]));
-    let added=0,updated=0;
+    let added=0,updated=0,changed=false;
     for(const item of data.items){
       const b=byId.get(item.id);
       if(b){
+        if(!item.unchanged||b.absUnavailable||item.synopsis!==undefined&&item.synopsis!==b.synopsis)changed=true;
         delete b.absUnavailable;
         if(item.synopsis!==undefined)b.synopsis=item.synopsis;
         if(!item.unchanged){
@@ -419,14 +420,21 @@ const AbsShelf=(()=>{
         byId.set(item.id,entry);
       }
     }
-    for(const b of byId.values())if(!data.ids.has(b.absId)&&b!==current())b.absUnavailable=true;
+    for(const b of byId.values())if(!data.ids.has(b.absId)&&b!==current()&&!b.absUnavailable){
+      b.absUnavailable=true;changed=true;
+    }
+    const visible=state.books;
     partition(books);
+    if(visible.length!==state.books.length||visible.some((b,i)=>b!==state.books[i]))changed=true;
     for(const item of data.items){
       const b=byId.get(item.id);
       if(!b.absUnavailable)queueCover(b,config.account,item.id,item.stamp,manual);
     }
+    // An unchanged background catalogue must not interrupt typing, focus or playback.
+    const skipped=JSON.stringify(config.skipped)!==JSON.stringify(data.skipped);
     config.skipped=data.skipped;
-    saved();render();updatePlayer();
+    if(added||changed||skipped)saved();
+    if(added||changed||skipped||manual){render();updatePlayer();}
     return {added,updated};
   }
   async function refresh(manual=false,catalog=true){

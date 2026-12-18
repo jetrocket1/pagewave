@@ -75,7 +75,7 @@ function updateBookOverview(b,preview=false){
   const dragging=(preview||bookSeek.matches(':active'))&&overviewRange?.book===b;
   if(!dragging){
     overviewRange={...Library.timeline(queue,b.pos,b.duration,!displayedRange?.local&&!displayedRange?.zoom),book:b};
-    bookSeek.max=overviewRange.length;
+    setAttr(bookSeek,'max',overviewRange.length);
     bookSeek.value=overviewRange.elapsed;
   }
   const {local,length,index}=overviewRange;
@@ -83,12 +83,13 @@ function updateBookOverview(b,preview=false){
   const name=local?'Chapter '+(index+1):'Book';
   $('bookTrack').hidden=queue.length<2&&!displayedRange?.zoom;
   fill(bookSeek);
-  bookSeek.setAttribute('aria-label',name+' position');
-  bookSeek.setAttribute('aria-valuetext',clock(pos)+' of '+clock(length));
-  $('bookPercent').textContent=name+' · '+Math.floor(pos*100/length)+'%';
+  setAttr(bookSeek,'aria-label',name+' position');
+  const time=clock(pos)+' of '+clock(length);
+  setAttr(bookSeek,'aria-valuetext',time);
+  setText($('bookPercent'),name+' · '+Math.floor(pos*100/length)+'%');
   const seconds=Math.ceil(Math.max(0,length-pos)/state.rate);
-  $('bookLeft').textContent=(!dragging&&b.done)?'Finished':duration(seconds)+' left at '+state.rate+'×';
-  $('bookLeft').title=name+' · '+clock(pos)+' of '+clock(length);
+  setText($('bookLeft'),(!dragging&&b.done)?'Finished':duration(seconds)+' left at '+state.rate+'×');
+  setAttr($('bookLeft'),'title',name+' · '+time);
   const target=local||queue.length<2&&!displayedRange?.zoom?$('seek').parentElement:$('bookTrack');
   if(ticks.parentElement!==target)target.append(ticks);
   ticks.hidden=false;

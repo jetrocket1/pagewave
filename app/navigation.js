@@ -20,14 +20,14 @@ function clearBookFilters(targets=filterInputs){
     else input.value='';
   }
 }
-function bookFilters(books){
-  for(const [field,label] of [['author','All authors'],['series','All series']]){
+function bookFilters(books,typing=false){
+  if(!typing)for(const [field,label] of [['author','All authors'],['series','All series']]){
     const select=$(field+'Filter'),old=select.value;
     const names=new Set(books.map(b=>b[field]).filter(Boolean));
     select.replaceChildren(new Option(label,''),...[...names].sort(Library.compare).map(name=>new Option(name,name)));
     if(names.has(old))select.value=old;
   }
-  const narrator=updateNarrators(books);
+  const narrator=typing?$('narratorFilter').value:updateNarrators(books);
   const active=filterInputs.filter(el=>el.type==='checkbox'?el.checked:el.value);
   const tags=$('filterTags');
   tags.hidden=!active.length;
@@ -125,14 +125,24 @@ function renderHome(){
   const recent=books.slice().sort((a,b)=>b.added-a.added);
   const transfer=audio.paused&&Welcome.handoff(listening[0]);
   const allSeries=Library.seriesGroups(books);
-  const groupsWithProgress=allSeries.filter(g=>g.next&&g.books.some(b=>b.done));
-  const latest=g=>Math.max(...g.books.filter(b=>b.done).map(b=>b.played||0));
-  const upcoming=groupsWithProgress.sort((a,b)=>latest(b)-latest(a)).map(g=>g.next).filter(b=>!Library.inProgress(b));
-  const lead=(transfer?listening[0]:current()&&(isPlaying(current())||Library.inProgress(current()))?current():listening[0])||upcoming[0]||recent.find(b=>!b.done&&!b.dnf);
+  const playing=current();
+  let lead=transfer?listening[0]:playing&&(isPlaying(playing)||Library.inProgress(playing))?playing:listening[0];
+  if(!lead){
+    let latest=-Infinity;
+    for(const group of allSeries){
+      if(!group.next||Library.inProgress(group.next))continue;
+      for(const b of group.books)if(b.done&&(b.played||0)>latest){
+        latest=b.played||0;lead=group.next;
+      }
+    }
+    lead??=recent.find(b=>!b.done&&!b.dnf);
+  }
   const enabled=k=>!pref.hidden.includes(k);
-  const series=Edition.seriesPicks(allSeries,lead),picks=recommendations(books,lead,allSeries);
-  const groups={progress:listening.filter(b=>!enabled('current')||lead!==b),series,picks:picks.filter(b=>!enabled('series')||!series.slice(0,12).includes(b)),added:recent,fav:books.filter(b=>b.fav),queue:state.upNext.map(book).filter(Boolean)};
-  const {seconds,finished}=Library.readingYear(state.activity,new Date().getFullYear());
+  const series=enabled('series')?Edition.seriesPicks(allSeries,lead):[];
+  const shown=new Set(series.slice(0,12));
+  const picks=enabled('picks')?recommendations(books,lead,allSeries).filter(b=>!shown.has(b)):[];
+  const groups={progress:listening.filter(b=>!enabled('current')||lead!==b),series,picks,added:recent,
+    fav:enabled('fav')?books.filter(b=>b.fav):[],queue:enabled('queue')?state.upNext.map(book).filter(Boolean):[]};
   const link=(key,label)=>'<button '+(key==='queue'?'data-do="upNext"':'data-do="nav" data-id="'+key+'"')+'>'+label+icon('right')+'</button>';
   const jacket=b=>'<button class="homeCover" data-do="details" aria-label="Open '+esc(b.title)+'">'+cover(b)+'</button>';
   const row=(key,list)=>!list.length?'':'<section class="homeGroup" data-home="'+key+'"><div class="homeHead"><h2>'+homeWidgets[key]+'</h2>'+
@@ -146,7 +156,10 @@ function renderHome(){
       '<div><h2>'+esc(lead.title)+'</h2><small>'+esc(transfer?'Last heard on '+transfer+' · '+clock(lead.pos):Welcome.line(pref.tone,lead))+'</small><span>'+esc([lead.author,lead.narrator&&'Narrated by '+lead.narrator].filter(Boolean).join(' · '))+
       '</span><div class="homeTrack"><progress max="100" aria-label="Book progress" value="'+percent(lead)+'"></progress><small>'+left(lead)+'</small></div>'+
       '<button class="primary" data-do="play">'+homePlayLabel(lead)+'</button> <button class="edMore" data-do="details">Book details'+icon('right')+'</button>'+Edition.greeting(pref)+'</div></section>';
-    if(key==='journey')return '<section class="homeJourney"><div class="homeHead"><h2>Reading journey</h2>'+link('stats','Statistics')+'</div><div><b>'+finished.length+'</b> books this year <b>'+Math.floor(seconds/3600)+'h '+Math.floor(seconds/60)%60+'m</b> listened <b>'+Library.streaks(state.activity.days).current+'</b> day streak</div></section>';
+    if(key==='journey'){
+      const {seconds,finished}=Library.readingYear(state.activity,new Date().getFullYear());
+      return '<section class="homeJourney"><div class="homeHead"><h2>Reading journey</h2>'+link('stats','Statistics')+'</div><div><b>'+finished.length+'</b> books this year <b>'+Math.floor(seconds/3600)+'h '+Math.floor(seconds/60)%60+'m</b> listened <b>'+Library.streaks(state.activity.days).current+'</b> day streak</div></section>';
+    }
     return row(key,groups[key]);
   }).join('');
   Rooms.paint(pref,lead);
@@ -164,8 +177,7 @@ function refreshHome(b){
     return;
   }
   Edition.refreshGoal(lead);
-  lead.querySelector('.homeTrack progress').value=percent(b);
-  lead.querySelector('.homeTrack small').textContent=left(b);
+  showProgress(lead.querySelector('.homeTrack'),b);
   const btn=lead.querySelector('[data-do=play]');
   if(btn.dataset.playing!==String(isPlaying(b))){
     btn.dataset.playing=String(isPlaying(b));btn.innerHTML=homePlayLabel(b);

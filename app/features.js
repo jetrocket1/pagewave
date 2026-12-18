@@ -78,7 +78,12 @@ function confirmReset(){
   });
 }
 let journeyMonth=null,journeyDay=null,journeySort='latest';
-const monthName=(i,style='long')=>new Date(statsYear,i,1).toLocaleDateString('en-GB',{month:style});
+// Reuse the formatters across calendar refreshes during listening.
+const journeyDates={};
+function monthName(i,style='long'){
+  const format=journeyDates[style]??=new Intl.DateTimeFormat('en-GB',{month:style});
+  return format.format(new Date(statsYear,i,1));
+}
 function showStatistics(){
   const container=$('collection');
   container.className='statistics';
@@ -180,7 +185,8 @@ function refreshStatistics(){
       month.days.map((day,i)=>`<button data-day="${i}" ${i===0?'style="grid-column:'+(offset+1)+'"':''}>${i+1}</button>`).join('');
   }
   function dayLabel(day){
-    const date=new Date(day.key+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+    const format=journeyDates.day??=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short'});
+    const date=format.format(new Date(day.key+'T12:00:00'));
     return `${date} · ${listeningTime(day.seconds)}${day.finishes.length?' · '+day.finishes.length+' finished':''}`;
   }
   for(const btn of calendar.querySelectorAll('button')){

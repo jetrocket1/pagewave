@@ -152,10 +152,14 @@ function render() {
   if(page==='stats')return showStatistics();
   if(page==='explore')return Explore.render(q);
   if(page==='series')return showSeries(q);
-  const matches=bookFilters(books);
+  renderBooks(custom,filter,order,stacked,q);
+}
+function renderBooks(custom,filter,order,stacked,q,typing=false){
+  const books=state.books;
+  const matches=bookFilters(books,typing);
   const results=books.filter(b=>(custom?onShelf(b,custom):filter[3](b))&&
     matches(b)&&
-    [b.title,b.author,b.narrator,b.series].join(' ').toLowerCase().includes(q));
+    (!q||[b.title,b.author,b.narrator,b.series].join(' ').toLowerCase().includes(q)));
   const orders={
     series:Library.seriesOrder,
     narrator:(a,b)=>Number(!a.narrator)-Number(!b.narrator)||Library.compare(a.narrator||'',b.narrator||'')||Library.seriesOrder(a,b),
@@ -201,6 +205,20 @@ function render() {
   }
   if(!stacked&&state.view==='spines'){renderSpines(results);return;}
   if(!stacked){
+    // Narrowing a search can keep the visible covers, their decoded images and
+    // keyboard targets. Widening, reordering or grouping uses a fresh render.
+    if(typing&&!(page==='all'&&state.combineEditions)){
+      const remove=[];
+      let i=0;
+      for(const row of section.children){
+        if(row.dataset.id===results[i]?.id)i++;
+        else remove.push(row);
+      }
+      if(i===results.length){
+        for(const row of remove)row.remove();
+        return;
+      }
+    }
     section.innerHTML=(page==='all'&&state.combineEditions?
       Insights.works(results).map(items=>tile(Explore.displayBook(items),items.length)):results.map(b=>tile(b))).join('');
     return;
@@ -458,6 +476,11 @@ window.ondrop=e=>{
   if(!dialog.open){importMode='auto';collect(e.dataTransfer.files);}
 };
 $('search').oninput=()=>{
+  const section=$('collection');
+  if(section.matches('.grid:not(.stacked),.list')){
+    const order=page==='all'?state.allSort:state.sort;
+    return renderBooks(shelf(),filters.find(f=>f[0]===page),order,false,$('search').value.trim().toLowerCase(),true);
+  }
   if(page==='home')page='all';
   render();
 };

@@ -5,8 +5,12 @@ function syncCaptions(b){
   const epub=b?.reader?.epub,toggle=$('captionToggle'),panel=$('captionPanel');
   toggle.hidden=!epub;
   panel.hidden=!(epub&&state.captions);
-  toggle.setAttribute('aria-pressed',String(!panel.hidden));
-  if(panel.hidden){captionSource=null; $('captionLine').replaceChildren();return;}
+  setAttr(toggle,'aria-pressed',!panel.hidden);
+  if(panel.hidden){
+    captionSource=null;
+    if($('captionLine').firstChild)$('captionLine').replaceChildren();
+    return;
+  }
   if(captionSource?.book!==b||captionSource.epub!==epub){
     const source=captionSource={book:b,epub};
     $('captionTools').hidden=true;

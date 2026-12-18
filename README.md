@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v9.7.1/Pagewave-9.7.1-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v9.8.0/Pagewave-9.8.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v9.7.0/Pagewave-9.7.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
@@ -56,6 +56,8 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**[v9.8.0 · Faster startup and browsing on Windows](https://github.com/jetrocket1/pagewave/releases/tag/v9.8.0)** · Pagewave prepares your library while the window starts, keeps covers in place as you narrow a search and saves progress in the background. An unchanged Audiobookshelf catalogue no longer rebuilds your shelf.
 
 **[v9.7.1 · Faster closing on Windows](https://github.com/jetrocket1/pagewave/releases/tag/v9.7.1)** · Pagewave skips the final Audiobookshelf check when your position is already saved. If the server is unavailable, your latest position stays on the PC for the next sync.
 

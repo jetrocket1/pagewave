@@ -2,6 +2,18 @@
 let audio=new Audio(), activeTrack=null, lastSave=0, queue=[];
 const current=()=>book(state.current);
 const isPlaying=b=>b&&state.current===b.id&&!audio.paused;
+// Audio position advances several times a second. Most labels change much less often.
+function setText(el,value){
+  if(el.textContent!==value)el.textContent=value;
+}
+function setAttr(el,key,value){
+  if(el.getAttribute(key)!==String(value))el.setAttribute(key,value);
+}
+function showProgress(panel,b){
+  const bar=panel.querySelector('progress'),value=percent(b);
+  if(bar.value!==value)bar.value=value;
+  setText(panel.querySelector('small,span'),left(b));
+}
 let listeningSample=null;
 let recap=null,previousSeek=null,undoTimer;
 function librarySnapshot(){
@@ -104,8 +116,8 @@ function showPlayingProgress(b,index){
   syncCaptions(b);
   syncWaveform();
   const chapter=queue.length>1?queue[index]?.title:'';
-  $('playingChapter').textContent=chapter||'Whole book';
-  $('playingProgress').textContent=displayedRange?.zoom?'Fine seek':chapter&&displayedRange?.local?'Chapter '+(index+1)+' of '+queue.length:percent(b)+'% complete';
+  setText($('playingChapter'),chapter||'Whole book');
+  setText($('playingProgress'),displayedRange?.zoom?'Fine seek':chapter&&displayedRange?.local?'Chapter '+(index+1)+' of '+queue.length:percent(b)+'% complete');
   updateBookOverview(b);
   updateFocus(b);
 }
@@ -122,23 +134,25 @@ function showChapterEnd(){
   const end=finishTime.format(finish);
   const label=audio.paused?'≈ '+left:'Ends '+end;
   if(chapterEnd.textContent!==label)chapterEnd.textContent=label;
-  chapterEnd.title=clock(seconds)+' left in this chapter at '+audio.playbackRate+'×'+
-    (audio.paused?'':' · Estimated finish '+end);
+  setAttr(chapterEnd,'title',clock(seconds)+' left in this chapter at '+audio.playbackRate+'×'+
+    (audio.paused?'':' · Estimated finish '+end));
 }
 function showTimes(elapsed){
   const length=displayedRange.length;
-  $('elapsed').textContent=clock(elapsed);
-  // Subtract the displayed seconds so both clocks add up to the stated length.
-  $('remaining').textContent='−'+clock(Math.max(0,Math.floor(length)-Math.floor(elapsed)));
   displayedRange.elapsed=elapsed;
   showChapterEnd();
-  scrubber.setAttribute('aria-valuetext',clock(elapsed)+' of '+clock(length));
   if(displayedRange.zoom){
     const at=fineClock(displayedRange.start+elapsed);
-    $('elapsed').textContent=clock(displayedRange.start);
-    $('remaining').textContent=clock(displayedRange.start+length);
-    $('zoomTime').textContent=at;
-    scrubber.setAttribute('aria-valuetext',at+' in book');
+    setText($('elapsed'),clock(displayedRange.start));
+    setText($('remaining'),clock(displayedRange.start+length));
+    setText($('zoomTime'),at);
+    setAttr(scrubber,'aria-valuetext',at+' in book');
+  }else{
+    const at=clock(elapsed);
+    setText($('elapsed'),at);
+    // Subtract the displayed seconds so both clocks add up to the stated length.
+    setText($('remaining'),'−'+clock(Math.max(0,Math.floor(length)-Math.floor(elapsed))));
+    setAttr(scrubber,'aria-valuetext',at+' of '+clock(length));
   }
   fill(scrubber);
   waveGraphic.style.setProperty('--played',scrubber.style.getPropertyValue('--fill'));
@@ -158,11 +172,11 @@ function showTimeline(b){
     const label=range.local?'Ch. '+(range.index+1)+'/'+queue.length:'Book';
     const caption=timeMode.querySelector('b');
     if(caption.textContent!==label)caption.textContent=label;
-    timeMode.setAttribute('aria-pressed',range.local);
-    timeMode.title=range.local?'Switch to whole-book time':'Switch to chapter time';
-    scrubber.max=range.length;
+    setAttr(timeMode,'aria-pressed',range.local);
+    setAttr(timeMode,'title',range.local?'Switch to whole-book time':'Switch to chapter time');
+    setAttr(scrubber,'max',range.length);
     scrubber.value=range.elapsed;
-    scrubber.setAttribute('aria-label',range.zoom?'Fine seek in book':range.local?'Chapter '+(range.index+1)+' of '+queue.length+' position':'Book position');
+    setAttr(scrubber,'aria-label',range.zoom?'Fine seek in book':range.local?'Chapter '+(range.index+1)+' of '+queue.length+' position':'Book position');
     showTimes(range.elapsed);
     if(playerInfo.hidden){
       syncWaveform();
@@ -223,12 +237,9 @@ function reportPosition() {
     next.title=last?'Last chapter':'Next chapter';
   }
   if(!playerInfo.hidden)showPlayingProgress(b,displayedRange.index);
-  $('now').querySelector('.meta span').textContent=queue.length>1?chapter?.title||b.title:b.author||'Unknown author';
-  const info=document.querySelector('article[data-id="'+b.id+'"] .progress');
-  if(info){
-    info.querySelector('span').textContent=left(b);
-    info.querySelector('progress').value=percent(b);
-  }
+  setText($('now').querySelector('.meta span'),queue.length>1?chapter?.title||b.title:b.author||'Unknown author');
+  const info=$('collection').querySelector('article[data-id="'+b.id+'"] .progress');
+  if(info)showProgress(info,b);
 }
 function updatePlayer(){
   const b=current();
@@ -621,7 +632,8 @@ if(navigator.mediaSession){
 }
 window.finishPlayback=()=>{measurePlayback(true);rememberReading();AbsShelf.saveText(reading);remember();endSession();audio.pause();};
 window.finalState=()=>{window.finishPlayback();return profileSnapshot();};
-host.postMessage('ready');
+// Wait for all deferred scripts (including Edition) before accepting a fast host reply.
+document.addEventListener('DOMContentLoaded',()=>host.postMessage('ready'),{once:true});
 
 // The existing audio element and scrubber remain mounted in all three layouts.
 function paintBackdrop(b){

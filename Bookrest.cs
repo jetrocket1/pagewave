@@ -16,11 +16,13 @@ sealed partial class Bookrest : Form {
     readonly string home = AppDomain.CurrentDomain.BaseDirectory;
 #if TEST
     readonly string data = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,
+        Environment.GetCommandLineArgs().Contains("perf")?"test-perf":
         (Environment.GetCommandLineArgs().Contains("abs")||Environment.GetCommandLineArgs().Contains("shutdown"))?"test-abs-"+Guid.NewGuid().ToString("N"):"test-data");
 #else
     readonly string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bookrest");
 #endif
     string library, page;
+    string initialLoad;
     string nextListener;
     bool started;
     bool scanning, ready, closing;
@@ -185,12 +187,19 @@ sealed partial class Bookrest : Form {
             }
 #endif
             page = new Uri(Path.Combine(home,"app","index.html")).AbsoluteUri;
-            var env = await CoreWebView2Environment.CreateAsync(null,Path.Combine(data,"WebView"));
-            await view.EnsureCoreWebView2Async(env);
+            // Overlap local I/O, validation and account setup with WebView startup.
+            // Only touch the WinForms control on the UI thread.
+            var browser = StartBrowser();
+            var prepare = Task.Run(()=>{
+                updates = new Updates(data);
+                covers = new Covers(data);
+                sources = new Sources(data,Send,covers);
+                return LoadMessage(null,Environment.GetCommandLineArgs().Contains("--connect"));
+            });
+            await Task.WhenAll(browser,prepare);
+            if(IsDisposed)return;
+            initialLoad=await prepare;
             web = view.CoreWebView2;
-            updates = new Updates(data);
-            covers = new Covers(data);
-            sources = new Sources(data,Send,covers);
             web.AddWebResourceRequestedFilter(Sources.Origin+"*",CoreWebView2WebResourceContext.All);
             web.WebResourceRequested += sources.Stream;
             web.Settings.AreDevToolsEnabled = false;
@@ -207,7 +216,23 @@ sealed partial class Bookrest : Form {
             web.NewWindowRequested += (s,e) => e.Handled = true;
             web.WebMessageReceived += Message;
             web.Navigate(page);
-        } catch (Exception ex) { Fail(ex); }
+        } catch (Exception ex) { if(!IsDisposed)Fail(ex); }
+    }
+
+    async Task StartBrowser(){
+        var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(data,"WebView"));
+        if(!IsDisposed)await view.EnsureCoreWebView2Async(env);
+    }
+
+    string LoadMessage(string listener,bool background){
+        string contents=File.Exists(library)?File.ReadAllText(library):"null";
+        if(contents!="null"){
+            var root=json.Deserialize<Dictionary<string,object>>(contents);
+            if(root==null)throw new InvalidDataException("Could not read library.json. Check the backup in " + data);
+            var backup=Path.Combine(data,"before-profiles.json");
+            if(!root.ContainsKey("householdVersion")&&!File.Exists(backup))File.Copy(library,backup);
+        }
+        return json.Serialize(new {type="load",contents,listener,updates=updates.Status(),background});
     }
 
     void Fail(Exception ex) {
@@ -234,7 +259,16 @@ sealed partial class Bookrest : Form {
             web.PostWebMessageAsJson(json.Serialize(value));
     }
 
+    // Queue immutable snapshots in message order. The worker never needs the UI
+    // thread, so a profile switch, backup or final save can safely drain the queue.
+    Task writes=Task.FromResult(true);
+    Task QueueSave(string contents) {
+        return writes=writes.ContinueWith(_=>WriteSnapshot(contents),TaskScheduler.Default);
+    }
     void Save(string contents) {
+        QueueSave(contents).GetAwaiter().GetResult();
+    }
+    void WriteSnapshot(string contents) {
         string tmp = library + ".tmp";
         File.WriteAllText(tmp,contents);
         if (File.Exists(library)) File.Replace(tmp,library,library+".bak");
@@ -258,15 +292,11 @@ sealed partial class Bookrest : Form {
             if(ready&&msg=="clearImportAlert"){ClearImportAlert();return;}
             if (msg == "ready") {
                 activityClock.Stop();ClearImportAlert();
-                string contents = File.Exists(library) ? File.ReadAllText(library) : "null";
-                if (contents != "null" && json.Deserialize<Dictionary<string,object>>(contents) == null)
-                    throw new InvalidDataException("Could not read library.json. Check the backup in " + data);
-                var backup=Path.Combine(data,"before-profiles.json");
-                if(contents!="null"&&!File.Exists(backup)&&!json.Deserialize<Dictionary<string,object>>(contents).ContainsKey("householdVersion"))
-                    File.Copy(library,backup);
                 bool first=!started;
                 started=true;
-                Send(new { type="load", contents, listener=nextListener, updates=updates.Status(), background=first&&Environment.GetCommandLineArgs().Contains("--connect") });
+                // Profile switches and rollbacks must always read the latest on-disk snapshot.
+                if(!closing&&!IsDisposed)web.PostWebMessageAsJson(initialLoad??LoadMessage(nextListener,false));
+                initialLoad=null;
                 nextListener=null;
                 ready = true;
 #if TEST
@@ -327,6 +357,7 @@ sealed partial class Bookrest : Form {
                         StopSharing();ready=false;web.Reload();return;
                     }
                     else if(op=="beforeRestore"){
+                        writes.GetAwaiter().GetResult();
                         if(File.Exists(library))File.Copy(library,Path.Combine(data,"before-restore.json"),true);
                         result=true;
                     }
@@ -368,8 +399,8 @@ sealed partial class Bookrest : Form {
                 }catch(Exception ex){
                     Reply(op,new {type="reply",id,error=op=="attach"?"Could not read that EPUB. Choose a valid, unencrypted text EPUB. "+ex.Message:ex.Message});
                 }
-            } else if (msg.StartsWith("save:") && ready) {
-                Save(msg.Substring(5));
+            } else if (msg.StartsWith("save:") && ready && !closing) {
+                await QueueSave(msg.Substring(5));
             } else if (msg.StartsWith("import:") && !scanning) {
                 var paths = e.AdditionalObjects.OfType<CoreWebView2File>().Select(f=>f.Path).ToArray();
                 await Import(paths,msg.Substring(7));

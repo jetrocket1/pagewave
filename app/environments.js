@@ -229,9 +229,9 @@ function showWorld(){
 }
 function updateFocus(b){
   if(!document.body.classList.contains('focusListening'))return;
-  $('focusTitle').textContent=b.title;
-  $('focusChapter').textContent=$('playingChapter').textContent;
-  $('focusTime').textContent=clock(b.pos)+' / '+clock(b.duration);
+  setText($('focusTitle'),b.title);
+  setText($('focusChapter'),$('playingChapter').textContent);
+  setText($('focusTime'),clock(b.pos)+' / '+clock(b.duration));
   $('focusMeter').value=b.pos/Math.max(1,b.duration);
   const line=$('captionLine');
   if($('focusWords').textContent!==line.textContent)$('focusWords').replaceChildren(...Array.from(line.childNodes,n=>n.cloneNode(true)));

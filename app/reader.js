@@ -258,7 +258,10 @@ function followPosition(b){
   if(i!==previous)showSection(i);
   const index=blockAt(word);
   const node=prose.children[index+1];
-  if(b.reader.highlightWords!==false)CSS.highlights.set('narration',new Highlight(wordRange(word)));
+  if(b.reader.highlightWords!==false&&(reading.highlightedWord!==word||!CSS.highlights.has('narration'))){
+    CSS.highlights.set('narration',new Highlight(wordRange(word)));
+    reading.highlightedWord=word;
+  }
   if(node&&node!==reading.active){
     reading.active?.classList.remove('spoken');
     node.classList.add('spoken');

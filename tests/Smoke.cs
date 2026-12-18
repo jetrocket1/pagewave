@@ -1202,7 +1202,57 @@ sealed partial class Bookrest {
         };
         Close();
     }
+    async Task PerformanceTest(){
+        var start=System.Diagnostics.Process.GetCurrentProcess().StartTime;
+        for(int i=0;i<200;i++){
+            if(await web.ExecuteScriptAsync("!!document.querySelector('.homeLead') && $('collection').offsetHeight>0 && !!displayedRange")=="true")break;
+            await Task.Delay(5);
+        }
+        var launch=(DateTime.Now-start).TotalMilliseconds;
+        string result=await web.ExecuteScriptAsync(@"(()=>{
+          const b=current(),area=$('collection');
+          if(!b||!area.querySelector('.homeLead')||!displayedRange)return null;
+          const nav=performance.getEntriesByType('navigation')[0];
+          const measure=fn=>{const t=performance.now();fn();void area.offsetHeight;return performance.now()-t;};
+          const observer=new MutationObserver(()=>{});
+          observer.observe(document.body,{attributes:true,childList:true,subtree:true});
+          const ticks=measure(()=>{for(let i=0;i<80;i++){b.pos+=.25;reportPosition();}});
+          const mutations=observer.takeRecords().length;
+          observer.disconnect();
+          const grid=measure(()=>{
+            navigate('all');
+            if(!area.querySelector('.open').offsetWidth)throw Error('First book is missing');
+          });
+          const count=area.querySelectorAll('article').length;
+          const last=area.lastElementChild.querySelector('.open');
+          last.scrollIntoView({block:'center'});
+          last.focus();
+          const reachable=last===document.activeElement&&last.offsetWidth>0&&last.getBoundingClientRect().top<area.getBoundingClientRect().bottom;
+          area.scrollTop=0;
+          const type=q=>{$('search').value=q;$('search').dispatchEvent(new Event('input'));};
+          const search=measure(()=>{for(const q of ['v','vol','volume 1'])type(q);});
+          const hits=area.querySelectorAll('article').length;
+          type('');
+          if(area.querySelectorAll('article').length!==count)throw Error('Search did not widen');
+          $('authorFilter').value='Author 1';
+          $('authorFilter').dispatchEvent(new Event('change'));
+          type('volume');
+          const filtered=area.querySelectorAll('article').length;
+          type('no such volume');
+          if(!area.classList.contains('empty'))throw Error('Missing empty state');
+          type('');
+          if(area.querySelectorAll('article').length!==filtered)throw Error('Lost filter');
+          const home=measure(()=>navigate('home'));
+          return {count,hits,filtered,reachable,documentMs:nav.domContentLoadedEventEnd,ticks,mutations,grid,search,home};
+        })()");
+        if(result=="null")throw new Exception("Performance fixture failed to open");
+        await Js("for(const pos of [166,167,168,169]){current().pos=pos;saved();}current().pos=170;call('beforeRestore').then(()=>window.backedUp=true);true");
+        await WaitJs("window.backedUp");
+        File.WriteAllText(Path.Combine(home,"performance.json"),json.Serialize(new {launch,metrics=json.DeserializeObject(result)}));
+        Close();
+    }
     async Task RunTests() {
+        if(Environment.GetCommandLineArgs().Contains("perf")){await PerformanceTest();return;}
         if(Environment.GetCommandLineArgs().Contains("shutdown")){await ShutdownTest();return;}
         if(Environment.GetCommandLineArgs().Contains("pi")){
             await PiTest();Close();return;

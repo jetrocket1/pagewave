@@ -117,6 +117,13 @@ header:has(#manage:not([hidden])) h1{margin-right:0}
 article{min-width:0;position:relative}
 .jacket{position:relative}
 .grid article{display:flex;flex-direction:column}
+/* Keep the entire shelf searchable and keyboard accessible. Defer layout and
+   paint outside the viewport, allowing room for boards, focus rings and shadows. */
+@supports (overflow-clip-margin:48px){
+  #collection:is(.grid,.list)>article{content-visibility:auto;overflow-clip-margin:48px}
+  #collection.grid>article{contain-intrinsic-block-size:auto calc(var(--coverSize,157px) + 120px)}
+  #collection.list>article{contain-intrinsic-block-size:auto 66px}
+}
 .grid .jacket{margin-bottom:26px}
 .grid .jacket:after{content:"";position:absolute;top:100%;left:calc(var(--gap)*-.5 - .2px);right:calc(var(--gap)*-.5 - .2px);height:10px;background:linear-gradient(#d8ac79 0 3px,#bc8654 3px 8px,#976944 8px);box-shadow:0 7px 9px -3px #50351d35}
 .open,.cover{display:block;width:100%}

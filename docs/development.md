@@ -47,6 +47,16 @@ Get-Content .\build\preview\results.txt -Tail 20
 
 Check for `PASS`, `STARTUP SCAN PASS`, `REOPEN PASS` and `SCAN OFF PASS`. The test app writes screenshots, results and its isolated profile under `build\preview`. Run the restart checks in order. The first verifies automatic discovery and switches off startup scanning. The second checks that the preference persists and manual scans still work.
 
+## Windows performance checks
+
+Run `node tests/performance.mjs` after building with `build.ps1 -Test`. The harness uses synthetic libraries of 34 and 340 books with 54 chapters each in `build/preview/test-perf`. It discards a warm-up run and reports the median of three further runs. Compare builds on the same PC with other test windows closed.
+
+* `launch` measures process start until Home has layout and the player has a timeline. `documentMs` measures the browser's document startup portion.
+* `grid`, `search` and `home` time synchronous UI work including a layout read. Search narrows the shelf three times. These measurements exclude later paint and image decoding.
+* `ticks` times 80 simulated position updates on Home. `mutations` counts DOM changes during those updates. The harness also checks keyboard access to the last book, filter preservation, backup ordering and the final saved position.
+
+These timings exclude real network latency and vary with hardware and system load. The checks assert correctness without imposing a machine-specific speed threshold.
+
 ## Audiobookshelf migration and handoff
 
 Run `node tests/shutdown.mjs` after building the Windows test app. It times the close handler separately from startup and checks the saved library for idle, dirty, in-flight, EPUB, conflicted, failed and stalled progress requests. Each run uses isolated test data and simulated Audiobookshelf replies.

@@ -13,9 +13,9 @@ function recommendations(books,lead,groups){
       if(t)scores.set(t,(scores.get(t)||0)+(b.fav?4:1)+(b.rating||0));
     }
   }
-  const score=b=>keys.reduce((n,k)=>n+(scores.get(token(b,k))||0),0)+(b.fav?5:0);
   return books.filter(b=>b!==lead&&!b.done&&!b.dnf&&!b.pos&&(!b.series||eligible.has(b)))
-    .sort((a,b)=>score(b)-score(a)||b.added-a.added);
+    .map(book=>({book,score:keys.reduce((n,k)=>n+(scores.get(token(book,k))||0),0)+(book.fav?5:0)}))
+    .sort((a,b)=>b.score-a.score||b.book.added-a.book.added).map(item=>item.book);
 }
 function colours(base,rgb){
   if(!rgb)return base;
@@ -92,8 +92,8 @@ if(typeof document!=='undefined')window.Edition=(()=>{
   }
   const picks=(books,lead)=>recommendations(books,lead,Library.seriesGroups(books));
   function seriesPicks(groups,lead){
-    const latest=g=>Math.max(...g.books.map(b=>b.played||0));
-    return groups.sort((a,b)=>latest(b)-latest(a)).map(g=>g.next||g.books.at(-1))
+    return groups.map(g=>({g,latest:g.books.reduce((last,b)=>Math.max(last,b.played||0),0)}))
+      .sort((a,b)=>b.latest-a.latest).map(({g})=>g.next||g.books.at(-1))
       .filter(b=>b!==lead);
   }
   function home(lead){
@@ -228,11 +228,9 @@ if(typeof document!=='undefined')window.Edition=(()=>{
     node.textContent=error?'Sync paused':config.last?'Audiobookshelf synced':'Check connection';
     node.title=error||('Last sync · '+new Date(config.last).toLocaleString());
   }
-  const observer=new MutationObserver(records=>{
-    if(records.some(r=>r.target.parentElement?.closest('.rqRack')||r.target.matches?.('.rqRack')||
-      [...r.addedNodes,...r.removedNodes].some(el=>el.matches?.('.rqRack'))))badge();
-  });
-  observer.observe(document.body,{childList:true,subtree:true,characterData:true});
+  // Only background searches affect the badge through DOM changes.
+  new MutationObserver(badge).observe(document.querySelector('.rqRack'),
+    {childList:true,subtree:true,characterData:true});
   async function health(report,current){
     const account=state.absSync.account;
     const row=document.createElement('p');row.className='hint';row.textContent='Checking Prowlarr and VPN…';report.append(row);

@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data:; media-src file: https://stream.pagewave.invalid">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="fox.css">
+<script defer src="fox.js"></script>
 <link rel="icon" type="image/png" href="companion.png">
 <title>Pagewave</title>
 <link rel="stylesheet" href="style.css">
@@ -254,7 +256,7 @@
     <div id="playerInfo" hidden>
       <h2 id="playingTitle"></h2>
       <p id="playingByline"></p>
-      <div class="playState"><i aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><span id="playState"></span><span id="fullSave" class="saveMark" role="img" hidden></span><span id="playingSeries"></span></div>
+      <div class="playState"><span class="foxSlot" aria-hidden="true"></span><span id="playState"></span><span id="fullSave" class="saveMark" role="img" hidden></span><span id="playingSeries"></span></div>
       <div class="chapterLine">
         <button id="playingChapter" title="Search chapters and bookmarks (Ctrl+J)"></button>
         <small id="playingProgress"></small>

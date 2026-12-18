@@ -72,9 +72,10 @@ function loadHousehold(data){
 function paintListener(){
   const button=$('listeners');
   button.title=button.ariaLabel=listener.name+' · Switch profile';
-  button.innerHTML='<i class="pagewaveMark" aria-hidden="true"></i><span class="profileTitle">Pagewave</span>'+
+  button.innerHTML='<i class="pagewaveMark foxSlot" aria-hidden="true"></i><span class="profileTitle">Pagewave</span>'+
     avatar(listener)+'<span class="profileName">'+esc(listener.name)+
     '<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1l5 5 5-5" stroke="currentColor" fill="none" stroke-width="2"/></svg></span>';
+  PagewaveFox.mount(button.querySelector('.pagewaveMark'));
 }
 function avatar(person){
   const key=Object.hasOwn(avatarChoices,person.avatar)?person.avatar:'library';

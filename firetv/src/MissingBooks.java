@@ -735,6 +735,16 @@ final class MissingBooks {
                         server.searches.until=0;restoreSearch();
                     }else problem("Selection expired or changed. Refresh and search again.",this::refresh);
                     break;
+                case "uncertain":
+                    String why;
+                    switch(result.optString("issue")){
+                        case "auth": why="A service refused access.";break;
+                        case "timeout": why="A service timed out.";break;
+                        case "limited": why="A source is limiting requests.";break;
+                        case "network": why="A service lost its connection.";break;
+                        default: why="Approval unconfirmed.";
+                    }
+                    complete(why+" Check Activity before approving another copy.");break;
                 case "blocked":problem(result.optString("message","This request was blocked."),back);break;
                 default:if(change)complete(UNKNOWN);else problem("Search unavailable. Check Wizarrd.",back);
             }

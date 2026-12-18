@@ -121,3 +121,9 @@ body.pocket[data-screen=playing] main{isolation:isolate}
   .pocket .grip{display:none}
 }
 @media(prefers-reduced-motion:reduce){.pocket #playing *,.pocket #dock *{transition:none!important;animation:none!important}}
+
+/* Reserve room for the sync badge on narrow phones. */
+@media(max-width:380px){
+  .pocket .now:has(#fullView) .foxSlot{width:34px;height:34px}
+  .pocket .now:has(#fullView) #saveSlot{left:100%}
+}

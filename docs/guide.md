@@ -134,7 +134,7 @@ Press **Ctrl+K** from the library, player or EPUB reader, or select the keyboard
 
 ![Search results for a title with matching books and notes](images/palette.png)
 
-Press **Ctrl+,** for Settings. Choose a category on the left, or search across all categories for a term such as *smart resume*, *Jellyfin* or *dark mode*. Press **Enter** to open the first match. Use the back arrow to return to Settings.
+Press **Ctrl+,** to open the floating Settings panel. Press **Esc** or click outside it to return to the same screen. Choose a category on the left, or search across all categories for a term such as *smart resume*, *Jellyfin* or *dark mode*. Press **Enter** to open the first match. Use the back arrow to return to Settings.
 
 ![Settings showing listening preferences and category navigation](images/settings-new.png)
 

@@ -30,12 +30,7 @@ body.expanded{grid-template-rows:minmax(0,1fr) var(--dockHeight)}
 #playState{flex:none}
 #playingSeries{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:400;color:var(--muted)}
 #playingSeries:not(:empty)::before{content:"·";margin-right:9px}
-.playState i{height:18px;gap:2px;align-items:center}
-.playState b{width:3px;background:currentColor;border-radius:4px;height:44%}
-.playState b:nth-child(2){height:90%;animation-delay:-.39s}
-.playState b:nth-child(3){height:63%;animation-delay:-.51s}
-.playState b:nth-child(4){height:100%;animation-delay:-.16s}
-.playState b:last-child{animation-delay:-.63s}
+.playState .foxSlot{width:37px;height:37px;margin-block:-8px;border-radius:10px;background:#003a31}
 #playingTitle{font-size:clamp(31px,3.2vw,46px);line-height:1.16;margin:22px 0 7px;overflow-wrap:anywhere;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:.06em}
 .modern #playingTitle{font-family:"Segoe UI",sans-serif;font-weight:600}
 #playingByline,#playingChapter{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -80,10 +75,8 @@ body.expanded{grid-template-rows:minmax(0,1fr) var(--dockHeight)}
 }
 @media(prefers-reduced-motion:no-preference){
   .expanded #player{animation:raisePlayer .22s ease-out}
-  .playing .playState i b{animation-name:pulseBar;animation-duration:.65s;animation-iteration-count:infinite;animation-direction:alternate}
 }
 @keyframes raisePlayer{from{opacity:0;transform:translateY(26px)}}
-@keyframes pulseBar{from{transform:scaleY(.32)}to{transform:scaleY(1.1)}}
 
 body:not(.expanded) #immersive{display:none}
 #immersive{position:absolute;top:18px;right:68px;width:40px;height:40px;border-radius:50%;background:var(--hover)}

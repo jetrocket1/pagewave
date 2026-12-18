@@ -383,11 +383,11 @@ sealed class ConnectServer : IDisposable {
                 }else if(req.Get("Sec-Fetch-Site")=="cross-site"||((post||origin!="")&&origin!="http://"+authority)){
                     await res.Reply("403 Forbidden");return;
                 }
-                if(!post&&(path=="/"||path=="/tv.js"||path=="/welcome.js"||path=="/portraits.js"||path=="/tv.css"||path=="/pagewave.svg"||path=="/companion.png"||path=="/companion.webmanifest")){
+                if(!post&&(path=="/"||path=="/fox.js"||path=="/fox.css"||path=="/tv.js"||path=="/welcome.js"||path=="/portraits.js"||path=="/tv.css"||path=="/pagewave.svg"||path=="/companion.png"||path=="/companion.webmanifest")){
                     string file=path=="/"?"tv.html":path.Substring(1);
                     string type=path=="/"?"text/html; charset=utf-8":path.EndsWith(".js",StringComparison.Ordinal)?"application/javascript; charset=utf-8":
                         path=="/companion.webmanifest"?"application/manifest+json":path=="/companion.png"?"image/png":
-                        path=="/tv.css"?"text/css; charset=utf-8":"image/svg+xml";
+                        (path=="/tv.css"||path=="/fox.css")?"text/css; charset=utf-8":"image/svg+xml";
                     var bytes=File.ReadAllBytes(Path.Combine(root,file));
                     await res.Header("200 OK",type,bytes.Length);
                     if(!res.head)await res.stream.WriteAsync(bytes,0,bytes.Length);

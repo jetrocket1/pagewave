@@ -347,7 +347,8 @@ sealed partial class Bookrest {
         await Check("chapterEnd.offsetWidth>0 && chapterEnd.textContent.startsWith('Ends ') && chapterEnd.getBoundingClientRect().right<=scrubber.getBoundingClientRect().right+1");
         await Check("playerFits() && !playerInfo.hidden && document.querySelector('main').inert && audio===listening && !audio.paused && audio.currentTime>playingAt && $('playingTitle').textContent===current().title && $('playingChapter').textContent==='Two keys'");
         await Js("$('toggle').click()");
-        await WaitJs("audio.paused && $('playState').textContent==='Paused'");
+        await WaitJs("audio.paused && $('playState').textContent==='Paused' && document.documentElement.dataset.fox==='sleeping'");
+        await Check("document.querySelectorAll('.playState .foxBar').length===5&&document.querySelector('.pagewaveMark .foxHead')");
         await Check("chapterEnd.textContent.startsWith('≈ ') && !chapterEnd.title.includes('finish')");
         await Js("window.preZoom=current().pos;waveZoom.click()");
         await WaitJs("displayedRange.zoom && $('player').classList.contains('waveReady') && Number(scrubber.max)===14");
@@ -555,11 +556,17 @@ sealed partial class Bookrest {
         ClientSize=new Size(1280,820);
         await Js("$('settings').click();$('prefSections').children[1].click()");
         await Check("!settingsPanel.querySelector('[data-do=studio]').hidden && settingsPanel.querySelector('[data-do=sidebar]').hidden");
+        await Check("settingsPanel.open && settingsPanel.offsetWidth<=innerWidth-40 && settingsPanel.offsetHeight<=innerHeight-32 && settingsPanel.getBoundingClientRect().left>=18");
         await Shot("settings-new");
+        await Js(@"window.beforeSettingsClose=page;
+            {const field=$('findSettings');field.value='Audio';field.select();
+            field.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,isPrimary:true}));
+            for(const type of ['pointerup','click'])settingsPanel.dispatchEvent(new PointerEvent(type,{bubbles:true,isPrimary:true,clientX:1,clientY:1}))}");
+        await Check("settingsPanel.open && $('findSettings').value==='Audio'");
         await Js("$('findSettings').value='jellyfin';$('findSettings').dispatchEvent(new Event('input'))");
         await Check("!settingsPanel.querySelector('[data-do=connections]').hidden && settingsPanel.querySelector('[data-do=studio]').hidden");
         await Js("$('dismissSettings').click();document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true,bubbles:true,cancelable:true}));window.paletteSearch=q=>{$('commandQuery').value=q;$('commandQuery').dispatchEvent(new Event('input'))};paletteSearch('Glasshouse')");
-        await Check("$('commands').open && $('commandResults').textContent.includes('Glasshouse')");
+        await Check("!settingsPanel.open && page===beforeSettingsClose && $('commands').open && $('commandResults').textContent.includes('Glasshouse')");
         await Shot("palette");
         await Js("paletteSearch('did not finish');$('commandQuery').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))");
         await Check("page==='dnf' && !$('commands').open");
@@ -1324,6 +1331,19 @@ sealed partial class Bookrest {
             await Js("dialog.querySelector('.rqEntry button').click()");
             await Js("dialog.querySelector('.rqGo').click()");
             await WaitJs("soloQueue===1&&!dialog.open&&$('collection').textContent.includes('An Amber Window')");
+            await Js(@"window.soloOps=[];BookRequests.openCatalogue(dialog,'lost-confirmation',async p=>{
+                soloOps.push(p.action);
+                if(p.action==='approveSingle')return {state:'uncertain',issue:'network'};
+                if(p.action==='singleStatus')return {state:'uncertain'};
+                return call('wizRelease',p);
+            },()=>{});dialog.querySelector('input').value='Amber';dialog.querySelector('form').requestSubmit()");
+            await WaitJs("dialog.querySelector('.rqEdition')");
+            await Js("dialog.querySelector('.rqEntry button').click()");
+            await WaitJs("dialog.querySelector('[data-release=review]')");
+            await Js("dialog.querySelector('[data-release=review]').click();dialog.querySelector('[data-release=approve]').click()");
+            await WaitJs("dialog.textContent.includes('Possible matching transfer')&&dialog.textContent.includes('lost contact')");
+            await Check("soloOps.join()==='catalogue,recordings,approveSingle,singleStatus,activity'&&soloQueue===1");
+            await Js("dialog.close();BookRequests.endSession()");
             await Js("call=beforeSingle;delete wizData.singles;document.querySelector('[data-view=missing]').click()");
             await Js(@"window.approvals=0;window.hits=[
               {title:'The Midnight Crossing · Unabridged',source:'The Audio Library',size:686000000,confident:true,choice:'first'},
@@ -1343,7 +1363,20 @@ sealed partial class Bookrest {
             await Shot("approve-recording");
             await Js("dialog.querySelector('[data-release=back]').click();dialog.querySelectorAll('[data-release]')[1].click();dialog.close()");
             await Check("approvals===0");
-            await Js("document.querySelector('.gapSearch').click()");
+            await Js(@"window.lostOps=[];BookRequests.open(dialog,async p=>{
+                lostOps.push(p.action);
+                if(p.action==='start')return {state:'ready',ticket:'t',rows:[{title:'Example',choice:'r'}]};
+                if(p.action==='approve')throw Error('lost reply');
+                if(p.action==='poll')return {state:'uncertain',issue:'timeout'};
+                if(p.action==='activity')return {state:'activity',rows:lostOps.length>4?[{book:'23',status:'downloading'}]:[]};
+              },()=>{}, {book:'23',title:'Example'})");
+            await WaitJs("dialog.querySelector('[data-release=review]')");
+            await Js("dialog.querySelector('[data-release=review]').click();dialog.querySelector('[data-release=approve]').click()");
+            await WaitJs("dialog.textContent.includes('No matching transfer')&&dialog.textContent.includes('timed out')");
+            await Js("dialog.querySelector('[data-check-approval]').click()");
+            await WaitJs("dialog.textContent.includes('downloading')");
+            await Check("lostOps.join()==='start,approve,poll,activity,poll,activity'");
+            await Js("dialog.close();document.querySelector('.gapSearch').click()");
             await WaitJs("dialog.open&&dialog.querySelectorAll('[data-release]').length===2");
             await Js("dialog.querySelector('[data-release]').click();window.approveButton=dialog.querySelector('[data-release=approve]');approveButton.click();approveButton.click()");
             await WaitJs("approvals===1&&!dialog.open&&document.querySelector('.gapSeries')?.textContent.includes('Review needed')");
@@ -1809,7 +1842,7 @@ sealed partial class Bookrest {
         await Js("window.testBook=state.books.find(b=>b.title.includes('Glasshouse'));start(testBook,3)");
         await Task.Delay(1200);
         await Js("JSON.stringify({error:audio.error?.message,src:audio.src,ready:audio.readyState,t:audio.currentTime,paused:audio.paused,vol:audio.volume,chapters:queue})");
-        await Check("audio.currentTime>3.1&&!audio.paused&&queue.length===2");
+        await Check("audio.currentTime>3.1&&!audio.paused&&queue.length===2&&document.documentElement.dataset.fox==='listening'");
         await Js("playerAction('next')");
         await Task.Delay(450);
         await Check("audio.currentTime>=12 && testBook.pos>=12");

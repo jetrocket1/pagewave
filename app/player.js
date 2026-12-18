@@ -284,6 +284,7 @@ function resetAudio(){
   releaseStudio();
   const old=audio;
   audio=new Audio();
+  PagewaveFox.watch(audio);
   audio.volume=state.volume*fadeLevel;
   audio.defaultPlaybackRate=audio.playbackRate=state.rate;
   activeTrack=null;

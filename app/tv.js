@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 const direct=$('absLogin');
 const expired=direct?'Session ended. Sign in again.':'Session ended. Pair again on the PC.';
 const audio=$('audio'),timeline=$('timeline');
+PagewaveFox.watch(audio);
 let books=[],selected=null,part=-1,offset=0,speed=1,code='',busy=false,screen='',filter=false;
 const compact=matchMedia('(max-width: 860px)');
 const mobileApple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);

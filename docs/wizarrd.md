@@ -202,4 +202,6 @@ Use **Settings → Connections → Search health** on Windows, **Home → Search
 - **Retry failed sources** retains previous matches, skips successful indexers and respects cooldowns. For a failed catalogue lookup it retries that lookup. Completed results normally expire after ten minutes and can be removed earlier under load.
 - **Search health** shows the response time of Prowlarr’s local status check and recent searches for the paired account. Source times include pacing and repeated queries. A paused source or rate limit needs time to recover. A connection failure alone does not identify the cause. Check the optional VPN health reading and Prowlarr before retrying.
 
+If a single download approval loses its confirmation, Windows and Companion check the receipt and Activity. **Check again** repeats those checks without submitting another approval. A title match can be another edition. Verify it in Activity before deciding whether to make a new request.
+
 Search and retry never approve a recording or import. Check Activity before repeating an approval after losing your connection.

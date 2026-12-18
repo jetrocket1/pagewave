@@ -34,6 +34,12 @@ if(require.main===module){
   const ns='xmlns:android="http://schemas.android.com/apk/res/android"';
   const fox=fs.readFileSync(path.join(__dirname,'../app/pagewave.svg'),'utf8')
     .replace(/<title>.*?<\/title>/,'').replace(/>\s+</g,'><').trim();
+  const parts=fox.match(/<path [^>]+\/>/g);
+  if(parts.length!==12)throw Error('Check mascot layers');
+  for(const [name,layer] of Object.entries({head:[0,1,2,3,5,6,7],eyes:[4],book:[8]})){
+    const svg='<svg viewBox="0 0 256 256">'+layer.map(i=>parts[i]).join('')+'</svg>';
+    fs.writeFileSync(path.join(draw,'fox_'+name+'.xml'),vector(svg).replaceAll('="100"','="256"'));
+  }
   const foreground=vector(fox).replaceAll('="100"','="256"')
     .replace('<path ', '<group android:pivotX="128" android:pivotY="128" android:scaleX="0.69" android:scaleY="0.69"><path ')
     .replace('</vector>','</group></vector>');

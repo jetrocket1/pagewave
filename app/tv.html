@@ -9,6 +9,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/companion.webmanifest">
 <link rel="apple-touch-icon" href="/companion.png">
+<link rel="stylesheet" href="fox.css">
+<script defer src="fox.js"></script>
 <link rel="icon" type="image/png" href="companion.png">
 <title>Pagewave Companion</title>
 <link rel="stylesheet" href="tv.css">
@@ -17,7 +19,7 @@
 <script src="tv.js" defer></script>
 </head>
 <body>
-<header><div class="brand"><img src="pagewave.svg" alt="">Pagewave<span hidden id="savedMark" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="cloud" d="M6 19C.2 19-.6 11 5 9.6C6.7 2 17 2.6 18.5 10C24.5 10.3 24.5 19 18 19Z"/><path class="pc" d="M2 4h20v14H2zM12 18v3M8 21h8"/><path class="tick" d="M8.7 12l2.3 2.3 4.4-4.4"/></svg></span></div><span class="overline">Connect</span>
+<header><div class="brand"><span class="foxSlot"><img src="pagewave.svg" alt=""></span>Pagewave<span hidden id="savedMark" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="cloud" d="M6 19C.2 19-.6 11 5 9.6C6.7 2 17 2.6 18.5 10C24.5 10.3 24.5 19 18 19Z"/><path class="pc" d="M2 4h20v14H2zM12 18v3M8 21h8"/><path class="tick" d="M8.7 12l2.3 2.3 4.4-4.4"/></svg></span></div><span class="overline">Connect</span>
 <button hidden id="leave">Disconnect</button></header>
 <main>
 <section id="pairing" hidden>
@@ -50,7 +52,7 @@
 <section hidden id="playing">
   <div class="playerNav">
     <button id="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>Library</button>
-    <div class="phoneOnly now"><img src="pagewave.svg" alt="Pagewave"><span id="saveSlot"></span></div>
+    <div class="phoneOnly now"><span class="foxSlot"><img src="pagewave.svg" alt="Pagewave"></span><span id="saveSlot"></span></div>
     <label class="phoneOnly speedPick">
       <span id="speedText">1×</span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>

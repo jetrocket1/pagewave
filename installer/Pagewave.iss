@@ -56,6 +56,8 @@ Source: "{#Payload}\NOTICE.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Payload}\app\index.html"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\app.js"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\welcome.js"; DestDir: "{app}\app"; Flags: ignoreversion
+Source: "{#Payload}\app\fox.js"; DestDir: "{app}\app"; Flags: ignoreversion
+Source: "{#Payload}\app\fox.css"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\personal.css"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\atmosphere.js"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\habits.js"; DestDir: "{app}\app"; Flags: ignoreversion

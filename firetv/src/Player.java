@@ -17,7 +17,9 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
     boolean continuePart;
     final Ambience ambience=new Ambience();
     private float gain=1;
-    private boolean audible;
+    private boolean audible, buffering, hasPlayed;
+    boolean listening(){return audible&&wantsPlay&&ready&&!closed&&!seeking&&!buffering;}
+    boolean resting(){return hasPlayed&&!closed&&!ended&&ready&&!wantsPlay;}
     private android.media.audiofx.Equalizer eq;
     private boolean voice;
     void volume(float value){
@@ -73,6 +75,7 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
     void start(){wantsPlay=true;seek(book.done?0:book.pos);}
     private void playbackState(boolean playing){
         if(closed)return;
+        if(playing)hasPlayed=true;
         audible=playing;ambience.mix(playing,gain);
         session.setPlaybackState(new PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY_PAUSE|PlaybackState.ACTION_PAUSE|PlaybackState.ACTION_PLAY|
@@ -160,7 +163,7 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
     }
     private void releaseTrack(){
         if(eq!=null){eq.release();eq=null;}
-        ready=seeking=false;
+        ready=seeking=buffering=false;
         if(mp!=null){MediaPlayer old=mp;mp=null;old.release();}
         abandon();
     }
@@ -184,6 +187,13 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
         mp=new MediaPlayer();
         mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+        mp.setOnInfoListener((p,what,extra)->{
+            if(p==mp&&(what==MediaPlayer.MEDIA_INFO_BUFFERING_START||what==MediaPlayer.MEDIA_INFO_BUFFERING_END)){
+                buffering=what==MediaPlayer.MEDIA_INFO_BUFFERING_START;
+                ui.update();
+            }
+            return false;
+        });
         mp.setOnErrorListener((p,what,extra)->{if(p==mp)failed();return true;});
         mp.setOnPreparedListener(p->{
             if(p!=mp)return;

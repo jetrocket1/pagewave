@@ -246,6 +246,33 @@ const BookRequests=(()=>{
       }
       panel.append(button('Later',close),approve);
     }
+    // A timeout can happen after delivery. Never resend an approval to find out.
+    async function checkApproval(ticket,issue){
+      const title=selected?.title||book?.title||'Selected recording';
+      draw(node('h3',title),status('Checking the approval and Activity…'));
+      let receipt=null,activity=null;
+      const read=action=>request({action,book:book?.book||0,...(action==='activity'?{}:{ticket})});
+      try{receipt=await read(book?'poll':'singleStatus');}catch{}
+      if(!active())return;
+      if(receipt?.state==='queued'){close();done('queued');return;}
+      const sending=receipt?.state==='sending';
+      try{activity=await read('activity');}catch{}
+      if(!active())return;
+      const rows=activity?.state==='activity'?activity.rows:null;
+      const normal=v=>String(v||'').trim().toLowerCase();
+      const match=rows?.find(r=>book?String(r.book)===String(book.book):
+        r.single&&normal(r.title)===normal(title)&&normal(r.author)===normal(selected?.author));
+      const why={network:'The server lost contact with a source.',auth:'A connected service refused access.',
+        limited:'A source is limiting requests.',timeout:'A connected service timed out.'}[receipt?.issue||issue];
+      const summary=match?'Activity lists this title · '+match.status+'. Check the edition there before approving anything else.':
+        sending?'Wizarrd is still processing your approval. Please wait.':
+        rows?'No matching transfer is visible in Activity yet. Check again before approving another copy.':
+        'Activity is unavailable. Check your connection before trying again.';
+      const check=button('Check again',()=>checkApproval(ticket,issue),true);
+      check.dataset.checkApproval='true';
+      draw(node('h3',title),status(match?'Possible matching transfer':'Download unconfirmed'),
+        ...(why?[node('p',why)]:[]),node('p',summary),check,button('Close',close));
+    }
     async function run(action,fields={}){
       if(busy||!active())return;
       if(memory&&action==='approveSingle'){
@@ -327,6 +354,7 @@ const BookRequests=(()=>{
           if(memory)Object.assign(memory,{selected,recording:reply,hitsTop:0});
           releases(reply);
         }
+        else if(reply.state==='uncertain'&&committing&&!review)await checkApproval(ticket,reply.issue);
         else if(reply.state==='review')importPreview(reply);
         else if(['queued','imported'].includes(reply.state)){close();done(reply.state);}
         else{
@@ -337,7 +365,8 @@ const BookRequests=(()=>{
             ...(!book&&!committing?[button('Back to search',titles)]:[]));
         }
       }catch{
-        if(active())draw(status(committing?unknown:'Cannot reach the search service. Check your connection and server version.'));
+        if(active()&&committing&&!review)await checkApproval(fields.ticket);
+        else if(active())draw(status(committing?unknown:'Cannot reach the search service. Check your connection and server version.'));
       }finally{busy=false;}
     }
     if(book)run(review?'reviewImport':'start');else if(memory?.recording&&fresh())releases(memory.recording);else titles();

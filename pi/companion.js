@@ -288,7 +288,7 @@ window.Pocket=(()=>{
   }
   if(document.fullscreenEnabled&&document.documentElement.requestFullscreen){
     const slot=player.querySelector('.now');
-    slot.querySelector('img').hidden=true;slot.prepend(fullscreen);
+    slot.prepend(fullscreen);
     document.addEventListener('fullscreenchange',fullState);fullState();
     fullscreen.onclick=async()=>{
       try{

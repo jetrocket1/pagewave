@@ -23,7 +23,7 @@ button:focus{background:#ffe0a0;color:#132f2e}
 header,.brand,.row{display:flex;align-items:center;gap:1em}
 header{padding:1vh 0 2vh;border-bottom:1px solid #ffffff25}
 .brand{font:1.75rem Georgia,serif;letter-spacing:-.04em;gap:.3em}
-.brand img{width:1.35em}
+
 #savedMark{display:flex;width:.85em;color:#cadcd2}
 #savedMark svg,.controls svg{width:100%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #savedMark .tick{stroke:#ffce86}
@@ -330,4 +330,6 @@ button:focus-visible,select:focus-visible,input:focus-visible,.chapterPick:focus
 }
 
 .brand{font-weight:700}
-.brand img{width:1.55em;height:1.55em}
+.brand .foxSlot{width:1.55em;height:1.55em}
+.now .foxSlot{width:42px;height:42px}
+.foxSlot>img{width:100%}

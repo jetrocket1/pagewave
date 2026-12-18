@@ -118,6 +118,10 @@ public final class Main extends Activity {
     private Connect online;
     private volatile boolean cancelled;
     private boolean downloading,service;
+    private ListeningFox fox;
+    private void placeFox(int x,int y,int size){
+        fox=place(new ListeningFox(this),x,y,size,size);
+    }
     boolean phone;
     void background(android.media.session.MediaSession.Token session){
         if(!phone||service||!foreground)return;
@@ -161,6 +165,7 @@ public final class Main extends Activity {
     @Override protected void onResume(){
         super.onResume();
         foreground=true;
+        if(fox!=null)fox.showState(player,true);
         ui.removeCallbacks(tick);ui.post(tick);
         if(requests!=null)requests.visible=true;
         if(screen==Screen.SHELF)load();
@@ -170,6 +175,7 @@ public final class Main extends Activity {
         if(reader!=null)reader.flush();
         if(requests!=null)requests.visible=false;
         foreground=false;
+        if(fox!=null)fox.showState(null,false);
         if(!service){
             ui.removeCallbacks(tick);
             if(player!=null)player.pause();
@@ -233,7 +239,7 @@ public final class Main extends Activity {
         stage.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
             new int[]{roomColour(),0xff102d2c,0xff081a1c}));
         if(phone){
-            place(new ImageView(this),18,15,36,36).setImageResource(R.drawable.icon);
+            placeFox(14,11,44);
             if(s==Screen.SHELF&&dashboardHost()!=null){
                 welcomeButton(60,9,91,48);
                 TextView find=button("Find a book",157,9,98,48,()->missingBooks(true));
@@ -250,7 +256,7 @@ public final class Main extends Activity {
         tvHeader();
     }
     private void tvHeader(){
-        place(new ImageView(this),45,23,39,39).setImageResource(R.drawable.icon);
+        placeFox(41,19,47);
         title("Pagewave",23,91,21,119,42);
         place(new View(this),48,75,864,1).setBackgroundColor(0x1cffffff);
         if(screen!=Screen.SHELF)return;
@@ -1916,6 +1922,7 @@ public final class Main extends Activity {
         if(!value.contentEquals(view.getText()))view.setText(value);
     }
     void update(){
+        if(fox!=null)fox.showState(player,foreground);
         if(player==null)return;
         long pos=player.position();Book b=selected;
         player.volume(night&&sleepAt>0?Math.max(0,Math.min(1,(sleepAt-SystemClock.elapsedRealtime())/60000f)):1);

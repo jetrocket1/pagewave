@@ -85,6 +85,16 @@ try {
 } finally {$icon.Dispose();$art.Dispose()}
 
 if($Refresh){
+    # Inline SVG paths allow animated groups in offline WebView2 and Safari alike.
+    $parts=@()
+    foreach($part in $logo.svg.path){$parts+=,@([string]$part.fill,[string]$part.d)}
+    if($parts.Count -ne 12){throw 'Check fox layers before regenerating the mascot'}
+    $file="$PSScriptRoot/app/fox.js"
+    $script=[IO.File]::ReadAllText($file)
+    $data=ConvertTo-Json -InputObject $parts[0..8] -Compress
+    $script=$script -replace '(?s)/\* fox paths \*/.*?/\* end fox paths \*/',('/* fox paths */'+$data+'/* end fox paths */')
+    [IO.File]::WriteAllText($file,$script)
+
     $square=New-PagewaveArtwork $true
     try{[IO.File]::WriteAllBytes("$PSScriptRoot/app/companion.png",(Get-PagewavePng $square 256))}
     finally{$square.Dispose()}

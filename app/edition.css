@@ -40,8 +40,7 @@ header h1{font-size:clamp(26px,2.65vw,40px)}
 .edDiscover .edExplorer{border-bottom:var(--rule);padding-bottom:21px}
 .edDiscover .homeGroup h2{margin-bottom:12px}
 .edDiscover .homeStrip,.edSynopsis .homeStrip{grid-auto-columns:clamp(135px,14vw,210px)}
-#dialog:has(.detail),#settingsPanel{width:100vw;height:100vh;max-width:100vw;max-height:100vh;border-radius:0}
-#dialog:has(.detail){background:var(--paper);scrollbar-gutter:stable}
+#dialog:has(.detail){width:100vw;height:100vh;max-width:100vw;max-height:100vh;border-radius:0;background:var(--paper);scrollbar-gutter:stable}
 #dialog:has(.detail) form{padding:20px clamp(28px,6vw,92px) 60px;max-width:1380px;margin:auto}
 #dialog:has(.detail) .dialoghead{position:sticky;top:0;z-index:4;padding:12px 0;background:var(--paper)}
 #dialog .detail{grid-template-columns:clamp(175px,23vw,300px) minmax(0,1fr);gap:5%;position:relative;isolation:isolate;padding:clamp(20px,3vw,42px);background:var(--hover);overflow:hidden;border-radius:16px}
@@ -78,9 +77,9 @@ header h1{font-size:clamp(26px,2.65vw,40px)}
 #edFeed progress{width:100%}
 #edFeed p{padding-block:30px;color:var(--muted)}
 #edClear{margin-left:auto}
-#settingsPanel{background:var(--paper)}
-#settingsPanel .settingsBody{height:calc(100vh - 110px);min-height:250px;grid-template-columns:clamp(200px,22vw,315px) minmax(0,1fr)}
-.settingsBody .settingsGrid{padding:clamp(16px,3vw,48px)}
+#settingsPanel{background:var(--paper);width:min(940px,calc(100vw - 56px));border-radius:18px}
+#settingsPanel .settingsBody{height:min(560px,100vh - 152px);grid-template-columns:clamp(200px,24vw,248px) minmax(0,1fr)}
+.settingsBody .settingsGrid{padding:clamp(16px,2.4vw,28px)}
 .settingsBody .settingsGrid button{padding:16px 14px;border-bottom:var(--rule);border-radius:0}
 .settingsBody .settingsGrid section{max-width:920px}
 .settingsGrid section h3{font-size:25px}

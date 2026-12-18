@@ -51,7 +51,8 @@ sealed partial class Bookrest : Form {
             importAlert=new NotifyIcon{Icon=Icon,Text="Pagewave",Visible=true};
             importAlert.BalloonTipClicked+=(s,e)=>ActivityClicked();
             importAlert.MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left)ActivityClicked();};
-            string message=outcome=="source"?"Download source available again. Open Find a book to review your recordings.":
+            string message=outcome=="verified"?"Recording checked. Open Activity to review the import.":
+                outcome=="source"?"Download source available again. Open Find a book to review your recordings.":
                 outcome=="cleanup"?"Downloads ready for cleanup. Open Pagewave to review verified duplicates.":
                 outcome=="imported"?"Import complete. Sync your library after Audiobookshelf scans the folder.":
                 outcome=="attention"?"Import needs attention. Open Activity to check the recording.":

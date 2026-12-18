@@ -53,6 +53,17 @@ window.CompanionShelf=(()=>{
     try{
       const report=await api({action:'cleanupStatus'}),info=report.cleanup;
       if(scope!==owner||document.hidden||sheet.open)return;
+      if(!alert.hidden&&alert.dataset.kind==='review')return;
+      const reviews=(report.reviews||[]).filter(r=>!seen.includes(r.id));
+      if(reviews.length){
+        seen=[...seen,...reviews.map(r=>r.id)].slice(-500);
+        try{localStorage.setItem('pwCleanup:'+scope,JSON.stringify(seen));}catch{}
+        alert.dataset.kind='review';
+        alert.replaceChildren(node('strong',(reviews.length===1?reviews[0].title:reviews.length+' recordings')+
+          (reviews.some(r=>r.warning)?' · Check warnings':' · Checks complete')),
+          button('View activity',()=>{hideAlert();enter('activity');},true),button('Dismiss',hideAlert));
+        alert.hidden=false;return;
+      }
       const sources=(report.recoveries||[]).filter(r=>!seen.includes(r.id));
       if(sources.length){
         seen=[...seen,...sources.map(r=>r.id)].slice(-500);
@@ -159,7 +170,7 @@ window.CompanionShelf=(()=>{
       if(tab==='missing')row.append(button('Search',()=>open(sheet,api,complete,b)));
       if(tab==='upcoming')info.append(node('small',b.date||'Date to be confirmed'));
       if(tab==='activity'){
-        info.append(node('small',states[b.status]||'Checking…','msPhase'));
+        info.append(node('small',b.verification?BookRequests.trackText(b.verification):states[b.status]||'Checking…','msPhase'));
         if(Number.isFinite(b.progress)){
           const meter=node('progress');meter.max=1;meter.value=b.progress;
           meter.setAttribute('aria-label','Progress for '+b.title);

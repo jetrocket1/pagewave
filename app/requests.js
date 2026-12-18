@@ -47,6 +47,27 @@ const BookRequests=(()=>{
     }
     return line;
   }
+  function recordingInfo(r){
+    const verdict=r.confident?'Strong match':'Check edition';
+    const score=Number.isInteger(r.matchScore)?' · '+r.matchScore+'/100':'';
+    return join([verdict+score,r.matchDetails,r.source,size(r.size)]);
+  }
+  function trackText(r){
+    if(!r?.total)return 'Checking the recording…';
+    const time=r.eta>0?(r.eta<60?' · Under a minute left':' · About '+Math.ceil(r.eta/60)+' min left'):'';
+    return 'Checking track '+r.track+' of '+r.total+time;
+  }
+  function trackPanel(){
+    const panel=node('div',null,'rqVerify'),text=node('strong'),meter=node('progress');
+    meter.setAttribute('aria-label','Audio verification');
+    panel.append(text,meter,node('small','The Pi will keep checking if you leave. Return to Activity to review the result.'));
+    panel.update=(r={})=>{
+      text.textContent=trackText(r);
+      if(r.total){meter.max=r.total;meter.value=r.track-1;}
+    };
+    panel.update();
+    return panel;
+  }
   const background=new Set();
   function later(label,resume){
     const b=button(label,()=>{if(document.querySelector('dialog[open]'))return;
@@ -433,7 +454,7 @@ const BookRequests=(()=>{
         if(result.partial)panel.append(retry(result));
         if(!fresh())panel.append(status('These recording choices expired. Go back to books and search again.'));
         for(const r of result.rows){
-          const detail=join([r.source,size(r.size),r.confident?'Strong match':'Check edition']);
+          const detail=recordingInfo(r);
           const reviewButton=button('Review',()=>{
             if(!fresh()){list();return;}
             draw(node('h3','Approve this download?'),summary,entry(r.title,detail),
@@ -459,7 +480,9 @@ const BookRequests=(()=>{
           });
           reviewButton.dataset.release='review';
           reviewButton.disabled=!fresh();
-          panel.append(entry(r.title,detail,reviewButton));
+          const releaseRow=entry(r.title,detail,reviewButton);
+          if(r.confident)releaseRow.classList.add('rqStrong');
+          panel.append(releaseRow);
         }
         view='hitsTop';panel.scrollTop=memory?.hitsTop||0;
       }
@@ -470,6 +493,7 @@ const BookRequests=(()=>{
       draw(entry(d.title,join([d.author,d.narrator,d.series,d.volume&&'#'+d.volume])),
         entry(d.release,join([d.source,size(d.size),d.audio+' audio track'+(d.audio===1?'':'s'),d.files+' file'+(d.files===1?'':'s')])),
         entry('New library folder',d.destination));
+      if(d.cached)panel.append(node('small','Previous checks reused · files and destination rechecked.'));
       for(const check of d.checks)panel.append(entry((check.status==='warn'?'Warning · ':'')+check.name,check.text));
       const approve=button('Approve import',()=>run('approveImport',{ticket:result.ticket,choice:result.choice}),true);
       if(d.warning){
@@ -564,7 +588,12 @@ const BookRequests=(()=>{
           actions.append(hide,cancel);
           draw(node('h3',label),trace,actions,preview);update();
         }
+        if(review&&reply.state==='checking'){
+          trace=trackPanel();
+          draw(node('h3',book.title),trace,button('Run in background',close));
+        }
         while(live()&&['searching','sending','checking','importing'].includes(reply.state)){
+          if(trace?.update&&reply.state==='checking')trace.update(reply);
           if(Date.now()>until){if(!searching)throw Error();reply={state:'timeout'};break;}
           await new Promise(resolve=>setTimeout(resolve,chip?3000:1400));
           if(!live())return;
@@ -606,5 +635,5 @@ const BookRequests=(()=>{
     }
     if(resume?.held)releases(resume.held);else if(resume)run('reopenSearch',{ticket:resume.ticket});else if(book)run(review?'reviewImport':'start');else if(memory?.recording&&fresh())releases(memory.recording);else titles();
   }
-  return {allowance,health,system,open,openCatalogue,endSession,node,button,join,size,search};
+  return {recordingInfo,trackText,trackPanel,allowance,health,system,open,openCatalogue,endSession,node,button,join,size,search};
 })();

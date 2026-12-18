@@ -77,7 +77,11 @@ class Bridge:
                 return self.signed(op,ticket=ticket,book=int(msg.get("book",0)),choice=choice)
             return self.signed(op,ticket=ticket)
         if op in ("cleanupList","cleanupStatus"):
-            return self.signed(op)
+            report=self.signed(op)
+            if report.get("reviews"):
+                allowed={r["book"] for r in self.visible(user,"activity") if r.get("ready")}
+                report["reviews"]=[r for r in report["reviews"] if r["book"] in allowed]
+            return report
         if op=="cleanupHours":
             hours=msg.get("book")
             if type(hours)!=int or hours not in (0,24,72,168,336,720):

@@ -1546,7 +1546,7 @@ sealed partial class Bookrest {
                 if(op==='wizSeries')return wizData;
                 if(op==='wizRelease'&&p.action==='activity')return {state:'activity',rows:[]};
                 if(op!=='wizRelease')return normalCall(op,p);
-                if(p.action==='reviewImport')return {state:'checking',ticket:'import-job'};
+                if(p.action==='reviewImport')return {state:'checking',ticket:'import-job',track:126,total:308,eta:121};
                 if(p.action==='importStatus'&&window.awaitingFiles){
                   if(p.ticket!=='import-job'||p.book!=='25'||p.choice)throw Error('Incorrect status request');
                   if(++statusChecks===1)throw Error('Network interrupted');
@@ -1567,6 +1567,10 @@ sealed partial class Bookrest {
                 }
                 throw new Error('Unexpected request')};
               document.querySelector('[data-do=wizImport]').click()");
+            await WaitJs("dialog.textContent.includes('Checking track 126 of 308')&&dialog.textContent.includes('About 3 min left')");
+            await Js("dialog.querySelector('#importPreview button').click()");
+            await Check("!dialog.open&&filesApproved===0");
+            await Js("document.querySelector('[data-do=wizImport]').click()");
             await WaitJs("dialog.querySelector('[data-import=approve]')?.disabled");
             await Check("filesApproved===0&&dialog.textContent.includes('12 minutes')&&dialog.textContent.includes('05 - Harbour Lights')");
             await Shot("review-import");

@@ -73,7 +73,7 @@ class Fixture(BaseHTTPRequestHandler):
         if op == "recordings":
             assert msg["choice"] == "b"*32 and msg["ticket"] == "a"*32
             return dict(state="ready", ticket="c"*32, rows=[
-                dict(title="An Amber Window <M4B>", confident=True, size=320000000, source="Demo", choice="d"*32)])
+                dict(title="An Amber Window <M4B>", confident=True, matchScore=85, matchDetails="Title and author match", size=320000000, source="Demo", choice="d"*32)])
         if op == "approveSingle":
             assert msg["choice"] == "d"*32 and msg["ticket"] == "c"*32 and not self.server.rows
             self.server.rows.append(dict(book="34", single=True, title="An Amber Window",
@@ -81,9 +81,12 @@ class Fixture(BaseHTTPRequestHandler):
             return dict(state="queued")
         if op == "reviewImport":
             assert msg["book"] == 34
+            return dict(state="checking",ticket="e"*32,track=126,total=308,eta=121)
+        if op == "importStatus":
+            assert msg["book"]==34 and msg["ticket"]=="e"*32
             return dict(state="review", ticket="e"*32, choice="f"*32,
                         details=dict(title="An Amber Window", author="Della Grove", narrator="Lee Moss",
-                                     release="Unabridged", size=320000000, files=1, audio=1, warning=True,
+                                     release="Unabridged", cached=True, size=320000000, files=1, audio=1, warning=True,
                                      destination="Della Grove/An Amber Window", source="Demo",
                                      checks=[dict(status="warn",name="Runtime",text="Check this edition")]))
         if op == "approveImport":

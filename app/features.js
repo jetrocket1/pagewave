@@ -284,8 +284,8 @@ const MissingBooks=(()=>{
     if(state.importAlerts===false)return;
     noticeKind=outcome;
     $('noticeActivity').textContent=outcome==='cleanup'?'Review cleanup':outcome==='source'?'Find a book':'View activity';
-    if(outcome!=='ready'&&outcome!=='cleanup'&&outcome!=='source')Edition.event(outcome==='imported'?'Import complete':'Import needs attention',title,'activityList');
-    $('importHeading').textContent=({source:'Source available again',cleanup:'Ready for cleanup',ready:'Ready to import',imported:'Import complete',attention:'Import needs attention'})[outcome];
+    if(outcome!=='ready'&&outcome!=='cleanup'&&outcome!=='source'&&outcome!=='verified')Edition.event(outcome==='imported'?'Import complete':'Import needs attention',title,'activityList');
+    $('importHeading').textContent=({verified:'Recording checked',source:'Source available again',cleanup:'Ready for cleanup',ready:'Ready to import',imported:'Import complete',attention:'Import needs attention'})[outcome];
     $('importTitle').textContent=title;
     $('importDetail').textContent=detail;
     $('importDetail').hidden=!detail;
@@ -351,6 +351,16 @@ const MissingBooks=(()=>{
       delay=running?4:8;
       if(!running&&!(page==='series'&&view==='activity'))delay=30;
       announce(rows,id);
+      if(state.importAlerts!==false&&data.reviews?.length){
+        const seen=state.reviewNotices?.account===id?state.reviewNotices.seen:[];
+        const complete=data.reviews.filter(r=>!seen.includes(r.id)&&rows.some(b=>b.ready&&b.book===r.book));
+        if(complete.length&&(!noticeKind||noticeKind==='ready')){
+          state.reviewNotices={account:id,seen:[...seen,...complete.map(r=>r.id)].slice(-100)};
+          saved();
+          notifyImport('verified',complete.length===1?complete[0].title:complete.length+' recordings',
+            complete.some(r=>r.warning)?'Review the warnings in Activity.':'Open Activity to approve the import.');
+        }
+      }
       announceCleanup(data.cleanup,id);
       if(!noticeKind&&state.importAlerts!==false&&data.recoveries?.length){
         const seen=state.sourceNotices?.account===id?state.sourceNotices.seen:[];
@@ -542,6 +552,7 @@ const MissingBooks=(()=>{
         (d.warning?'<label class="importAck"><input type="checkbox"> I’ve reviewed the warnings and want this recording.</label>':'')+
         '<div class="actions">'+later+'<button class="primary" data-import="approve" '+(d.warning?'disabled':'')+'>Approve import</button></div>';
       const check=panel.querySelector('input');
+      if(d.cached)panel.querySelector('.importChecks').before(Object.assign(document.createElement('small'),{textContent:'Previous checks reused · files and destination rechecked.'}));
       if(check)check.onchange=()=>panel.querySelector('[data-import=approve]').disabled=!check.checked;
       panel.focus({preventScroll:true});
     }
@@ -553,7 +564,15 @@ const MissingBooks=(()=>{
         let reply=await ask('reviewImport');
         ticket=reply.ticket;
         const until=Date.now()+10*60*1000;
+        const progress=BookRequests.trackPanel();
+        if(current()&&reply.state==='checking'){
+          panel.replaceChildren(progress);
+          const hide=document.createElement('button');
+          hide.className='secondary';hide.textContent='Run in background';hide.onclick=()=>dialog.close();
+          panel.append(hide);
+        }
         while(current()&&reply.state==='checking'){
+          progress.update(reply);
           if(Date.now()>until)throw new Error('The server is still busy. Refresh Activity shortly.');
           await new Promise(resolve=>setTimeout(resolve,550));
           if(!current())return;
@@ -908,7 +927,7 @@ const MissingBooks=(()=>{
   function row(b){
     const date=/^(19|20)\d\d-\d\d-\d\d$/.test(b.date)?new Date(b.date+'T12:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'Date to be confirmed';
     const importing=importJob?.account===bound&&importJob.book===b.book;
-    const label=importing?'Importing…':category(b)==='activity'?({queued:'Queued',paused:'Paused',stalled:'Waiting for peers',checking:'Checking files',problem:'Client error',review:'Review needed',failed:'Failed',downloading:'Downloading',searching:'Searching',verified:'Verified',arrived:'Verifying',imported:'Imported · Awaiting sync'})[b.status]||'Check Wizarrd':date;
+    const label=importing?'Importing…':b.transfer?.verification?BookRequests.trackText(b.transfer.verification):category(b)==='activity'?({queued:'Queued',paused:'Paused',stalled:'Waiting for peers',checking:'Checking files',problem:'Client error',review:'Review needed',failed:'Failed',downloading:'Downloading',searching:'Searching',verified:'Verified',arrived:'Verifying',imported:'Imported · Awaiting sync'})[b.status]||'Check Wizarrd':date;
     const find=importing?'':result.paired&&['review','verified'].includes(b.status)?
       '<button class="gapSearch" '+(importJob?'disabled title="Wait for the current import to finish" ':'')+'data-do="wizImport" data-book="'+esc(b.book)+'" aria-label="Review import for '+esc(b.title)+'">Review import</button>':
       b.status==='missing'&&result.paired?'<button class="gapSearch" data-do="wizSearch" data-book="'+esc(b.book)+'" aria-label="Search for '+esc(b.title)+'">'+icon('search')+'Search</button>':'';

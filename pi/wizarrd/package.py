@@ -9,7 +9,7 @@ sys.dont_write_bytecode=True
 from upgrade import MODULES
 root=Path(__file__).resolve().parent
 out=root.parents[1]/"build"/"release"
-version="10.3.0"
+version="10.4.0"
 companion=out/f"Pagewave-{version}-Pi.tar.gz"
 target=out/f"Pagewave-{version}-Wizarrd.tar.gz"
 if Path(str(companion)+".sha256").read_text().split()[0]!=hashlib.sha256(companion.read_bytes()).hexdigest():

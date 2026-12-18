@@ -110,6 +110,9 @@ dialog:has(.rqSheet){width:min(94vw,540px);max-height:88vh;max-height:88dvh;padd
 .rqBrowse>.rqQuota{margin:0 20px 6px}
 .rqBudget{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;padding:10px 12px;background:color-mix(in srgb,var(--green) 8%,transparent);border-radius:10px;font-size:.89rem;line-height:1.35}
 .rqSheet button:disabled,.seriesFoot button:disabled{opacity:.48;cursor:not-allowed}
+.rqStrong>small{color:var(--green);font-weight:600}
+.rqVerify{margin:16px 0;line-height:1.45}
+.rqVerify progress{display:block;width:100%;height:10px;margin:12px 0;accent-color:var(--green)}
 .rqReason{flex-basis:100%;color:inherit}
 .rqBudget+.rqBudget{margin-top:6px}
 .rqBudget strong{color:var(--green);margin-right:auto}

@@ -281,7 +281,7 @@ final class MissingBooks {
             status.equals("review")?"Review needed":status.equals("problem")?"Client error":
             status.equals("imported")?"Imported · Awaiting sync":status.isEmpty()?"Checking…":
             status.substring(0,1).toUpperCase(Locale.ROOT)+status.substring(1);
-        detail(title,join(info(b),phase));
+        detail(title,join(info(b),b.has("verification")?BookRequests.progressText(b.optJSONObject("verification")):phase));
         if(b.opt("progress") instanceof Number){
             int percent=(int)Math.floor(100*b.optDouble("progress"));
             ProgressBar meter=new ProgressBar(context,null,android.R.attr.progressBarStyleHorizontal);
@@ -489,7 +489,7 @@ final class MissingBooks {
         });
     }
     private static String releaseInfo(JSONObject r){
-        return join(r.optString("source"),size(r),r.optBoolean("confident")?"Strong match":"Check edition");
+        return join(BookRequests.matchText(r),r.optString("source"),size(r));
     }
     private void seriesList(BookRequests.Batch batch,Runnable back,BookRequests.Match focus){
         header("Search series",back);content();heading(batch.name);allowance();
@@ -576,7 +576,7 @@ final class MissingBooks {
         if(result.has("stage"))note(describe(result));
         if(result.optBoolean("partial"))button(list,"Retry failed sources",false,()->run("retrySources",book,result,null,back));
         for(JSONObject r:releases){
-            String summary=join(r.optString("source"),size(r),r.optBoolean("confident")?"Strong match":"Check edition");
+            String summary=join(BookRequests.matchText(r),r.optString("source"),size(r));
             row(r.optString("title"),summary,"Review",()->{
                 Runnable again=()->recordings(book,result,back);
                 header("Review download",again);content();allowance();
@@ -606,6 +606,7 @@ final class MissingBooks {
         note(join(info(d),d.optString("series"),d.optString("volume")));
         detail(d.optString("release"),join(d.optString("source"),size(d),d.optInt("audio")+" audio tracks",d.optInt("files")+" files"));
         detail("New library folder",d.optString("destination"));
+        if(d.optBoolean("cached"))note("Previous checks reused · files and destination rechecked.");
         boolean warning=d.optBoolean("warning");
         JSONArray checks=d.optJSONArray("checks");
         for(int i=0;i<checks.length();i++){
@@ -950,11 +951,30 @@ final class MissingBooks {
             if(server.searches.pending.size()>=6){problem("Open existing results in Find a book first.",this::titles);return;}
             follow(new BookRequests.Pending(action,book,ticket,selection,term,b),back);return;
         }
-        header(change?"Activity":"Searching",change?()->complete(UNKNOWN):back);
-        content();note(change?"Sending your request…":action.equals("reviewImport")?"Checking the recording…":
-            action.equals("catalogue")?"Searching the catalogue…":"Searching your sources…");
+        boolean verifying=action.equals("reviewImport");
+        header(change?"Activity":verifying?"Check recording":"Searching",change?()->complete(UNKNOWN):back);
+        content();
         int key=epoch;
-        request(()->BookRequests.run(this::ask,()->{Thread.sleep(1300);return current(key);},
+        TextView progress=label("Checking the recording…",18,GOLD);
+        ProgressBar bar=new ProgressBar(context,null,android.R.attr.progressBarStyleHorizontal);
+        if(verifying){
+            heading(b.optString("title"));
+            add(list,progress,12,false);
+            bar.setIndeterminate(true);
+            bar.setProgressTintList(android.content.res.ColorStateList.valueOf(GOLD));
+            add(list,bar,6,false);
+            note("The Pi will keep checking if you leave. Return to Activity to review the result.");
+            button(list,"Run in background",false,()->complete("Checking in the background. Return to Activity for the result."));
+        }else note(change?"Sending your request…":action.equals("catalogue")?"Searching the catalogue…":"Searching your sources…");
+        request(()->BookRequests.run(msg->{
+            JSONObject reply=ask(msg);
+            if(verifying&&reply.optInt("total")>0)ui.post(()->{
+                if(!current(key))return;
+                progress.setText(BookRequests.progressText(reply));
+                bar.setIndeterminate(false);bar.setMax(reply.optInt("total"));bar.setProgress(reply.optInt("track")-1);
+            });
+            return reply;
+        },()->{Thread.sleep(1300);return current(key);},
             action,book,ticket,selection,term),result->{
             String state=result.optString("state");
             switch(state){

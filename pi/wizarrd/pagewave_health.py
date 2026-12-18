@@ -26,17 +26,71 @@ def space(folder, size):
         return False
 
 
-def audio_checks(paths, book):
+def track_checks(paths):
+    """Check explicit totals, or runs with an unambiguous track prefix in one folder."""
+    groups={}
+    for path in paths:
+        stem=path.stem
+        m=re.search(r"(?i)(?<!\d)(\d{1,5})\s*(?:of|/)\s*(\d{1,5})(?!\d)",stem)
+        if m:
+            key=(path.parent,"total",int(m[2]))
+        else:
+            m=re.search(r"(?i)(?:^|\b(?:part|disc|cd|track|chapter)[ ._-]*)(\d{1,3})(?!\d)",stem)
+            if m is None:
+                m=re.search(r"(?<!\d)(\d{2,3})$",stem)
+            if not m:
+                continue
+            key=(path.parent,stem[:m.start(1)].casefold(),0)
+        groups.setdefault(key,[]).append(int(m[1]))
+    warnings=[]
+    for (_,_,declared),nums in groups.items():
+        if not declared and len(nums)<2:
+            continue
+        if len(set(nums))!=len(nums):
+            warnings.append("Duplicate track numbers. Check the running order.")
+        start=0 if not declared and min(nums)==0 else 1
+        end=declared or max(nums)
+        if end>10000 or max(nums)>end or min(nums)<start:
+            warnings.append("Track numbers disagree with the stated total.")
+        else:
+            seen=set(nums)
+            missing=[str(n) for n in range(start,end+1) if n not in seen]
+            if missing:
+                warnings.append("Possible missing tracks: "+", ".join(missing[:8])+(" …" if len(missing)>8 else "")+".")
+    return list(dict.fromkeys(warnings))[:6]
+
+
+def archive_checks(source,checks):
+    """Inspect filenames only. Never expand untrusted archives in the library."""
+    parts=[]
+    parity=0
+    def fail(exc):
+        raise exc
+    for parent,dirs,names in os.walk(source,onerror=fail):
+        for name in names:
+            if name.lower().endswith(".par2"):
+                parity+=1
+            elif re.search(r"(?i)\.(?:rar|zip|7z|tar|tgz|gz|bz2|xz|r\d\d|z\d\d|0\d\d|[1-9]\d\d)$",name):
+                parts.append(name)
+    if parts:
+        checks.append(dict(name="Extraction",status="warn",
+            text=f"{len(parts)} archive or split files remain. Check for unextracted tracks before importing."))
+    elif parity:
+        checks[:]=[c for c in checks if not (c["name"]=="Files" and c["status"]=="warn" and
+                   c["text"].startswith("There are still some archive files in the folder"))]
+        checks.append(dict(name="Recovery files",status="ok",
+            text=f"{parity} PAR2 files contain repair data. No archive parts detected."))
+
+
+def audio_checks(paths, book, progress=None):
     """Bound probes to local files, exclude playlists and sample both ends."""
     total = 0
-    warnings = []
-    parts = []
+    warnings = track_checks(paths)
     cover = False
     chapters = 0
-    for path in paths:
-        match = re.search(r"(?i)\b(?:part|disc|cd|track)[ ._-]*(\d+)(?:\s*(?:of|/)\s*(\d+))?",path.stem)
-        if match:
-            parts.append((int(match[1]),int(match[2] or 0)))
+    for index,path in enumerate(paths):
+        if progress:
+            progress(index,len(paths))
         args = ["-v","error","-protocol_whitelist","file","-format_whitelist",
                 "mov,mp3,ogg,flac,aac,wav,asf,matroska,webm,mp4,m4a,3gp,3g2,mj2"]
         probe=subprocess.run(["ffprobe",*args,"-show_entries",
@@ -61,11 +115,7 @@ def audio_checks(paths, book):
                         capture_output=True,timeout=20,check=True)
             if not sample.stdout:
                 raise ValueError()
-    if len(parts)==len(paths) and parts:
-        expected=max(len(parts),max(n for i,n in parts))
-        if expected>10000 or sorted(i for i,n in parts)!=list(range(1,expected+1)):
-            warnings.append("Check the numbered parts for gaps or duplicates.")
-    minutes=book.get("runtime_min")
+    minutes=book.get("runtime_min") or book.get("audible_min")
     if minutes and abs(total-float(minutes)*60)>max(180, float(minutes)*6):
         warnings.append("Duration differs from the catalogue. Check this edition.")
     summary=f"{len(paths)} files · {round(total/60)} min · {chapters} chapters · " + (

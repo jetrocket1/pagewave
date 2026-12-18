@@ -19,7 +19,7 @@ class Blocked(Exception):
     """Only fixed, safe messages may be shown to the owner."""
 
 
-def preview(book_id, probe=False):
+def preview(book_id):
     book, _ = search.book_ctx(book_id)
     c = db.conn()
     if (book["owned"] or book["ignored"] or
@@ -92,28 +92,97 @@ def preview(book_id, probe=False):
                                 text=i18n.tr(x["text"], "en")) for x in checks])
     if not health.space(root,plan["bytes"]):
         raise Blocked("Not enough space for this import. Check storage in System health.")
-    if probe:
-        try:
-            extra=health.audio_checks([source / f[0] for f in files if Path(f[0]).suffix.lower() in verify.AUDIO],book)
-        except Exception:
-            raise Blocked("Cannot read the audio at both ends of each track. Check the recording and server media tools.")
-        details["checks"].extend(extra)
-        details["warning"] |= any(x["status"]=="warn" for x in extra)
+    health.archive_checks(source,details["checks"])
+    details["warning"]=any(x["status"]=="warn" for x in details["checks"]) or (
+        d["state"]=="review" and not any(x["status"]=="warn" for x in checks))
     # Never accept paths, transfer IDs or override flags from Windows.
-    stamp = (d, book.get("asin"), book.get("edition_id"), str(target), files, details)
+    stamp = (d, book.get("asin"), book.get("edition_id"), str(target), files, source, dict(book), details)
     return details, stamp
 
 
+# A completed probe can be reused for an hour, but never without a fresh
+# destination, metadata, transfer and filesystem check. Tickets stay short-lived.
+CACHE={}
+CACHE_TTL=3600
+
+
+def cached(job,stamp):
+    with LOCK:
+        item=CACHE.get((job["user"],job["book"]))
+        if item and item["expires"]>time.monotonic() and item["stamp"]==stamp:
+            return item
+
+
+def notices(user):
+    with LOCK:
+        return [dict(id=item["id"],book=str(book),title=item["stamp"][-1]["title"],
+                     warning=any(c["status"]=="warn" for c in item["checks"]) or item["stamp"][-1]["warning"])
+                for (owner,book),item in CACHE.items()
+                if owner==user and item["expires"]>time.monotonic()]
+
+
+def status(job):
+    state=job["state"]
+    reply=dict(state=state)
+    if state=="review":
+        reply.update(details=job["details"],choice=job["choice"])
+    elif job.get("message"):
+        reply["message"]=job["message"]
+    if state=="checking" and "total" in job:
+        done=job["done"]
+        total=job["total"]
+        reply.update(track=done+1,total=total)
+        if done>=2:
+            elapsed=time.monotonic()-job["started"]
+            reply["eta"]=max(1,round(elapsed*(total-done)/done))
+    return reply
+
+
+def progress_for(user,book):
+    with LOCK:
+        for job in JOBS.values():
+            if job["book"]==book and job["user"]==user and job["state"]=="checking":
+                return status(job)
+
+
 def worker(job, commit):
+    key=(job["user"],job["book"])
+    def progress(done,total):
+        with LOCK:
+            job.setdefault("started",time.monotonic())
+            job.update(done=done,total=total)
     try:
-        details, stamp = preview(job["book"], probe=True)
-        if not commit:
-            update = dict(state="review", details=details, stamp=stamp, choice=secrets.token_hex(16))
-        elif stamp != job["stamp"]:
-            update = dict(state="changed")
+        details, stamp = preview(job["book"])
+        if commit:
+            if stamp != job["stamp"]:
+                update = dict(state="changed")
+            else:
+                search.import_download(stamp[0]["id"], overwrite=False)
+                update = dict(state="imported")
+            with LOCK:
+                CACHE.pop(key,None)
         else:
-            search.import_download(stamp[0]["id"], overwrite=False)
-            update = dict(state="imported")
+            item=cached(job,stamp)
+            reuse=item is not None
+            if not reuse:
+                with LOCK:
+                    CACHE.pop(key,None)
+                try:
+                    extra=health.audio_checks([stamp[5] / f[0] for f in stamp[4]
+                              if Path(f[0]).suffix.lower() in verify.AUDIO], stamp[6], progress)
+                except Exception:
+                    raise Blocked("Could not read track "+str(job.get("done",0)+1)+
+                                  ". Check the recording and server media tools.")
+                if preview(job["book"])[1]!=stamp:
+                    raise Blocked("Files or destination changed during verification. Review again.")
+                item=dict(stamp=stamp,checks=extra,id=secrets.token_hex(12),expires=time.monotonic()+CACHE_TTL)
+                with LOCK:
+                    if len(CACHE)>=64:
+                        del CACHE[min(CACHE,key=lambda k:CACHE[k]["expires"])]
+                    CACHE[key]=item
+            details=dict(details,checks=details["checks"]+item["checks"],cached=reuse,
+                         warning=details["warning"] or any(x["status"]=="warn" for x in item["checks"]))
+            update = dict(state="review", details=details, stamp=stamp, choice=secrets.token_hex(16))
     except Blocked as exc:
         update = dict(state="blocked", message=str(exc))
     except Exception:
@@ -139,7 +208,7 @@ def handle(msg, user):
             for key, other in list(JOBS.items()):
                 if other["book"] == book and other["user"] == user:
                     if other["state"] in ("checking", "importing"):
-                        return dict(state=other["state"], ticket=key)
+                        return dict(status(other),ticket=key)
                     del JOBS[key]
             if len(JOBS) >= 64 or sum(j["state"] == "checking" for j in JOBS.values()) >= 3:
                 return dict(state="busy")
@@ -163,5 +232,4 @@ def handle(msg, user):
             threading.Thread(target=worker, args=(job, True), daemon=True).start()
         elif op != "importStatus":
             return dict(state="changed")
-        fields = ("state", "choice", "details") if job["state"] == "review" else ("state", "message")
-        return {k: job[k] for k in fields if k in job}
+        return status(job)

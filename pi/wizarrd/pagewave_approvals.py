@@ -52,6 +52,50 @@ def identity(book):
     return tuple(book[k] for k in ("id", "edition_id", "asin", "title", "author", "sequence"))
 
 
+def match_info(hit):
+    """Translate only known signals from the pinned scorer. Never forward raw reasons."""
+    import re
+    reasons=[str(r.get("text") or "") for r in hit.get("reasons",[])]
+    title="Titel passt" in reasons
+    author="Autor genannt" in reasons
+    narrator=any(r.startswith("Sprecher genannt") for r in reasons)
+    seeders=hit.get("seeders")
+    evidence=[]
+    if title and author:
+        evidence.append("Title and author match")
+    elif title:
+        evidence.append("Title matches")
+    elif "Titel passt teilweise" in reasons:
+        evidence.append("Partial title")
+    if not author and "Autor nicht genannt" in reasons:
+        evidence.append("Author unconfirmed")
+    if narrator:
+        evidence.append("Narrator listed")
+    if "Serienname genannt" in reasons:
+        evidence.append("Series matches")
+    if "Gekürzte Fassung" in reasons:
+        evidence.append("Abridged")
+    fmt=re.search(r"\b(m4b|mp3|m4a|flac|aac|ogg|opus)\b",hit["title"],re.I)
+    if fmt:
+        evidence.append(fmt[1].upper())
+    if type(seeders)==int and seeders>=0:
+        evidence.append(f"{seeders} seeder"+("" if seeders==1 else "s")+" reported")
+    score=max(0,min(100,int(hit.get("score") or 0)))
+    strong=hit["verdict"]=="sicher" and title and author and seeders!=0 and score>=70
+    return dict(confident=strong,matchScore=score,matchDetails=" · ".join(evidence))
+
+
+def ranking(hit):
+    return (not match_info(hit)["confident"], *search._rank(hit))
+
+
+def score_id(book,job):
+    if not job.get("single"):
+        return book["id"]
+    # Catalogue hits have a synthetic ID. Honour previous rejections on a retry.
+    return singles.retry_id(job["single"]) or book["id"]
+
+
 def acceptable(hit):
     return (hit.get("source") == "audiobookbay" and hit.get("guid") and
             hit.get("verdict") in ("sicher", "unsicher") and not hit.get("bundle")
@@ -393,16 +437,16 @@ def recordings(job, book, siblings, enough):
         results = list(hits.values())
         for hit in results:
             hit.update(search.scoring.score(book, hit, siblings))
-        search._mark_blocked(book["id"], results)
+        search._mark_blocked(score_id(book,job), results)
         choices, rows = {}, []
-        for hit in sorted(results, key=search._rank):
+        for hit in sorted(results, key=ranking):
             if not acceptable(hit) or not torrent.known(hit["guid"]):
                 continue
             choice = secrets.token_hex(16)
             choices[choice] = hit
             rows.append(dict(choice=choice, title=str(hit["title"])[:360],
                              source=str(hit.get("indexer") or "Torrent")[:96],sourceId=hit.get("sourceId"),
-                             size=int(hit["size"]), confident=hit["verdict"] == "sicher"))
+                             size=int(hit["size"]), **match_info(hit)))
             if len(rows) >= 40:
                 break
         progress(job, stage="sources" if pending else "scoring", rows=rows, choices=choices,
@@ -542,7 +586,7 @@ def live_transfers(rows):
         return {}
 
 
-def activity():
+def activity(user):
     from . import pagewave_imports
     with ACTIVITY_LOCK:
         rows = db.conn().execute("""
@@ -611,6 +655,9 @@ def activity():
                         ready = False
                     cached = _checked[key] = (time.monotonic()+30, ready)
                 item["ready"] = cached[1]
+                progress=pagewave_imports.progress_for(user,bid)
+                if progress:
+                    item["verification"]=progress
             snapshots.append(item)
             if item.get("live"):
                 phases[r["marker"]]=item["status"]
@@ -619,7 +666,8 @@ def activity():
             if key not in keep:
                 del _checked[key]
         from . import pagewave_cleanup
-        return dict(state="activity",rows=snapshots,cleanup=pagewave_cleanup.summary(),recoveries=recoveries())
+        return dict(state="activity",rows=snapshots,cleanup=pagewave_cleanup.summary(),
+                    recoveries=recoveries(),reviews=pagewave_imports.notices(user))
 
 
 def gaps(user):
@@ -876,7 +924,7 @@ def restore_saved(msg,user):
             raise Changed()
         book,siblings=singles.context(item["single"])
     hit.update(search.scoring.score(book,hit,siblings))
-    search._mark_blocked(book["id"],[hit])
+    search._mark_blocked(score_id(book,item),[hit])
     if not acceptable(hit):
         raise Changed()
     if len(JOBS)>=MAX_RESULTS:
@@ -887,7 +935,7 @@ def restore_saved(msg,user):
     torrent.remember(dict(item["raw"]))
     ticket,choice=secrets.token_hex(16),secrets.token_hex(16)
     row=dict(choice=choice,title=hit["title"][:360],source=hit["indexer"],sourceId=hit["sourceId"],
-             size=int(hit["size"]),confident=hit["verdict"]=="sicher")
+             size=int(hit["size"]),**match_info(hit))
     meta=dict(title=book["title"],author=book["author"],asin=book["asin"])
     if item["book"]:
         meta["book"]=str(item["book"])
@@ -908,7 +956,9 @@ def handle(msg, user):
         from . import pagewave_cleanup
         response=pagewave_cleanup.handle(msg,user)
         if op=="cleanupStatus":
+            from . import pagewave_imports
             response["recoveries"]=recoveries()
+            response["reviews"]=pagewave_imports.notices(user)
         return response
     if op in ("resumeRecording","forgetRecording"):
         with LOCK:
@@ -925,7 +975,7 @@ def handle(msg, user):
     if op == "gaps":
         return gaps(user)
     if op == "activity":
-        return activity()
+        return activity(user)
     if op in ("epubs","epubDownload","epubPreview","epubImport","epubDiscard"):
         try:
             report = json.loads(Path("/data/pagewave-epubs/results.json").read_text(encoding="utf-8"))

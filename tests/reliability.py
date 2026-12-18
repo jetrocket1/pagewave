@@ -55,6 +55,82 @@ class Reliability(unittest.TestCase):
                 self.a=importlib.import_module("abw.pagewave_approvals")
         self.h=self.a.health
 
+    def test_track_numbers_and_archive_detection(self):
+        paths=[self.root/f"Example {i:03} of 308.mp3" for i in range(1,309)]
+        self.assertEqual(self.h.track_checks(paths),[])
+        paths.pop(125)
+        self.assertIn("126",self.h.track_checks(paths)[0])
+        self.assertIn("Duplicate",self.h.track_checks(paths+[paths[1]])[0])
+        self.assertIn("2",self.h.track_checks([Path("01 - start.mp3"),Path("03 - end.mp3")])[0])
+        checks=[dict(status="warn",name="Files",text="There are still some archive files in the folder"),
+                dict(status="warn",name="Runtime",text="Short")]
+        (self.root/"repair.PAR2").touch()
+        self.h.archive_checks(self.root,checks)
+        self.assertEqual([(x["name"],x["status"]) for x in checks],[("Runtime","warn"),("Recovery files","ok")])
+        (self.root/"disc.7z.001").touch()
+        checks=[]
+        self.h.archive_checks(self.root,checks)
+        self.assertEqual(checks[0]["status"],"warn")
+
+    def test_match_evidence_and_source_quality(self):
+        hit=dict(title="Example M4B",score=85,verdict="sicher",seeders=4,
+                 reasons=[dict(text=t) for t in ("Titel passt","Autor genannt","Sprecher genannt (Person)","private-url")])
+        row=self.a.match_info(hit)
+        self.assertTrue(row["confident"])
+        self.assertEqual(row["matchScore"],85)
+        self.assertIn("Title and author match",row["matchDetails"])
+        self.assertIn("M4B",row["matchDetails"])
+        self.assertNotIn("private",str(row))
+        self.assertFalse(self.a.match_info(dict(hit,seeders=0))["confident"])
+        self.assertFalse(self.a.match_info(dict(hit,reasons=hit["reasons"][:1]))["confident"])
+        self.assertFalse(self.a.match_info(dict(hit,verdict="unsicher"))["confident"])
+
+    def test_verification_cache_and_approval(self):
+        abw=sys.modules["abw"]
+        abw.verify=Mock(AUDIO={".mp3"})
+        abw.libraries=Mock()
+        abw.importer=Mock()
+        abw.i18n=Mock()
+        m=importlib.import_module("abw.pagewave_imports")
+        details=dict(title="Fixture",checks=[],warning=False)
+        def stamp(change=0):
+            return (dict(id=9),"asin",None,"target",[("A.mp3",change)],self.root,{},details)
+        job=dict(ticket="t",book=2,user=1,state="checking",until=time.monotonic()+600)
+        m.JOBS["t"]=job
+        def simulate(paths,book,progress):
+            progress(125,308)
+            job["started"]=time.monotonic()-125
+            status=m.progress_for(1,2)
+            self.assertEqual((status["track"],status["total"],status["eta"]),(126,308,183))
+            self.assertIsNone(m.progress_for(2,2))
+            self.assertEqual(m.handle(dict(op="reviewImport",book=2),1)["ticket"],"t")
+            return [dict(name="Edition",status="warn",text="Check")]
+        with patch.object(m,"preview",return_value=(details,stamp())) as preview, \
+             patch.object(self.h,"audio_checks",side_effect=simulate) as probe, \
+             patch.object(self.h.store,"review"):
+            m.worker(job,False)
+            self.assertEqual(job["state"],"review")
+            self.assertFalse(job["details"]["cached"])
+            self.assertTrue(m.notices(1)[0]["warning"])
+            self.assertFalse(m.notices(2))
+            job.update(state="checking")
+            m.worker(job,False)
+            self.assertTrue(job["details"]["cached"])
+            self.assertEqual(probe.call_count,1)
+            self.assertIsNone(m.cached(job,stamp(1)))
+            m.search.import_download.assert_not_called()
+            preview.return_value=(details,stamp(2))
+            m.worker(job,True)
+            self.assertEqual(job["state"],"changed")
+            m.search.import_download.assert_not_called()
+            job.update(state="checking")
+            m.worker(job,False)
+            self.assertEqual(probe.call_count,2)
+            m.worker(job,True)
+            self.assertEqual(probe.call_count,2)
+            m.search.import_download.assert_called_once_with(9,overwrite=False)
+            self.assertFalse(m.notices(1))
+
     def test_cross_device_atomic_claim(self):
         def claim(i):
             return self.store.reserve(str(i),1,self.meta,self.hit,0)

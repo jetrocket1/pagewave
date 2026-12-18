@@ -9,6 +9,17 @@ Open **Find a book → System health** on Windows, Companion, Android or Fire TV
 | Checks | See the signed Wizarrd connection, library access, qBittorrent, Prowlarr, reported VPN status, storage, backup and possible library discrepancies. Open Search health for allowance and source response times. |
 | Cleanup | See verified duplicates and reasons for keeping other folders. Change the review delay for all devices. Requires the v10.2 integration. |
 
+## Recording checks
+
+In **Find a book**, select **Find recordings**. The score out of 100 comes from Wizarrd’s listing comparison. It does not measure the probability that the audio is complete. **Strong match** appears first and requires a confident Wizarrd verdict, a score of at least 70, title and author evidence and no explicit report of zero seeders. Pagewave shows the format, narrator evidence, series and seeder count when available. Check the edition before approving. A different recording can have the same title and author.
+
+In **Missing books → Activity**, open **Review import**. The Pi checks the duration and samples both ends of every audio track. The estimate appears after two tracks and adjusts as the checks run. **Run in background** lets you keep listening. Windows can show desktop alerts while Pagewave runs if import alerts are enabled. Companion, Android and Fire TV show in-app notices while active. Reopen Activity to review the result, acknowledge any warnings and approve the import separately.
+
+- Pagewave looks for missing and duplicate numbers in numbered tracks and flags possible archive parts. It recognises PAR2 repair files separately. It never extracts an archive during review.
+- A clean check cannot rule out an abridgement, missing content inside a track or a different edition. Pay attention to differences in runtime and narration.
+- Completed checks stay in memory on the Pi for up to an hour, limited to 64 reviews. Closing the app leaves the check running. Restarting Wizarrd clears it. Reopening and approving recheck the transfer, file attributes, edition and destination. Changed files require another check.
+- A check never approves an import. If the app loses the connection, return to Activity to check the current state.
+
 ## Source cooldowns and saved recordings
 
 Open **Find a book** on Windows, iPhone Companion, Android or Fire TV. A source can be paused even when you have download slots left.
@@ -51,14 +62,14 @@ Choose **Review** for one title, check the size, then choose **Keep files** or *
 
 ## Upgrade an existing Pi
 
-This installer targets a single-owner Pagewave 10.2 Wizarrd overlay on pinned AudioBook Wizarrd 0.15.31, Docker Compose, the existing read-only Python module mounts and a paired Companion 10.2.0 service. It does not install a new download stack. Wait for transfers and imports to finish and pause playback. The combined update restarts only Wizarrd and Companion. Temporary sessions and searches can end.
+This installer targets a single-owner Pagewave 10.3 Wizarrd overlay on pinned AudioBook Wizarrd 0.15.31, Docker Compose, the existing read-only Python module mounts and a paired Companion 10.3.0 service. It does not install a new download stack. Wait for transfers and imports to finish and pause playback. The combined update restarts only Wizarrd and Companion. Temporary sessions and searches can end.
 
-1. Download the [v10 Wizarrd archive and checksum](https://github.com/jetrocket1/pagewave/releases/tag/v10.3.0) to a new private directory on the Pi. It includes the matching Companion under `companion/`. The smaller standalone Pi archive only updates Companion.
+1. Download the [v10 Wizarrd archive and checksum](https://github.com/jetrocket1/pagewave/releases/tag/v10.4.0) to a new private directory on the Pi. It includes the matching Companion under `companion/`. The smaller standalone Pi archive only updates Companion.
 2. As the normal Pi user, verify and extract the archive. Replace `PI_ADDRESS` with your Pi’s private IPv4 address.
 
 ```sh
-sha256sum -c Pagewave-10.3.0-Wizarrd.tar.gz.sha256 &&
-tar -xzf Pagewave-10.3.0-Wizarrd.tar.gz &&
+sha256sum -c Pagewave-10.4.0-Wizarrd.tar.gz.sha256 &&
+tar -xzf Pagewave-10.4.0-Wizarrd.tar.gz &&
 python3 -B upgrade.py --companion companion --ip PI_ADDRESS
 ```
 

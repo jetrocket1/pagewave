@@ -7,7 +7,7 @@ const SeriesPicker=(()=>{
   const number=b=>String(b.volume??'').trim();
   const part=b=>number(b)?'Book '+number(b):'';
   const key=b=>number(b)?'v'+(Number(number(b))||normal(number(b))):'t'+normal(b.title);
-  const detail=r=>join([r.source,size(r.size),r.confident?'Strong match':'Check edition']);
+  const detail=r=>BookRequests.recordingInfo(r);
   function eligible(rows,name,tracked){
     const seen=new Set();
     return rows.filter(b=>{

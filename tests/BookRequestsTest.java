@@ -64,6 +64,11 @@ public final class BookRequestsTest {
         pause.put("status","unknown");
         check(!BookRequests.canApprove(java.util.Arrays.asList(pause),java.util.Arrays.asList(selected)));
         System.out.println("PASS allowance, separate cooldown, recovery and series limits");
+        JSONObject progress=new JSONObject("{track:126,total:308,eta:121}");
+        check(BookRequests.progressText(progress).equals("Checking track 126 of 308 · About 3 min left"));
+        check(BookRequests.progressText(progress.put("eta",24)).contains("Under a minute"));
+        check(BookRequests.matchText(new JSONObject("{confident:true,matchScore:85,matchDetails:'Title and author match'}"))
+                .equals("Strong match · 85/100 · Title and author match"));
         batchTest();
         BookRequests.History memory=new BookRequests.History();
         JSONObject results=new JSONObject().put("ticket","memory-only");

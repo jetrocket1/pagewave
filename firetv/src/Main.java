@@ -2339,6 +2339,17 @@ public final class Main extends Activity {
         reports.execute(()->{
             try{
                 JSONObject report=server.missing(scope,new JSONObject().put("action","cleanupStatus"));
+                JSONArray reviews=report.optJSONArray("reviews");
+                if(reviews!=null)for(int j=0;j<reviews.length();j++){
+                    JSONObject review=reviews.getJSONObject(j);
+                    String event=review.getString("id"),pref="review:"+scope+":"+review.getString("book");
+                    if(!event.equals(prefs.getString(pref,"")))ui.post(()->{
+                        if(!foreground||pc!=server||!scope.equals(prefs.getString("companionConsent","")))return;
+                        prefs.edit().putString(pref,event).apply();
+                        Toast.makeText(this,review.optString("title")+
+                            (review.optBoolean("warning")?" · Check warnings in Activity":" · Checks complete. Open Activity."),Toast.LENGTH_LONG).show();
+                    });
+                }
                 JSONArray recoveries=report.optJSONArray("recoveries");
                 if(recoveries!=null)for(int j=0;j<recoveries.length();j++){
                     JSONObject source=recoveries.getJSONObject(j);

@@ -86,6 +86,17 @@ final class BookRequests {
         for(String part:parts){if(text.length()>0)text.append("  ·  ");text.append(part);}
         return text.toString();
     }
+    static String progressText(JSONObject r){
+        if(r==null||r.optInt("total")<1)return "Checking the recording…";
+        int sec=r.optInt("eta");
+        String remaining=sec<=0?"":sec<60?" · Under a minute left":" · About "+((sec+59)/60)+" min left";
+        return "Checking track "+r.optInt("track")+" of "+r.optInt("total")+remaining;
+    }
+    static String matchText(JSONObject r){
+        String verdict=r.optBoolean("confident")?"Strong match":"Check edition";
+        return verdict+(r.has("matchScore")?" · "+r.optInt("matchScore")+"/100":"")+
+            (r.optString("matchDetails").isEmpty()?"":" · "+r.optString("matchDetails"));
+    }
     static boolean change(String action){
         return action.startsWith("approve")||action.endsWith("Transfer");
     }

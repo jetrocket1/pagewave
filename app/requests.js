@@ -33,7 +33,7 @@ const BookRequests=(()=>{
     prowlarr:'Checking Prowlarr',sources:'Checking recording sources',scoring:'Checking editions',
     ready:'Results ready',catalogue:'Catalogue ready',limited:'Rate limited',auth:'Sign-in required',
     network:'Connection failed · check network or VPN',timeout:'Timed out',paused:'Paused by Prowlarr',
-    unavailable:'Unavailable',failed:'Search failed',done:'Finished',pacing:'Waiting for rate limit',
+    unavailable:'Unavailable',failed:'Search failed',done:'Finished',pacing:'Spacing requests to this source',
     waiting:'Waiting for reply',cancelled:'Cancelled',changed:'Selection changed'};
   function describe(info){
     const line=node('div',null,'rqTrace');
@@ -46,6 +46,97 @@ const BookRequests=(()=>{
       line.append(row);
     }
     return line;
+  }
+  // Preferences belong to this device's paired account. Catalogue constraints
+  // apply to editions, never to the reported contents of a recording.
+  const formats=['M4B','MP3','M4A','AAC','FLAC','OGG','OPUS'];
+  const formatLabels={'':'All formats',prefer:'Prefer M4B',...Object.fromEntries(formats.map(f=>[f,f+' only'])),unknown:'Format unknown'};
+  function runtimeMinutes(value){
+    if(!value.trim())return 0;
+    const m=/^(\d{1,3}):([0-5]\d)$/.exec(value.trim());
+    return m?(+m[1]*60 + +m[2] || null):null;
+  }
+  function searchPreferences(api){
+    const key=api.filterScope?'pagewave.filters.'+api.filterScope:null;
+    let stored;
+    try{if(key)stored=JSON.parse(localStorage.getItem(key));}catch{}
+    const prefs={
+      format:Object.hasOwn(formatLabels,stored?.format)?stored.format:'',
+      strong:stored?.strong===true,unabridged:stored?.unabridged===true,
+      narrator:'',runtime:''
+    };
+    function save(){
+      if(!key)return;
+      const {format,strong,unabridged}=prefs;
+      try{localStorage.setItem(key,JSON.stringify({format,strong,unabridged}));}catch{}
+    }
+    return {prefs,save};
+  }
+  function editionMatches(b,p){
+    return (!p.narrator||String(b.narrator||'').toLowerCase().includes(p.narrator.toLowerCase()))&&
+      (!p.runtime||Number(b.minutes)===runtimeMinutes(p.runtime));
+  }
+  function listingFormats(row){
+    return (row.title||'').replaceAll('_',' ').toUpperCase().match(/\b(?:M4B|MP3|M4A|AAC|FLAC|OGG|OPUS)\b/g)||[];
+  }
+  function recordingMatches(rows,p){
+    const filtered=rows.filter(r=>{
+      if(p.strong&&!r.confident)return false;
+      if(p.unabridged){
+        const title=(r.title||'').replaceAll('_',' ');
+        if(!/\bunabridged\b/i.test(title)||/\babridged\b/i.test(title))return false;
+      }
+      const tags=listingFormats(r);
+      return !p.format||p.format==='prefer'||(p.format==='unknown'?!tags.length:tags.includes(p.format));
+    });
+    if(p.format==='prefer')filtered.sort((a,b)=>Number(listingFormats(b).includes('M4B'))-Number(listingFormats(a).includes('M4B')));
+    return filtered;
+  }
+  function filterControls(settings,editions,apply){
+    const {prefs:p,save}=settings;
+    const box=node('details',null,'rqFilters'),summary=node('summary'),body=node('div',null,'rqFields');
+    const format=node('select'),strong=node('input'),full=node('input');
+    const narrator=node('input'),runtime=node('input');
+    const field=(name,input,check=false)=>{
+      const label=node('label');
+      input.setAttribute('aria-label',name);
+      if(check){input.type='checkbox';label.className='rqTick';label.append(input,document.createTextNode(name));}
+      else label.append(node('span',name),input);
+      body.append(label);
+    };
+    if(editions){
+      narrator.placeholder='Any narrator';narrator.maxLength=80;
+      runtime.placeholder='Any length, e.g. 22:15';runtime.maxLength=6;
+      field('Narrator',narrator);field('Catalogue runtime (hours:minutes)',runtime);
+      body.append(node('small','Narrator and runtime filter catalogue editions for this search session.'));
+    }
+    for(const [value,label] of Object.entries(formatLabels))format.add(new Option(label,value));
+    field('Recording format',format);
+    field('Strong matches only',strong,true);
+    field('Labelled unabridged only',full,true);
+    body.append(node('small','Recording filters are saved on this device. Strict filters hide listings without matching labels. Audio is checked after download.'));
+    function sync(){
+      narrator.value=p.narrator;runtime.value=p.runtime;
+      format.value=p.format;strong.checked=p.strong;full.checked=p.unabridged;
+      summary.textContent=join(['Filters',editions&&p.narrator,editions&&p.runtime,p.format&&formatLabels[p.format],
+        p.strong&&'Strong matches',p.unabridged&&'Unabridged']);
+    }
+    const submit=button('Apply filters',()=>{
+      if(editions){
+        runtime.setCustomValidity(runtimeMinutes(runtime.value)===null?'Enter hours and minutes, for example 22:15.':'');
+        if(!runtime.reportValidity())return;
+        p.narrator=narrator.value.trim();p.runtime=runtime.value.trim();
+      }
+      p.format=format.value;p.strong=strong.checked;p.unabridged=full.checked;
+      save();box.open=false;sync();apply();
+    },true);
+    runtime.oninput=()=>runtime.setCustomValidity('');
+    const reset=button('Reset filters',()=>{
+      format.value='';strong.checked=full.checked=false;narrator.value=runtime.value='';submit.click();
+    });
+    const actions=node('div',null,'rqActions');
+    actions.append(reset,submit);body.append(actions);
+    box.append(summary,body);sync();return box;
   }
   function recordingInfo(r){
     const verdict=r.confident?'Strong match':'Check edition';
@@ -325,6 +416,8 @@ const BookRequests=(()=>{
     dialog.showModal();
     const updateSlots=review?null:allowance(dialog,root,header,request,savedChoices);
     let busy=false,query=memory?.query||'',catalogue=memory?.catalogue||null,selected=memory?.selected||book;
+    const settings=searchPreferences(request);
+    if(memory?.filters)Object.assign(settings.prefs,memory.filters);
     const fresh=()=>!memory||Date.now()<memory.until;
     let view='';
     const scroll=()=>{if(memory&&view&&dialog.open&&root.isConnected)memory[view]=panel.scrollTop;};
@@ -391,14 +484,22 @@ const BookRequests=(()=>{
       row.append(details);return row;
     }
     function titles(){
-      const rows=catalogue?.rows||[];
-      draw(searchForm(),node('small','Search any series, even one you haven’t started. Wizarrd sends your query to the Audible catalogue.'));
+      const rows=(catalogue?.rows||[]).filter(b=>editionMatches(b,settings.prefs));
+      const form=searchForm();
+      draw(form,filterControls(settings,true,()=>{
+        query=form.querySelector('input').value;
+        if(memory){
+          memory.filters={narrator:settings.prefs.narrator,runtime:settings.prefs.runtime};
+          memory.booksTop=0;
+        }
+        titles();panel.scrollTop=0;
+      }),node('small','Search any series, even one you haven’t started. Wizarrd sends your query to the Audible catalogue.'));
       recent();
       panel.append(button('Search health',()=>health(dialog,request)),button('System health',()=>system(dialog,request,done,seriesAction)));
       if(!catalogue){panel.querySelector('input').focus();return;}
       if(memory)memory.recording=null;
       if(!fresh())panel.append(status('Saved results. Search again to refresh the choices.'));
-      panel.append(status(rows.length?rows.length+' edition'+(rows.length===1?'':'s'):'No editions found. Try a title, author or series name.'));
+      panel.append(status(rows.length?rows.length+' edition'+(rows.length===1?'':'s'):catalogue.rows.length?'No editions match these filters. Reset filters to see all editions.':'No editions found. Try a title, author or series name.'));
       const shown=new Set();
       for(const b of rows){
         const name=b.series?.trim();
@@ -448,12 +549,19 @@ const BookRequests=(()=>{
       const back=button('Back to books',titles);
       const summary=book?entry(selected.title,join([selected.author,selected.narrator])):edition(selected);
       function list(){
-        draw(...(book?[]:[back]),summary,status((result.rows.length?'Compare the recordings below.':'No matching recordings found.')+
-          (result.partial?' Some sources didn’t respond.':'')));
+        const rows=resume?.held?result.rows:recordingMatches(result.rows,settings.prefs);
+        const filters=filterControls(settings,false,()=>{
+          if(memory)memory.hitsTop=0;
+          list();panel.scrollTop=0;
+        });
+        const line=!result.rows.length?(result.partial?'Search incomplete.':'No matching recordings found.'):!rows.length?'No recordings match these filters. Reset filters to see all listings.':
+          rows.length<result.rows.length?rows.length+' of '+result.rows.length+' recordings shown.':'Compare the recordings below.';
+        draw(...(book?[]:[back]),summary,...(resume?.held?[]:[filters]),status(line+
+          (result.partial?' Some sources didn’t respond. Check source status before retrying.':'')));
         if(result.sources?.length)panel.append(describe(result));
         if(result.partial)panel.append(retry(result));
         if(!fresh())panel.append(status('These recording choices expired. Go back to books and search again.'));
-        for(const r of result.rows){
+        for(const r of rows){
           const detail=recordingInfo(r);
           const reviewButton=button('Review',()=>{
             if(!fresh()){list();return;}
@@ -565,8 +673,9 @@ const BookRequests=(()=>{
         const update=()=>{
           trace.replaceChildren(describe(reply));preview.replaceChildren();
           if(reply.rows?.length){
-            preview.append(node('strong',reply.rows.length+(reply.rows.length===1?' match so far':' matches so far')));
-            for(const hit of reply.rows.slice(0,6))preview.append(entry(hit.title,join([hit.source,size(hit.size)])));
+            const shown=action==='catalogue'?reply.rows.filter(b=>editionMatches(b,settings.prefs)):recordingMatches(reply.rows,settings.prefs);
+            preview.append(node('strong',shown.length+(shown.length===1?' match so far':' matches so far')));
+            for(const hit of shown.slice(0,6))preview.append(entry(hit.title,join([hit.source,size(hit.size)])));
           }
         };
         if(searching&&reply.state==='searching'){
@@ -605,7 +714,7 @@ const BookRequests=(()=>{
         if(chip&&memory){memory={...memory};}
         if(chip)chip.textContent=(['ready','catalogue'].includes(reply.state)?'Results ready':'Check search')+' · '+label;
         reply.ticket=ticket;
-        if(committing&&!review&&reply.state==='blocked')updateSlots();
+        if((committing&&!review&&reply.state==='blocked')||(searching&&reply.partial))updateSlots?.();
         if(searching&&['timeout','offline','failed','cancelled'].includes(reply.state)){
           draw(status(reply.state==='offline'?'Lost contact with Wizarrd. Check your connection.':stages[reply.state]),
             describe(reply),...(['failed','timeout'].includes(reply.state)?[retry(reply)]:[]),button('Return',book?close:titles));
@@ -635,5 +744,5 @@ const BookRequests=(()=>{
     }
     if(resume?.held)releases(resume.held);else if(resume)run('reopenSearch',{ticket:resume.ticket});else if(book)run(review?'reviewImport':'start');else if(memory?.recording&&fresh())releases(memory.recording);else titles();
   }
-  return {recordingInfo,trackText,trackPanel,allowance,health,system,open,openCatalogue,endSession,node,button,join,size,search};
+  return {searchPreferences,filterControls,recordingMatches,editionMatches,runtimeMinutes,recordingInfo,trackText,trackPanel,allowance,health,system,open,openCatalogue,endSession,node,button,join,size,search};
 })();

@@ -90,6 +90,7 @@ window.CompanionShelf=(()=>{
   document.addEventListener('visibilitychange',checkCleanup);
   function display(id,allowed){
     const scope=allowed?profile?.searchScope:'';
+    api.filterScope=scope;
     if(scope!==owner){
       hideAlert();owner=scope;seen=[];lastCheck=0;
       try{const ids=JSON.parse(localStorage.getItem('pwCleanup:'+owner));if(Array.isArray(ids))seen=ids;}catch{}

@@ -1421,6 +1421,10 @@ sealed partial class Bookrest {
             await Js("dialog.close();$('libraryFind').click()");
             await WaitJs("dialog.open&&dialog.querySelector('.rqEdition')");
             await Check("searchCount===2&&dialog.querySelector('.rqSearch input').value==='Amber'&&dialog.querySelector('.rqRecent button').textContent==='Amber'");
+            await Js("window.searchFilters=()=>dialog.querySelector('.rqFilters');searchFilters().open=true;searchFilters().querySelector('input').value='Moss';searchFilters().querySelectorAll('input')[1].value='22:15';searchFilters().querySelector('.rqGo').click()");
+            await Check("dialog.textContent.includes('No editions match')&&!dialog.querySelector('.rqEdition')&&searchCount===2");
+            await Js("searchFilters().open=true;searchFilters().querySelector('button').click()");
+            await Check("!!dialog.querySelector('.rqEdition')&&searchCount===2");
             await Js("dialog.querySelector('.rqEntry button').click()");
             await WaitJs("dialog.textContent.includes('<test>')&&!dialog.querySelector('test')");
             await Js("dialog.querySelector('.rqEntry button').click()");

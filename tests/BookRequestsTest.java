@@ -69,6 +69,22 @@ public final class BookRequestsTest {
         check(BookRequests.progressText(progress.put("eta",24)).contains("Under a minute"));
         check(BookRequests.matchText(new JSONObject("{confident:true,matchScore:85,matchDetails:'Title and author match'}"))
                 .equals("Strong match · 85/100 · Title and author match"));
+        BookRequests.Filters filters=new BookRequests.Filters();
+        List<JSONObject> listings=Arrays.asList(new JSONObject("{title:'Example MP3'}"),new JSONObject("{title:'Example [M4B] Unabridged',confident:true}"),new JSONObject("{title:'Example'}"));
+        filters.format="prefer";
+        check(filters.recordings(listings).get(0)==listings.get(1)&&filters.recordings(listings).size()==3);
+        filters.format="MP3";
+        check(filters.recordings(listings).size()==1);
+        filters.strong=true;
+        check(filters.recordings(listings).isEmpty());
+        filters.format="unknown";filters.strong=false;
+        check(filters.recordings(listings).get(0)==listings.get(2));
+        filters.format="";filters.unabridged=true;
+        check(filters.recordings(listings).size()==1);
+        filters.narrator="moss";filters.runtime="10:30";
+        check(filters.edition(new JSONObject("{narrator:'Lee Moss',minutes:630}")));
+        check(!filters.edition(new JSONObject("{narrator:'Lee Moss',minutes:631}")));
+        check(BookRequests.Filters.minutes("22:15")==1335&&BookRequests.Filters.minutes("22:65")==-1);
         batchTest();
         BookRequests.History memory=new BookRequests.History();
         JSONObject results=new JSONObject().put("ticket","memory-only");

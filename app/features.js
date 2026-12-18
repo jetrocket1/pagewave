@@ -678,10 +678,12 @@ const MissingBooks=(()=>{
       },name=>SeriesPicker.open(dialog,send,name,null,openActivity,findBook));
   }
   function seriesApi(id){
-    return params=>{
+    const api=params=>{
       if(!id||!ownerActive()||id!==account()||switchingListener)throw Error();
       return call('wizRelease',{...args(),...params});
     };
+    api.filterScope=id;
+    return api;
   }
   function action(name,el){
     if(!ownerActive())return;

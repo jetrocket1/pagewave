@@ -9,6 +9,18 @@ Open **Find a book → System health** on Windows, Companion, Android or Fire TV
 | Checks | See the signed Wizarrd connection, library access, qBittorrent, Prowlarr, reported VPN status, storage, backup and possible library discrepancies. Open Search health for allowance and source response times. |
 | Cleanup | See verified duplicates and reasons for keeping other folders. Change the review delay for all devices. Requires the v10.2 integration. |
 
+## Filter search results
+
+In **Find a book**, open **Filters**. Enter a narrator or part of their name and an exact catalogue runtime in hours and minutes, such as `22:15`. Select **Apply filters**. These two fields narrow catalogue editions for this session. Leave them blank to include editions with missing details.
+
+Select **Find recordings** to compare listings. Recording filters also work in **Missing books** and **Search series**. Each device remembers them for your account.
+
+- **Prefer M4B** puts M4B listings first and keeps other formats visible. Choose a single format to hide other listings, or **Format unknown** to check listings with no recognised format in their title.
+- **Strong matches only** uses Wizarrd’s match checks. **Labelled unabridged only** requires the word “unabridged” in the listing title. Some complete editions omit that label.
+- **Reset filters** restores the results already returned. Changing filters does not contact more sources. In a series, hiding a selected recording clears its selection before review.
+
+Catalogue runtime and listing labels cannot verify the files. Check the measured duration and track warnings before import.
+
 ## Recording checks
 
 In **Find a book**, select **Find recordings**. The score out of 100 comes from Wizarrd’s listing comparison. It does not measure the probability that the audio is complete. **Strong match** appears first and requires a confident Wizarrd verdict, a score of at least 70, title and author evidence and no explicit report of zero seeders. Pagewave shows the format, narrator evidence, series and seeder count when available. Check the edition before approving. A different recording can have the same title and author.
@@ -19,6 +31,12 @@ In **Missing books → Activity**, open **Review import**. The Pi checks the dur
 - A clean check cannot rule out an abridgement, missing content inside a track or a different edition. Pay attention to differences in runtime and narration.
 - Completed checks stay in memory on the Pi for up to an hour, limited to 64 reviews. Closing the app leaves the check running. Restarting Wizarrd clears it. Reopening and approving recheck the transfer, file attributes, edition and destination. Changed files require another check.
 - A check never approves an import. If the app loses the connection, return to Activity to check the current state.
+
+## Search pacing
+
+Pagewave sends one recording search at a time to each configured source, with at least ten seconds between request starts. Wizarrd’s existing limits also apply. Identical queries can share successful candidates for three minutes in memory. Pagewave checks each candidate against the selected edition and previous rejections again. Source failures and empty results do not enter this cache.
+
+**Search incomplete** means a source failed or paused. There may still be a recording. **Retry failed sources** keeps results from sources that responded. After a timeout, the Pi gives that source 75 seconds to finish any outstanding work. A longer Prowlarr pause still applies. A source can be unavailable even when the download counter shows spare slots.
 
 ## Source cooldowns and saved recordings
 
@@ -62,14 +80,14 @@ Choose **Review** for one title, check the size, then choose **Keep files** or *
 
 ## Upgrade an existing Pi
 
-This installer targets a single-owner Pagewave 10.3 Wizarrd overlay on pinned AudioBook Wizarrd 0.15.31, Docker Compose, the existing read-only Python module mounts and a paired Companion 10.3.0 service. It does not install a new download stack. Wait for transfers and imports to finish and pause playback. The combined update restarts only Wizarrd and Companion. Temporary sessions and searches can end.
+This installer targets a single-owner Pagewave 10.4 Wizarrd overlay on pinned AudioBook Wizarrd 0.15.31, Docker Compose, the existing read-only Python module mounts and a paired Companion 10.4.0 service. It does not install a new download stack. Wait for transfers and imports to finish and pause playback. The combined update restarts only Wizarrd and Companion. Temporary sessions and searches can end.
 
-1. Download the [v10 Wizarrd archive and checksum](https://github.com/jetrocket1/pagewave/releases/tag/v10.4.0) to a new private directory on the Pi. It includes the matching Companion under `companion/`. The smaller standalone Pi archive only updates Companion.
+1. Download the [v10 Wizarrd archive and checksum](https://github.com/jetrocket1/pagewave/releases/tag/v10.5.0) to a new private directory on the Pi. It includes the matching Companion under `companion/`. The smaller standalone Pi archive only updates Companion.
 2. As the normal Pi user, verify and extract the archive. Replace `PI_ADDRESS` with your Pi’s private IPv4 address.
 
 ```sh
-sha256sum -c Pagewave-10.4.0-Wizarrd.tar.gz.sha256 &&
-tar -xzf Pagewave-10.4.0-Wizarrd.tar.gz &&
+sha256sum -c Pagewave-10.5.0-Wizarrd.tar.gz.sha256 &&
+tar -xzf Pagewave-10.5.0-Wizarrd.tar.gz &&
 python3 -B upgrade.py --companion companion --ip PI_ADDRESS
 ```
 

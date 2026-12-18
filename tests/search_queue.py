@@ -263,7 +263,7 @@ class Searches(unittest.TestCase):
         client.get.return_value.raise_for_status.return_value.json.return_value=[
             dict(indexerId=4,protocol="torrent",guid="private",title="Edition",downloadUrl="private-url"),
             dict(indexerId=7,protocol="torrent",guid="invalid",title="Other")]
-        with patch.dict(sys.modules,{"httpx":http}),patch.object(a,"torrent",t):
+        with patch.dict(sys.modules,{"httpx":http}),patch.object(a,"torrent",t),patch.object(a,"source_paused",return_value=False),patch.dict(a.SOURCE_GATES,{},clear=True),patch.object(a,"SEARCH_GAP",0):
             hits=a.lookup(job,4,["first","second"],lambda rows:True)
             self.assertEqual(len(hits),1)
             self.assertEqual(client.get.call_args.kwargs["params"]["indexerIds"],[4])
@@ -275,6 +275,70 @@ class Searches(unittest.TestCase):
             a.lookup(job,4,["term"],lambda rows:False)
             self.assertEqual(job["sources"][4]["status"],"limited")
             self.assertNotIn("sensitive",str(job))
+
+    def test_shared_source_gate_and_cache(self):
+        config=SimpleNamespace(TORRENT_PACED_IDS=[],secret=lambda k:"fixture",PROWLARR_URL="http://fixture")
+        t=SimpleNamespace(config=config,remember=Mock(),known=lambda g:True)
+        http=Mock()
+        client=http.Client.return_value
+        client.__enter__=Mock(return_value=client)
+        client.__exit__=Mock(return_value=False)
+        searches=[]
+        first=threading.Event()
+        release=threading.Event()
+        def request(url,**kw):
+            reply=Mock()
+            data=[]
+            if url.endswith("/search"):
+                searches.append(kw["params"]["query"])
+                first.set()
+                release.wait(2)
+                data=[dict(indexerId=14,protocol="torrent",guid="id",title="Book")]
+            reply.raise_for_status.return_value.json.return_value=data
+            return reply
+        client.get.side_effect=request
+        def run():
+            job=dict(deadline=time.monotonic()+4,state="searching",sources={14:dict(name="Test")})
+            return a.lookup(job,14,["Book"," BOOK  "],lambda rows:False)
+        from concurrent.futures import ThreadPoolExecutor
+        with patch.dict(sys.modules,{"httpx":http}),patch.object(a,"torrent",t),patch.dict(a.SOURCE_GATES,{},clear=True),ThreadPoolExecutor(2) as pool:
+            one=pool.submit(run)
+            self.assertTrue(first.wait(2))
+            two=pool.submit(run)
+            release.set()
+            first_hit=one.result()[0]
+            first_hit["verdict"]="changed"
+            self.assertNotIn("verdict",two.result()[0])
+            self.assertEqual(searches,["Book"])
+            self.assertGreater(a.source_gate(14).next_at,time.monotonic())
+
+    def test_search_timeout_is_not_replayed_and_pause_is_not_empty(self):
+        config=SimpleNamespace(TORRENT_PACED_IDS=[],secret=lambda k:"fixture",PROWLARR_URL="http://fixture")
+        http=Mock()
+        http.TimeoutException=TimeoutError
+        http.NetworkError=ConnectionError
+        client=http.Client.return_value
+        client.__enter__=Mock(return_value=client)
+        client.__exit__=Mock(return_value=False)
+        def run():
+            job=dict(deadline=time.monotonic()+90,state="searching",sources={11:dict(name="Test")})
+            self.assertEqual(a.lookup(job,11,["term","other"],lambda rows:False),[])
+            return job["sources"][11]["status"]
+        def reply(data):
+            r=Mock()
+            r.raise_for_status.return_value.json.return_value=data
+            return r
+        with patch.dict(sys.modules,{"httpx":http}),patch.object(a,"torrent",SimpleNamespace(config=config)),patch.dict(a.SOURCE_GATES,{},clear=True):
+            paused=reply([dict(indexerId=11,disabledTill="2099-01-01T00:05:00Z")])
+            client.get.side_effect=[reply([]),TimeoutError("sensitive"),paused,reply([]),reply([]),paused]
+            self.assertEqual(run(),"timeout")
+            self.assertEqual(run(),"timeout")
+            self.assertEqual(client.get.call_count,2)
+            a.source_gate(11).next_at=0
+            self.assertEqual(run(),"paused")
+            self.assertEqual(run(),"paused")
+            self.assertEqual(client.get.call_count,6)
+            self.assertEqual(a.cause(dict(message="Connection reset by peer")),"Source connection reset")
 
     def test_expiry_and_cancel_ignore_late_results(self):
         done=threading.Event()

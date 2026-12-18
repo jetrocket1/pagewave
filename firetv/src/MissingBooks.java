@@ -388,6 +388,77 @@ final class MissingBooks {
             chip.setEllipsize(android.text.TextUtils.TruncateAt.END);
         }
     }
+    private BookRequests.Filters filters;
+    private BookRequests.Filters filters(){
+        if(filters==null){
+            filters=new BookRequests.Filters();
+            String key="filters:"+consent+":";
+            String format=prefs.getString(key+"format","");
+            if(Arrays.asList(BookRequests.Filters.FORMATS).contains(format))filters.format=format;
+            filters.strong=prefs.getBoolean(key+"strong",false);
+            filters.unabridged=prefs.getBoolean(key+"full",false);
+        }
+        return filters;
+    }
+    private EditText filterField(String name,String value,String hint,int max){
+        note(name);
+        EditText v=new EditText(context);
+        v.setSingleLine();v.setTextColor(TEXT);v.setHintTextColor(MUTED);
+        v.setMinHeight(px(48));v.setHint(hint);v.setContentDescription(name);v.setSaveEnabled(false);
+        v.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(max)});
+        v.setText(value);add(list,v,4,false);return v;
+    }
+    private void filterButton(boolean editions,Runnable refresh){
+        BookRequests.Filters f=filters();
+        String caption=join("Filters",editions?f.narrator:"",editions?f.runtime:"",
+            f.format.isEmpty()?"":BookRequests.Filters.formatLabel(f.format),
+            f.strong?"Strong matches":"",f.unabridged?"Unabridged":"");
+        button(list,caption,false,()->filterPage(editions,refresh));
+    }
+    private void filterPage(boolean editions,Runnable refresh){
+        BookRequests.Filters f=filters();
+        header("Filters",refresh);content();
+        EditText narrator=editions?filterField("Narrator",f.narrator,"Any narrator",80):null;
+        EditText runtime=editions?filterField("Catalogue runtime (hours:minutes)",f.runtime,"Any length, e.g. 22:15",6):null;
+        if(editions)note("Narrator and runtime filter catalogue editions for this search session.");
+        heading("Recording format");
+        String[] formats=BookRequests.Filters.FORMATS;
+        String[] names=new String[formats.length];
+        for(int i=0;i<formats.length;i++)names[i]=BookRequests.Filters.formatLabel(formats[i]);
+        int[] index={Arrays.asList(formats).indexOf(f.format)};
+        TextView choose=button(list,names[index[0]],false,()->{});
+        choose.setOnClickListener(v->new android.app.AlertDialog.Builder(context).setTitle("Recording format")
+            .setSingleChoiceItems(names,index[0],(d,i)->{index[0]=i;choose.setText(names[i]);d.dismiss();}).show());
+        boolean[] opts={f.strong,f.unabridged};
+        String[] labels={"Strong matches only","Labelled unabridged only"};
+        for(int i=0;i<labels.length;i++){
+            int n=i;
+            TextView toggle=button(list,labels[n]+(opts[n]?" · On":" · Off"),false,()->{});
+            toggle.setSelected(opts[n]);
+            toggle.setOnClickListener(v->{opts[n]=!opts[n];toggle.setSelected(opts[n]);
+                toggle.setText(labels[n]+(opts[n]?" · On":" · Off"));});
+        }
+        note("Recording filters are saved on this device. Strict filters hide listings without matching labels. Audio is checked after download.");
+        Runnable apply=()->{
+            if(editions){
+                String time=runtime.getText().toString().trim();
+                if(BookRequests.Filters.minutes(time)<0){runtime.requestFocus();runtime.setError("Enter hours and minutes, e.g. 22:15");return;}
+                f.narrator=narrator.getText().toString().trim();f.runtime=time;
+                server.searches.offset=0;server.searches.focus="";
+            }
+            f.format=formats[index[0]];f.strong=opts[0];f.unabridged=opts[1];
+            String key="filters:"+consent+":";
+            prefs.edit().putString(key+"format",f.format).putBoolean(key+"strong",f.strong)
+                .putBoolean(key+"full",f.unabridged).apply();
+            refresh.run();
+        };
+        button(list,"Apply filters",false,apply);
+        button(list,"Reset filters",false,()->{
+            if(editions){narrator.setText("");runtime.setText("");}
+            index[0]=0;opts[0]=opts[1]=false;apply.run();
+        });
+        if(!phone)choose.requestFocus();
+    }
     private void titles(){
         // A direct search skips the series and activity fetch. Back returns to its launch point.
         header("Find a book",gaps==null?exit:this::shelf);content();
@@ -406,6 +477,12 @@ final class MissingBooks {
             catalogue=null;run("catalogue",null,null,null,this::titles);
         };
         button(form,"Search",false,search);
+        filterButton(true,this::titles);
+        field.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){query=s.toString();}
+            public void afterTextChanged(android.text.Editable s){}
+        });
         field.setOnEditorActionListener((v,id,e)->{
             if(id!=EditorInfo.IME_ACTION_SEARCH)return false;
             search.run();return true;
@@ -420,6 +497,10 @@ final class MissingBooks {
         if(!fresh)note("Saved results. Search again to refresh the choices.");
         List<JSONObject> books=BookRequests.rows(catalogue);
         if(books.isEmpty())note("No editions found. Try a title, author or series name.");
+        else{
+            books.removeIf(b->!filters().edition(b));
+            if(books.isEmpty())note("No editions match these filters. Reset filters to see all editions.");
+        }
         TextView first=null,restoreFocus=null;
         Set<String> shown=new HashSet<>();
         for(JSONObject b:books){
@@ -493,11 +574,16 @@ final class MissingBooks {
     }
     private void seriesList(BookRequests.Batch batch,Runnable back,BookRequests.Match focus){
         header("Search series",back);content();heading(batch.name);allowance();
+        filterButton(false,()->seriesList(batch,back,focus));
+        boolean removed=false;
         if(batch.matches.isEmpty())note("No available volumes found. Check Missing books for monitored titles.");
         else note("Choose one recording per volume. Review your choices together.");
         TextView target=null;
         for(BookRequests.Match m:batch.matches){
-            List<JSONObject> options=BookRequests.rows(m.result);
+            List<JSONObject> all=BookRequests.rows(m.result);
+            List<JSONObject> options=filters().recordings(all);
+            if(m.selected!=null&&!options.contains(m.selected)){m.selected=null;removed=true;}
+            if(options.isEmpty()&&!all.isEmpty()){detail(m.title(),"Filtered out · adjust Filters");continue;}
             if(!"ready".equals(m.result.optString("state"))||m.result.optString("ticket","").isEmpty()){
                 detail(m.title(),"Unavailable or changed");continue;
             }
@@ -507,6 +593,7 @@ final class MissingBooks {
             if(target==null||m==focus)target=v;
             if(m.selected!=null){v.setSelected(true);v.setTextColor(GOLD);}
         }
+        if(removed)note("Filtered-out selections were cleared. Review the remaining choices.");
         if(batch.count()>0)button(root,"Review · "+batch.total(),false,()->reviewSeries(batch,back));
         if(target!=null){
             TextView chosen=target;
@@ -517,7 +604,7 @@ final class MissingBooks {
     private void seriesOptions(BookRequests.Batch batch,Runnable back,BookRequests.Match m,List<JSONObject> options){
         Runnable again=()->seriesList(batch,back,m);
         header("Choose recording",again);content();heading(m.title());note(info(m.book));
-        if(m.result.optBoolean("partial"))note("Some sources didn’t respond.");
+        if(m.result.optBoolean("partial"))note("Some sources didn’t respond. Check source status before retrying.");
         if(m.selected!=null)button(list,"Remove selection",false,()->{batch.select(m,null);again.run();});
         for(JSONObject r:options){
             TextView v=row(r.optString("title"),releaseInfo(r),r==m.selected?"Selected":"Select",()->{
@@ -571,8 +658,12 @@ final class MissingBooks {
         header("Find a recording",back);content();allowance();
         if(book.has("book")){heading(book.optString("title"));note(info(book));}
         else edition(book,"",null);
-        List<JSONObject> releases=BookRequests.rows(result);
-        if(releases.isEmpty())note("No matching recordings found.");
+        List<JSONObject> all=BookRequests.rows(result);
+        List<JSONObject> releases=result.has("bookInfo")?all:filters().recordings(all);
+        if(!result.has("bookInfo"))filterButton(false,()->recordings(book,result,back));
+        if(all.isEmpty())note(result.optBoolean("partial")?"Search incomplete. Check source status before retrying.":"No matching recordings found.");
+        else if(releases.isEmpty())note("No recordings match these filters. Reset filters to see all listings.");
+        else if(releases.size()!=all.size())note(releases.size()+" of "+all.size()+" recordings shown.");
         if(result.has("stage"))note(describe(result));
         if(result.optBoolean("partial"))button(list,"Retry failed sources",false,()->run("retrySources",book,result,null,back));
         for(JSONObject r:releases){
@@ -640,7 +731,7 @@ final class MissingBooks {
             case "auth":return "Sign-in required";
             case "limited":return "Rate limited";
             case "paused":return "Paused by Prowlarr";
-            case "pacing":return "Waiting for rate limit";
+            case "pacing":return "Spacing requests to this source";
             case "timeout":return "Timed out";
             case "waiting":return "Waiting for reply";
             default:return s.isEmpty()?"Contacting Wizarrd":Character.toUpperCase(s.charAt(0))+s.substring(1);
@@ -659,6 +750,8 @@ final class MissingBooks {
         }
         if("searching".equals(data.optString("state"))){
             List<JSONObject> rows=BookRequests.rows(data);
+            if("catalogueSearch".equals(data.optString("stage")))rows.removeIf(b->!filters().edition(b));
+            else rows=filters().recordings(rows);
             if(!rows.isEmpty())text.append("\n\n").append(rows.size()).append(rows.size()==1?" match so far":" matches so far");
             for(int i=0;i<Math.min(4,rows.size());i++)text.append("\n").append(rows.get(i).optString("title"));
         }

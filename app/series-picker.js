@@ -33,7 +33,24 @@ const SeriesPicker=(()=>{
     status.setAttribute('role','status');
     const results=node('div'),choices=new Map();
     const leave=button(back?'Back to books':'Back',()=>{dialog.close();back?.();});
-    panel.append(status,results);foot.append(leave);
+    const settings=BookRequests.searchPreferences(api);
+    const loaded=[];
+    let completed=false;
+    function showCounts(){
+      const found=loaded.filter(([,reply])=>reply.rows?.some(r=>r.choice));
+      const shown=found.filter(([,reply])=>BookRequests.recordingMatches(reply.rows,settings.prefs).some(r=>r.choice));
+      status.textContent=shown.length+' of '+loaded.length+' editions matched. '+
+        (shown.length<found.length?'Adjust Filters to see hidden recordings.':shown.length?'Choose one recording per volume.':'Try another search later.');
+    }
+    const filters=BookRequests.filterControls(settings,false,()=>{
+      const previous=[...choices.values()];
+      choices.clear();results.replaceChildren();
+      for(const [volume,reply] of loaded)add(volume,reply,previous);
+      if(completed)showCounts();
+      if(previous.length!==choices.size)status.textContent+=' Filtered-out selections were cleared.';
+      update();
+    });
+    panel.append(status,filters,results);foot.append(leave);
     const showActivity=()=>{dialog.close();activity();};
     const focus=()=>{panel.scrollTop=0;panel.focus({preventScroll:true});};
     focus();
@@ -63,17 +80,18 @@ const SeriesPicker=(()=>{
       review.disabled=!choices.size||searching;
       review.textContent=choices.size?'Review · '+total():'Review selection';
     }
-    function add(b,result){
+    function add(b,result,previous=[]){
       const section=node('details',null,'seriesVolume'),summary=node('summary');
       summary.append(node('strong',join([part(b),b.title])),
         node('small',join([b.author,b.narrator,b.lang?.toUpperCase(),b.minutes&&b.minutes+' min'])));
-      const list=result.rows?.filter(r=>r.choice)||[];
+      const all=result.rows?.filter(r=>r.choice)||[];
+      const list=BookRequests.recordingMatches(all,settings.prefs);
       const caption=list.length+' recording'+(list.length===1?'':'s');
-      const state=node('small',list.length?caption:result.state==='ready'?'No recordings found':
+      const state=node('small',list.length?caption:all.length?'Filtered out · adjust Filters':result.partial?'Search incomplete':result.state==='ready'?'No recordings found':
         result.state==='changed'?'Already listed or expired':'Search unavailable');
       state.className='seriesState';summary.append(state);
       section.append(summary);results.append(section);
-      if(result.partial)state.append(' · Some sources unavailable');
+      if(result.partial&&all.length)state.append(' · Some sources unavailable');
       for(const r of list){
         const action=button('',()=>{
           const previous=choices.get(key(b));
@@ -94,6 +112,9 @@ const SeriesPicker=(()=>{
         const marker=node('span','Select');
         action.className='seriesOption';action.setAttribute('aria-pressed','false');
         action.append(node('strong',r.title),node('small',detail(r)),marker);section.append(action);
+        if(previous.some(item=>item.b===b&&item.r===r)){
+          choices.set(key(b),{b,r,ticket:result.ticket,toggle});toggle(true);
+        }
       }
     }
     function confirm(){
@@ -106,7 +127,7 @@ const SeriesPicker=(()=>{
         panel.append(row);
       }
       foot.replaceChildren(button('Edit',()=>{
-        panel.replaceChildren(status,results);panel.scrollTop=position;
+        panel.replaceChildren(status,filters,results);panel.scrollTop=position;
         foot.replaceChildren(leave,review);review.focus();
       }),button('Approve '+choices.size+' download'+(choices.size===1?'':'s'),submit,true));
       updateSlots.guard(foot.lastElementChild,[...choices.values()].map(v=>v.r));
@@ -175,17 +196,17 @@ const SeriesPicker=(()=>{
         }catch{queue.textContent='Check System health';queue.disabled=false;queue.onclick=()=>BookRequests.system(dialog,api,showActivity);}
       });
       foot.append(queue,review);update();
-      let count=0,found=0;
+      let count=0;
       for(const b of rows){
         if(!live())return;
         status.textContent='Searching '+(++count)+' of '+rows.length+' · '+b.title;
         const result=tracked?await run('start',b):await run('recordings',b,{ticket:cat.ticket,choice:b.choice});
         if(!live())return;
-        if(result.state==='ready'&&result.ticket&&result.rows?.length)found++;
-        add(b,result.state==='ready'&&result.ticket?result:{state:result.state});
+        const reply=result.state==='ready'&&result.ticket?result:{state:result.state};
+        loaded.push([b,reply]);add(b,reply);
       }
       queue.remove();searching=false;update();
-      status.textContent=found+' of '+rows.length+' editions matched. '+(found?'Choose one recording per volume.':'Try another search later.');
+      completed=true;showCounts();
     }catch{
       if(live()){
         searching=false;update();

@@ -86,6 +86,48 @@ final class BookRequests {
         for(String part:parts){if(text.length()>0)text.append("  ·  ");text.append(part);}
         return text.toString();
     }
+    static final class Filters {
+        static final String[] FORMATS={"","prefer","M4B","MP3","M4A","AAC","FLAC","OGG","OPUS","unknown"};
+        static final java.util.regex.Pattern TAG=java.util.regex.Pattern.compile("\\b(M4B|MP3|M4A|AAC|FLAC|OGG|OPUS)\\b",java.util.regex.Pattern.CASE_INSENSITIVE);
+        static final java.util.regex.Pattern FULL=java.util.regex.Pattern.compile("\\bunabridged\\b",java.util.regex.Pattern.CASE_INSENSITIVE);
+        static final java.util.regex.Pattern SHORT=java.util.regex.Pattern.compile("\\babridged\\b",java.util.regex.Pattern.CASE_INSENSITIVE);
+        String format="",narrator="",runtime="";
+        boolean strong,unabridged;
+        static String formatLabel(String code){
+            return code.isEmpty()?"All formats":code.equals("prefer")?"Prefer M4B":
+                code.equals("unknown")?"Format unknown":code+" only";
+        }
+        static int minutes(String value){
+            if(value.isEmpty())return 0;
+            if(!value.matches("[0-9]{1,3}:[0-5][0-9]"))return -1;
+            int split=value.indexOf(':');
+            int result=Integer.parseInt(value.substring(0,split))*60+Integer.parseInt(value.substring(split+1));
+            return result>0?result:-1;
+        }
+        boolean edition(JSONObject book){
+            return (narrator.isEmpty()||(!book.isNull("narrator")&&book.optString("narrator").toLowerCase(Locale.ROOT).contains(narrator.toLowerCase(Locale.ROOT))))&&
+                (runtime.isEmpty()||book.optInt("minutes")==minutes(runtime));
+        }
+        List<JSONObject> recordings(List<JSONObject> all){
+            List<JSONObject> first=new ArrayList<>(),others=new ArrayList<>();
+            for(JSONObject row:all){
+                String title=row.optString("title","").replace('_',' ');
+                if(strong&&!row.optBoolean("confident"))continue;
+                if(unabridged&&(!FULL.matcher(title).find()||SHORT.matcher(title).find()))continue;
+                java.util.regex.Matcher match=TAG.matcher(title);
+                boolean known=false,exact=false,m4b=false;
+                while(match.find()){
+                    known=true;
+                    exact|=format.equalsIgnoreCase(match.group());
+                    m4b|="M4B".equalsIgnoreCase(match.group());
+                }
+                if(format.equals("prefer")&&m4b)first.add(row);
+                else if(format.isEmpty()||format.equals("prefer")||exact||!known&&format.equals("unknown"))others.add(row);
+            }
+            first.addAll(others);
+            return first;
+        }
+    }
     static String progressText(JSONObject r){
         if(r==null||r.optInt("total")<1)return "Checking the recording…";
         int sec=r.optInt("eta");

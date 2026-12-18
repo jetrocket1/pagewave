@@ -187,7 +187,9 @@ def cause(data):
         (("401","403","unauthorized","forbidden"),"Access refused"),
         (("timed out","timeout"),"Source timed out"),
         (("name resolution","dns"),"Name resolution failed"),
-        (("connection refused","connection reset"),"Connection failed"),
+        (("connection reset by peer","connection reset"),"Source connection reset"),
+        (("ssl connection","tls handshake"),"Secure source connection failed"),
+        (("connection refused",),"Connection refused"),
         (("502","503","504"),"Upstream service unavailable")]:
         if any(t in text for t in tokens):
             return label
@@ -341,57 +343,143 @@ def vpn_status():
     return vpn
 
 
-def lookup(job, ident, queries, enough, retries=0):
+# One outstanding search per indexer across the listener's devices. A timed
+# out client may leave Jackett working for another minute. Never replay it.
+SEARCH_GAP = 10
+SOURCE_GATES = {}
+GATES_LOCK = threading.Lock()
+
+
+class SourceGate:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.next_at = 0
+        self.failure = None
+        self.cache = {}
+
+
+def source_gate(ident):
+    with GATES_LOCK:
+        return SOURCE_GATES.setdefault(ident, SourceGate())
+
+
+def source_paused(client, ident):
+    # Wizarrd's normal lock cache can lag behind a failure or recovery by a
+    # minute. Consult the local manager before spending a search slot.
+    states = client.get(torrent.config.PROWLARR_URL+"/api/v1/indexerstatus",
+                        timeout=3).raise_for_status().json()
+    if not isinstance(states, list):
+        raise ValueError()
+    return any(row.get("indexerId")==ident and row.get("disabledTill")
+               and timestamp(row["disabledTill"]) > time.time() for row in states)
+
+
+def source_query(client, job, ident, term, gate, mark):
+    now = time.monotonic()
+    gate.cache = {k:v for k,v in gate.cache.items() if v[0] > now}
+    key = " ".join(term.split()).casefold()
+    cached = gate.cache.get(key)
+    if cached and all(torrent.known(hit["guid"]) for hit in cached[1]):
+        return [dict(hit) for hit in cached[1]]
+    if gate.failure and now < gate.next_at:
+        mark(gate.failure)
+        return None
+    while active(job) and gate.next_at > time.monotonic():
+        mark("pacing")
+        time.sleep(max(0,min(.25, gate.next_at-time.monotonic())))
+    if not active(job):
+        return None
+    if source_paused(client, ident):
+        clear_allowance()
+        mark("paused")
+        return None
+    if ident in torrent.config.TORRENT_PACED_IDS:
+        mark("pacing")
+        if torrent._slot():
+            mark("limited")
+            return None
+    if not active(job):
+        return None
+    gate.failure = None
+    gate.next_at = time.monotonic()+SEARCH_GAP
+    mark("waiting")
+    rows = client.get(torrent.config.PROWLARR_URL+"/api/v1/search",
+                      params={"query":term,"indexerIds":[ident],"categories":[3030]},
+                      timeout=max(1,min(60,job["deadline"]-time.monotonic()))).raise_for_status().json()
+    if not isinstance(rows,list):
+        raise ValueError()
+    if not rows and source_paused(client,ident):
+        # The manager can return HTTP 200 with [] after disabling a source.
+        clear_allowance()
+        mark("paused")
+        return None
+    hits = []
+    for raw in rows:
+        if not active(job):
+            return None
+        if (raw.get("protocol")!="torrent" or raw.get("indexerId")!=ident or
+                not raw.get("guid") or not raw.get("title")):
+            continue
+        torrent.remember(raw)
+        hits.append(dict(guid=raw["guid"],source="audiobookbay",title=raw["title"],
+            indexer=job["sources"][ident]["name"],sourceId=ident,size=raw.get("size"),
+            age_days=raw.get("age"),grabs=raw.get("grabs"),seeders=raw.get("seeders"),
+            info_url=raw.get("infoUrl")))
+    # Only unscored candidates are reusable. Always recompute scores,
+    # rejections and approval tickets against the requested book.
+    if hits and len(hits)<=100:
+        if len(gate.cache)>=32:
+            del gate.cache[next(iter(gate.cache))]
+        gate.cache[key]=(time.monotonic()+180,[dict(hit) for hit in hits])
+    return hits
+
+
+def lookup(job, ident, queries, enough):
     import httpx
     started = time.monotonic()
-    def mark(state, count=0, attempt=0):
+    gate = source_gate(ident)
+    found = {}
+    attempt = 0
+    def mark(state):
         with LOCK:
             if active(job):
-                job["sources"][ident].update(status=state, count=count, attempt=attempt,
+                job["sources"][ident].update(status=state, count=len(found), attempt=attempt,
                                              ms=int(1000*(time.monotonic()-started)))
-    found = {}
-    try:
-        with httpx.Client(timeout=30, headers={"X-Api-Key": torrent.config.secret("PROWLARR_API_KEY")}) as client:
-            for attempt, term in enumerate(queries[:3], 1):
+    terms = {}
+    for term in queries:
+        if term.strip():
+            terms.setdefault(" ".join(term.split()).casefold(),term)
+    with httpx.Client(headers={"X-Api-Key":torrent.config.secret("PROWLARR_API_KEY")},
+                      follow_redirects=False,trust_env=False) as client:
+        for attempt,term in enumerate(list(terms.values())[:3],1):
+            while active(job):
+                if gate.lock.acquire(timeout=.25):
+                    break
+                mark("pacing")
+            else:
+                break
+            try:
                 if not active(job):
                     break
-                if ident in torrent.config.TORRENT_PACED_IDS:
-                    mark("pacing", len(found), attempt)
-                    if torrent._slot():
-                        mark("limited", len(found), attempt)
-                        break
-                if not active(job):
-                    break
-                mark("waiting", len(found), attempt)
-                response = client.get(torrent.config.PROWLARR_URL+"/api/v1/search",
-                                      params={"query": term, "indexerIds": [ident], "categories": [3030]},
-                                      timeout=max(1, min(40, job["deadline"]-time.monotonic())))
-                rows = response.raise_for_status().json()
-                if not isinstance(rows, list):
-                    raise ValueError()
-                for raw in rows:
-                    if not active(job):
-                        break
-                    if (raw.get("protocol") != "torrent" or raw.get("indexerId") != ident or
-                            not raw.get("guid") or not raw.get("title")):
-                        continue
-                    torrent.remember(raw)
-                    found.setdefault(raw["guid"], dict(guid=raw["guid"], source="audiobookbay",
-                        title=raw["title"], indexer=job["sources"][ident]["name"],sourceId=ident, size=raw.get("size"),
-                        age_days=raw.get("age"), grabs=raw.get("grabs"), seeders=raw.get("seeders"),
-                        info_url=raw.get("infoUrl")))
-                if found and enough(list(found.values())):
-                    break
-        if job["sources"][ident]["status"] != "limited":
-            mark("done", len(found))
-    except Exception as exc:
-        problem=reason(exc)
-        if problem in ("network","timeout") and retries<2 and not found and job["deadline"]-time.monotonic()>8:
-            mark("pacing")
-            time.sleep(2**retries)
-            if active(job) and ident not in torrent.locks():
-                return lookup(job,ident,queries,enough,retries+1)
-        mark(problem, len(found))
+                hits=source_query(client,job,ident,term,gate,mark)
+            except Exception as exc:
+                problem=reason(exc)
+                gate.failure=problem
+                gate.next_at=time.monotonic()+{"timeout":75,"network":30,"limited":60}.get(problem,15)
+                clear_allowance()
+                mark(problem)
+                break
+            finally:
+                gate.lock.release()
+            if hits is None:
+                break
+            for hit in hits:
+                found.setdefault(hit["guid"],hit)
+            if found and enough(list(found.values())):
+                mark("done")
+                break
+        else:
+            mark("done")
     return list(found.values())
 
 
@@ -402,7 +490,6 @@ def recordings(job, book, siblings, enough):
     if not ids:
         return dict(state="failed",issue="unavailable")
     progress(job, stage="prowlarr")
-    locked = torrent.locks()
     retry = job.get("retry")
     sources = {}
     for i in ids:
@@ -411,7 +498,7 @@ def recordings(job, book, siblings, enough):
         label = str(torrent.name(i))
         if not re.fullmatch(r"[\w .()&+-]{1,60}", label) or re.search(r"[\w-]{24,}", label):
             label = "Indexer "+str(i)
-        sources[i] = dict(name=label, status="paused" if i in locked else "queued", ms=0, count=0)
+        sources[i] = dict(name=label, status="queued", ms=0, count=0)
     if retry:
         sources.update({i:dict(row) for i,row in retry.items() if i in ids and row["status"]=="done"})
     if not progress(job, stage="sources", sources=sources):

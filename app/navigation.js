@@ -1,5 +1,6 @@
 'use strict';
 const libraryPages=['all','progress','series','finished','dnf','explore'];
+for(const n of Library.ratingValues)$('ratingFilter').add(new Option(n+(n===1?' star':' stars'),String(n)),1);
 const filterInputs=Array.from($('libraryFilters').querySelectorAll('input,select'));
 $('libraryPages').innerHTML=libraryPages.map((id,i)=>'<button data-do="nav" data-id="'+id+'">'+
   ['All books','In progress','Series','Finished','DNF','Explore'][i]+'</button>').join('')+

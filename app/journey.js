@@ -69,7 +69,7 @@ const ReadingJourney=(()=>{
       <section><h3>Listening clock</h3><div class="jrClock">${clock}<b>${mx>1?'Peak<br>'+String(r.hours.indexOf(mx)).padStart(2,'0')+':00':'No hours'}</b></div>${tag('Midnight at the top. Select an hour for sessions started then.')}</section>
       <section><h3>Weekdays</h3>${bars(r.weekdays.map((n,i)=>({n,name:['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i],books:subset(x=>x.days.some(d=>(new Date(d+'T12:00:00').getDay()+6)%7===i))})))}</section>
       <section><h3>Time by genre</h3>${sum?`<div class="jrRing" style="background:conic-gradient(${slices.join(',')})"><strong>${time(sum)}</strong></div>`+bars(r.genres.map((x,i)=>({n:x.value,name:x.name,books:[...x.books],color:palette[i%7]}))):tag('No book-level listening recorded.')}</section>
-      <section><h3>Your ratings</h3>${bars(r.ratings.map((list,i)=>({name:(i+1)+' ★',n:list.length,value:list.length,books:list.map(x=>x.b)})).reverse())}${tag('Current ratings of books heard or finished this year.')}</section></div>`;
+      <section><h3>Your ratings</h3>${bars(r.ratings.map((list,i)=>({name:Library.ratingValues[i]+' ★',n:list.length,value:list.length,books:list.map(x=>x.b)})).filter((row,i)=>row.n||Number.isInteger(Library.ratingValues[i])).reverse())}${tag('Current ratings of books heard or finished this year.')}</section></div>`;
   }
   function records(){
     const longest=[...r.linked].filter(x=>x.finish).sort((x,y)=>y.b.duration-x.b.duration)[0];
@@ -112,7 +112,7 @@ const ReadingJourney=(()=>{
       <progress max="${g.books.length}" value="${g.done}" aria-label="Series completion"></progress>
       ${tag(g.done+' of '+g.books.length+' finished · '+Math.round(100*g.done/g.books.length)+'% · '+time(g.invested)+' heard · '+time(g.seconds)+' left'+(g.eta?' · Around '+dateIn(g.eta):''))}
       <div class="jrVolumes">${g.books.map(b=>`<div>${coverBtn(b)}<small>${esc(b.volume??'–')} · ${b.rating?b.rating+' ★':'—'}</small><i style="width:${(b.rating||0)*100/6}%"></i></div>`).join('')}</div>
-      ${g.rated.length?tag('Average '+g.average.toFixed(1)+' ★ · Highest '+g.rated[0].title+(g.rated.at(-1).rating!==g.rated[0].rating?' · Lowest '+g.rated.at(-1).title:'')):''}
+      ${g.rated.length?tag('Average '+Number(g.average.toFixed(2))+' ★ · Highest '+g.rated[0].title+(g.rated.at(-1).rating!==g.rated[0].rating?' · Lowest '+g.rated.at(-1).title:'')):''}
       ${g.gap!=null?tag('Average gap between volumes · '+g.gap.toFixed(1)+' days'):''}</section>`).join('')||tag('Add series information in Edit book to see your progress.')}`;
   }
   function timeline(){

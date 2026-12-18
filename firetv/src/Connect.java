@@ -383,7 +383,7 @@ class Connect {
 
     static final class Book {
         final JSONArray marks;
-        int rating;
+        double rating;
         final JSONObject source;
         final String id, title, author;
         final boolean cover;
@@ -399,7 +399,7 @@ class Connect {
         Book(JSONObject row) throws JSONException {
             source=row;
             marks=row.optJSONArray("marks")==null?new JSONArray():row.getJSONArray("marks");
-            rating=row.optInt("rating",0);
+            rating=row.optDouble("rating",0);
             id = row.getString("id");
             if (!id.matches("[a-f0-9-]{36}")) throw new JSONException("Invalid book");
             title = row.getString("title");

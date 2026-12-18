@@ -40,7 +40,7 @@ const JourneyData=(()=>{
     const devices=rank(visits.map(v=>[v.device,v.seconds,logs.get(v.book)?.b]));
     const narrators=rank(linked.flatMap(r=>lib.narrators(r.b).map(n=>[n,r.seconds,r.b])));
     const series=rank(linked.map(r=>[r.b.series,r.seconds,r.b]));
-    const ratings=Array.from({length:6},(_,i)=>linked.filter(r=>r.b.rating===i+1));
+    const ratings=lib.ratingValues.map(value=>linked.filter(r=>r.b.rating===value));
     const elapsed=linked.filter(r=>r.finish&&r.first&&r.finish>=r.first).map(r=>span(r.first,r.finish)+1);
     const today=lib.dayKey(now),yearDays=span(year+'-01-01',(year+1)+'-01-01');
     const passed=Math.max(1,Math.min(yearDays,span(year+'-01-01',today)+1));

@@ -1,4 +1,5 @@
 'use strict';
+const shelfRatings=(typeof module!=='undefined'?require('./library'):Library).ratingValues;
 const discoveryInsights=typeof module!=='undefined'?require('./intelligence'):Insights;
 function onShelf(b,s){
   return s.rule?matchesRule(b,s.rule):b.shelves.includes(s.id);
@@ -25,7 +26,7 @@ function missingVolumes(books){
 function ruleFrom(raw){
   if(!raw)return;
   return {...(Object.hasOwn(discoveryInsights.presets,raw.preset)?{preset:raw.preset}:{}),status:['new','progress','finished','open'].includes(raw.status)?raw.status:'any',
-    rating:[1,2,3,4,5,6].includes(+raw.rating)?+raw.rating:0,hours:+raw.hours>0&&+raw.hours<=10000?+raw.hours:0,
+    rating:shelfRatings.includes(+raw.rating)?+raw.rating:0,hours:+raw.hours>0&&+raw.hours<=10000?+raw.hours:0,
     match:typeof raw.match==='string'?raw.match.trim().slice(0,150):'',favourite:!!raw.favourite,epub:!!raw.epub};
 }
 function ruleFields(value){
@@ -34,7 +35,7 @@ function ruleFields(value){
     Object.entries(discoveryInsights.presets).map(([id,name])=>'<option value="'+id+'" '+(r.preset===id?'selected':'')+'>'+name+'</option>').join('')+
     '</select></label><label>Status<select name="status">'+
     [['any','Any book'],['open','Unfinished, excluding DNF'],['new','Not started'],['progress','In progress'],['finished','Finished']].map(([v,title])=>'<option value="'+v+'" '+(r.status===v?'selected':'')+'>'+title+'</option>').join('')+
-    '</select></label><label>Minimum stars<select name="rating">'+[0,1,2,3,4,5,6].map(i=>'<option value="'+i+'" '+(r.rating===i?'selected':'')+'>'+(i?i+' ★':'Any rating')+'</option>').join('')+
+    '</select></label><label>Minimum stars<select name="rating">'+[0,...shelfRatings].map(i=>'<option value="'+i+'" '+(r.rating===i?'selected':'')+'>'+(i?i+' ★':'Any rating')+'</option>').join('')+
     '</select></label><label>Max. hours<input name="hours" type="number" min=".1" max="10000" step=".1" placeholder="Any length" value="'+(r.hours||'')+'"></label>'+
     '<label>Contains<input name="match" maxlength="150" placeholder="Title, author, narrator, series, genre or theme" value="'+esc(r.match)+'"></label>'+
     '<label><input name="favourite" type="checkbox" '+(r.favourite?'checked':'')+'> Favourites</label><label><input name="epub" type="checkbox" '+(r.epub?'checked':'')+'> Has EPUB</label></div>';

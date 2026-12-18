@@ -294,7 +294,7 @@ function restorePlan(data){
       cover:old?.cover||image(b.cover),customCover:image(b.customCover),
       speed:b.speed>=.5&&b.speed<=3?number(b.speed,1):undefined,
       plan:!b.done?Desk.validate(b.plan,next.duration):undefined,
-      rating:[1,2,3,4,5,6].includes(b.rating)?b.rating:0,shelves:b.shelves.filter(s=>shelfIds.has(s)),
+      rating:Library.validRating(b.rating)?b.rating:0,shelves:b.shelves.filter(s=>shelfIds.has(s)),
       bookmarks:(b.bookmarks||[]).map(m=>({id:uid(),at:Math.max(0,Math.min(next.duration,number(m.at))),
         created:number(m.created),chapter:text(m.chapter),note:text(m.note),excerpt:text(m.excerpt),epub:epub(m.epub),
         section:number(m.section),word:number(m.word)}))});

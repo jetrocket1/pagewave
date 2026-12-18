@@ -1425,22 +1425,12 @@ public final class Main extends Activity {
         if(!record||!foreground||night||!hasWindowFocus()||"Minimal".equals(tone()))return;
         ambient(false);
         Book next=Connect.nextVolume(books,b);
-        SharedPreferences log=history();
-        boolean direct=pc instanceof Provider;
-        int previous=direct?log.getInt("stars:"+b.id,0):b.rating;
+        double previous=ratingOf(b);
         android.app.AlertDialog.Builder dialog=dialogBuilder()
             .setTitle("Book finished · "+b.title)
             .setMessage(next==null?"Another story in your passport.":"Next in the series · "+next.title)
             .setNegativeButton("Close",null)
-            .setNeutralButton(previous==0?"Rate book":previous+" / 6 stars",(d,w)->{
-                if(selected!=b)return;
-                dialogBuilder().setTitle(direct?"Your rating on this device":"Your Pagewave rating")
-                    .setItems(new String[]{"Clear","1 star","2 stars","3 stars","4 stars","5 stars","6 stars"},(a,r)->{
-                        if(selected!=b)return;
-                        if(direct){log.edit().putInt("stars:"+b.id,r).apply();message("Rating saved on this device");}
-                        else change(b,"rate",0,"",r);
-                    }).show();
-            });
+            .setNeutralButton(previous==0?"Rate book":starText(previous)+" / 6 stars",(d,w)->chooseRating(b));
         if(next!=null)dialog.setPositiveButton("Up next",(d,w)->{if(selected==b){closeBook(false);choose(next);}});
         dialog.show();
     }
@@ -1782,6 +1772,7 @@ public final class Main extends Activity {
         };
         if(phone){
             cover(b,92,69,206);
+            if(pc instanceof Provider)button("Rate",304,78,72,46,()->chooseRating(b));
             text(b.author,15,GOLD,20,284,350,26).setGravity(Gravity.CENTER);
             TextView heading=title(b.title,24,20,312,350,60);
             heading.setMaxLines(2);heading.setGravity(Gravity.CENTER);
@@ -1822,7 +1813,9 @@ public final class Main extends Activity {
             button("Bedtime",661,22,118,40,bedtime);
             button("Library",789,22,123,40,this::backToBooks);
             cover(b,50,113,308);
-            if(b.source.optBoolean("hasEpub"))button("Read EPUB",50,439,308,44,()->readBook(b));
+            boolean rateHere=pc instanceof Provider,readHere=b.source.optBoolean("hasEpub");
+            if(readHere)button("Read EPUB",50,439,rateHere?150:308,44,()->readBook(b));
+            if(rateHere)button("Rate book",readHere?208:50,439,readHere?150:308,44,()->chooseRating(b));
             displayTitle(b.title,33,392,86,520,82);
             text(b.author,18,TVArt.MUTED,392,175,520,31);
             chapter=text("",17,TVArt.TEXT,392,226,520,32);
@@ -1863,12 +1856,43 @@ public final class Main extends Activity {
         if(prefs.getInt(setting,series.isEmpty()?0:prefs.getInt(seriesKey,0))!=0)change.run();
         if(silent)player.prime();else player.start();
     }
+    private static String starText(double rating){
+        return rating==(int)rating?Integer.toString((int)rating):Double.toString(rating);
+    }
+    private double ratingOf(Book b){
+        if(!(pc instanceof Provider))return b.rating;
+        // Versions through 9.4 wrote whole scores as integers.
+        Object stored=history().getAll().get("stars:"+b.id);
+        return stored instanceof Number?((Number)stored).doubleValue():0;
+    }
+    private void chooseRating(Book b){
+        Connect client=pc;
+        if(selected!=b||client==null||client==offline)return;
+        boolean local=client instanceof Provider;
+        String[] scores=new String[25];
+        scores[0]="Clear rating";
+        for(int i=1;i<24;i++)scores[i]=starText(i/4.0)+(i==4?" star":" stars");
+        scores[24]="6 stars · Exceptional";
+        int checked=(int)(ratingOf(b)*4);
+        android.app.AlertDialog picker=dialogBuilder()
+            .setTitle(local?"Your rating on this device":"Your Pagewave rating")
+            .setSingleChoiceItems(scores,checked,(dialog,index)->{
+                dialog.dismiss();
+                if(selected!=b||pc!=client)return;
+                float score=index/4f;
+                if(local){
+                    history().edit().putFloat("stars:"+b.id,score).apply();
+                    message(score==0?"Rating cleared":starText(score)+" / 6 stars saved on this device");
+                }else change(b,"rate",player.position(),"",score);
+            }).setNegativeButton("Cancel",null).show();
+        picker.getListView().setSelection(checked);
+    }
     private void tools(){
         Book b=selected;
         if(b==null)return;
         player.pause();
         long at=player.position();
-        List<String> items=new ArrayList<>(Arrays.asList("Continue on PC","Bookmark with note","Rating  ·  "+b.rating+"/6"));
+        List<String> items=new ArrayList<>(Arrays.asList("Continue on PC","Bookmark with note",b.rating==0?"Rate book":"Rating  ·  "+starText(b.rating)+"/6"));
         for(int i=0;i<b.marks.length();i++){
             JSONObject m=b.marks.optJSONObject(i);
             items.add(clock(m.optLong("at"))+"   "+m.optString("chapter")+"   "+m.optString("note"));
@@ -1884,12 +1908,11 @@ public final class Main extends Activity {
                 note.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(500)});
                 dialogBuilder().setTitle("Bookmark at "+clock(at)).setView(note)
                     .setNegativeButton("Cancel",null).setPositiveButton("Save",(d,i)->change(b,"mark",at,note.getText().toString(),0)).show();
-            }else if(index==2)dialogBuilder().setTitle("Rate this book")
-                .setItems(new String[]{"Clear","1 star","2 stars","3 stars","4 stars","5 stars","6 stars"},(d,r)->change(b,"rate",at,"",r)).show();
+            }else if(index==2)chooseRating(b);
             else player.seek(b.marks.optJSONObject(index-3).optLong("at"));
         }).show();
     }
-    void change(Book b,String action,long at,String note,int rating){
+    void change(Book b,String action,long at,String note,double rating){
         if("listen".equals(action)&&pc!=null&&selected==b)measure(b,at);
         if(pc instanceof Provider||pc==offline||pc==null||selected!=b)return;
         Connect client=pc;

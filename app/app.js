@@ -313,8 +313,15 @@ function ratingControls(b) {
   return '<div class="ratingBar" data-id="'+b.id+'"><strong>Your rating</strong><div class="stars" role="group" aria-label="Your star rating">'+
     [1,2,3,4,5,6].map(n=>{
       const label=n===6?'6 stars · Exceptional':n+(n===1?' star':' stars');
-      return '<button type="button" data-do="rateBook" data-value="'+n+'" class="'+(n<=rating?'filled':'')+'" title="'+label+'" aria-label="'+label+'" aria-pressed="'+(n===rating)+'">'+icon('star')+'</button>';
-    }).join('')+'</div><button type="button" data-do="rateBook" class="clearRating" data-value="0" '+(rating?'':'disabled')+'>Clear</button>'+
+      const fill=Math.min(1,Math.max(0,rating-n+1));
+      const partial=fill>0&&fill<1;
+      const overlay=partial?'<span class="starFill" style="clip-path:inset(0 '+(100-fill*100)+'% 0 0)">'+icon('star')+'</span>':'';
+      return '<button type="button" data-do="rateBook" data-value="'+n+'" class="'+(fill===1?'filled':partial?'partial':'')+'" title="'+label+'" aria-label="'+label+'" aria-pressed="'+(n===rating)+'">'+icon('star')+overlay+'</button>';
+    }).join('')+'</div><div class="quarterRating">'+
+    '<button type="button" data-do="rateBook" data-step="-0.25" aria-label="Subtract a quarter star" '+(rating?'':'disabled')+'>−¼</button>'+
+    '<output aria-label="Rating out of six">'+(rating||'–')+' / 6</output>'+
+    '<button type="button" data-do="rateBook" data-step="0.25" aria-label="Add a quarter star" '+(rating<6?'':'disabled')+'>+¼</button></div>'+
+    '<button type="button" data-do="rateBook" class="clearRating" data-value="0" '+(rating?'':'disabled')+'>Clear</button>'+
     '<button type="button" class="dnf" data-do="dnf" aria-pressed="'+!!b.dnf+'" title="'+(b.dnf?'Remove DNF':'Did not finish')+'">'+icon('dnf')+(b.dnf?'Undo DNF':'DNF')+'</button></div>';
 }
 function details(b) {
@@ -570,7 +577,11 @@ document.addEventListener('click',e=>{
     });
     case 'fav':b.fav=!b.fav;break;
     case 'rateBook':case 'dnf':{
-      if(action==='rateBook')b.rating=Number(el.dataset.value);
+      if(action==='rateBook'){
+        const value=el.dataset.step?(b.rating||0)+Number(el.dataset.step):Number(el.dataset.value);
+        if(!Library.validRating(value))return;
+        b.rating=value;
+      }
       else{
         if(!b.dnf&&current()===b){remember();audio.pause();}
         b.dnf=!b.dnf;
@@ -583,7 +594,8 @@ document.addEventListener('click',e=>{
       if(dialog.open){
         if(action==='dnf')details(b);
         else dialog.querySelector('.ratingBar').outerHTML=ratingControls(b);
-        const selector=action==='dnf'?'.dnf':'[data-value="'+(b.rating||1)+'"]';
+        const selector=action==='dnf'?'.dnf':el.dataset.step&&b.rating>0&&b.rating<6?
+          '[data-step="'+el.dataset.step+'"]':'[data-value="'+(b.rating||1)+'"]';
         dialog.querySelector('.ratingBar '+selector)?.focus({preventScroll:true});
       }
       return;

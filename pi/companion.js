@@ -266,6 +266,74 @@ window.Pocket=(()=>{
     }
   }
   const player=$('playing'),cover=player.querySelector('.jacket'),handle=text('div','','grip');
+  // Companion book IDs are stable aliases scoped to the Audiobookshelf account.
+  const rate=text('button','','');
+  rate.id='myRating';cover.append(rate);
+  const picker=document.createElement('dialog');
+  picker.id='ratingPicker';
+  picker.setAttribute('aria-labelledby','ratingTitle');
+  picker.innerHTML=`
+    <h2 id="ratingTitle">Your rating</h2>
+    <p id="ratingBook"></p>
+    <div class="wholeStars" role="group" aria-label="Whole stars"></div>
+    <div class="quarterSteps">
+      <button id="lessStars" aria-label="Subtract a quarter star">−¼</button>
+      <output id="ratingValue" aria-label="Rating out of six"></output>
+      <button id="moreStars" aria-label="Add a quarter star">+¼</button>
+    </div>
+    <p id="ratingStatus" role="status"></p>
+    <div class="ratingActions"><button id="clearStars">Clear</button><button id="cancelStars">Cancel</button><button id="saveStars">Save</button></div>`;
+  document.body.append(picker);
+  const ratingKey=b=>'pagewave.rating.'+b.id;
+  function readStars(b){
+    try{
+      const n=Number(localStorage.getItem(ratingKey(b)));
+      return Number.isInteger(n*4)&&n>=0&&n<=6?n:0;
+    }catch{return 0;}
+  }
+  function showStars(b){
+    const n=readStars(b);
+    rate.textContent=n?'★ '+n:'☆ Rate';
+    rate.setAttribute('aria-label',n?'Edit rating, '+n+' out of 6':'Rate this book');
+  }
+  let score=0;
+  const stars=Array.from({length:6},(_,i)=>{
+    const star=text('button','★','');
+    star.setAttribute('aria-label',i===5?'6 stars, exceptional':i===0?'1 star':(i+1)+' stars');
+    star.onclick=()=>previewStars(i+1);
+    picker.querySelector('.wholeStars').append(star);
+    return star;
+  });
+  function previewStars(n){
+    score=Math.min(6,Math.max(0,n));
+    stars.forEach((star,i)=>{
+      star.style.setProperty('--fill',Math.max(0,Math.min(1,score-i))*100+'%');
+      star.setAttribute('aria-pressed',String(score===i+1));
+    });
+    label('ratingValue',score===6?'6 · Exceptional':score?score+' / 6':'Unrated');
+    $('lessStars').disabled=$('clearStars').disabled=!score;
+    $('moreStars').disabled=score===6;
+    label('ratingStatus','Saved on this device only.');
+  }
+  $('lessStars').onclick=()=>previewStars(score-.25);
+  $('moreStars').onclick=()=>previewStars(score+.25);
+  $('clearStars').onclick=()=>previewStars(0);
+  $('cancelStars').onclick=()=>picker.close();
+  rate.onclick=()=>{
+    const book=selected;
+    if(!book)return;
+    label('ratingBook',book.title);
+    previewStars(readStars(book));
+    $('saveStars').onclick=()=>{
+      if(selected!==book)return picker.close();
+      try{
+        if(score)localStorage.setItem(ratingKey(book),String(score));
+        else localStorage.removeItem(ratingKey(book));
+      }catch{return label('ratingStatus','Could not save. Allow site storage and try again.');}
+      showStars(book);picker.close();
+    };
+    picker.showModal();
+  };
   const backdrop=text('div','','playerLight'),hint=text('span','','skipHint');
   let returnTab=null,feedback,wasPlaying=false,ownsFullscreen=false;
   backdrop.setAttribute('aria-hidden','true');
@@ -327,7 +395,7 @@ window.Pocket=(()=>{
     let start=null,suppress=0;
     const cancel=()=>{start=null;};
     el.addEventListener('pointerdown',e=>{
-      if(e.pointerType==='mouse'||!e.isPrimary||e.target.closest('select,input,#miniPlay,#miniClose'))return cancel();
+      if(e.pointerType==='mouse'||!e.isPrimary||e.target.closest('select,input,#miniPlay,#miniClose,#myRating'))return cancel();
       suppress=0;
       start={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,book:selected};
       if(el.hasPointerCapture?.(e.pointerId)===false&&e.isTrusted)el.setPointerCapture(e.pointerId);
@@ -353,6 +421,7 @@ window.Pocket=(()=>{
     progress();
     if(!selected)return;
     if(jacket!==selected){
+      picker.close();showStars(selected);
       jacket=selected;$('miniArt').replaceChildren(art(selected));
       backdrop.replaceChildren(art(selected));
       label('miniTitle',selected.title);
@@ -367,6 +436,7 @@ window.Pocket=(()=>{
       selected.chapters[index].title+' · '+clock(t));
   }
   function display(id){
+    if(id!=='playing')picker.close();
     dock.hidden=!['library','missing'].includes(id);
     $('mini').hidden=!selected;
     document.body.classList.toggle('docked',!dock.hidden);

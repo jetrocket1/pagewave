@@ -11,7 +11,7 @@ test('legacy time stays in charts without fabricated session values',()=>{
   const r=J.report(make(),[book],2024,new Date(2024,2,5));
   assert.equal(r.months.flatMap(m=>m.days).length,366);
   assert.equal(r.weekdays[3],60);assert.equal(r.session,null);assert.equal(r.speed,null);
-  assert.equal(r.meanDays,null);assert.equal(r.ratings[4].length,1);
+  assert.equal(r.meanDays,null);assert.equal(r.ratings[19].length,1);
   assert.equal(r.forecast.hours,60/3600*366/65);
 });
 test('speed is time weighted and session breaks do not add time',()=>{
@@ -39,4 +39,10 @@ test('trophies come from recorded completions and ignore reset finishes',()=>{
   a.completed.next={2024:'2024-03-14'};
   assert.equal(J.milestones(a,books)[1][2],1);
   a.completed={};assert.equal(J.milestones(a,books)[5][2],0);
+});
+
+test('quarter scores keep their own bucket, distinct from exceptional',()=>{
+  const r=J.report(make(),[{...book,rating:5.75}],2024,new Date(2024,2,5));
+  assert.equal(r.ratings[22].length,1);
+  assert.equal(r.ratings[23].length,0);
 });

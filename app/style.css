@@ -164,7 +164,15 @@ article:hover .quick,article:focus-within .quick,.quick.playing{opacity:1}
 .score svg{width:14px;height:14px;fill:currentColor}
 .score.exceptional{color:var(--terra)}
 .score:hover{text-decoration:underline}
-.ratingBar{gap:12px;margin-top:20px;min-height:39px;font-size:14px}
+.quarterRating{display:flex;align-items:center;gap:4px;background:var(--hover);border-radius:10px}
+.quarterRating button{height:36px;min-width:38px;font-size:16px}
+.quarterRating button:enabled:hover{background:var(--hover)}
+.quarterRating output{min-width:66px;text-align:center;font-variant-numeric:tabular-nums}
+.stars .partial{position:relative}
+.starFill{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.starFill svg{color:#af6a09;fill:#efb342}
+.stars:has(button:hover) .starFill{display:none}
+.ratingBar{flex-wrap:wrap;gap:10px;margin-top:20px;min-height:39px;font-size:14px}
 .stars{gap:1px}
 .stars button{height:34px;width:30px;color:#847966}
 .stars button:last-child{margin-left:8px;position:relative}

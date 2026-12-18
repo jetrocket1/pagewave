@@ -348,3 +348,18 @@ test('navigation keeps legacy order, filters bad pins and separates new library 
   assert.deepEqual(legacy.pins,['settings:downloads']);
   assert.deepEqual(sidebar.layout(legacy,[]),legacy);
 });
+
+test('quarter stars are exact scores and valid smart shelf thresholds',()=>{
+  const {matchesRule,ruleFrom}=require('../app/discovery.js');
+  assert.equal(lib.ratingValues.length,24);
+  for(let i=1;i<=24;i++){
+    const rating=i/4;
+    assert.ok(lib.validRating(rating));
+    const rule=ruleFrom({rating:String(rating)});
+    assert.equal(rule.rating,rating);
+    assert.ok(matchesRule({rating},rule));
+    assert.ok(!matchesRule({rating:rating-.25},rule));
+  }
+  assert.ok(lib.validRating(0));
+  for(const bad of [-.25,6.25,1.1,'4',null,NaN,Infinity])assert.ok(!lib.validRating(bad));
+});

@@ -224,7 +224,7 @@ Choose **Settings → EPUB reader → Match app** to follow the library colours.
 
 ## My bookcase
 
-Open **My bookcase** to create a display separate from your regular shelves. The first time, Pagewave chooses up to twelve favourites and books rated five or six stars. After that, you choose what stays on display.
+Open **My bookcase** to create a display separate from your regular shelves. The first time, Pagewave chooses up to twelve favourites and books rated at least five stars. After that, you choose what stays on display.
 
 | Control | What you can do |
 | --- | --- |
@@ -540,7 +540,7 @@ Refresh the library on your other devices. Windows also checks periodically. If 
 
 Audiobookshelf stores the latest completion. Windows retains its local history with one entry per title per year. A correction cannot replace an existing entry in another year. Listening time, bookmarks and EPUB positions stay separate. Editing a date requires a finished book. Pausing or resetting Windows statistics does not erase the date on Audiobookshelf.
 
-Open a cover to rate the book from one to five stars, or give an exceptional book six. Choose **Clear** to remove a rating. Use **All ratings** to filter or **Highest rated** to sort. **DNF** means “did not finish”. It pauses the book and keeps your place and rating. Choose **Undo DNF** in **History → Did not finish**, or play the book again.
+Open a cover and choose a whole star. Use **−¼** or **+¼** to adjust the score from 0.25 to 6. For 4.75, choose five stars and press **−¼** once. Only exactly six counts as exceptional. Choose **Clear** to remove a rating. Use **All ratings** to filter or **Highest rated** to sort. **DNF** means “did not finish”. It pauses the book and keeps your place and rating. Choose **Undo DNF** in **History → Did not finish**, or play the book again.
 
 **Series** uses available metadata, titles such as “River Road, Book 2” and folders such as “River Road/Book 2 – Winter”. **Up next** skips finished and DNF books. Choose **Edit book** to fix a series, enter a fractional number such as 0.5 for a prequel, or clear its series name.
 

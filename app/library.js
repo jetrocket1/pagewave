@@ -321,6 +321,8 @@ const Library = (() => {
     const candidates=[...chapters.map(c=>c.at),book.duration].filter(t=>t>book.pos&&t<=limit);
     return candidates.length?{end:Math.max(...candidates),boundary:true}:{end:Math.min(limit,book.duration),boundary:false};
   }
-  return {sessionEnd,compare,group,locate,chapters,timeline,chapterEstimate,detectSeries,seriesGroups,seriesStacks,stackCovers,seriesOrder,inProgress,narrators,dayKey,finishDate,changeFinishDate,addListening,streaks,readingYear,listeningDelta,timeForWord,estimatedTime,resumePosition,findPassages,earlierPassages,packShelf,moveDisplayItem};
+  const ratingValues=Object.freeze(Array.from({length:24},(_,i)=>(i+1)/4));
+  const validRating=value=>value===0||ratingValues.includes(value);
+  return {ratingValues,validRating,sessionEnd,compare,group,locate,chapters,timeline,chapterEstimate,detectSeries,seriesGroups,seriesStacks,stackCovers,seriesOrder,inProgress,narrators,dayKey,finishDate,changeFinishDate,addListening,streaks,readingYear,listeningDelta,timeForWord,estimatedTime,resumePosition,findPassages,earlierPassages,packShelf,moveDisplayItem};
 })();
 if(typeof module!=='undefined') module.exports=Library;

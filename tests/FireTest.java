@@ -131,8 +131,8 @@ public final class FireTest {
         Book personal=c.books().get(0);
         check(personal.pos==0);
         c.save(personal,5500,false);
-        c.post("change/"+personal.id,Base64.getEncoder().encodeToString("{\"action\":\"rate\",\"rating\":3}".getBytes()));
-        check(c.books().get(0).rating==3);
+        c.post("change/"+personal.id,Base64.getEncoder().encodeToString("{\"action\":\"rate\",\"rating\":3.75}".getBytes()));
+        check(c.books().get(0).rating==3.75);
         c.listener="owner";
         List<Book> books=c.books();
         check(books.size()==8);

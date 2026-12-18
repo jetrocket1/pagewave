@@ -1785,6 +1785,11 @@ sealed partial class Bookrest {
         await Js("Library.changeFinishDate(state.activity,finishedBook.id,initialFinish);saved()");
         await Js("window.pickStars=n=>dialog.querySelector('[data-value='+CSS.escape(''+n)+']').click();window.abandoned=state.books.find(b=>b.title==='The Lost Coast');start(abandoned,7);details(abandoned)");
         await WaitJs("isPlaying(abandoned)");
+        await Js("pickStars(4);dialog.querySelector('.quarterRating button:last-child').click()");
+        await Check("abandoned.rating===4.25 && !!dialog.querySelector('.stars .partial') && restorePlan(JSON.parse(exportData())).books.some(b=>b.id===abandoned.id && b.rating===4.25)");
+        await Js("$('ratingFilter').value='4.25';dialog.querySelector('.quarterRating button').click()");
+        await Check("$('ratingFilter').value==='4.25' && abandoned.rating===4");
+        await Js("$('ratingFilter').value=''");
         await Js("pickStars(1);pickStars(5);pickStars(0);");
         await Check("!abandoned.rating");
         await Js("pickStars(3);dialog.querySelector('.dnf').click();");

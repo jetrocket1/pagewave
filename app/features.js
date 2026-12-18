@@ -242,7 +242,7 @@ const MissingBooks=(()=>{
   const account=()=>ownerActive()&&state.absSync?.account||'';
   const args=()=>({kind:'abs',account:account()});
   let epubReport=null,epubRequest=0;
-  const reset=()=>{request++;epubRequest++;epubReport=null;view=bound=error='';result=null;loading=false;};
+  const reset=()=>{clearTimeout(epubTimer);epubFilter="all";request++;epubRequest++;epubReport=null;view=bound=error='';result=null;loading=false;};
   function tab(value,label){
     return '<button data-do="seriesView" data-view="'+value+'" aria-pressed="'+(view===value)+'">'+esc(label)+'</button>';
   }
@@ -684,16 +684,143 @@ const MissingBooks=(()=>{
       }))});
     return grouped;
   }
-  async function readEpubs(){
+  const epubStates={fetching:'Checking the listing',downloading:'Downloading on the Pi',ready:'Ready to review',
+    importing:'Checking the audiobook folder',placing:'Adding the EPUB',imported:'Imported',blocked:'Needs attention',changed:'Book changed'};
+  const epubBusy=r=>['fetching','downloading','importing','placing'].includes(r.review?.state);
+  const choicesFor=r=>[...r.public,...r.index,...(r.catalogue||[])];
+  const decisionKey=(row,h)=>JSON.stringify([bound,row.item||row.book,h.source,h.title,h.ref,h.size]);
+  const decision=(row,h)=>state.epubReviews?.[decisionKey(row,h)]||'';
+  let epubFilter='all',epubTimer;
+  const reviewButton=(action,label,r,index=-1,primary=false)=>
+    '<button type="button" class="'+(primary?'primary':'secondary')+'" data-ereview="'+action+'" data-book="'+esc(r.book)+
+    '" data-hit="'+index+'">'+esc(label)+'</button>';
+  function showEdition(row,hit,index){
+    const label=decision(row,hit),buy=hit.kind==='store';
+    if(epubFilter==='saved'&&label!=='saved'||epubFilter!=='dismissed'&&label==='dismissed'||
+      epubFilter==='dismissed'&&label!=='dismissed')return '';
+    const edition=hit.ref?'<button class="gapSearch" data-do="wizOpen" data-reference="'+esc(hit.ref)+'" aria-label="Open '+
+      esc(hit.title)+' at '+esc(hit.source)+'">'+(buy?'View in store':'View edition')+' ↗</button>':'';
+    const review=hit.choice&&row.ticket&&!row.review&&row.item&&!buy;
+    return '<li><div><strong>'+esc(hit.title)+'</strong><small>'+
+      esc([hit.source,hit.author,hit.size?diskSize(hit.size):''].filter(Boolean).join(' · '))+'</small>'+
+      (buy?'<small class="editionPrice">'+esc(hit.price||'Check price')+' · EPUB export unconfirmed</small>':'')+
+      (!row.item?'<small>Import the audiobook first.</small>':'')+
+      (!buy&&!review&&!row.review&&!hit.ref&&row.item?'<small>Not verified for download. Check the Pi search task or file size.</small>':'')+'</div>'+
+      '<div class="epActions">'+edition+(review&&label!=='dismissed'?reviewButton('download','Review download',row,index,true):'')+
+      (label==='dismissed'?reviewButton('restore','Restore',row,index):reviewButton(label?'restore':'save',label?'Unsave':'Save for later',row,index)+
+        reviewButton('dismiss','Dismiss',row,index))+'</div></li>';
+  }
+  function reviewStatus(row){
+    const j=row.review;
+    if(!j)return '';
+    return '<div class="epStatus"><strong>'+esc(epubStates[j.state]||'Refresh status')+'</strong><span>'+esc(j.title||'')+'</span>'+
+      (j.source?'<small>'+esc(j.source)+'</small>':'')+
+      (j.state==='downloading'?'<progress max="1" value="'+Number(j.progress||0)+'" aria-label="EPUB download"></progress> '+Math.floor((j.progress||0)*100)+'%':'')+
+      (j.message?'<p>'+esc(j.message)+'</p>':'')+'<div class="epActions">'+
+      (j.state==='ready'?reviewButton('preview','Preview EPUB',row,-1,true):'')+
+      (j.discard?reviewButton('discard',j.state==='ready'?'Discard preview':'Clear review',row):'')+'</div></div>';
+  }
+  function compareBook(row,local,title,author,more){
+    return '<section class="epCompare"><div>'+cover(local)+'<div><small>Audiobook</small><h3>'+esc(local.title)+'</h3><p>'+esc(local.author)+'</p><small>'+
+      esc([local.series,local.volume!=null?'Book '+local.volume:'',duration(local.duration)].filter(Boolean).join(' · '))+'</small></div></div>'+
+      '<div>'+icon('chapters')+'<div><small>EPUB edition</small><h3>'+esc(title||'Title unknown')+'</h3><p>'+esc(author||'Author unknown')+'</p><small>'+esc(more)+'</small></div></div></section>';
+  }
+  async function reviewEpub(el){
+    if(!account()||account()!==bound||view!=='epubs'||switchingListener)return;
+    const action=el.dataset.ereview;
+    if(action==='filter'){
+      epubFilter=el.dataset.filter;
+      redraw();
+      document.querySelector('[data-filter="'+epubFilter+'"][data-ereview]')?.focus();
+      return;
+    }
+    const row=epubReport?.rows?.find(r=>r.book===el.dataset.book);
+    if(!row)return;
+    const hit=choicesFor(row)[Number(el.dataset.hit)];
+    if(['restore','save','dismiss'].includes(action)&&hit){
+      const key=decisionKey(row,hit);
+      state.epubReviews??={};
+      if(action==='restore')delete state.epubReviews[key];
+      else state.epubReviews[key]=action==='save'?'saved':'dismissed';
+      saved();repaint();return;
+    }
+    const id=account(),send=seriesApi(id),ticket=row.ticket;
+    const local=state.books.find(b=>b.absKey===id&&b.absId===row.item&&!b.absUnavailable);
+    if(!local||!ticket)return;
+    const valid=()=>account()===id&&view==='epubs'&&bound===id&&book(local.id)===local&&
+      local.absId===row.item&&!local.absUnavailable&&!switchingListener;
+    const request=(action,choice)=>send({action,book:row.book,ticket,choice});
+    const confirm=(title,html,button,op,choice,ack)=>{
+      if(!choice)return;
+      modal(title,html+(ack?'<label class="epConsent"><input type="checkbox" required>'+esc(ack)+'</label>':'')+
+        '<p id="epNotice" role="status"></p>',button,()=>{
+          const status=$('epNotice'),submit=dialog.querySelector('.actions .primary');
+          if(!valid()||submit.disabled)return false;
+          submit.disabled=true;status.textContent='Sending your decision…';
+          request(op,choice).then(reply=>{
+            if(!valid())return;
+            if(!['fetching','importing','cleared'].includes(reply.state)){
+              status.textContent=reply.state==='busy'?'Another review is running. Close and refresh shortly.':'This review has changed. Close and refresh before approving.';
+              return;
+            }
+            if(dialog.open&&status===$('epNotice'))dialog.close();
+            readEpubs();
+          }).catch(()=>{status.textContent='Could not confirm your request. Refresh the report before retrying.';});
+          return false;
+        });
+    };
+    if(action==='download'&&hit?.choice){
+      const sharing=row.index.includes(hit);
+      confirm('Review EPUB download',compareBook(row,local,hit.title,hit.author,[hit.source,hit.size?diskSize(hit.size):''].filter(Boolean).join(' · '))+
+        '<p>The Pi will stage this edition for review. You’ll approve the import separately.</p>'+
+        (sharing?'<p>Torrents can share your IP address and upload while downloading. The file format will be verified after download.</p>':''),
+        'Approve download','epubDownload',hit.choice,sharing?'I’m authorised to download and share this edition.':'I’m authorised to download this edition.');
+    }else if(action==='discard'){
+      confirm('Clear this review?','<p>Remove the staged preview from Pagewave. The original transfer and library files stay where they are.</p>',
+        'Clear review','epubDiscard',row.review?.discard);
+    }else if(action==='preview'){
+      modal('Preview EPUB','<p id="epLoading" role="status">Opening the verified text…</p>');
+      const loading=$('epLoading');
+      let data;
+      try{data=await request('epubPreview');}catch{}
+      if(!valid()||!dialog.open||loading!==$('epLoading'))return;
+      if(data?.state!=='preview'||!data.preview){loading.textContent='Preview unavailable. Close and refresh the report.';return;}
+      const p=data.preview;
+      const info=[p.language,p.count+' sections',p.words.toLocaleString()+' words',diskSize(p.size)].filter(Boolean).join(' · ');
+      confirm('Review EPUB import',compareBook(row,local,p.title,p.author,info)+
+        '<details class="epContents"><summary>Contents · '+p.count+' sections</summary><ol>'+p.sections.map(t=>'<li>'+esc(t)+'</li>').join('')+
+        '</ol>'+(p.count>p.sections.length?'<small>Showing the first '+p.sections.length+' sections.</small>':'')+'</details>'+
+        '<label class="field epSelect">Preview a section<select id="epSample">'+p.sample.map((_,i)=>'<option value="'+i+'">'+esc(p.sections[i])+'</option>').join('')+
+        '</select></label><div class="epSample" tabindex="0"></div><p>Add Pagewave.epub beside the audiobook on the Pi. Existing ebooks are protected.</p>',
+        'Approve import','epubImport',data.choice,'I checked the book, language and edition.');
+      const selector=$('epSample'),paper=dialog.querySelector('.epSample');
+      selector.onchange=()=>{paper.textContent=p.sample[selector.selectedIndex];paper.scrollTop=0;};
+      selector.onchange();
+    }
+  }
+  document.addEventListener('click',e=>{
+    const el=e.target.closest('[data-ereview]');
+    if(el)reviewEpub(el).catch(()=>toast('Refresh the EPUB report to review this match.'));
+  });
+  async function readEpubs(quiet=false){
+    clearTimeout(epubTimer);
+    const previous=epubReport;
     const id=account(),seq=++epubRequest;
-    epubReport=null;
     if(!id||id!==bound||!result?.paired)return;
-    redraw();
+    if(!quiet){epubReport=null;redraw();}
     let data;
     try{data=await seriesApi(id)({action:'epubs'});}
     catch{data={state:'offline'};}
     if(seq!==epubRequest||id!==account()||id!==bound||view!=='epubs'||switchingListener)return;
     epubReport=data||{state:'offline'};
+    for(const row of data?.rows||[]){
+      const was=previous?.rows?.find(r=>r.book===row.book);
+      if(was&&epubBusy(was)&&['ready','imported','blocked'].includes(row.review?.state))
+        Edition.event('EPUB · '+epubStates[row.review.state],row.title,'epubs');
+    }
+    if(data?.rows?.some(epubBusy))epubTimer=setTimeout(()=>{
+      if(seq===epubRequest&&id===account()&&view==='epubs'&&!switchingListener)readEpubs(true);
+    },3500);
     repaint();
   }
   function epubView(query,empty){
@@ -704,37 +831,42 @@ const MissingBooks=(()=>{
       empty('Set up EPUB discovery','Install the Pagewave EPUB search task on your Wizarrd server, then choose Refresh after its first check.');
     const local=new Map(state.books.filter(b=>b.absKey===bound&&!b.absUnavailable).map(b=>[b.absId,b]));
     const rows=data.rows.filter(r=>!r.item||local.has(r.item));
-    const hits=r=>[...r.public,...r.index,...(r.catalogue||[])];
+    const hits=choicesFor;
     const epub=r=>hits(r).some(h=>h.kind!=='store');
     const matches=rows.filter(epub);
     Edition.epubs(matches);
     const stores=rows.filter(r=>hits(r).some(h=>h.kind==='store'));
-    const shown=rows.filter(r=>[r.title,r.author].join(' ').toLowerCase().includes(query));
+    const shown=rows.filter(r=>[r.title,r.author].join(' ').toLowerCase().includes(query)&&
+      (epubFilter==='all'||(epubFilter==='ready'?r.review?.state==='ready':hits(r).some(h=>decision(r,h)===epubFilter))));
     const sources=[...(data.catalogues||[]),...data.indexers].join(' · ')||'No ebook indexers active';
     const stamp=new Date(data.checked*1000).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
     const status=data.problems.length?'Some sources unavailable · '+data.problems.join(', '):
       Date.now()/1000-data.checked>1800?'Check the search task on your server. This report is over 30 minutes old.':'';
     const intro='<section class="epubReport" role="status"><h2>'+
-      (matches.length?matches.length+' with possible EPUBs':'No EPUB matches yet')+
+      (matches.length===1?'1 possible EPUB match':matches.length?matches.length+' books with possible EPUBs':'No EPUB matches yet')+
       (stores.length?' · '+stores.length+' with store listings':'')+'</h2>'+
       '<p>'+rows.length+' without an EPUB · '+Number(data.attached)+' already attached · Last check '+esc(stamp)+'</p>'+
       '<small>Project Gutenberg · Standard Ebooks new releases · '+esc(sources)+'</small>'+
       (status?'<p class="gapSignal">'+esc(status)+'</p>':'')+
-      (stores.length?'<p>Store prices are estimates. Check for a DRM-free EPUB before buying. Pagewave can’t open protected books.</p>':
-        '<p>Search only. Check the edition and your right to use it before downloading.</p>')+'</section>';
-    if(!shown.length)return intro+(query?empty('No matching titles','Try another title or author.'):'');
-    const cards=shown.filter(r=>hits(r).length).sort((a,b)=>Number(epub(b))-Number(epub(a))).map(r=>{
+      (stores.length?'<p>Store prices are estimates. Check for a DRM-free EPUB before buying.</p>':'')+
+      (data.review?'<p>Approve a download to preview its text on this PC. Importing takes a separate approval.</p>':
+        '<p>Search only. Check the edition and your right to use it before downloading.</p>')+'</section>'+
+      '<div class="epFilters" role="group" aria-label="Filter EPUBs">'+
+      Object.entries({all:'All books',ready:'Ready to review',saved:'Saved',dismissed:'Dismissed'}).map(([id,label])=>
+        '<button type="button" data-ereview="filter" data-filter="'+id+'" aria-pressed="'+(epubFilter===id)+'">'+label+'</button>').join('')+'</div>';
+    if(!shown.length)return intro+(query?empty('No matching titles','Try another title or author.'):
+      epubFilter==='all'?'':empty('Nothing here yet','Choose All books to see every search.'));
+    const rank=r=>r.review?.state==='ready'?3:r.review?2:Number(epub(r));
+    const cards=shown.filter(r=>r.review||hits(r).length).sort((a,b)=>rank(b)-rank(a)).map(r=>{
       const art=local.get(r.item)||r;
-      const entries=hits(r).map(h=>'<li><div><strong>'+esc(h.title)+'</strong><small>'+
-        esc([h.source,h.author,h.size?diskSize(h.size):''].filter(Boolean).join(' · '))+'</small>'+
-        (h.kind==='store'?'<small class="editionPrice">'+esc(h.price||'Check price')+' · EPUB export unconfirmed</small>':'')+'</div>'+
-        (h.ref?'<button class="gapSearch" data-do="wizOpen" data-reference="'+esc(h.ref)+'" aria-label="Open '+esc(h.title)+' at '+esc(h.source)+'">'+
-          (h.kind==='store'?'View in store':'View edition')+' ↗</button>':
-          '<small>Review in Prowlarr</small>')+'</li>').join('');
+      const entries=hits(r).map((h,index)=>showEdition(r,h,index)).join('');
+      const progress=['all','ready'].includes(epubFilter)?reviewStatus(r):'';
+      if(!entries&&!progress)return '';
       return '<section class="gapSeries epubMatch">'+cover(art)+'<div><h3>'+esc(r.title)+'</h3><small>'+esc(r.author)+
-        (r.waiting?' · More searches pending':'')+'</small><ul>'+entries+'</ul></div></section>';
+        (r.waiting?' · More searches pending':'')+'</small>'+progress+'<ul>'+entries+'</ul></div></section>';
     }).join('');
-    const rest=shown.filter(r=>!hits(r).length);
+    const rest=shown.filter(r=>!hits(r).length&&!r.review);
+    if(!cards&&!rest.length)return intro+empty('No visible editions','Choose Dismissed to restore hidden editions.');
     return intro+cards+(rest.length?'<details class="epubList" '+(!cards?'open':'')+'><summary>Without matches · '+rest.length+'</summary>'+
       rest.map(r=>'<div><strong>'+esc(r.title)+'</strong><span>'+esc(r.author)+'</span><small>'+
         (r.waiting?'Search pending':'No match')+'</small></div>').join('')+'</details>':'');

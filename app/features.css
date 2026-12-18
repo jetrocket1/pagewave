@@ -173,3 +173,33 @@ dialog:has(#updatePanel){width:508px}
 #updatePanel .actions{justify-content:space-between;margin-top:20px}
 #updatePanel .releaseText{border-top:none}
 .releaseText div{white-space:pre-wrap;max-height:160px;overflow:auto;margin-top:10px;overflow-wrap:anywhere}
+
+/* EPUB edition review */
+.epFilters,.epActions,.epConsent{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.epFilters{margin:16px 0}
+.epFilters button{padding:9px 14px;border-radius:10px;color:var(--muted)}
+.epFilters button[aria-pressed=true]{background:var(--controls);color:var(--green);box-shadow:inset 0 0 0 1px var(--green);font-weight:650}
+.epubMatch li,.epubMatch li:has(.gapSearch){display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.epubMatch li>div:first-child{flex:1 1 215px;overflow-wrap:anywhere}
+.epubMatch .epActions,.epStatus .epActions{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;user-select:none}
+.epActions button{padding:8px 12px;font-size:14px}
+.epStatus{display:grid;gap:6px;padding:14px 16px;margin:14px 0 0;border-left:3px solid var(--green);background:var(--controls);overflow-wrap:anywhere}
+.epStatus progress{width:100%;accent-color:var(--green)}
+.epStatus p,.epCompare p{margin:0}
+#dialog:has(.epCompare){width:min(800px,94vw)}
+.epCompare{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:20px 0;margin:0 0 16px;border-block:1px solid var(--line)}
+.epCompare>div{display:flex;gap:14px;align-items:flex-start;overflow-wrap:anywhere}
+.epCompare .cover{width:68px;height:96px;flex:none}
+.epCompare>div>svg{width:28px;height:28px;flex:none;color:var(--green)}
+.epCompare h3{font-size:19px;margin:4px 0}
+.epCompare small{color:var(--muted)}
+.epContents summary{cursor:pointer;padding:6px 0;color:var(--green);font-weight:600}
+.epContents ol{max-height:145px;overflow:auto;overflow-wrap:anywhere}
+.epSample{font:18px/1.6 Georgia,serif;max-height:clamp(115px,23vh,280px);padding:16px 20px;background:var(--controls);border-radius:10px;user-select:text;overflow:auto;overflow-wrap:anywhere}
+.epConsent{flex-wrap:nowrap;gap:10px;font-weight:600;cursor:pointer;padding:8px 0}
+.epConsent input{width:19px;height:19px;flex:none;accent-color:var(--green)}
+#epNotice{color:var(--terra)}
+@media(max-width:650px){.epCompare{grid-template-columns:1fr}}
+
+.epSelect{display:grid;gap:6px;margin:10px 0}
+.epSelect select{min-width:0;max-width:100%;padding:8px;border-radius:8px;border:1px solid var(--line)}

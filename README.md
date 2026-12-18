@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v9.0.0/Pagewave-9.0.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v9.1.0/Pagewave-9.1.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v8.1.0/Pagewave-8.1.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
@@ -56,6 +56,8 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**[v9.1.0 · Review EPUBs on Windows](docs/wizarrd.md#review-an-epub)** · Save promising editions in **Discover → EPUBs**. Approve one download on your Pi, read a sample and check the contents before you approve the import. [Windows and Wizarrd downloads](https://github.com/jetrocket1/pagewave/releases/tag/v9.1.0).
 
 **[v9.0.0 · A new Home for Windows](docs/guide.md#home)** · Resume your audiobook, browse your series and see personal picks. Open Discover to find books and the bell to check searches, downloads and imports. [Download v9.0.0](https://github.com/jetrocket1/pagewave/releases/tag/v9.0.0).
 

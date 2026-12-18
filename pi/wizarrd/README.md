@@ -15,7 +15,7 @@ The [Windows EPUBs tab](../../docs/wizarrd.md#epub-discovery) uses the existing 
 **Upgrade from the v7.17.0 integration** on a Linux host with systemd user services and the pinned Wizarrd container. Back up the database, Compose file and existing approval module. Wait for a quiet queue. Verify the v7.25.0 Wizarrd archive against the release checksum, then extract into a private directory.
 
 1. Copy `pagewave_epubs.py` to the host directory mounted at `/data`. The task maintains a private cache under `/data/pagewave-epubs`. Keep this folder out of public shares.
-2. Mount the new `pagewave_approvals.py` read-only at `/app/abw/pagewave_approvals.py`, replacing the prior mapping. Keep the other modules and pairing secret. Validate Compose, then recreate only Wizarrd. This clears temporary search tickets.
+2. Mount the new `pagewave_approvals.py` read-only at `/app/abw/pagewave_approvals.py`, replacing the prior mapping. With v9.1 or later, also mount `pagewave_epub_review.py` at `/app/abw/pagewave_epub_review.py:ro` even for search-only access. Keep the other modules and pairing secret. Validate Compose, then recreate only Wizarrd. This clears temporary search tickets.
 3. Edit `pagewave-epubs.service` if your Docker binary or container name differs. Install the service and timer under `~/.config/systemd/user/` on the Docker host. Use a user with Docker access and lingering enabled so the timer runs after logout. Run these commands in that account.
 
 ```sh
@@ -174,3 +174,30 @@ Before upgrading Wizarrd, disable automation, revoke the dedicated API key and r
 For a working Pagewave 8 installation on Wizarrd 0.15.31, back up your mounted module, Compose configuration and database. Verify the 8.1.0 Wizarrd archive checksum. Wait for approvals, imports and downloads to finish. Replace only the read-only mount source for `/app/abw/pagewave_approvals.py` with the supplied file. Validate Compose and recreate the Wizarrd service alone. Temporary searches are lost. Existing keys and the other mounted modules stay in place. Upgrade Pi Companion and the apps. To roll back, restore the backed-up file and recreate just Wizarrd.
 
 Run `python -B tests/search_queue.py` from the source checkout for isolated tests. For the optional VPN indicator, run `sh vpn-health.sh VPN_CONTAINER WIZARRD_CONTAINER` on the Docker host with a user timer once a minute. It copies only Docker health into Wizarrd’s data directory. The app treats the reading as unknown after two minutes. Never mount the Docker socket in Wizarrd. The indicator reports container health, not proof of an external IP or tunnel route.
+
+
+## Manual EPUB review
+
+Use the v9.1.0 Windows installer and Wizarrd archive together. Follow the [reader guide](../../docs/wizarrd.md#review-an-epub) after setup. This upgrade assumes the paired Wizarrd integration, the search timer above and one shared household library. Leave automatic ebook downloads and imports off. Updating Pi Companion alone does not install this module.
+
+1. Verify the release checksums. On the Pi, extract the archive privately. Run `python3 -B -m unittest test_epubs test_epub_review` inside the extracted wizarrd directory. These tests use disposable folders. Wait for active work to finish. Back up Compose, the database, the existing modules and the private search cache.
+2. Copy the updated `pagewave_epubs.py` to the host directory mounted at `/data`. Copy `pagewave_approvals.py`, `pagewave_epub_review.py` and `pagewave_epub_place.py` to `~/.local/share/pagewave-wizarrd/epub-910/`. Replace the old approval mount and add the review mount. Leave the placement helper on the host. The web service needs no additional library mount.
+
+   ```yaml
+   - ./epub-910/pagewave_approvals.py:/app/abw/pagewave_approvals.py:ro
+   - ./epub-910/pagewave_epub_review.py:/app/abw/pagewave_epub_review.py:ro
+   ```
+
+3. Inspect the supplied `pagewave-epub-place.service` and `.path` templates. Adjust the helper path, host root corresponding to Audiobookshelf’s `/audiobooks`, private staging directory and existing pairing file. The Linux user needs read access to staging, permission to add a sibling file, and the same pairing secret as Wizarrd. Audiobookshelf must be able to read owner-only files. The filesystem must support hard links and directory sync. Keep the library watcher enabled or rescan manually.
+4. From the Compose directory with the example layout, create `data/pagewave-epubs/desk/requests` using `mkdir -p` with umask 077. Install both adjusted units in `~/.config/systemd/user/`. Validate and start them.
+
+   ```sh
+   docker compose config -q
+   systemctl --user daemon-reload
+   systemctl --user enable --now pagewave-epub-place.path
+   docker compose up -d --no-deps --pull never wizarrd
+   ```
+
+5. Opt in with a private `data/pagewave-epubs/review.json` containing `{"torrentIds":[]}` for supported direct public catalogues only. Direct downloads contact those sites from Wizarrd. To allow torrents, add only explicitly approved numeric Prowlarr ebook indexer IDs to the array. The integration expects qBittorrent category `pagewave`, a shared `/torrent-complete` root and unique tags. It checks the listing again and refuses ambiguous or changed results. Run `systemctl --user start pagewave-epubs.service` and refresh the Windows report. No test download is required.
+
+The helper accepts signed requests for 90 seconds. It checks audio names and sizes, hashes the staged EPUB and creates a new link with an exclusive destination. It refuses existing EPUB, MOBI, AZW3 or PDF files. A failed review does not delete transfers. Keep the entire cache private, including excerpts and review decisions. To disable, wait for pending work to finish, move `review.json` outside the cache and run `systemctl --user disable --now pagewave-epub-place.path`. For rollback, restore the previous Compose mappings, task and cached report, then recreate just Wizarrd.

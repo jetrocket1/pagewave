@@ -104,6 +104,19 @@ def releases(rows, book, ids):
     return hits
 
 
+def pin_hits(hits, raw, ids, query):
+    # Bind an approval to exactly one release. Never save raw tracker URLs.
+    for h in hits:
+        same = [x for x in raw if x.get("indexerId") in ids and x.get("guid")
+                and x.get("title") == h["title"] and int(x.get("size") or 0) == h["size"]
+                and h["source"].split(" · ")[0] == ids[x["indexerId"]]]
+        if len(same) == 1:
+            x = same[0]
+            h["locator"] = dict(id=x["indexerId"], name=ids[x["indexerId"]], query=query,
+                                guid=hashlib.sha256(x["guid"].encode()).hexdigest())
+    return hits
+
+
 def linked(item):
     media = item.get("media") or {}
     file = media.get("ebookFile") or {}
@@ -327,7 +340,9 @@ def run(http, db, config):
         digest = hashlib.sha256(json.dumps([b["title"], b["author"], b["lang"], sorted(ids.items())]).encode()).hexdigest()
         if prev.get("digest") != digest:
             prev = {}
-        row = dict(book=key, item=b["abs_item_id"] or "", title=(b["title"] or "")[:240],
+        if any("locator" not in hit for hit in prev.get("index", [])) and not prev.get("pinChecked"):
+            prev["searched"] = 0
+        row = dict(book=key, pinChecked=prev.get("pinChecked", False), item=b["abs_item_id"] or "", title=(b["title"] or "")[:240],
                    author=(b["author"] or "")[:150], digest=digest, public=prev.get("public", []),
                    index=prev.get("index", []), searched=prev.get("searched", 0))
         if not prev or feeds != old.get("feeds"):
@@ -338,7 +353,7 @@ def run(http, db, config):
                 try:
                     params = {"query": " ".join(sum(identity(b), []))[:180], "categories": [7020], "indexerIds": sorted(ids)}
                     raw = http.get(api+"search", headers=headers, params=params).raise_for_status().json()
-                    row.update(index=releases(raw, b, ids), searched=now)
+                    row.update(index=pin_hits(releases(raw, b, ids), raw, ids, params["query"]), searched=now, pinChecked=True)
                 except Exception:
                     problems.append("Prowlarr")
             row["waiting"] = not row["searched"]

@@ -140,10 +140,22 @@ On Windows open **My Library → Series → Missing books → EPUBs**. This requ
 - **View edition** opens a public catalogue page. The server checks the [Project Gutenberg catalogue](https://www.gutenberg.org/ebooks/offline_catalogs.html) and [Standard Ebooks new releases](https://standardebooks.org/feeds) locally. Most modern commercial titles are outside those collections.
 - With the [optional catalogue indexers](../pi/wizarrd/README.md#additional-ebook-catalogues), **View edition** also opens Internet Archive records listed with an EPUB, a public-domain or Creative Commons marker and no access restriction. Verify that the file is available and the licence applies before using it.
 - **View in store** opens an Apple Books UK listing. Check the edition and language on the listing. The price reflects the last search and may change. These listings are counted separately. A purchase may only work in the store’s reader. Check for an exportable DRM-free EPUB before paying for use with Pagewave.
-- **Review in Prowlarr** identifies a possible match from an enabled ebook indexer. Compare the title, author, language, volume and edition. Only obtain files you have permission to use. This feature never requests a download or import.
+- Indexer matches can have an unconfirmed format. Only an individually identified, enabled release can offer **Review download**. A listed result is no guarantee of an EPUB.
 - **No ebook indexers active** means no configured and enabled source advertises the ebook category. An audiobook-only source won’t be queried for EPUBs. These optional catalogue searches run independently of Prowlarr. The report shows any unavailable sources and when the check ran.
 
 To share a compatible EPUB across devices, place it beside the correct audiobook on your server and let Audiobookshelf scan. Refresh Pagewave and open the book’s reader. An attached EPUB drops out of the search list on the next server check.
+
+## Review an EPUB
+
+In the Windows owner profile, open **Discover → EPUBs**. You can also use **My Library → Series → Missing books → EPUBs**. **Save for later** and **Dismiss** organise individual listings on this PC. Use **Saved** or **Dismissed** to find them again. **Restore** makes a hidden listing visible. These actions leave the Pi alone.
+
+1. Choose **Review download** next to one edition. Compare the title, author, volume and source with your audiobook. Check your permission to use the file. Torrents can upload during transfer and expose your IP address to peers. Only confirm if you have permission to share the file as well.
+2. Select **Approve download**. Keep listening or close the page. Reopening the report checks the download on your Pi. The report also updates while open. The file stays outside your library.
+3. Choose **Ready to review → Preview EPUB**. Check the language, title and author. Expand **Contents** for up to 100 section headings. Use **Preview a section** to read excerpts from the first eight readable sections. These are text samples from the file. They may include spoilers.
+4. If the edition is wrong, choose **Cancel**, then **Discard preview**. This clears Pagewave’s staged copy. It leaves the torrent and its files in the download client. If you want to decide later, just close the preview.
+5. If everything matches, tick the confirmation and select **Approve import**. After 15 minutes, reopen the preview to get a fresh approval. The Pi rechecks the destination and previewed file, then adds `Pagewave.epub` beside the audio. Wait for Audiobookshelf to scan, then refresh your library. The next server check removes the matched book from the report.
+
+**Missing a button?** Review requires the [v9.1 server upgrade](../pi/wizarrd/README.md#manual-epub-review), a paired owner and an audiobook already in the connected library. Store links are always view-only. The helper supports one readable, unencrypted text EPUB up to 64 MiB. Folders with existing ebooks, changed audio, links or nested audio tracks are ineligible. If the source changed, refresh before trying again. Check the download client before repeating an unconfirmed request.
 
 ## Multipart GraphicAudio books
 

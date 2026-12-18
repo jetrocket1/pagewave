@@ -478,15 +478,14 @@ def handle(msg, user):
         return gaps(user)
     if op == "activity":
         return activity()
-    if op == "epubs":
+    if op in ("epubs","epubDownload","epubPreview","epubImport","epubDiscard"):
         try:
             report = json.loads(Path("/data/pagewave-epubs/results.json").read_text(encoding="utf-8"))
             if report["state"] == "epubs":
                 report.pop("providers", None)
                 report.pop("feeds", None)
-                for row in report["rows"]:
-                    row.pop("digest", None)
-                return report
+                from . import pagewave_epub_review
+                return pagewave_epub_review.handle(msg, user, KEY, report)
         except (OSError, KeyError, ValueError, TypeError):
             pass
         return {"state": "unavailable"}

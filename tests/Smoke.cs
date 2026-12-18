@@ -1471,9 +1471,24 @@ sealed partial class Bookrest {
                 if(op==='wizOpen'){window.editionRef=p.reference;return true}
                 if(op==='wizSeries')return wizData;
                 if(op==='wizRelease'&&p.action==='activity')return {state:'activity',rows:[]};
+                if(op==='wizRelease'&&p.action.startsWith('epub')&&p.action!=='epubs'){
+                  window.epDecisions.push(p.action);
+                  if(p.ticket!==epubRows[0].ticket||String(p.book)!=='1')throw Error('Bad review');
+                  if(p.action==='epubDownload'&&p.choice==='b'.repeat(32)){
+                    epubRows[0].review={state:'ready',title:'Jane Eyre',source:'Project Gutenberg',discard:'d'.repeat(32)};
+                    return {state:'fetching'};
+                  }
+                  if(p.action==='epubPreview')return {state:'preview',choice:'c'.repeat(32),preview:{
+                    title:'Jane Eyre',author:'Charlotte Brontë',language:'en',count:2,words:182500,size:2400000,
+                    sections:['Chapter I','Chapter II'],sample:['There was no possibility of taking a walk that day.','<b>Second</b>']}};
+                  if(p.action==='epubImport'&&p.choice==='c'.repeat(32)){
+                    delete epubRows[0].review;return {state:'importing'};
+                  }
+                  throw Error('Wrong review approval')
+                }
                 if(op==='wizRelease'&&p.action==='epubs'){
                   epubCalls.push(p.action);
-                  return {state:'epubs',rows:epubRows,checked:Date.now()/1000,attached:2,indexers:['Books'],problems:[]};
+                  return {state:'epubs',review:true,rows:epubRows,checked:Date.now()/1000,attached:2,indexers:['Books'],problems:[]};
                 }
                 throw Error('Unexpected action')};
               document.querySelector('[data-view=epubs]').click()");
@@ -1482,10 +1497,28 @@ sealed partial class Bookrest {
             await Check("$('collection').textContent.includes('Paid · £4.99')&&$('collection').textContent.includes('EPUB export unconfirmed')");
             await Js("document.querySelector('.editionPrice').closest('li').querySelector('button').click()");
             await Check("editionRef==='apple-gb:1234'");
+            await Js(@"window.epDecisions=[];epubRows[0].ticket='a'.repeat(32);epubRows[0].public[0].choice='b'.repeat(32);
+              window.reviewClick=action=>document.querySelector('[data-ereview='+action+']').click();render();
+              reviewClick('save');document.querySelector('[data-ereview][data-filter=saved]').click()");
+            await Check("document.querySelectorAll('.epubMatch li').length===1&&epDecisions.length===0");
+            await Js("reviewClick('restore');document.querySelector('[data-ereview][data-filter=all]').click()");
             await Shot("epub-discovery");
+            await Js("reviewClick('download');dialog.querySelector('.actions .primary').click()");
+            await Check("dialog.open&&epDecisions.length===0&&dialog.querySelector('.epConsent input').required");
+            await Js("dialog.querySelector('.epConsent input').click();dialog.querySelector('.actions .primary').click()");
+            await WaitJs("document.querySelector('[data-ereview=preview]')");
+            await Check("!dialog.open&&epDecisions.join()==='epubDownload'");
+            await Js("reviewClick('preview')");
+            await WaitJs("$('epSample')");
+            await Shot("epub-preview");
+            await Js("$('epSample').selectedIndex=1;$('epSample').onchange();dialog.querySelector('.actions .primary').click()");
+            await Check("dialog.open&&epDecisions.join()==='epubDownload,epubPreview'&&dialog.querySelector('.epSample').textContent==='<b>Second</b>'&&!dialog.querySelector('.epSample b')");
+            await Js("dialog.querySelector('.epConsent input').click();dialog.querySelector('.actions .primary').click()");
+            await WaitJs("!dialog.open&&document.querySelector('[data-reference]')");
+            await Check("epDecisions.join()==='epubDownload,epubPreview,epubImport'&&sample.pos===22");
             await Js("document.querySelector('[data-reference]').click();epubRows[0].public=[];epubRows[0].index=[];epubRows[0].catalogue=[];document.querySelector('[data-do=wizReload]').click()");
             await WaitJs("document.querySelector('.epubReport')?.textContent.includes('No EPUB matches')");
-            await Check("editionRef==='1260'&&epubCalls.length===2&&document.querySelector('.epubList').open");
+            await Check("editionRef==='1260'&&epubCalls.length===4&&document.querySelector('.epubList').open");
             await Js("document.querySelector('[data-view=missing]').click();call=()=>new Promise(r=>window.finishWiz=r);document.querySelector('[data-do=wizReload]').click();navigate('all');finishWiz(wizData);call=normalCall");
             await Check("!MissingBooks.active()&&!document.querySelector('.gapSeries')&&sample.pos===22");
             await Js("dialog.close();window.localReader=sample.reader;delete sample.reader;importServerEpub(sample)");
@@ -1793,7 +1826,7 @@ sealed partial class Bookrest {
         await Js("start(testBook,14)");
         await WaitJs("!audio.paused && audio.currentTime>=14");
         await ExpandedTest();
-        await Js("state.bedBookmark=true;start(testBook,12.3);$('status').hidden=true");
+        await Js("navigate('all');state.bedBookmark=true;start(testBook,12.3);$('status').hidden=true");
         await Shot("shelf");
         await Js("details(testBook)");
         await Js("pickStars(6)");

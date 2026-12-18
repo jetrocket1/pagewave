@@ -15,58 +15,7 @@ if (!(Test-Path 'build/sdk/lib/net462/Microsoft.Web.WebView2.Core.dll')) {
 Copy-Item build/sdk/lib/net462/Microsoft.Web.WebView2.Core.dll,build/sdk/lib/net462/Microsoft.Web.WebView2.WinForms.dll,build/sdk/runtimes/win-x64/native/WebView2Loader.dll,build/sdk/LICENSE.txt,build/sdk/NOTICE.txt $out
 Copy-Item app/* "$out/app" -Force
 if ($ConnectPreview) { Copy-Item docs/connect.md "$out/Start here.txt" -Force }
-Add-Type -AssemblyName System.Drawing
-$icon = [IO.BinaryWriter]::new([IO.File]::Create("$PSScriptRoot/build/book.ico"))
-try {
-    $icon.Write([byte[]](0,0,1,0,1,0,0,0,0,0,1,0,32,0))
-    $bmp = [Drawing.Bitmap]::new(256,256)
-    $g = [Drawing.Graphics]::FromImage($bmp)
-    $g.SmoothingMode = 'AntiAlias'
-    $green = [Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml('#193f37'))
-    $g.FillRectangle($green,8,52,240,152)
-    $g.FillRectangle($green,52,8,152,240)
-    foreach ($x in 8,160) { foreach ($y in 8,160) { $g.FillEllipse($green,$x,$y,88,88) } }
-    # The sidebar and Windows icon share the same filled paths in the 256-unit SVG.
-    [xml]$logo = Get-Content -LiteralPath 'app/pagewave.svg' -Raw
-    foreach ($shape in $logo.svg.path) {
-        $path = [Drawing.Drawing2D.GraphicsPath]::new()
-        $paint = [Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml($shape.fill))
-        try {
-            $tokens = $shape.d -split ' '
-            $i = 0
-            while ($i -lt $tokens.Length) {
-                $op = $tokens[$i++]
-                switch ($op) {
-                    'M' { $x=[int]$tokens[$i++]; $y=[int]$tokens[$i++]; $path.StartFigure() }
-                    'L' {
-                        $nx=[int]$tokens[$i++]; $ny=[int]$tokens[$i++]
-                        $path.AddLine($x,$y,$nx,$ny)
-                        $x=$nx; $y=$ny
-                    }
-                    'C' {
-                        $x1=[int]$tokens[$i++]; $y1=[int]$tokens[$i++]
-                        $x2=[int]$tokens[$i++]; $y2=[int]$tokens[$i++]
-                        $nx=[int]$tokens[$i++]; $ny=[int]$tokens[$i++]
-                        $path.AddBezier($x,$y,$x1,$y1,$x2,$y2,$nx,$ny)
-                        $x=$nx; $y=$ny
-                    }
-                    'Z' { $path.CloseFigure() }
-                    default { throw "Unsupported logo path command $op" }
-                }
-            }
-            $g.FillPath($paint,$path)
-        } finally { $paint.Dispose(); $path.Dispose() }
-    }
-    $green.Dispose()
-    $g.Dispose()
-    $stream = [IO.MemoryStream]::new()
-    $bmp.Save($stream,[Drawing.Imaging.ImageFormat]::Png)
-    $icon.Write([int]$stream.Length)
-    $icon.Write([int]22)
-    $icon.Write($stream.ToArray())
-    $stream.Dispose()
-    $bmp.Dispose()
-} finally { $icon.Dispose() }
+& "$PSScriptRoot/branding.ps1"
 $extra = @('AssemblyInfo.cs','Connect.cs')
 if ($ConnectPreview) { $extra += '/define:CONNECT_PREVIEW' }
 if ($Test) { $extra += @('/define:TEST','tests\Smoke.cs','tests\ConnectTest.cs') }

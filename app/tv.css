@@ -328,3 +328,6 @@ button:focus-visible,select:focus-visible,input:focus-visible,.chapterPick:focus
   #shelf{grid-template-columns:repeat(3,minmax(0,1fr))}
   .player{max-width:760px}
 }
+
+.brand{font-weight:700}
+.brand img{width:1.55em;height:1.55em}

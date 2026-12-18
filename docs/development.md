@@ -111,3 +111,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File installer/build.ps1 -Req
 ```
 
 The build signs and timestamps the staged app before packaging, then signs and verifies setup before computing the release checksum. Use `-TimestampUrl` to supply your provider’s RFC 3161 timestamp service. The thumbprint can also be supplied via `PAGEWAVE_SIGNING_THUMBPRINT`. Keep `-RequireSigning` enabled in a signing workflow to fail when the identity is unavailable. Omitting both the identity and the switch produces an unsigned build.
+
+## Listening fox artwork
+
+The [fox SVG](../app/pagewave.svg) is the source for the Windows sidebar, Companion header, Windows and Android app icons and the GitHub banner. Keep its 256-unit viewBox and solid paths with space-separated integer M, L, C and Z commands. After a design change run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File branding.ps1 -Refresh` from the repository root. Commit the updated Companion PNG and README banner alongside the SVG. The desktop and Android builds automatically render the remaining icons. The Android notification uses a simplified monochrome book and waveform for system tinting.

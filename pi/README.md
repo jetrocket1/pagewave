@@ -12,12 +12,12 @@ Companion 8 adds **Statistics** on Home for the account authorised by the Missin
 
 Use a Raspberry Pi running Linux with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-8.0.0-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v8.0.0) and put them in a fresh directory on the Pi.
+1. Get the **Pagewave-9.2.0-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v9.2.0) and put them in a fresh directory on the Pi.
 2. In that directory run these commands as your normal user. Replace the example IP with the Pi's home network address.
 
 ```sh
-sha256sum -c Pagewave-8.0.0-Pi.tar.gz.sha256
-tar -xzf Pagewave-8.0.0-Pi.tar.gz
+sha256sum -c Pagewave-9.2.0-Pi.tar.gz.sha256
+tar -xzf Pagewave-9.2.0-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
@@ -50,9 +50,11 @@ The outer times show your position and the length of the book. The centre estima
 
 ## Update an existing Pi
 
-Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **8.0.0**. The Windows and Android installers are separate.
+Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **9.2.0**. The Windows and Android installers are separate.
 
 ## Open on iPhone
+
+The listening fox appears in the header and on new Home Screen icons. If an existing shortcut still shows the old logo, open the Companion address in Safari and add the new icon from the Share menu. Check that the new icon opens your library before removing the old shortcut.
 
 1. Join the same trusted home Wi-Fi. In Safari visit the address printed by the installer, for example `http://192.168.1.50:46328/`. The Windows shortcut uses a different address.
 2. Use **Share → Add to Home Screen** and enable **Open as Web App** if shown. Open the new icon.

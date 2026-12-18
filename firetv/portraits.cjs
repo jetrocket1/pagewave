@@ -28,6 +28,21 @@ if(require.main===module){
   const out=process.argv[2];
   const draw=path.join(out,'res','drawable');
   fs.mkdirSync(draw,{recursive:true});
+  // Keep the foreground inside the mask on round and square launchers.
+  const adaptive=path.join(out,'res','drawable-anydpi-v26');
+  fs.mkdirSync(adaptive,{recursive:true});
+  const ns='xmlns:android="http://schemas.android.com/apk/res/android"';
+  const fox=fs.readFileSync(path.join(__dirname,'../app/pagewave.svg'),'utf8')
+    .replace(/<title>.*?<\/title>/,'').replace(/>\s+</g,'><').trim();
+  const foreground=vector(fox).replaceAll('="100"','="256"')
+    .replace('<path ', '<group android:pivotX="128" android:pivotY="128" android:scaleX="0.69" android:scaleY="0.69"><path ')
+    .replace('</vector>','</group></vector>');
+  fs.writeFileSync(path.join(draw,'fox.xml'),foreground);
+  fs.writeFileSync(path.join(draw,'launcher.xml'),'<bitmap '+ns+' android:src="@drawable/icon"/>');
+  fs.writeFileSync(path.join(adaptive,'launcher.xml'),'<adaptive-icon '+ns+'><background><shape android:shape="rectangle"><solid android:color="#003a31"/></shape></background><foreground android:drawable="@drawable/fox"/></adaptive-icon>');
+  // Notification icons use only alpha. Cut the waveform out of a small open book.
+  fs.writeFileSync(path.join(draw,'playing.xml'),'<vector '+ns+' android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">'+
+    '<path android:fillColor="#ffffffff" android:fillType="evenOdd" android:pathData="M2 11a10 10 0 0 1 20 0h-2a8 8 0 0 0-16 0Z M1 10h3v6H1Z M20 10h3v6h-3Z M5 10Q8 9 12 12Q16 9 19 10V21Q16 20 12 23Q8 20 5 21Z M7 14h2v4H7Z M11 13h2v7H11Z M15 14h2v4H15Z"/></vector>');
   const cases=[];
   for(const [key,svg] of Object.entries(art)){
     fs.writeFileSync(path.join(draw,'face_'+key+'.xml'),vector(svg));

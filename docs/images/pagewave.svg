@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1280 268" width="1280" height="268" role="img" aria-labelledby="title desc">
   <title id="title">Pagewave</title>
-  <desc id="desc">An open book curls into a wave beside a bay at sunset. A lighthouse looks out over a sailing boat.</desc>
+  <desc id="desc">A fox in headphones reads an open book with a sound wave across its pages. A lighthouse overlooks the bay at sunset.</desc>
   <defs>
     <clipPath id="edge"><rect width="1280" height="268" rx="20"/></clipPath>
     <linearGradient id="sky" x2="0" y2="1">
@@ -62,13 +62,21 @@
     </g>
     <path stroke="#183c40" stroke-width="3" fill="none" d="M1019 104q9-2 14 5 1-9 12-12m5-11q6-1 11 4 3-6 9-7"/>
     <rect width="1280" height="268" fill="url(#ink)"/>
-    <g transform="translate(52 61) scale(.58)">
-      <path fill="#fff0cb" d="M 40 69 C 66 68 99 78 120 99 L 120 185 C 98 165 69 157 40 158 Z"/>
-      <path fill="#ffbd68" d="M 135 185 C 135 139 125 85 160 58 C 188 37 219 51 228 81 C 205 65 177 77 179 99 C 181 119 203 125 218 112 L 218 158 C 183 157 155 168 135 185 Z"/>
-      <path fill="#fff0cb" d="M 24 103 L 31 105 L 31 169 C 72 166 102 179 128 198 C 153 179 186 166 227 169 L 227 105 L 234 103 L 234 183 C 193 179 160 189 128 211 C 96 189 64 179 24 183 Z"/>
-      <path fill="#ffbd68" d="M 92 56 C 92 34 124 34 124 56 C 124 78 92 78 92 56 Z"/>
+    <g transform="translate(38 40) scale(.73)">
+      <path fill="#ec5c10" d="M 54 85 C 51 65 57 39 65 28 C 68 23 86 36 103 53 L 54 85 Z M 202 85 C 205 65 199 39 191 28 C 188 23 170 36 153 53 L 202 85 Z"/>
+      <path fill="#74240d" d="M 65 71 C 65 62 68 49 72 44 C 79 46 85 51 90 57 L 65 71 Z M 191 71 C 191 62 188 49 184 44 C 177 46 171 51 166 57 L 191 71 Z"/>
+      <path fill="#ec5c10" d="M 128 60 C 99 60 78 71 64 90 C 73 98 68 126 61 142 C 83 136 107 141 128 160 C 149 141 173 136 195 142 C 188 126 183 98 192 90 C 178 71 157 60 128 60 Z"/>
+      <path fill="#ffab09" d="M 67 120 C 87 117 107 126 123 149 L 123 156 C 106 143 83 135 61 142 C 64 136 66 126 67 120 Z M 189 120 C 169 117 149 126 133 149 L 133 156 C 150 143 173 135 195 142 C 192 136 190 126 189 120 Z"/>
+      <path fill="#003a31" d="M 78 109 C 88 99 110 103 114 119 C 114 121 113 121 111 119 C 101 109 91 108 80 112 C 78 113 77 111 78 109 Z M 178 109 C 168 99 146 103 142 119 C 142 121 143 121 145 119 C 155 109 165 108 176 112 C 178 113 179 111 178 109 Z"/>
+      <path fill="#fff2dc" d="M 128 45 C 91 45 62 63 50 92 L 56 95 C 68 67 95 51 128 51 C 161 51 188 67 200 95 L 206 92 C 194 63 165 45 128 45 Z"/>
+      <path fill="#fff2dc" d="M 51 87 C 65 85 69 98 62 129 C 60 142 53 147 42 143 C 31 139 29 127 33 110 C 36 96 41 88 51 87 Z M 205 87 C 191 85 187 98 194 129 C 196 142 203 147 214 143 C 225 139 227 127 223 110 C 220 96 215 88 205 87 Z"/>
+      <path fill="#003a31" d="M 118 148 C 118 142 138 142 138 148 C 138 152 131 160 128 160 C 125 160 118 152 118 148 Z"/>
+      <path fill="#fff2dc" d="M 44 153 C 70 137 102 142 128 161 C 154 142 186 137 212 153 L 212 217 C 183 209 152 214 128 231 C 104 214 73 209 44 217 Z"/>
+      <path fill="#003a31" d="M 64 186 C 64 182 68 178 72 178 C 77 178 80 182 80 186 L 80 194 C 80 198 77 202 72 202 C 68 202 64 198 64 194 Z M 192 186 C 192 182 188 178 184 178 C 179 178 176 182 176 186 L 176 194 C 176 198 179 202 184 202 C 188 202 192 198 192 194 Z"/>
+      <path fill="#003a31" d="M 91 179 C 91 174 95 170 99 170 C 104 170 108 174 108 179 L 108 199 C 108 204 104 207 99 207 C 95 207 91 204 91 199 Z M 165 179 C 165 174 161 170 157 170 C 152 170 148 174 148 179 L 148 199 C 148 204 152 207 157 207 C 161 207 165 204 165 199 Z"/>
+      <path fill="#003a31" d="M 118 173 C 118 168 122 163 128 163 C 134 163 138 168 138 173 L 138 208 C 138 214 134 218 128 218 C 122 218 118 214 118 208 Z"/>
     </g>
-    <text x="214" y="149" fill="#fff5da" font-family="Georgia, 'Times New Roman', serif" font-size="110" letter-spacing="-4">Pagewave</text>
-    <text x="222" y="205" fill="#ffd48b" font-family="Arial, sans-serif" font-size="22" letter-spacing="4">WINDOWS  ·  ANDROID  ·  FIRE TV</text>
+    <text x="214" y="149" fill="#fff5da" font-family="Georgia, 'Times New Roman', serif" font-size="108" font-weight="bold" letter-spacing="-4">Pagewave</text>
+    <text x="222" y="205" fill="#ffd48b" font-family="Arial, sans-serif" font-size="19" letter-spacing="3">WINDOWS  ·  ANDROID  ·  FIRE TV  ·  COMPANION</text>
   </g>
 </svg>

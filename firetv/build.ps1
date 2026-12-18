@@ -35,31 +35,21 @@ $out="$PWD\Pagewave TV"
 $temp="$work\apk-$([guid]::NewGuid().ToString('N'))"
 $res="$temp\res\drawable-nodpi"
 New-Item -ItemType Directory -Force $out,$res,"$temp\gen","$temp\classes","$temp\dex" | Out-Null
-if(!(Test-Path build/book.ico)){throw 'Build the Pagewave Connect preview first to generate the Windows icon.'}
-Add-Type -AssemblyName System.Drawing
-# build.ps1 embeds one 256px PNG in the ICO. GDI+ Icon.ToBitmap cannot read it.
-$bytes=[IO.File]::ReadAllBytes("$PWD\build\book.ico")
-$icon=[IO.MemoryStream]::new($bytes,[BitConverter]::ToInt32($bytes,18),[BitConverter]::ToInt32($bytes,14))
-$mark=[Drawing.Image]::FromStream($icon)
+& "$PWD\branding.ps1"
+$mark=[Drawing.Image]::FromFile("$PWD\build\pagewave.png")
 $mark.Save("$res\icon.png",[Drawing.Imaging.ImageFormat]::Png)
 $banner=[Drawing.Bitmap]::new(320,180)
 $g=[Drawing.Graphics]::FromImage($banner)
-$g.Clear([Drawing.ColorTranslator]::FromHtml('#0b0d12'))
-$g.SmoothingMode=[Drawing.Drawing2D.SmoothingMode]::AntiAlias
-$gold=[Drawing.Pen]::new([Drawing.Color]::FromArgb(95,255,210,141),1)
-for($line=0;$line -lt 9;$line++){
-    $g.DrawBezier($gold,-5,(55+$line*5),112,(0+$line*3),174,(161-$line*7),331,(35+$line*6))
-}
-$gold.Dispose()
+$g.Clear([Drawing.ColorTranslator]::FromHtml('#003a31'))
 $g.InterpolationMode=[Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
 $g.TextRenderingHint=[Drawing.Text.TextRenderingHint]::AntiAliasGridFit
-$g.DrawImage($mark,110,12,100,100)
-$font=[Drawing.Font]::new('Georgia',40,[Drawing.GraphicsUnit]::Pixel)
-$brush=[Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml('#fff0cb'))
+$g.DrawImage($mark,100,0,120,120)
+$font=[Drawing.Font]::new('Georgia',40,[Drawing.FontStyle]::Bold,[Drawing.GraphicsUnit]::Pixel)
+$brush=[Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml('#fff2dc'))
 $width=$g.MeasureString('Pagewave',$font).Width
-$g.DrawString('Pagewave',$font,$brush,[single]((320-$width)/2),[single]104)
+$g.DrawString('Pagewave',$font,$brush,[single]((320-$width)/2),[single]106)
 $banner.Save("$res\banner.png",[Drawing.Imaging.ImageFormat]::Png)
-$g.Dispose();$font.Dispose();$brush.Dispose();$banner.Dispose();$mark.Dispose();$icon.Dispose()
+$g.Dispose();$font.Dispose();$brush.Dispose();$banner.Dispose();$mark.Dispose()
 Invoke-BuildStep node firetv/portraits.cjs $temp
 Invoke-BuildStep "$bt\aapt2.exe" compile --dir "$temp\res" -o "$temp\compiled.zip"
 Invoke-BuildStep "$bt\aapt2.exe" link -o "$temp\base.apk" -I $platform --manifest firetv/AndroidManifest.xml --java "$temp\gen" "$temp\compiled.zip"

@@ -10,6 +10,16 @@ const assert = require('node:assert/strict');
     page.setDefaultTimeout(8000);
     const origin = 'http://127.0.0.1:' + Number(process.env.TEST_PORT);
     await page.goto(origin);
+    assert.ok(await page.locator('header .brand img').evaluate(img=>img.complete&&img.naturalWidth===256));
+    const touch=await page.locator('link[rel=apple-touch-icon]').getAttribute('href');
+    assert.equal(touch,'/companion.png');
+    assert.equal(await page.evaluate(async url=>{
+      const icon=new Image();
+      icon.src=url;
+      await icon.decode();
+      return icon.naturalWidth;
+    },touch),256);
+    if(process.env.PAGEWAVE_SHOTS)await page.screenshot({path:process.env.PAGEWAVE_SHOTS+'/iphone-fox.png'});
     await page.fill('#user', 'reader');
     await page.fill('#pass', 'fixture');
     assert.equal(await page.isChecked('#rememberDevice'),false);

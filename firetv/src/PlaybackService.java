@@ -45,7 +45,7 @@ public final class PlaybackService extends Service {
         b.setContentTitle(controller.getMetadata().getDescription().getTitle())
           .setContentText(controller.getMetadata().getDescription().getSubtitle())
           .setContentIntent(PendingIntent.getActivity(this,0,new Intent(this,Main.class),PendingIntent.FLAG_IMMUTABLE))
-          .setSmallIcon(R.drawable.icon).setOngoing(playing).setShowWhen(false).setOnlyAlertOnce(true)
+          .setSmallIcon(R.drawable.playing).setOngoing(playing).setShowWhen(false).setOnlyAlertOnce(true)
           .addAction(action(android.R.drawable.ic_media_rew,"Back 15 seconds","back"))
           .addAction(playing?action(android.R.drawable.ic_media_pause,"Pause","pause"):action(android.R.drawable.ic_media_play,"Play","play"))
           .addAction(action(android.R.drawable.ic_media_ff,"Forward 15 seconds","next"))

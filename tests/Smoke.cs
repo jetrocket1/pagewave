@@ -1361,6 +1361,8 @@ sealed partial class Bookrest {
             await Check("document.querySelectorAll('.gapSeries li').length===1");
             await Js(@"$('search').value='';window.epubRows=[
               {book:'1',title:'Jane Eyre',author:'Charlotte Brontë',item:sample.absId,
+                catalogue:[{source:'Apple Books UK',title:'Jane Eyre',kind:'store',price:'Paid · £4.99',ref:'apple-gb:1234'},
+                  {source:'Internet Archive',title:'Jane Eyre',kind:'epub',ref:'ia:example'}],
                 public:[{source:'Project Gutenberg',title:'Jane Eyre',ref:'1260'}],index:[{title:'Jane Eyre · Charlotte Brontë EPUB',source:'Books',size:2400000}]},
               {book:'2',title:'Pending download',author:'A. Writer',item:'',waiting:true,public:[],index:[]},
               {book:'3',title:'Private book',author:'Private',item:'another-library',public:[],index:[]}];
@@ -1377,8 +1379,11 @@ sealed partial class Bookrest {
               document.querySelector('[data-view=epubs]').click()");
             await WaitJs("document.querySelector('.epubMatch')");
             await Check("!$('collection').textContent.includes('Private book')&&$('collection').textContent.includes('Search pending')&&!document.querySelector('[data-do=wizImport]')");
+            await Check("$('collection').textContent.includes('Paid · £4.99')&&$('collection').textContent.includes('EPUB export unconfirmed')");
+            await Js("document.querySelector('.editionPrice').closest('li').querySelector('button').click()");
+            await Check("editionRef==='apple-gb:1234'");
             await Shot("epub-discovery");
-            await Js("document.querySelector('[data-reference]').click();epubRows[0].public=[];epubRows[0].index=[];document.querySelector('[data-do=wizReload]').click()");
+            await Js("document.querySelector('[data-reference]').click();epubRows[0].public=[];epubRows[0].index=[];epubRows[0].catalogue=[];document.querySelector('[data-do=wizReload]').click()");
             await WaitJs("document.querySelector('.epubReport')?.textContent.includes('No EPUB matches')");
             await Check("editionRef==='1260'&&epubCalls.length===2&&document.querySelector('.epubList').open");
             await Js("document.querySelector('[data-view=missing]').click();call=()=>new Promise(r=>window.finishWiz=r);document.querySelector('[data-do=wizReload]').click();navigate('all');finishWiz(wizData);call=normalCall");

@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.25.0/Pagewave-7.25.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.25.1/Pagewave-7.25.1-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.20.0/Pagewave-7.20.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
@@ -56,6 +56,8 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**[v7.25.1 · Ebook editions and prices](docs/wizarrd.md#epub-discovery)** · Opt in to Internet Archive EPUB searches and Apple Books UK listings on your Pi. Review results and prices separately in Windows. [Windows and Wizarrd downloads](https://github.com/jetrocket1/pagewave/releases/tag/v7.25.1).
 
 **[v7.25.0 · Automatic EPUB searches](docs/wizarrd.md#epub-discovery)** · Review possible reading companions under **Missing books → EPUBs** on Windows. The optional Wizarrd task checks your existing library and new transfers while your PC is off. [Windows and Pi downloads](https://github.com/jetrocket1/pagewave/releases/tag/v7.25.0).
 

@@ -192,7 +192,11 @@ sealed class Sources {
         if(op=="wizOpen"){
             string reference=S(p,"reference");
             if(reference!=""){
-                if(Regex.IsMatch(reference,@"^[0-9]{1,8}\z"))url="https://www.gutenberg.org/ebooks/"+reference;
+                if(Regex.IsMatch(reference,@"^ia:[A-Za-z0-9_-][A-Za-z0-9_.-]{0,159}\z"))
+                    url="https://archive.org/details/"+reference.Substring(3);
+                else if(Regex.IsMatch(reference,@"^apple-gb:[0-9]{1,16}\z"))
+                    url="https://books.apple.com/gb/book/id"+reference.Substring(9);
+                else if(Regex.IsMatch(reference,@"^[0-9]{1,8}\z"))url="https://www.gutenberg.org/ebooks/"+reference;
                 else if(reference.Length<=400&&Regex.IsMatch(reference,@"^[a-z0-9_-]+(?:/[a-z0-9_-]+){1,5}\z"))
                     url="https://standardebooks.org/ebooks/"+reference;
                 else throw new InvalidDataException("Invalid catalogue reference.");

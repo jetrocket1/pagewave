@@ -164,6 +164,137 @@ def pending(db, known):
             yield dict(b)
 
 
+# These external searches are opt-in. Only title and author are used as search terms.
+IA = "https://archive.org/advancedsearch.php"
+APPLE = "https://itunes.apple.com/search"
+CATALOGUES = {"archive": "Internet Archive", "apple": "Apple Books UK"}
+
+
+def edition(book):
+    title = re.split(r"(?i)\s*\((?:(?:part\s+)?\d+\s+of\s+\d+|(?:dramatized|dramatised) adaptation|graphic\s*audio|unabridged)\)", book["title"] or "")[0]
+    title = re.sub(r"^0\d+\s+(?=[A-Za-z])", "", title.strip())
+    title = re.split(r":\s+", title)[0]
+    return title.strip()[:150], (book["author"] or "").strip()[:110]
+
+
+def edition_matches(query, name, creator):
+    title, author = query
+    want = words(title)
+    by = {w for w in words(author) if len(w) > 1}
+    actual = re.split(r":\s+|\s+[(\[]", name)[0]
+    if not want or not by or not by.issubset(words(creator)):
+        return False
+    if re.search(r"\b(summary|workbook|bundle|box set|study guide|graphic novel|abridged|preview|sample)\b", name, re.I):
+        return False
+    return words(actual) == want or (len(want) >= 3 and all(w.isdigit() for w in want)
+                                     and "".join(words(actual)) == "".join(want))
+
+
+def archive_hits(http, query):
+    name, author = query
+    surname = [w for w in words(author) if len(w) > 1][-1]
+    term = " ".join(words(name))
+    q = ('mediatype:texts AND format:"EPUB" AND licenseurl:* AND NOT access-restricted-item:true '
+         f'AND title:"{term}" AND creator:"{surname}"')
+    params = {"q": q, "rows": 25, "output": "json",
+              "fl[]": ["identifier", "title", "creator", "licenseurl", "access-restricted-item", "format"]}
+    docs = http.get(IA, params=params, timeout=12).raise_for_status().json()["response"]["docs"]
+    hits = []
+    for d in docs:
+        identifier = d.get("identifier", "")
+        licence = d.get("licenseurl", "")
+        if isinstance(licence, list):
+            licence = licence[0] if licence else ""
+        if (not isinstance(licence, str) or not re.fullmatch(
+                r"https?://creativecommons\.org/(?:publicdomain/(?:mark|zero)|licenses/by(?:-[a-z]+)*)/\d\.\d/?", licence)
+                or not re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]{0,159}", identifier)
+                or str(d.get("access-restricted-item", "")).lower() not in ("", "false", "0")
+                or "EPUB" not in (d.get("format") or [])):
+            continue
+        creator = d.get("creator") or ""
+        if isinstance(creator, list):
+            creator = ", ".join(creator)
+        title = d.get("title") or ""
+        if edition_matches(query, title, creator):
+            hits.append(dict(source="Internet Archive", title=title[:240], author=creator[:150],
+                             ref="ia:"+identifier, kind="epub"))
+    return hits[:3]
+
+
+def english_blurb(description):
+    # Apple has no language field for ebooks. Reject uncertain editions instead
+    # of relying on an English title alone. Do not store the description.
+    terms = words(re.sub(r"<[^>]+>", " ", description or ""))
+    markers = set("the and of on from with by she her they he was has have who his their this but that when will to for into is".split())
+    clues = [word for word in terms if word in markers]
+    return len(set(clues)) >= 3 and len(clues) >= len(terms) * 0.055
+
+
+def apple_hits(http, query):
+    params = {"term": " ".join(query), "media": "ebook", "entity": "ebook", "country": "gb", "limit": 25}
+    rows = http.get(APPLE, params=params, timeout=12).raise_for_status().json()["results"]
+    return apple_editions(rows, query)
+
+
+def apple_editions(rows, query):
+    hits = []
+    for d in rows:
+        name, author = d.get("trackName") or "", d.get("artistName") or ""
+        ref = str(d.get("trackId"))
+        if (d.get("kind") != "ebook" or not re.fullmatch(r"\d{1,16}", ref)
+                or not english_blurb(d.get("description")) or not edition_matches(query, name, author)):
+            continue
+        price = d.get("price")
+        label = "Check price"
+        if isinstance(price, (float, int)) and d.get("currency") == "GBP" and 0 <= price < 10000:
+            label = f"Paid · £{price:.2f}" if price else "Free in store"
+        hits.append(dict(source="Apple Books UK", title=name[:240], author=author[:150],
+                         ref="apple-gb:"+ref, kind="store", price=label))
+    return hits[:3]
+
+
+def discover(http, books, rows, problems, now):
+    settings = ROOT / "catalogues.json"
+    if not settings.is_file():
+        return []
+    enabled = json.loads(settings.read_text(encoding="utf-8"))
+    providers = [key for key in CATALOGUES if enabled.get(key) is True]
+    path = ROOT / "catalogue-cache.json"
+    cache = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    last = {}
+    failed = set()
+    used = set()
+    budget = 6
+    for b, row in zip(books, rows):
+        query = edition(b)
+        if not all(query) or not any(len(w)>1 for w in words(query[1])):
+            continue
+        row["catalogue"] = []
+        for key in providers:
+            stamp = hashlib.sha256(json.dumps([key, query]).encode()).hexdigest()
+            used.add(stamp)
+            saved = cache.get(stamp, {})
+            if not saved and key not in failed and budget:
+                wait = (3.5 if key == "apple" else 1.0) - (time.monotonic()-last.get(key, -10))
+                if wait > 0:
+                    time.sleep(wait)
+                last[key] = time.monotonic()
+                budget -= 1
+                try:
+                    hits = (apple_hits if key == "apple" else archive_hits)(http, query)
+                except Exception:
+                    failed.add(key)
+                    problems.append(CATALOGUES[key])
+                else:
+                    saved = cache[stamp] = dict(hits=hits, checked=now)
+            if not saved:
+                row["waiting"] = True
+            else:
+                row["catalogue"].extend(saved["hits"])
+    atomic(path, json.dumps({k: cache[k] for k in used if k in cache}).encode())
+    return [CATALOGUES[key] for key in providers]
+
+
 def run(http, db, config):
     known = inventory(http, config)
     books = list(pending(db, known))
@@ -217,11 +348,12 @@ def run(http, db, config):
         for row in result:
             if int(row["book"]) in found:
                 row["public"] = found[int(row["book"])]
-    report = dict(state="epubs", checked=now, attached=sum(known.values()), indexers=list(ids.values()),
+    catalogues = discover(http, books, result, problems, now)
+    report = dict(state="epubs", checked=now, catalogues=catalogues, attached=sum(known.values()), indexers=list(ids.values()),
                   problems=sorted(set(problems)), rows=result, providers=ids, feeds=feeds)
     atomic(cache, json.dumps(report, ensure_ascii=False).encode())
     print("EPUB checks:", len(result), "attached:", report["attached"], "matches:",
-          sum(bool(r["public"] or r["index"]) for r in result), "indexers:", len(ids), "issues:", report["problems"])
+          sum(bool(r["public"] or r["index"] or r.get("catalogue")) for r in result), "indexers:", len(ids), "issues:", report["problems"])
 
 
 if __name__ == "__main__":

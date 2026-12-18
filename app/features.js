@@ -780,27 +780,34 @@ const MissingBooks=(()=>{
       empty('Set up EPUB discovery','Install the Pagewave EPUB search task on your Wizarrd server, then choose Refresh after its first check.');
     const local=new Map(state.books.filter(b=>b.absKey===bound&&!b.absUnavailable).map(b=>[b.absId,b]));
     const rows=data.rows.filter(r=>!r.item||local.has(r.item));
-    const hits=r=>[...r.public,...r.index];
-    const matches=rows.filter(r=>hits(r).length);
+    const hits=r=>[...r.public,...r.index,...(r.catalogue||[])];
+    const epub=r=>hits(r).some(h=>h.kind!=='store');
+    const matches=rows.filter(epub);
+    const stores=rows.filter(r=>hits(r).some(h=>h.kind==='store'));
     const shown=rows.filter(r=>[r.title,r.author].join(' ').toLowerCase().includes(query));
-    const sources=data.indexers.length?data.indexers.join(', '):'No ebook indexers active';
+    const sources=[...(data.catalogues||[]),...data.indexers].join(' · ')||'No ebook indexers active';
     const stamp=new Date(data.checked*1000).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
     const status=data.problems.length?'Some sources unavailable · '+data.problems.join(', '):
       Date.now()/1000-data.checked>1800?'Check the search task on your server. This report is over 30 minutes old.':'';
     const intro='<section class="epubReport" role="status"><h2>'+
-      (matches.length?matches.length+' '+(matches.length===1?'book has':'books have')+' possible matches':'No EPUB matches yet')+'</h2>'+
+      (matches.length?matches.length+' with possible EPUBs':'No EPUB matches yet')+
+      (stores.length?' · '+stores.length+' with store listings':'')+'</h2>'+
       '<p>'+rows.length+' without an EPUB · '+Number(data.attached)+' already attached · Last check '+esc(stamp)+'</p>'+
       '<small>Project Gutenberg · Standard Ebooks new releases · '+esc(sources)+'</small>'+
       (status?'<p class="gapSignal">'+esc(status)+'</p>':'')+
-      '<p>Search only. Check the edition and your right to use it before downloading.</p></section>';
+      (stores.length?'<p>Store prices are estimates. Check for a DRM-free EPUB before buying. Pagewave can’t open protected books.</p>':
+        '<p>Search only. Check the edition and your right to use it before downloading.</p>')+'</section>';
     if(!shown.length)return intro+(query?empty('No matching titles','Try another title or author.'):'');
-    const cards=shown.filter(r=>hits(r).length).map(r=>{
+    const cards=shown.filter(r=>hits(r).length).sort((a,b)=>Number(epub(b))-Number(epub(a))).map(r=>{
       const art=local.get(r.item)||r;
       const entries=hits(r).map(h=>'<li><div><strong>'+esc(h.title)+'</strong><small>'+
-        esc([h.source,h.author,h.size?diskSize(h.size):''].filter(Boolean).join(' · '))+'</small></div>'+
-        (h.ref?'<button class="gapSearch" data-do="wizOpen" data-reference="'+esc(h.ref)+'" aria-label="Open '+esc(h.title)+' at '+esc(h.source)+'">View edition ↗</button>':
+        esc([h.source,h.author,h.size?diskSize(h.size):''].filter(Boolean).join(' · '))+'</small>'+
+        (h.kind==='store'?'<small class="editionPrice">'+esc(h.price||'Check price')+' · EPUB export unconfirmed</small>':'')+'</div>'+
+        (h.ref?'<button class="gapSearch" data-do="wizOpen" data-reference="'+esc(h.ref)+'" aria-label="Open '+esc(h.title)+' at '+esc(h.source)+'">'+
+          (h.kind==='store'?'View in store':'View edition')+' ↗</button>':
           '<small>Review in Prowlarr</small>')+'</li>').join('');
-      return '<section class="gapSeries epubMatch">'+cover(art)+'<div><h3>'+esc(r.title)+'</h3><small>'+esc(r.author)+'</small><ul>'+entries+'</ul></div></section>';
+      return '<section class="gapSeries epubMatch">'+cover(art)+'<div><h3>'+esc(r.title)+'</h3><small>'+esc(r.author)+
+        (r.waiting?' · More searches pending':'')+'</small><ul>'+entries+'</ul></div></section>';
     }).join('');
     const rest=shown.filter(r=>!hits(r).length);
     return intro+cards+(rest.length?'<details class="epubList" '+(!cards?'open':'')+'><summary>Without matches · '+rest.length+'</summary>'+

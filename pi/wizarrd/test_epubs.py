@@ -94,6 +94,46 @@ class TestEPUB(unittest.TestCase):
         self.assertNotIn("never-forward", data)
         return {r["book"]:r for r in json.loads(data)["rows"]}
 
+    def test_catalogue_searches(self):
+        def get(url, params, timeout):
+            if url == ep.IA:
+                self.assertIn('NOT access-restricted-item:true', params['q'])
+                row = dict(title='Jane Eyre', creator='Charlotte Brontë', identifier='open-123',
+                           licenseurl='https://creativecommons.org/publicdomain/mark/1.0/', format=['EPUB'])
+                return Reply(dict(response=dict(docs=[row, dict(row, licenseurl=''),
+                    dict(row, **{'access-restricted-item': True}), dict(row, identifier='../other'),
+                    dict(row, format=['PDF'])])))
+            self.assertEqual(url, ep.APPLE)
+            row = dict(trackName='Jane Eyre', artistName='Charlotte Brontë', kind='ebook',
+                       price=4.99, currency='GBP', trackId=123, description="The novel of her life and the road home")
+            return Reply(dict(results=[row, dict(row, trackName='Jane Eyre: Study Guide'),
+                dict(row, kind='audiobook'), dict(row, artistName='Wrong Author'),
+                dict(row, description='Un roman en français'), dict(row, description='')]))
+
+        self.get = get
+        books = [dict(title=t,author='Charlotte Brontë') for t in
+                 ('01 Jane Eyre (Part 1 of 2) (Dramatized Adaptation)', 'Jane Eyre (2 of 2)')]
+        rows = [{},{}]
+        self.assertEqual(ep.discover(self,books,rows,[],1), [])
+        (ep.ROOT/'catalogues.json').write_text('{"archive":true,"apple":true}')
+        self.assertEqual(len(ep.discover(self,books,rows,[],2)), 2)
+        hits = rows[0]['catalogue']
+        self.assertEqual([h['ref'] for h in hits], ['ia:open-123','apple-gb:123'])
+        self.assertEqual(hits[1]['price'], 'Paid · £4.99')
+        self.assertEqual(rows[1]['catalogue'], hits)
+        self.get = None
+        self.assertEqual(len(ep.discover(self,books,rows,[],3)), 2)
+        self.assertEqual(rows[0]['catalogue'], hits)
+
+    def test_catalogue_failure_is_not_a_miss(self):
+        (ep.ROOT/'catalogues.json').write_text('{"apple":true}')
+        issues, rows = [], [{}]
+        self.get = None
+        ep.discover(self, [dict(title='Novel',author='A Writer')],rows,issues,1)
+        self.assertTrue(rows[0]['waiting'])
+        self.assertEqual(issues, ['Apple Books UK'])
+        self.assertEqual(json.loads((ep.ROOT/'catalogue-cache.json').read_text()), {})
+
     def test_existing_and_new(self):
         rows = self.scan()
         self.assertEqual(set(rows), {"1","3","4"})

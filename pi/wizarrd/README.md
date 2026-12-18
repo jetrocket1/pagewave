@@ -30,6 +30,21 @@ The timer checks for changes every ten minutes. The first run fetches public cat
 
 To stop further searches, run `systemctl --user disable --now pagewave-epubs.timer`. Restore the previous Compose mapping and recreate Wizarrd to remove report access. Stopping this task leaves your audiobook files and listening progress intact.
 
+### Additional ebook catalogues
+
+Version 7.25.1 adds two optional search sources directly to the Pi task. No new service or port is required. On a v7.25.0 installation, back up the previous script and replace only `/data/pagewave_epubs.py` in the mounted data directory. Upgrade Windows for the new prices and links. The approval module and timer are unchanged.
+
+To opt in, create `/data/pagewave-epubs/catalogues.json` after the first run. Use a private file readable by Wizarrd. Each enabled source receives title and author queries from the Wizarrd container. These requests go directly to the services, outside any separate Prowlarr VPN configuration.
+
+```json
+{"archive": true, "apple": true}
+```
+
+- **archive** searches Internet Archive metadata for unrestricted EPUB records with public-domain or Creative Commons markers. The user reviews the edition and licence.
+- **apple** uses the [Apple Search API](https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/Searching.html) for UK ebook store listings and indicative prices. The UK shop includes translations. The task looks for common English words in each listing description and discards the description. This can miss valid editions or include a translation, so check the language before purchase. These are separate from confirmed file formats. The task never buys or downloads a book.
+
+The timer processes up to six new catalogue requests per pass and caches completed searches, including empty results. Multipart titles can share a single search. Failures remain pending. To disable a source set its value to false. To refresh cached listings, move `catalogue-cache.json` out of the cache directory while the task is idle. Run `systemctl --user start pagewave-epubs.service` to check the next batch. The Windows Refresh button reads the most recent report.
+
 ## GraphicAudio grouping
 
 The [v7.17.0 add-on](https://github.com/jetrocket1/pagewave/releases/tag/v7.17.0) is optional for an existing Pagewave 7.16 installation with Wizarrd 0.15.31. Only Wizarrd changes. See the [listener examples](../../docs/wizarrd.md#multipart-graphicaudio-books). The add-on writes the series into the new book’s `metadata.json` before the scan. Keep Audiobookshelf’s metadata.json scanner enabled. No API key or new network service is required.

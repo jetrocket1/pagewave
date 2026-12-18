@@ -83,6 +83,7 @@ dialog:has(.releaseSheet){width:min(640px,92vw)}
 .epubReport small,.epubList span,.epubList small{color:var(--muted)}
 .epubMatch li,.epubMatch li:has(.gapSearch){grid-template-columns:minmax(0,1fr) auto}
 .epubMatch li>div{user-select:text}
+.epubMatch .editionPrice{color:var(--terra);font-weight:600;margin-top:5px}
 .epubList summary{cursor:pointer;font-weight:600;padding:10px 0}
 .epubList>div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:15px;align-items:center;padding:14px 0;font-size:14px;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .gapVolume{font-variant-numeric:tabular-nums;color:var(--terra);font-weight:600}

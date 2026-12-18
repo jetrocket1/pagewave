@@ -138,8 +138,10 @@ Leave **Import alerts** on for a completion or problem notice. When Pagewave is 
 On Windows open **My Library → Series → Missing books → EPUBs**. This requires pairing and the [optional server task](../pi/wizarrd/README.md#epub-search-task). It checks existing audiobooks once and picks up new downloads, including individual series volumes. It skips books with an attached EPUB. **Refresh** reloads the last report without submitting more searches.
 
 - **View edition** opens a public catalogue page. The server checks the [Project Gutenberg catalogue](https://www.gutenberg.org/ebooks/offline_catalogs.html) and [Standard Ebooks new releases](https://standardebooks.org/feeds) locally. Most modern commercial titles are outside those collections.
+- With the [optional catalogue indexers](../pi/wizarrd/README.md#additional-ebook-catalogues), **View edition** also opens Internet Archive records listed with an EPUB, a public-domain or Creative Commons marker and no access restriction. Verify that the file is available and the licence applies before using it.
+- **View in store** opens an Apple Books UK listing. Check the edition and language on the listing. The price reflects the last search and may change. These listings are counted separately. A purchase may only work in the store’s reader. Check for an exportable DRM-free EPUB before paying for use with Pagewave.
 - **Review in Prowlarr** identifies a possible match from an enabled ebook indexer. Compare the title, author, language, volume and edition. Only obtain files you have permission to use. This feature never requests a download or import.
-- **No ebook indexers active** means no configured and enabled source advertises the ebook category. An audiobook-only source won’t be queried for EPUBs. The report shows any unavailable sources and when the check ran.
+- **No ebook indexers active** means no configured and enabled source advertises the ebook category. An audiobook-only source won’t be queried for EPUBs. These optional catalogue searches run independently of Prowlarr. The report shows any unavailable sources and when the check ran.
 
 To share a compatible EPUB across devices, place it beside the correct audiobook on your server and let Audiobookshelf scan. Refresh Pagewave and open the book’s reader. An attached EPUB drops out of the search list on the next server check.
 

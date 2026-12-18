@@ -312,7 +312,7 @@ async function decodeWaveform(view){
 }
 function syncWaveform(){
   const b=current();
-  if(!b||playerInfo.hidden||state.playerOptions?.waveform===false||displayedRange?.book!==b){
+  if(!b||mini||state.playerOptions?.waveform===false||displayedRange?.book!==b){
     if(waveView)stopWaveform();
     return;
   }

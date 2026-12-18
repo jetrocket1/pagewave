@@ -59,7 +59,7 @@ $('libraryFilters').addEventListener('toggle',async e=>{
   }catch{ /* Disconnected libraries can still filter by download status. */ }
 });
 
-const homeWidgets={current:'Continue listening',progress:'In progress',series:'Next in your series',journey:'Reading journey',added:'Recently added',fav:'Favourites',queue:'Play queue'};
+const homeWidgets={current:'Continue listening',series:'Your series',picks:'Picked for you',progress:'In progress',releases:'Coming soon',journey:'Reading journey',added:'Recently added',fav:'Favourites',queue:'Play queue'};
 function homeLayout(){
   const pref=state.dashboard||{};
   const order=[...new Set([...(pref.order||[]),...Object.keys(homeWidgets)])].filter(id=>Object.hasOwn(homeWidgets,id));
@@ -71,10 +71,12 @@ function homePreferences(){
     '<label class="field">Pagewave personality<select id="homeTone">'+Welcome.tones.map(t=>'<option>'+t+'</option>').join('')+'</select></label><small id="tonePreview"></small>'+
     '<label class="turnChoice"><input id="suggest" type="checkbox" '+(draft.suggest===false?'':'checked')+'> Suggest a listen for the time I have</label>'+
     '<label class="turnChoice"><input id="byVoice" type="checkbox" '+(draft.byVoice?'checked':'')+'> Remember speed by narrator</label>'+
+    '<label class="field">Daily goal (minutes)<input type="number" id="dailyMinutes" min="1" max="1440" required value="'+Edition.goal(draft)+'"></label>'+
     Rooms.options(draft)+
     '<label class="field">Open at startup<select id="homeStart"><option value="home">Home</option><option value="all">My Library</option><option value="case">My bookcase</option></select></label>'+
     '<div id="homeRows"></div><small>Empty sections stay hidden until you have books for them.</small>','Save',form=>{
       if(draft.order.every(k=>draft.hidden.includes(k))){toast('Choose at least one Home section.');return false;}
+      draft.dailyMinutes=Number($('dailyMinutes').value);
       draft.name=form.get('name').trim().slice(0,48);
       draft.suggest=$('suggest').checked;draft.byVoice=$('byVoice').checked;
       draft.room=$('roomScene').value;draft.night=$('nightLight').checked;
@@ -121,29 +123,33 @@ function renderHome(){
   const listening=books.filter(Library.inProgress).sort((a,b)=>b.played-a.played);
   const recent=books.slice().sort((a,b)=>b.added-a.added);
   const transfer=audio.paused&&Welcome.handoff(listening[0]);
-  const groupsWithProgress=Library.seriesGroups(books).filter(g=>g.next&&g.books.some(b=>b.done));
+  const allSeries=Library.seriesGroups(books);
+  const groupsWithProgress=allSeries.filter(g=>g.next&&g.books.some(b=>b.done));
   const latest=g=>Math.max(...g.books.filter(b=>b.done).map(b=>b.played||0));
   const upcoming=groupsWithProgress.sort((a,b)=>latest(b)-latest(a)).map(g=>g.next).filter(b=>!Library.inProgress(b));
   const lead=(transfer?listening[0]:current()&&(isPlaying(current())||Library.inProgress(current()))?current():listening[0])||upcoming[0]||recent.find(b=>!b.done&&!b.dnf);
   const enabled=k=>!pref.hidden.includes(k);
-  const groups={progress:listening.filter(b=>!enabled('current')||lead!==b),series:upcoming,added:recent,fav:books.filter(b=>b.fav),queue:state.upNext.map(book).filter(Boolean)};
+  const series=Edition.seriesPicks(allSeries,lead),picks=recommendations(books,lead,allSeries);
+  const groups={progress:listening.filter(b=>!enabled('current')||lead!==b),series,picks:picks.filter(b=>!enabled('series')||!series.slice(0,12).includes(b)),added:recent,fav:books.filter(b=>b.fav),queue:state.upNext.map(book).filter(Boolean)};
   const {seconds,finished}=Library.readingYear(state.activity,new Date().getFullYear());
   const link=(key,label)=>'<button '+(key==='queue'?'data-do="upNext"':'data-do="nav" data-id="'+key+'"')+'>'+label+icon('right')+'</button>';
   const jacket=b=>'<button class="homeCover" data-do="details" aria-label="Open '+esc(b.title)+'">'+cover(b)+'</button>';
-  const row=(key,list)=>!list.length?'':'<section class="homeGroup"><div class="homeHead"><h2>'+homeWidgets[key]+'</h2>'+
-    link(key==='added'?'all':key,'See all')+'</div><div class="homeStrip">'+list.slice(0,12).map(b=>
+  const row=(key,list)=>!list.length?'':'<section class="homeGroup" data-home="'+key+'"><div class="homeHead"><h2>'+homeWidgets[key]+'</h2>'+
+    link(key==='picks'?'discover':key==='added'?'all':key,'See all')+'</div><div class="homeStrip">'+list.slice(0,12).map(b=>
     '<div data-id="'+esc(b.id)+'">'+jacket(b)+'<button data-do="details" title="'+esc(b.title)+'">'+esc(b.title)+'</button><small>'+
     esc(key==='series'?b.series+(b.volume!=null?' · Book '+b.volume:''):b.author||left(b))+'</small></div>').join('')+'</div></section>';
   area.className='dashboard';
   area.innerHTML=pref.order.filter(enabled).map(key=>{
+    if(key==='releases')return Edition.releases();
     if(key==='current')return !lead?'':'<section class="homeLead" data-id="'+esc(lead.id)+'">'+jacket(lead)+
       '<div><h2>'+esc(lead.title)+'</h2><small>'+esc(transfer?'Last heard on '+transfer+' · '+clock(lead.pos):Welcome.line(pref.tone,lead))+'</small><span>'+esc([lead.author,lead.narrator&&'Narrated by '+lead.narrator].filter(Boolean).join(' · '))+
       '</span><div class="homeTrack"><progress max="100" aria-label="Book progress" value="'+percent(lead)+'"></progress><small>'+left(lead)+'</small></div>'+
-      '<button class="primary" data-do="play">'+homePlayLabel(lead)+'</button></div></section>';
+      '<button class="primary" data-do="play">'+homePlayLabel(lead)+'</button> <button class="edMore" data-do="details">Book details'+icon('right')+'</button>'+Edition.greeting(pref)+'</div></section>';
     if(key==='journey')return '<section class="homeJourney"><div class="homeHead"><h2>Reading journey</h2>'+link('stats','Statistics')+'</div><div><b>'+finished.length+'</b> books this year <b>'+Math.floor(seconds/3600)+'h '+Math.floor(seconds/60)%60+'m</b> listened <b>'+Library.streaks(state.activity.days).current+'</b> day streak</div></section>';
     return row(key,groups[key]);
   }).join('');
   Rooms.paint(pref,lead);
+  Edition.home(lead);
   Habits.suggestions(area);
   if(!books.length||!area.childElementCount)area.innerHTML='<div class="welcome"><img src="shelf.svg" alt=""><h2>'+(books.length?'Choose your next listen':'Build your bookshelf')+'</h2><p>'+(books.length?'Browse your library or customise Home.':'Add your first audiobook to get started.')+'</p>'+link('all','Open library')+'</div>';
 }
@@ -156,7 +162,8 @@ function refreshHome(b){
     if(isPlaying(b)&&!state.dashboard?.hidden?.includes('current'))renderHome();
     return;
   }
-  lead.querySelector('progress').value=percent(b);
+  Edition.refreshGoal(lead);
+  lead.querySelector('.homeTrack progress').value=percent(b);
   lead.querySelector('.homeTrack small').textContent=left(b);
   const btn=lead.querySelector('[data-do=play]');
   if(btn.dataset.playing!==String(isPlaying(b))){

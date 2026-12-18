@@ -273,6 +273,7 @@ const MissingBooks=(()=>{
   function notifyImport(outcome,title,detail=''){
     if(state.importAlerts===false)return;
     noticeKind=outcome;
+    if(outcome!=='ready')Edition.event(outcome==='imported'?'Import complete':'Import needs attention',title,'activityList');
     $('importHeading').textContent=({ready:'Ready to import',imported:'Import complete',attention:'Import needs attention'})[outcome];
     $('importTitle').textContent=title;
     $('importDetail').textContent=detail;
@@ -318,10 +319,11 @@ const MissingBooks=(()=>{
     try{
       const data=await call('wizRelease',{...args(),action:'activity'});
       if(!current()||$('listenerPanel').open)return;
-      if(data?.paired===false||data?.linked===false){delay=0;dismiss();return;}
+      if(data?.paired===false||data?.linked===false){Edition.transfers([]);delay=0;dismiss();return;}
       if(data?.state!=='activity')throw new Error('Activity unavailable');
       const library=new Set(state.books.filter(b=>b.absKey===id&&!b.absUnavailable).map(b=>b.absId));
       const rows=data.rows.filter(r=>r.single||r.anchors.some(item=>library.has(item)));
+      Edition.transfers(rows);
       const running=rows.some(r=>transferStates.has(r.status));
       delay=running?4:8;
       if(!running&&!(page==='series'&&view==='activity'))delay=30;
@@ -345,6 +347,7 @@ const MissingBooks=(()=>{
     }catch{
       if(current()){
         const paint=!offline&&view&&result?.paired;
+        if(!offline)Edition.event('Activity unavailable','Check the Wizarrd connection.','connect');
         offline=true;delay=20;
         if(paint)repaint();
       }
@@ -608,7 +611,7 @@ const MissingBooks=(()=>{
         let status;
         try{status=await call('wizStatus',args());}
         catch(e){toast(e.message);return;}
-        if(id!==account()||switchingListener||dialog.open||$('libraryPages').hidden)return;
+        if(id!==account()||switchingListener||dialog.open||($('libraryPages').hidden&&page!=='discover'))return;
         if(!status.paired){
           navigate('series');view='missing';load();
           toast(status.linked?'Choose Pair downloads to enable catalogue search.':'Choose Connect Wizarrd to enable catalogue search.');
@@ -704,6 +707,7 @@ const MissingBooks=(()=>{
     const hits=r=>[...r.public,...r.index,...(r.catalogue||[])];
     const epub=r=>hits(r).some(h=>h.kind!=='store');
     const matches=rows.filter(epub);
+    Edition.epubs(matches);
     const stores=rows.filter(r=>hits(r).some(h=>h.kind==='store'));
     const shown=rows.filter(r=>[r.title,r.author].join(' ').toLowerCase().includes(query));
     const sources=[...(data.catalogues||[]),...data.indexers].join(' · ')||'No ebook indexers active';
@@ -749,7 +753,7 @@ const MissingBooks=(()=>{
     const button=(action,label,cls='secondary')=>'<button class="'+cls+'" data-do="'+action+'">'+label+'</button>';
     const empty=(title,text,buttons='')=>'<div class="seriesEmpty" role="status"><h2>'+title+'</h2><p>'+text+'</p>'+buttons+'</div>';
     if(!bound)return empty('Connect Audiobookshelf','Sync your library with Audiobookshelf to see which volumes you’re missing.',button('connections','Connections','primary'));
-    if(loading)return empty('Checking your series…','Reading the latest catalogue from Wizarrd.');
+    if(loading)return empty('Checking your series…','Reading the latest catalogue from Wizarrd.','<div class="edLoading" aria-hidden="true"></div>');
     const open=button('wizOpen','Open Wizarrd',result?.paired?'gapLink':'secondary');
     const pairing=result?.paired?'':button('wizPair','Pair downloads','primary');
     const refresh=button('wizReload','Refresh');
@@ -795,7 +799,7 @@ function showSeries(query){
   }
   container.innerHTML=tabs+groups.map(g=>{
     const completed=g.books.filter(b=>b.done).length;
-    return '<section class="sequence"><div class="seriesHeading"><h3>'+esc(g.name)+'</h3><small>'+completed+' of '+g.books.length+' finished</small>'+
+    return '<section class="sequence">'+Edition.series(g,completed)+'<div class="seriesHeading"><h3>'+esc(g.name)+'</h3><small>'+completed+' of '+g.books.length+' finished</small>'+
       '<button class="seriesMap" data-ex="map" data-key="'+esc(g.name)+'">Reading map</button>'+
       '<button class="seriesQueue" data-do="queueSeries" data-id="'+g.books[0].id+'" title="Queue remaining volumes after the last finished book">'+icon('queue')+'Queue series</button></div>'+
       (missingVolumes(g.books).length?'<p class="seriesGaps">Missing volumes · '+missingVolumes(g.books).join(', ')+'</p>':'')+

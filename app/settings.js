@@ -114,7 +114,7 @@ const preferenceGroups=[
   ['Personalisation','paint',['profiles','navigation','customise','sidebar','homePrefs','appearance','casePrefs']],
   ['Listening','phones',['playbackPrefs','studio','ambience','tracking']],
   ['Library & files','library',['folders','libraryTools','storage','downloads']],
-  ['Connections','cloud',['connections','wizHealth','sharePanel']],
+  ['Connections','cloud',['serverDashboard','connections','wizHealth','sharePanel']],
   ['Pagewave','settings',['updates','help']]
 ];
 const settingsKeywords={customise:'theme dark mode true black fonts colours',appearance:'read text pages margins font',sidebar:'navigation shortcuts pin hide',homePrefs:'dashboard widgets greeting startup name',casePrefs:'decorations shelf wood',playbackPrefs:'skip rewind volume timer controls chapters speed smart resume headset waveform',tracking:'reset annual goals pause statistics',libraryTools:'relink restore backup moved',connections:'google drive audiobookshelf jellyfin server dashboard pi companion wizarrd',sharePanel:'fire tv android sharing sync',studio:'equaliser equalizer normalisation voice enhancement',ambience:'soundscapes background rain waves fire'};
@@ -172,7 +172,7 @@ function commandList(query){
     for(const [menu,commands] of playerCommands())for(const [key,name,symbol,run] of commands)add(name,menu,symbol,run,'','tool:'+key);
   }
   for(const [id,[label,symbol]] of sidebarItems()){
-    if(['label','history','shelfGroup','queue','scan','mystery','settings'].includes(id))continue;
+    if(['label','listening','collectionGroup','manageGroup','activity','downloads','history','shelfGroup','queue','scan','mystery','settings'].includes(id))continue;
     add(label,'Go to',symbol,visit(()=>id==='desk'?openDesk():navigate(id.replace(/^shelf-/,''))),id==='all'?'my library':'','nav:'+id);
   }
   add('Settings','Pagewave','settings',()=>showSettings());

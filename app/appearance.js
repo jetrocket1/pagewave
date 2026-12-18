@@ -4,6 +4,14 @@ function palette(paper,controls,ink,muted,pine,green,gold,dark=false){
   return {paper,controls,ink,muted,pine,green,gold,dark};
 }
 const schemes={
+  Adaptive:palette('#141b20','#202b32','#faf6eb','#bcc7ca','#0d1418','#f4c58d','#f4c58d',true),
+  'Midnight Luxe':palette('#1b1b20','#28282e','#fff6e8','#c9c3bd','#121216','#ebcda2','#ebcda2',true),
+  Obsidian:palette('#000000','#101012','#ffffff','#bbbbbf','#000000','#d8dce5','#f2f3fa',true),
+  'Emerald Library':palette('#112722','#1d3831','#f4f1df','#bacac2','#241e19','#e7bc77','#e7bc77',true),
+  'Royal Archive':palette('#101a34','#1d2b4a','#faf5e9','#bfcbdb','#0b1123','#ecc16d','#ecc16d',true),
+  Cosmic:palette('#201830','#302447','#f7f2ff','#cbc1df','#150f23','#a0cdff','#ccadff',true),
+  Parchment:palette('#f5ebd6','#fff8e8','#402b1b','#735940','#402f25','#84451f','#f4cc95'),
+  Nordic:palette('#f6f8fa','#ffffff','#233446','#526476','#233344','#355c80','#b0d8ff'),
   Evergreen:palette('#faf8f1','#fffef9','#203730','#63695e','#183f36','#21604b','#f1bf79'),
   Coast:palette('#eef6fa','#fbfdff','#19374e','#506877','#143959','#146497','#9ee1ed'),
   Blush:palette('#fff3f1','#fffbfa','#492839','#795764','#572b41','#a1365a','#ffbfaa'),
@@ -51,9 +59,10 @@ function applyLook(look=state.look){
   const root=document.documentElement;
   const paper=document.body.dataset.paper;
   const fixed=!mini&&Object.hasOwn(papers,paper);
-  const p=fixed?papers[paper]:schemes[look.scheme];
+  const base=fixed?papers[paper]:schemes[look.scheme];
+  const p=base===schemes.Adaptive&&window.Edition?Edition.adaptive(base):base;
   root.dataset.tone=p.dark?'dark':'light';
-  root.toggleAttribute('data-black',p===schemes.Black);
+  root.toggleAttribute('data-black',p===schemes.Black||p===schemes.Obsidian);
   root.dataset.scheme=look.scheme;
   root.classList.toggle('modern',look.modern);
   root.classList.toggle('noBoards',!look.boards);
@@ -82,7 +91,8 @@ function customise(){
   const colours=Object.entries(accents).map(([name,value])=>
     `<button type="button" title="${name}" aria-label="${name}" data-accent="${value}" style="--swatch:${value||'var(--natural)'}">${icon('check')}</button>`).join('');
   modal('Appearance',`<div id="lookPanel">
-    <h4>Colour scheme</h4><div class="schemes">${choices}</div>
+    <div><h4>Colour scheme</h4><div class="schemes">${choices}</div></div>
+    <div>
     <h4>Accent colour <small id="colourName"></small></h4>
     <div class="accents">${colours}<label title="Pick a custom colour">${icon('plus')}<input id="customColour" type="color" aria-label="Custom accent colour"></label></div>
     <small>Pagewave adjusts your colour for contrast.</small>
@@ -92,7 +102,7 @@ function customise(){
     <h4><label for="coverSize">Shelf view</label><small id="sizeLabel"></small></h4>
     <input id="coverSize" type="range" min="120" max="230" aria-label="Cover size">
     <div class="marginEnds"><small>Smaller covers</small><small>Larger covers</small></div>
-    <label class="turnChoice"><input type="checkbox" id="boards">Show wooden shelves</label>
+    <label class="turnChoice"><input type="checkbox" id="boards">Show wooden shelves</label></div>
     </div>
     <div class="actions"><button type="button" id="resetLook">Reset</button>
     <button type="button" class="secondary" data-do="close">Cancel</button>

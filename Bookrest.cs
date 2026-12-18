@@ -278,6 +278,7 @@ sealed partial class Bookrest : Form {
                     if(op=="wizAlert"){AlertImport(Sources.S(args,"outcome"));result=true;}
                     else if(op=="checkAudio")result=await CheckTrack(args);
                     else if(op=="cancelAudioCheck"){if(audioCheck!=null)audioCheck.Cancel();result=true;}
+                    else if(op=="coverTint")result=await Task.Run(()=>covers.Tint(Sources.S(args,"src")));
                     else if(op=="waveTile")result=await WaveTile(args);
                     else if(op=="attach"){
                         if(path==null||!path.EndsWith(".epub",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Choose an EPUB file.");

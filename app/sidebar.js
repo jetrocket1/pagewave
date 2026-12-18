@@ -1,5 +1,6 @@
 'use strict';
 
+const headings=new Set(['listening','collectionGroup','manageGroup']);
 const Sidebar=(()=>{
   function layout(raw,shelves){
     const simple=raw?.simple??!Array.isArray(raw?.menu);
@@ -14,14 +15,18 @@ const Sidebar=(()=>{
     }
     if(simple)defaults.menu.unshift('home');
     else defaults.menu.push('home');
-    const result={simple,collapsed:!!raw?.collapsed};
+    const classic=!simple||Array.isArray(raw?.menu)&&!raw.menu.some(id=>headings.has(id));
+    if(!classic)defaults.menu=['home','all','discover','case','listening','progress','fav','queue','desk',
+      'collectionGroup','series','shelfGroup','stats','manageGroup','downloads','activity','label','history'];
+
+    const result={simple,collapsed:!!raw?.collapsed,folded:list(raw?.folded).filter(id=>headings.has(id))};
     result.pins=[...new Set(list(raw?.pins).filter(id=>typeof id==='string'&&id.length<=120))];
     for(const [key,ids] of Object.entries(defaults)){
       const allowed=new Set(ids);
       result[key]=[...new Set([...list(raw?.[key]).filter(id=>allowed.has(id)),...ids])];
     }
     const valid=new Set(Object.values(defaults).flat());
-    const hidden=raw?.hidden??(simple?['progress','label','series','history']:[]);
+    const hidden=raw?.hidden??(simple?['label','history']:[]);
     result.hidden=[...new Set(list(hidden).filter(id=>id!=='settings'&&valid.has(id)))];
     return result;
   }
@@ -37,7 +42,8 @@ if(typeof module!=='undefined')module.exports=Sidebar;
 
 function sidebarItems(){
   return new Map([
-    ['home',['Home','home']],
+    ['home',['Home','home']],['discover',['Discover','search']],['downloads',['Downloads','download']],
+    ['activity',['Activity','bell']],['listening',['Listening','phones']],['collectionGroup',['Collection','library']],['manageGroup',['Manage','settings']],
     ...filters.map(([id,name,symbol])=>[id,[name,symbol]]),
     ['queue',['Play queue','queue']],['label',['Library heading','list']],
     ['series',['Series','series']],['case',['My bookcase','bookcase']],['stats',['Statistics','stats']],
@@ -92,6 +98,9 @@ function renderSidebar(books){
   $('collapseNav').setAttribute('aria-expanded',String(!layout.collapsed));
   $('collapseNav').title=layout.collapsed?'Expand sidebar':'Collapse sidebar';
   $('collapseNav').setAttribute('aria-label',$('collapseNav').title);
+  if(layout.simple){
+    items.set('series',['My series','series']);items.set('stats',['Reading journey','stats']);
+  }
   if(layout.simple)items.set('all',['My Library','library']);
   const counts=new Map(filters.map(([id,,,f])=>[id,books.filter(f).length]));
   counts.set('series',new Set(books.filter(b=>b.series).map(b=>b.series.trim().toLowerCase().replace(/\s+/g,' '))).size);
@@ -102,12 +111,22 @@ function renderSidebar(books){
   const lists={menu:$('nav'),history:$('historyNav'),shelves:$('shelves'),tools:document.querySelector('.sideActions')};
   for(const [group,parent] of Object.entries(lists)){
     parent.dataset.sideList=group;
+    let folded=false;
     const rows=layout[group].map(id=>{
       let node=elements[id];
       if(!node){
         const [name,symbol]=items.get(id),n=counts.get(id);
         node=document.createElement('button');
-        node.dataset.do=id==='desk'?'desk':'nav';
+        if(headings.has(id)){
+          node.className='sectionSwitch';
+          node.setAttribute('aria-expanded',!layout.folded.includes(id));
+          node.onclick=()=>{
+            layout.folded=layout.folded.includes(id)?layout.folded.filter(k=>k!==id):[...layout.folded,id];
+            state.sidebar=layout;renderSidebar(state.books);saved();
+            parent.querySelector('[data-side='+id+']')?.focus();
+          };
+        }else if(id==='activity')node.dataset.ed=id;
+        else node.dataset.do=['desk','downloads'].includes(id)?id:'nav';
         node.dataset.id=group==='shelves'?id.slice(6):id;
         if(page===node.dataset.id)node.setAttribute('aria-current','page');
         node.innerHTML=icon(symbol)+'<span title="'+esc(name)+'">'+esc(name)+'</span>'+(n?'<small>'+n+'</small>':'');
@@ -115,7 +134,9 @@ function renderSidebar(books){
       node.dataset.side=id;
       node.title=items.get(id)[0];
       if(node.tagName==='BUTTON')node.setAttribute('aria-label',node.title);
-      node.hidden=hidden.has(id)||(id==='history'&&layout.history.every(k=>hidden.has(k)));
+      const section=headings.has(id);
+      if(section)folded=!layout.collapsed&&!hidden.has(id)&&layout.folded.includes(id);
+      node.hidden=hidden.has(id)||(section?layout.collapsed:folded)||(!ownerActive()&&['downloads','manageGroup'].includes(id))||(id==='history'&&layout.history.every(k=>hidden.has(k)));
       return node;
     });
     parent.replaceChildren(...rows);
@@ -125,6 +146,14 @@ function renderSidebar(books){
   elements.label.hidden=label<0||!menu.slice(label+1).some(k=>k!=='shelfGroup');
   sidebarGroups();
   showSidePins();
+  window.Edition?.badge();
+  const connection=$('edConnection');
+  connection.hidden=!ownerActive()||!state.absSync?.account;
+  if(!connection.hidden&&connection.account!==state.absSync.account){
+    connection.account=state.absSync.account;
+    connection.textContent='Audiobookshelf';
+    connection.title='Open connections';
+  }
   if(layout.simple&&libraryPages.includes(page)&&!$('nav').querySelector(':scope > [aria-current]:not([hidden])')){
     const library=$('nav').querySelector('[data-side=all]');
     if(!library.hidden)library.setAttribute('aria-current','page');
@@ -150,7 +179,7 @@ function bindSidebarDrag(root,scroller,apply){
       if(x<bounds.left||x>bounds.right||y<bounds.top-8||y>bounds.bottom+8)return;
       const vertical=group!=='tools'||root.id==='sideRows';
       for(const candidate of parent.children){
-        if(candidate.hidden)continue;
+        if(candidate.hidden||!candidate.offsetHeight)continue;
         const rect=candidate.getBoundingClientRect();
         after=vertical?y>rect.top+rect.height/2:x>rect.left+rect.width/2;
         target=candidate;
@@ -300,7 +329,7 @@ function selectNavigation(preset){
     const previous=layouts[old].sidebar;
     sidebar.shelves=previous.shelves;
     sidebar.hidden.push(...previous.hidden.filter(k=>k.startsWith('shelf-')));
-    if(preset==='simple')sidebar.hidden.push('stats','desk','queue','fav','scan','mystery');
+    if(preset==='simple')sidebar.hidden.push('progress','series','listening','manageGroup','collectionGroup','downloads','activity','stats','desk','queue','fav','scan','mystery');
     if(preset==='power'){
       sidebar.menu=sidebar.menu.filter(k=>k!=='home');
       sidebar.menu.unshift('home');

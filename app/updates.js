@@ -14,6 +14,7 @@ function startUpdates(info){
 function updateBadge(){
   const u=updateInfo;
   $('updateBadge').textContent=u.prepared?'Ready':u.available?'v'+u.latest:updateError?'Retry':'';
+  window.Edition?.badge();
   $('updates').classList.toggle('hasUpdate',u.available);
   $('updateStatus').textContent=$('updateBadge').textContent||'Check for releases & set automatic checks';
 }

@@ -39,11 +39,21 @@ function drawCaption(source){
   source.limit={section,index,offset:token.index+token[0].length};
   const line=$('captionLine');
   // Keep words in place between phrase breaks and carry a little context forward.
-  line.innerHTML=tokens.slice(Math.max(0,12*Math.floor(i/12)-4),i+1).map((t,j,list)=>
+  const context=$('captionSize').getAttribute('aria-pressed')==='true'?32:4;
+  line.innerHTML=tokens.slice(Math.max(0,12*Math.floor(i/12)-context),i+1).map((t,j,list)=>
     j===list.length-1?'<mark>'+esc(t[0])+'</mark>':esc(t[0])).join(' ');
   line.scrollTop=line.scrollHeight;
   $('captionTiming').textContent=b.reader.points?.length>1?'Synced EPUB':'Estimated timing';
 }
+$('captionSize').onclick=()=>{
+  const btn=$('captionSize'),expanded=btn.getAttribute('aria-pressed')!=='true';
+  btn.setAttribute('aria-pressed',expanded);
+  btn.textContent=expanded?'Fewer lines':'More lines';
+  if(captionSource?.doc){
+    captionSource.word=null;
+    syncCaptions(current());
+  }
+};
 $('captionToggle').onclick=()=>{
   state.captions=!state.captions;saved();syncCaptions(current());
 };

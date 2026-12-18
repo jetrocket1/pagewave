@@ -81,7 +81,6 @@ function setExpanded(open){
     $('toggle').focus({preventScroll:true});
   }else{
     syncCaptions(null);
-    stopWaveform();
     exitZoom();
     if(current())showTimeline(current());
     $('seekHint').hidden=true;
@@ -142,7 +141,7 @@ function showTimes(elapsed){
     scrubber.setAttribute('aria-valuetext',at+' in book');
   }
   fill(scrubber);
-  if(!playerInfo.hidden)waveGraphic.style.setProperty('--played',scrubber.style.getPropertyValue('--fill'));
+  waveGraphic.style.setProperty('--played',scrubber.style.getPropertyValue('--fill'));
 }
 function showTimeline(b){
   const range=Library.timeline(queue,b.pos,b.duration,state.chapterTime);
@@ -165,6 +164,10 @@ function showTimeline(b){
     scrubber.value=range.elapsed;
     scrubber.setAttribute('aria-label',range.zoom?'Fine seek in book':range.local?'Chapter '+(range.index+1)+' of '+queue.length+' position':'Book position');
     showTimes(range.elapsed);
+    if(playerInfo.hidden){
+      syncWaveform();
+      Edition.ticks(b,range,queue);
+    }
   }
   return queue[range.index];
 }
@@ -239,7 +242,14 @@ function updatePlayer(){
   if(!playerInfo.hidden)showPlayingBook(b);
   if(!b)return;
   $('now').innerHTML=cover(b)+'<div class="meta"><div class="nowLabel"><strong>'+esc(b.title)+'</strong><i id="dockSave" class="saveMark" role="img" hidden></i></div><span></span></div>';
+  $('player').classList.toggle('audible',isPlaying(b));
+  for(const button of document.querySelectorAll('.edSeries [data-do=play]')){
+    const item=book(button.dataset.id);
+    const playing=isPlaying(item);
+    button.innerHTML=icon(playing?'pause':'play')+(playing?'Pause':item.pos?'Continue series':button.dataset.label);
+  }
   refreshPlayerArt(b);
+  Edition.art(b);
   $('now').title=mini?'Return to library':b.title+' · View chapters';
   $('toggle').innerHTML=icon(isPlaying(b)?'pause':'play');
   $('toggle').title=isPlaying(b)?'Pause':'Play';

@@ -115,6 +115,8 @@ Source: "{#Payload}\app\story-scenes.js"; DestDir: "{app}\app"; Flags: ignorever
 Source: "{#Payload}\app\environments.js"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\environments.css"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\navigation.js"; DestDir: "{app}\app"; Flags: ignoreversion
+Source: "{#Payload}\app\edition.js"; DestDir: "{app}\app"; Flags: ignoreversion
+Source: "{#Payload}\app\edition.css"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\navigation.css"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\portraits.js"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\profiles.js"; DestDir: "{app}\app"; Flags: ignoreversion

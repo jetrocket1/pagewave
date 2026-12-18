@@ -2,7 +2,7 @@
 // The owner keeps the original library. Listeners store personal data keyed by stable book ID.
 // Shared fields are explicitly listed so new private fields cannot leak into other profiles.
 const Profiles=(()=>{
-  const shared=new Set('id title author narrator genre series volume seriesEdited narratorEdited tracks duration cover customCover added provider remote offline'.split(' '));
+  const shared=new Set('id title author narrator genre synopsis series volume seriesEdited narratorEdited tracks duration cover customCover added provider remote offline'.split(' '));
   function open(raw){
     if(raw?.householdVersion===1)return raw;
     return {householdVersion:1,owner:{id:'owner',name:'Owner',avatar:'library'},library:raw||{},members:[],ask:false};

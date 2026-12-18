@@ -70,6 +70,8 @@
 <script defer src="player.js"></script>
 <script defer src="connect.js"></script>
 <link rel="stylesheet" href="connect.css">
+<link rel="stylesheet" href="edition.css">
+<script defer src="edition.js"></script>
 </head>
 <body>
 <aside>
@@ -93,6 +95,7 @@
     </nav>
     <nav id="sidePins" aria-label="Pinned shortcuts" hidden></nav>
   </div>
+  <button id="edConnection" data-ed="connect" hidden></button>
   <div class="sideActions">
     <button id="settings" aria-haspopup="dialog" data-icon="settings" title="Settings (Ctrl+,)"><span>Settings<small id="updateBadge"></small></span></button>
     <button id="mystery" class="icon" data-do="mystery" data-icon="shuffle" aria-label="Mystery pick" title="Mystery pick" aria-haspopup="dialog"></button>
@@ -138,6 +141,7 @@
     </section>
     <section><h3>Pagewave</h3>
       <button data-do="wizHealth" data-icon="search"><span>Search health<small>Wizarrd sources and response times</small></span></button>
+      <button data-do="serverDashboard" data-icon="cloud"><span>Server dashboard<small>Audiobookshelf, Companion, Wizarrd, Prowlarr &amp; VPN</small></span></button>
       <button data-do="connections" data-icon="cloud"><span>Connections<small>Drive, Audiobookshelf &amp; Jellyfin</small></span></button>
       <button id="updates" data-do="updates" data-icon="updates"><span>Updates<small id="updateStatus"></small></span></button>
       <button data-do="help" data-icon="keyboard"><span>Keyboard shortcuts<small>Player, reader &amp; library controls</small></span></button>
@@ -154,6 +158,7 @@
 <main>
   <header>
     <h1 id="heading">All books</h1>
+    <button id="activityBell" class="icon" data-ed="activity" title="Activity centre" aria-label="Activity centre"></button>
     <button id="homeEdit" class="icon" data-icon="mixer" title="Customise Home" aria-label="Customise Home" hidden></button>
     <button class="icon" id="manage" data-icon="more" data-do="manage" title="Manage shelf" hidden></button>
     <label class="search"><i data-icon="search"></i><input type="search" id="search" aria-label="Search books, authors, narrators or series" placeholder="Search this shelf"></label>
@@ -294,6 +299,7 @@
     <div id="captionLine"></div>
     <div id="captionTools" hidden>
       <small id="captionTiming"></small>
+      <button id="captionSize" aria-pressed="false">More lines</button>
       <button id="captionCharacters">Characters</button>
       <button id="captionRecap">What did I miss?</button>
     </div>

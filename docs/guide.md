@@ -96,11 +96,23 @@ Choose **Set up guest** to lend someone a selection of books. Select **End guest
 
 ### Home
 
-Use **Home** for a direct route back to the current book. Select the sliders next to the greeting to change the display name, startup page and section order. You can show or hide Continue listening, In progress, Next in your series, Reading journey, Recently added, Favourites and Play queue. Empty sections wait until there are matching books.
+Use **Home → Resume** to continue at your saved position. The default order shows your series and personal picks next. Pagewave ranks unread books on this PC by familiar authors, genres, narrators and favourites. It keeps later volumes out of recommendations until you reach them. Use the sliders beside the greeting to reorder or hide rows, set a daily goal in minutes, choose a backdrop and pick a startup page. Coming soon uses saved release dates. Open **Discover → Release calendar** to refresh your follows.
 
-![Personal Home dashboard with playback progress and books in progress](images/dashboard.png)
+![Windows Home with the current audiobook and grouped sidebar](images/dashboard.png)
 
-Searching from Home opens matching books in My Library. New libraries start on Home. Existing libraries keep opening in the library or bookcase until you choose another page.
+Select **Book details** for chapters, related books, bookmarks, tracked listening time and the synopsis when supplied by Audiobookshelf. In **My series**, the percentage covers the books in your library. The highlighted next volume follows the same order as **Continue series**.
+
+### Discover and Activity
+
+- **Discover** brings together suggestions, author follows and upcoming releases. Owners can use **Find a book**, **Missing books** and **EPUBs** with a [configured Wizarrd connection](wizarrd.md). Searching and approving recordings remain separate actions.
+- The **bell** opens Activity centre. Resume a background search or open **Downloads & imports** for transfer controls and manual review. **Clear completed** clears session notices. Active work continues. EPUB matches appear after checking the EPUB report.
+- **Downloads** on the sidebar manages offline copies on this PC. **Settings → Connections → Server dashboard** checks connected services. Prowlarr and VPN status require a paired server that reports search health.
+
+### Appearance and player
+
+In **Settings → Personalisation → Appearance**, try **Adaptive** to tint the app from cached artwork. Missing, monochrome and unsupported artwork uses a dark palette with warm highlights. You can also choose Midnight Luxe, Obsidian, Emerald Library, Royal Archive, Cosmic, Parchment or Nordic. Existing layouts are preserved. For the grouped shortcuts, start with the Balanced layout and use **Customise sidebar → Restore defaults**. Select a section heading to fold it.
+
+The bottom player shows a waveform for supported local or downloaded audio and a seek bar for streaming. In whole-book mode the markers show chapter boundaries. Expand the player and enable **CC** for linked EPUBs. **More lines** adds earlier words without revealing upcoming text. Use **Ctrl+Shift+M** for the floating mini-player.
 
 ### Find your way around
 

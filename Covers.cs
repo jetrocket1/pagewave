@@ -23,6 +23,32 @@ sealed class Covers {
     readonly HashSet<int> matches=new HashSet<int>();
     int searchNumber;
 
+    // Only sample the app's own cover cache, never arbitrary local files.
+    public int[] Tint(string src){
+        Uri uri;
+        if(!Uri.TryCreate(src,UriKind.Absolute,out uri)||!uri.IsFile||uri.IsUnc)return null;
+        string file=uri.LocalPath;
+        if(!String.Equals(Path.GetDirectoryName(file),directory,StringComparison.OrdinalIgnoreCase) ||
+           !Regex.IsMatch(Path.GetFileName(file),@"^[a-zA-Z0-9_-]+\.(jpg|jpeg|png)$",RegexOptions.IgnoreCase))return null;
+        var info=new FileInfo(file);
+        if(!info.Exists||info.Length>16*1024*1024||(info.Attributes&FileAttributes.ReparsePoint)!=0)return null;
+        using(var image=Image.FromFile(file))
+        using(var tile=new Bitmap(image,24,24)){
+            var bins=new int[64,4];
+            int best=0;
+            for(int y=0;y<24;y++)for(int x=0;x<24;x++){
+                var c=tile.GetPixel(x,y);
+                int weight=Math.Max(c.R,Math.Max(c.G,c.B))-Math.Min(c.R,Math.Min(c.G,c.B));
+                if(c.A<200||weight<24)continue;
+                int i=(c.R>>6)*16+(c.G>>6)*4+(c.B>>6);
+                bins[i,0]+=weight;bins[i,1]+=c.R*weight;bins[i,2]+=c.G*weight;bins[i,3]+=c.B*weight;
+                if(bins[i,0]>bins[best,0])best=i;
+            }
+            int n=bins[best,0];
+            return n==0?null:new[]{bins[best,1]/n,bins[best,2]/n,bins[best,3]/n};
+        }
+    }
+
     public Covers(string data){
         directory=Path.Combine(data,"Covers");
         http=new HttpClient(new HttpClientHandler { AllowAutoRedirect=false, UseCookies=false,

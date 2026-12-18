@@ -95,7 +95,7 @@ sealed partial class Bookrest {
         foreach(string mode in new[]{"redirect","wrong","valid"}){
             updates.Scenario=mode;
             await Js("($('recheck')||$('updateAction')).click()");
-            await WaitJs("!updateTask && updateInfo.available && updateInfo.latest==='9.0.0' && !dialog.querySelector('.releaseText i')");
+            await WaitJs("!updateTask && updateInfo.available && updateInfo.latest==='10.0.0' && !dialog.querySelector('.releaseText i')");
             if(mode=="valid"){
                 await Shot("update-available");
                 await Js("dialog.close();state.autoUpdates=true;updateInfo.available=false;startUpdates(updateInfo)");
@@ -110,7 +110,7 @@ sealed partial class Bookrest {
         await Check("updateInfo.prepared && !updateError");
         await Shot("update-verified");
         updates.Launch(); // TEST builds verify the staged file without executing it.
-        if(File.ReadAllText(Path.Combine(data,"Updates","Pagewave-9.0.0-Setup-x64.exe"))!="inert Pagewave test installer")throw new Exception("Incorrect update file");
+        if(File.ReadAllText(Path.Combine(data,"Updates","Pagewave-10.0.0-Setup-x64.exe"))!="inert Pagewave test installer")throw new Exception("Incorrect update file");
         await Js("$('autoCheck').click()");
         await Check("!state.autoUpdates");
         await Js("dialog.close();$('status').hidden=true");
@@ -127,6 +127,7 @@ sealed partial class Bookrest {
         await Shot("decor");
         await Js("document.querySelector('[data-art=globe]').click();caseClick('Arrange');caseArea.scrollTop=0");
         await Task.Delay(350); // Let WebView2 present the rearranged shelves before sending pointer input.
+        await Shot("arranging-nine");
         var coords=json.Deserialize<int[]>(await web.ExecuteScriptAsync("['.caseItem.plant','.caseItem.print'].flatMap(s=>{const r=document.querySelector(s).getBoundingClientRect();return [Math.round(r.left+r.width/3),Math.round(r.top+25)]})"));
         await web.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",json.Serialize(new {type="mousePressed",button="left",buttons=1,clickCount=1,x=coords[0],y=coords[1]}));
         await web.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",json.Serialize(new {type="mouseMoved",button="left",buttons=1,x=coords[0]+10,y=coords[1]}));
@@ -463,7 +464,7 @@ sealed partial class Bookrest {
         var initial=ClientSize;
         ClientSize=new Size(1280,820);
         await Js("window.previousNav=state.sidebar;delete state.sidebar;navigate('all');$('status').hidden=true");
-        await Check("$('nav').querySelector('[data-side=progress]').hidden && $('libraryPages').querySelectorAll('[data-do=nav]').length===6&&!$('libraryFind').hidden");
+        await Check("!$('nav').querySelector('[data-side=progress]').hidden && $('libraryPages').querySelectorAll('[data-do=nav]').length===6&&!$('libraryFind').hidden");
         await Js("$('libraryPages').children[4].click()");
         await Check("page==='dnf' && document.activeElement=== $('libraryPages').children[4]");
         await Js("navigate('all');$('collapseNav').click()");
@@ -488,8 +489,35 @@ sealed partial class Bookrest {
         await Js("window.oldSidebar=state.sidebar;window.oldStartup=state.startView;delete state.dashboard;delete state.sidebar;navigate('home');$('status').hidden=$('undoSeek').hidden=true");
         await Check("$('nav').firstChild.dataset.id==='home' && document.querySelector('.homeLead') && !$('homeEdit').hidden");
         await Shot("dashboard");
+        await Js("window.wasLook=state.look;state.look=normaliseLook({scheme:'Adaptive'});applyLook();document.querySelector('[data-side=listening]').click()");
+        await Check("$('nav').querySelector('[data-side=progress]').hidden && state.sidebar.folded.includes('listening')");
+        await Js("document.querySelector('[data-side=listening]').click();document.querySelector('[data-side=discover]').click()");
+        await Check("page==='discover' && document.querySelector('.edDiscover [data-do=wizFind]') && $('tools').hidden");
+        await Shot("discover-nine");
+        await Js("Edition.event('Import complete','Example');$('activityBell').click()");
+        await Check("dialog.open && $('edFeed').textContent.includes('Example')");
+        await Shot("inbox-nine");
+        await Js("$('edClear').click()");
+        await Check("!$('edFeed').textContent.includes('Example')");
+        await Js("dialog.close();navigate('home');document.querySelector('.edMore').click()");
+        await Check("dialog.open && dialog.querySelector('.edFacts') && dialog.scrollWidth<=dialog.clientWidth+1");
+        await Shot("book-nine");
+        await Js("dialog.close();state.dashboard={room:'cover'};renderHome()");
+        await Shot("home-nine");
+        var tintPath=Path.Combine(data,"Covers","tint-test.png");
+        Directory.CreateDirectory(Path.GetDirectoryName(tintPath));
+        using(var sample=new Bitmap(32,32)){
+            using(var brush=Graphics.FromImage(sample))brush.Clear(Color.Crimson);
+            sample.Save(tintPath,System.Drawing.Imaging.ImageFormat.Png);
+        }
+        await Js("window.testTint=undefined;call('coverTint',{src:"+json.Serialize(new Uri(tintPath).AbsoluteUri)+"}).then(v=>testTint=v)");
+        await WaitJs("Array.isArray(testTint)&&testTint.length===3&&testTint[0]>160");
+        await Check("Edition.adaptive(schemes.Adaptive).dark");
+        if(covers.Tint(new Uri(Path.Combine(data,"card.png")).AbsoluteUri)!=null)throw new Exception("Unexpected artwork path");
+        await Js("state.look=wasLook;applyLook();delete state.dashboard;delete state.sidebar;render()");
+
         await Js("$('homeEdit').click();dialog.querySelector('[name=name]').value='River';$('homeRows').querySelector('[data-widget=journey] [data-step]').click();$('homeRows').querySelector('[data-widget=added] input').click();$('homeStart').value='all';dialog.querySelector('form').requestSubmit()");
-        await Check("state.dashboard.order[2]==='journey' && state.startView==='all' && $('heading').textContent.includes('River') && state.dashboard.hidden.includes('added')");
+        await Check("state.dashboard.order[4]==='journey' && state.startView==='all' && $('heading').textContent.includes('River') && state.dashboard.hidden.includes('added')");
         ClientSize=new Size(810,510);
         await Shot("home-small");
         await Check("$('collection').scrollWidth<=$('collection').clientWidth+1 && document.querySelector('header').scrollWidth<=document.querySelector('header').clientWidth+1");
@@ -793,7 +821,7 @@ sealed partial class Bookrest {
         ClientSize=new Size(840,580);
         await Task.Delay(180);
         await Js("window.errors=[];window.onerror=(m,s,l)=>errors.push(m+' '+l);window.previousLook=state.look.scheme;window.tabPrefs=action=>settingsPanel.querySelector('[data-do='+action+']').click();window.toSettings=()=>dialog.querySelector('.settingsBack').click();$('status').hidden=true;navigate('all');$('settings').click()");
-        await Check("settingsPanel.open && settingsPanel.querySelectorAll('[data-do]').length===20 && settingsPanel.querySelector('[data-do=wizHealth]') && settingsPanel.querySelector('[data-do=storage]') && settingsPanel.scrollWidth<=settingsPanel.clientWidth");
+        await Check("settingsPanel.open && settingsPanel.querySelectorAll('[data-do]').length===21 && settingsPanel.querySelector('[data-do=wizHealth]') && settingsPanel.querySelector('[data-do=storage]') && settingsPanel.scrollWidth<=settingsPanel.clientWidth");
         await Shot("settings-small");
         await Js("$('trueBlack').click()");
         await Check("state.look.scheme==='Black' && getComputedStyle(document.documentElement).backgroundColor==='rgb(0, 0, 0)' && getComputedStyle($('player')).backgroundColor==='rgb(0, 0, 0)' && getComputedStyle(document.querySelector('aside')).backgroundColor==='rgb(0, 0, 0)'");
@@ -838,7 +866,7 @@ sealed partial class Bookrest {
     }
     async Task AppearanceTest(){
         await Js("state.allSort='rating';navigate('all');window.rootEl=document.documentElement;window.chooseLook=s=>dialog.querySelector('button[data-scheme='+s+']').click();$('customise').click()");
-        await Check("dialog.open && dialog.querySelectorAll('button[data-scheme]').length===9 && rootEl.dataset.scheme==='Evergreen'");
+        await Check("dialog.open && dialog.querySelectorAll('button[data-scheme]').length===17 && rootEl.dataset.scheme==='Evergreen'");
         await Js("chooseLook('Coast');$('boards').click();$('coverSize').value=230;$('coverSize').dispatchEvent(new Event('input'));saved()");
         await Check("rootEl.dataset.scheme==='Coast' && state.look.scheme==='Evergreen' && state.look.boards && rootEl.classList.contains('noBoards') && document.querySelector('.grid .jacket').offsetWidth>=218");
         await Shot("look-small");
@@ -1095,7 +1123,7 @@ sealed partial class Bookrest {
         await Js(@"window.errors=[];window.onerror=m=>errors.push(m);
           window.beforeExplore=state;
           window.ix=(op,key)=>Array.from(document.querySelectorAll('[data-ex]')).find(v=>v.dataset.ex===op&&(key==null||v.dataset.key===key));
-          state={...state,shelves:[],current:null,books:['The Glass Sea','The Lantern Keeper','City of Rain','The Long Crossing','A Distant Shore','The Glass Sea (GraphicAudio)'].map((title,i)=>({
+          state={...state,explore:{},shelves:[],current:null,books:['The Glass Sea','The Lantern Keeper','City of Rain','The Long Crossing','A Distant Shore','The Glass Sea (GraphicAudio)'].map((title,i)=>({
             id:uid(),title,author:'Mae Vale',genre:'Epic fantasy',narrator:'T. Gale',series:i===5?'':'The Tide Archives',volume:[1,1.5,2,3,5][i],
             duration:4200,tracks:[{seconds:4200,src:i===0?"+json.Serialize(fixture)+@":i===1?"+json.Serialize(fixture+"-missing.mp3")+@":'https://stream.pagewave.invalid/'+i}],
             rating:i===0?6:0,played:i<3?42:0,pos:i===2?23:0,done:i<2,shelves:[],bookmarks:[]}))};
@@ -1697,7 +1725,8 @@ sealed partial class Bookrest {
         await WaitJs("isPlaying(abandoned)&&!abandoned.dnf");
         await Js("details(abandoned);dialog.querySelector('.dnf').click();dialog.close();navigate('all')");
         await Js("navigate('series');$('search').value='islands';render()");
-        await Check("document.querySelector('.seriesList .primary').closest('article').dataset.id===state.books.find(b=>b.title==='The Mapmakers').id");
+        await Check("document.querySelector('.seriesList article .primary').closest('article').dataset.id===state.books.find(b=>b.title==='The Mapmakers').id");
+        await Check("document.querySelector('.edSeries [data-do=play]').dataset.id===document.querySelector('.seriesList article .primary').closest('article').dataset.id");
         await Shot("sequence");
         await Js("document.querySelector('.seriesQueue').click()");
         await Check("state.upNext.map(book).map(b=>b.volume).join()==='3,4'");
@@ -1708,10 +1737,10 @@ sealed partial class Bookrest {
         await Js("$('status').hidden=true");
         await Shot("lineup");
         await Js("dialog.close()");
-        await Js("document.querySelector('.seriesList .primary').click()");
-        await WaitJs("!audio.paused && audio.currentTime>0.15 && document.querySelector('.seriesList .primary').textContent==='Pause'");
-        await Js("document.querySelector('.seriesList .primary').click()");
-        await WaitJs("audio.paused && document.querySelector('.seriesList .primary').textContent==='Resume'");
+        await Js("document.querySelector('.seriesList article .primary').click()");
+        await WaitJs("!audio.paused && audio.currentTime>0.15 && document.querySelector('.seriesList article .primary').textContent==='Pause'");
+        await Js("document.querySelector('.seriesList article .primary').click()");
+        await WaitJs("audio.paused && document.querySelector('.seriesList article .primary').textContent==='Resume'");
         await Js("start(current(),19.4)");
         await WaitJs("current().volume===4 && !audio.paused && state.upNext.length===1");
         await Js("$('soundscapes').click();window.sceneButton=n=>dialog.querySelector('[data-scene='+n+']').click();sceneButton('fire');sceneButton('surf');sceneButton('rain');$('sceneVolume').value='25';$('sceneVolume').dispatchEvent(new Event('input'))");

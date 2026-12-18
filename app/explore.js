@@ -364,5 +364,7 @@ const Explore=(()=>{
       if(b)btn.textContent=isPlaying(b)?'Pause':btn.closest('.ixUniverse')?(b.pos?'Resume':'Play next'):'Play';
     }
   }
-  return {render:renderPage,open,displayBook,syncPlayer,forget};
+  return {render:renderPage,open,displayBook,syncPlayer,forget,follow,
+    // A Home preview must never initialise follows from a partial library.
+    upcoming:()=>state.explore?.calendar?I.calendar(lines(),state.explore.calendar,Library.dayKey(new Date()),false):[]};
 })();

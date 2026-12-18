@@ -54,8 +54,7 @@ const Habits=(()=>{
     const panel=document.createElement('section');panel.className='routine';
     const hour=typical(state.activity);
     panel.innerHTML='<label>Time to listen <select id="fitMinutes">'+[10,15,30,45,60,90].map(n=>'<option value="'+n+'">'+n+' min</option>').join('')+'</select></label><div id="fitPick"></div>';
-    const first=area.querySelector('.homeLead');
-    if(first)first.after(panel);else area.prepend(panel);
+    area.append(panel);
     const select=$('fitMinutes');
     select.value=String(state.freeMinutes||30);
     function pick(){

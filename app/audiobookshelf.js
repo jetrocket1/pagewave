@@ -335,6 +335,7 @@ const AbsShelf=(()=>{
       while(index<rows.length){
         const row=rows[index++],meta=row.media?.metadata||{};
         const item={id:row.id,title:meta.title||row.name||'Untitled',author:meta.authorName||'',stamp:row.updatedAt};
+        if(typeof meta.description==='string')item.synopsis=Edition.plain(meta.description);
         const old=existing.get(item.id);
         const prefer=active()?.serverMetadata;
         const needDetails=prefer&&(manual||!old?.absMetadata||old.absMetadata!==metadataKey(old));
@@ -362,6 +363,7 @@ const AbsShelf=(()=>{
       b.tracks=item.tracks;b.duration=item.duration;b.remote=item.remote;b.offline=false;
     }
     Object.assign(b,{absEpub:item.epub||'',absId:item.id,absKey:config.account,provider:'abs',absStamp:item.stamp});
+    if(item.synopsis)b.synopsis=item.synopsis;
     b.narrator||=item.narrator;b.genre||=item.genre;
     return b;
   }
@@ -391,6 +393,7 @@ const AbsShelf=(()=>{
       const b=byId.get(item.id);
       if(b){
         delete b.absUnavailable;
+        if(item.synopsis!==undefined)b.synopsis=item.synopsis;
         if(!item.unchanged){
           b.absEpub=item.epub||'';
           if(config.serverMetadata){
@@ -444,10 +447,12 @@ const AbsShelf=(()=>{
       }
       await sync(config);
       config.last=Date.now();
+      Edition.syncStatus(config);
       if(manual)saved();
       if(manual)toast('Audiobookshelf synced · '+added+' added · '+updated+' updated · '+(conflicts().length+dateConflicts().length)+' to review');
     }catch(e){
       lastError=e.message;
+      Edition.syncStatus(config,lastError);
       if(manual)toast('Sync paused. '+lastError,7500);
     }finally{
       working=false;

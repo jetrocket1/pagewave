@@ -340,7 +340,8 @@ test('navigation keeps legacy order, filters bad pins and separates new library 
   const fresh=sidebar.layout(null,[]);
   assert.equal(fresh.simple,true);
   assert.equal(fresh.menu[0],'home');
-  assert.ok(fresh.hidden.includes('progress'));
+  assert.ok(!fresh.hidden.includes('progress'));
+  assert.deepEqual(fresh.menu.slice(0,5),['home','all','discover','case','listening']);
   const legacy=sidebar.layout({menu:['stats','all'],pins:['settings:downloads',false,'settings:downloads']},[]);
   assert.equal(legacy.simple,false);
   assert.deepEqual(legacy.menu.slice(0,2),['stats','all']);

@@ -4,6 +4,7 @@ const host=window.chrome.webview;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cloudOutline='M6 19C.2 19-.6 11 5 9.6C6.7 2 17 2.6 18.5 10C24.5 10.3 24.5 19 18 19Z';
 const icons={
+  bell:'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21q2 2 4 0',
   cloudOutline,cloudSaved:cloudOutline+'M9 12l2 2 4-4',cloudWarning:cloudOutline+'M12 8.5v3.5M12 15v.1',
   storage:'M3 13l3-9h12l3 9v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 13h18M6 16.5h.2M10 16.5h.2',
   listener:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2',
@@ -89,6 +90,7 @@ const book=id=>state.books.find(b=>b.id===id);
 const shelf=()=>state.shelves.find(s=>s.id===page);
 const saved=()=>{if(household&&!switchingListener)host.postMessage('save:'+JSON.stringify(profileSnapshot()));};
 function toast(message,ms=4000) {
+  window.Edition?.notice(message);
   clearTimeout(toastTimeout);
   $('status').textContent=message;
   $('status').hidden=false;
@@ -144,6 +146,7 @@ function render() {
   $('stackView').hidden=page!=='all';
   document.querySelectorAll('.switch button').forEach(el=>el.setAttribute('aria-pressed',el.dataset.do===(stacked?'stacks':state.view)));
   const q=$('search').value.trim().toLowerCase();
+  if(page==='discover')return Edition.discover();
   if(page==='case')return renderCase();
   if(page==='home')return renderHome();
   if(page==='stats')return showStatistics();
@@ -316,9 +319,11 @@ function ratingControls(b) {
 }
 function details(b) {
   focusBook=b;
+  dialog.scrollTop=0;
   const chapters=Library.chapters(b);
   const active=chapters.findLastIndex(c=>c.at<=b.pos);
   modal('Book details','<div class="detail" data-id="'+b.id+'"><div>'+cover(b)+
+    ((b.customCover||b.cover)?'<img alt="" class="edHaze" src="'+esc(b.customCover||b.cover)+'">':'')+
     '<button class="findCover" type="button" data-do="findCover">'+icon('search')+(b.customCover?'Change cover':'Find cover')+'</button></div>'+
     '<div><h3>'+esc(b.title)+'</h3><p>'+esc(b.author||'Unknown author')+'</p>'+
     (b.narrator?'<p class="narrator">Narrated by '+esc(b.narrator)+'</p>':'')+
@@ -326,7 +331,7 @@ function details(b) {
     '<small>'+duration(b.duration)+' · '+percent(b)+'% complete</small>'+
     '<div class="row"><button type="button" class="primary" data-do="play">'+icon(isPlaying(b)?'pause':'play')+(isPlaying(b)?'Pause':b.done?'Play again':b.pos?'Resume':'Play')+'</button>'+
     '<button type="button" class="icon" title="Organise on shelves" data-do="organise">'+icon('shelf')+'</button><button type="button" class="icon" data-do="options" title="Book options">'+icon('more')+'</button></div></div></div>'+
-    ratingControls(b)+bookTools(b)+
+    ratingControls(b)+bookTools(b)+Edition.details(b)+
     '<div class="ixTools"><button type="button" class="secondary" data-ex="editions" data-key="'+esc(b.id)+'">Editions</button>'+
     '<button type="button" class="secondary" data-ex="notes" data-key="'+esc(b.id)+'">Themes &amp; edition</button></div>'+
     '<div class="chapterLabels"><h4>Chapters</h4><small>Start</small><small>Length</small></div><div class="chapters">'+

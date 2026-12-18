@@ -463,7 +463,7 @@ sealed partial class Bookrest {
         var initial=ClientSize;
         ClientSize=new Size(1280,820);
         await Js("window.previousNav=state.sidebar;delete state.sidebar;navigate('all');$('status').hidden=true");
-        await Check("$('nav').querySelector('[data-side=progress]').hidden && $('libraryPages').querySelectorAll('[data-do=nav]').length===5&&!$('libraryFind').hidden");
+        await Check("$('nav').querySelector('[data-side=progress]').hidden && $('libraryPages').querySelectorAll('[data-do=nav]').length===6&&!$('libraryFind').hidden");
         await Js("$('libraryPages').children[4].click()");
         await Check("page==='dnf' && document.activeElement=== $('libraryPages').children[4]");
         await Js("navigate('all');$('collapseNav').click()");
@@ -1060,12 +1060,59 @@ sealed partial class Bookrest {
             await Check("timeUp() && state.books[0].pos===4");
         }
     }
+    async Task IntelligenceTest(){
+        var fixture=new Uri(Path.GetFullPath(Path.Combine(home,"../fixtures/Glasshouse #1.m4b"))).AbsoluteUri;
+        var damaged=Path.Combine(home,"broken-test.mp3");
+        File.WriteAllText(damaged,"Not an audio file");
+        if(Audio.CheckAudio(new Uri(damaged).AbsoluteUri,System.Threading.CancellationToken.None)!="decode"||
+           Audio.CheckAudio("http://example.invalid/file.mp3",System.Threading.CancellationToken.None)!="skipped")
+            throw new Exception("Audio integrity checks");
+        await Js(@"window.errors=[];window.onerror=m=>errors.push(m);
+          window.beforeExplore=state;
+          window.ix=(op,key)=>Array.from(document.querySelectorAll('[data-ex]')).find(v=>v.dataset.ex===op&&(key==null||v.dataset.key===key));
+          state={...state,shelves:[],current:null,books:['The Glass Sea','The Lantern Keeper','City of Rain','The Long Crossing','A Distant Shore','The Glass Sea (GraphicAudio)'].map((title,i)=>({
+            id:uid(),title,author:'Mae Vale',genre:'Epic fantasy',narrator:'T. Gale',series:i===5?'':'The Tide Archives',volume:[1,1.5,2,3,5][i],
+            duration:4200,tracks:[{seconds:4200,src:i===0?"+json.Serialize(fixture)+@":i===1?"+json.Serialize(fixture+"-missing.mp3")+@":'https://stream.pagewave.invalid/'+i}],
+            rating:i===0?6:0,played:i<3?42:0,pos:i===2?23:0,done:i<2,shelves:[],bookmarks:[]}))};
+          navigate('all');document.querySelector('[data-id=explore]').click()");
+        await Check("page==='explore'&&document.querySelectorAll('.ixPath li').length===5&&document.querySelector('.ixNext strong').textContent==='City of Rain'");
+        await Shot("ix-universe");
+        await Js(@"ix('route').click();const addStory=$('ixRoute').querySelector('[name=related]');
+          addStory.value=state.books[5].id;addStory.dispatchEvent(new Event('change',{bubbles:true}));
+          $('ixRoute').querySelector('[data-shift=""1""]').click();
+          dialog.querySelector('form').requestSubmit()");
+        await Check("document.querySelectorAll('.ixPath li').length===6&&document.querySelector('.ixPath strong').textContent==='The Lantern Keeper'");
+        await Js("ix('tab','dna').click();ix('rank').click()");
+        await Check("dialog.open&&dialog.querySelectorAll('.ixRow').length===3");
+        await Js("dialog.close();ix('tab','editions').click();ix('prefer',state.books[5].id).click();ix('group').click();navigate('all')");
+        await Check("state.books[5].preferredEdition&&$('collection').querySelectorAll('article').length===5&&document.querySelector('.ixBadge')");
+        await Js("document.querySelector('.ixBadge').click();ix('match').click();dialog.querySelector('input:not(:disabled)').click();dialog.querySelector('form').requestSubmit()");
+        await Check("Insights.works(state.books).length===6&&state.books[2].pos===23");
+        await Js(@"window.oldIxCall=call;state.absSync={account:'test-calendar'};
+          call=async op=>op==='wizSeries'?{linked:true,editions:[{name:'The Tide Archives',books:[{title:'Horizon',date:'2200-01-01',author:'Mae Vale'},{title:'Archived',date:'2000-01-01',author:'Mae Vale'}]}]}:null;
+          ix('tab','calendar').click()");
+        await WaitJs("document.querySelector('.ixRelease')?.textContent.includes('Horizon')");
+        await Js("ix('past').click()");
+        await Check("document.querySelector('.ixRelease')?.textContent.includes('Archived')");
+        await Js("ix('upcoming').click();ix('follow').click();dialog.querySelector('input[name=series]').click();dialog.querySelector('form').requestSubmit()");
+        await Check("!document.querySelector('.ixRelease')");
+        await Js("call=oldIxCall;delete state.absSync;ix('tab','doctor').click();ix('scan').click()");
+        await WaitJs("$('ixProgress')?.textContent.includes('2 files checked')");
+        await Check("!$('collection').textContent.includes('Could not decode')");
+        await Js("ix('tab','sets').click();ix('pin','epic').click()");
+        await Check("shelf().rule.preset==='epic'&&$('collection').querySelectorAll('article').length===6&&!errors.length");
+        await Js("state.books=state.books.slice(0,2);state.books[0].themes='Water';window.ixPlan=restorePlan(JSON.parse(exportData()))");
+        await Check("ixPlan.books[0].themes==='Water'&&ixPlan.explore.routes[0].ids.length===2&&!ixPlan.explore.catalogue&&ixPlan.combineEditions");
+        await Js("state=beforeExplore;navigate('all');saved()");
+    }
+
     async Task RunTests() {
         if(Environment.GetCommandLineArgs().Contains("pi")){
             await PiTest();Close();return;
         }
         if(Environment.GetCommandLineArgs().Contains("abs")){
             await Task.Delay(450);
+            await IntelligenceTest();
             await Js("window.errors=[];window.onerror=m=>errors.push(m);window.sample={id:uid(),title:'ABS demo',author:'A. Writer',tracks:[{src:'file:///book.m4b',name:'book.m4b',seconds:42}],duration:42,played:123,pos:13,done:false,rating:6,shelves:[],bookmarks:[{at:3,note:'Keep'}]};state.books=[sample,{...sample,id:'other',author:'Someone',title:'Other',tracks:[{name:'other.mp3',seconds:42,src:'file:///other.mp3'}]}];state.current=sample.id;render();saved();connections()");
             await WaitJs("accounts&&dialog.open&&$('notice')");
             await Js("connect('abs',{server:'http://127.0.0.1:"+Environment.GetEnvironmentVariable("TEST_PORT")+"/abs',user:'guest',pass:'test'})");

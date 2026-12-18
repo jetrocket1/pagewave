@@ -1,8 +1,8 @@
 'use strict';
-const libraryPages=['all','progress','series','finished','dnf'];
+const libraryPages=['all','progress','series','finished','dnf','explore'];
 const filterInputs=Array.from($('libraryFilters').querySelectorAll('input,select'));
 $('libraryPages').innerHTML=libraryPages.map((id,i)=>'<button data-do="nav" data-id="'+id+'">'+
-  ['All books','In progress','Series','Finished','DNF'][i]+'</button>').join('')+
+  ['All books','In progress','Series','Finished','DNF','Explore'][i]+'</button>').join('')+
   '<button id="libraryFind" data-do="wizFind" aria-haspopup="dialog" hidden>'+icon('search')+'Find a book</button>';
 function updateLibraryTabs(){
   $('libraryPages').hidden=!libraryPages.includes(page);

@@ -73,6 +73,9 @@ Source: "{#Payload}\app\coastline.svg"; DestDir: "{app}\app"; Flags: ignoreversi
 Source: "{#Payload}\app\pagewave.svg"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\updates.js"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\features.js"; DestDir: "{app}\app"; Flags: ignoreversion
+Source: "{#Payload}\app\intelligence.js"; DestDir: "{app}\app"; Flags: ignoreversion
+Source: "{#Payload}\app\explore.js"; DestDir: "{app}\app"; Flags: ignoreversion
+Source: "{#Payload}\app\explore.css"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\requests.js"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\series-picker.js"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\features.css"; DestDir: "{app}\app"; Flags: ignoreversion

@@ -63,7 +63,20 @@ sealed partial class Bookrest : Form {
     Updates updates;
     Covers covers;
     ConnectServer connect;
-    CancellationTokenSource waveJob;
+    CancellationTokenSource waveJob,audioCheck;
+    async Task<string> CheckTrack(Dictionary<string,object> args){
+        int index;
+        if(!int.TryParse(Sources.S(args,"index"),out index)||index<0)return "skipped";
+        var id=json.Serialize(Sources.S(args,"book"));
+        var script="ownerActive() && !switchingListener ? (book("+id+")?.tracks?.["+index+"]?.src || null) : null";
+        var source=json.Deserialize<string>(await web.ExecuteScriptAsync(script));
+        if(audioCheck!=null||String.IsNullOrEmpty(source)||source!=Sources.S(args,"src"))return "skipped";
+        using(var job=new CancellationTokenSource()){
+            audioCheck=job;
+            try{return await Task.Run(()=>Audio.CheckAudio(source,job.Token));}
+            finally{audioCheck=null;}
+        }
+    }
     async Task<string> WaveTile(Dictionary<string,object> args){
         if(waveJob!=null)waveJob.Cancel();
         int index;
@@ -263,6 +276,8 @@ sealed partial class Bookrest : Form {
                     if((op=="wizAlert"||op=="wizRelease"||op=="wizSeries"||op=="wizRemove"||op=="wizOpen")&&await web.ExecuteScriptAsync("Boolean(ownerActive() && state.absSync)")!="true")
                         throw new InvalidOperationException("Only the library owner can use Wizarrd.");
                     if(op=="wizAlert"){AlertImport(Sources.S(args,"outcome"));result=true;}
+                    else if(op=="checkAudio")result=await CheckTrack(args);
+                    else if(op=="cancelAudioCheck"){if(audioCheck!=null)audioCheck.Cancel();result=true;}
                     else if(op=="waveTile")result=await WaveTile(args);
                     else if(op=="attach"){
                         if(path==null||!path.EndsWith(".epub",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Choose an EPUB file.");
@@ -532,6 +547,7 @@ sealed partial class Bookrest : Form {
 
     protected override void OnFormClosed(FormClosedEventArgs e){
         if(waveJob!=null)waveJob.Cancel();
+        if(audioCheck!=null)audioCheck.Cancel();
         StopSharing();
         ClearImportAlert();alertClock.Dispose();activityClock.Dispose();
         base.OnFormClosed(e);

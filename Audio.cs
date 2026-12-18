@@ -57,6 +57,31 @@ static class Audio {
     // the preceding chapters. Store 20 level readings per second, never PCM.
     const int TileSeconds=600, FramesPerSecond=20, SampleRate=4000;
     static int cachedTiles;
+    public static string CheckAudio(string source,CancellationToken cancel) {
+        Uri uri;
+        if(!Uri.TryCreate(source,UriKind.Absolute,out uri)||!uri.IsFile||uri.IsUnc||uri.Host.Length!=0)return "skipped";
+        var path=uri.LocalPath;
+        if(path.Length<4||path[1]!=':'||path[2]!='\\'||path.Any(Char.IsControl)||path.Contains("\"")||
+           path.IndexOf(':',2)>=0||!formats.Contains(Path.GetExtension(path),StringComparer.OrdinalIgnoreCase))return "skipped";
+        var drive=new DriveInfo(path.Substring(0,1));
+        if(drive.DriveType!=DriveType.Fixed&&drive.DriveType!=DriveType.Removable)return "skipped";
+        if(!File.Exists(path))return "missing";
+        var exe=Tool("ffmpeg");
+        if(String.IsNullOrEmpty(exe))return "unavailable";
+        if(cancel.IsCancellationRequested)return "cancelled";
+        // Decode to a null output. No metadata, book or cache writes.
+        var options="-nostdin -v error -xerror -threads 1 -protocol_whitelist file -i \""+path+"\" -map 0:a:0 -f null -";
+        using(var child=Process.Start(new ProcessStartInfo(exe,options){UseShellExecute=false,CreateNoWindow=true})){
+            var elapsed=Stopwatch.StartNew();
+            while(!child.WaitForExit(250)){
+                if(!cancel.IsCancellationRequested&&elapsed.Elapsed.TotalMinutes<30)continue;
+                try{child.Kill();}catch(InvalidOperationException){}
+                return cancel.IsCancellationRequested?"cancelled":"timeout";
+            }
+            return child.ExitCode==0?"ok":"decode";
+        }
+    }
+
     public static string Waveform(string source,int tile,string folder,CancellationToken cancel) {
         Uri uri;
         if(tile<0||tile>100000||!Uri.TryCreate(source,UriKind.Absolute,out uri)||!uri.IsFile||uri.IsUnc||

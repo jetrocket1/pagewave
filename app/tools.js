@@ -244,9 +244,11 @@ async function relinkFolder(only){
 }
 
 function exportData(){
-  const {books,shelves,bookcase,sidebar}=librarySnapshot();
-  return JSON.stringify({format:'Pagewave 1',shelves,bookcase,sidebar:Sidebar.layout(sidebar,shelves),books:books.map(b=>({
+  const {books,shelves,bookcase,sidebar,explore,combineEditions}=librarySnapshot();
+  const insights=explore&&{routes:explore.routes,calendar:explore.calendar};
+  return JSON.stringify({format:'Pagewave 1',shelves,bookcase,explore:insights,combineEditions,sidebar:Sidebar.layout(sidebar,shelves),books:books.map(b=>({
     id:b.id,title:b.title,author:b.author,series:b.series,volume:b.volume,narrator:b.narrator,
+    genre:b.genre,themes:b.themes,editionLabel:b.editionLabel,publication:b.publication,workId:b.workId,preferredEdition:b.preferredEdition,
     shelves:b.shelves,reader:b.reader,bookmarks:b.bookmarks,plan:b.plan,cover:b.cover,customCover:b.customCover,
     rating:b.rating,fav:b.fav,done:b.done,dnf:b.dnf,pos:b.pos,played:b.played,speed:b.speed,
     progressHidden:b.progressHidden,added:b.added,remote:!!b.remote,pausedAt:b.pausedAt,
@@ -282,6 +284,10 @@ function restorePlan(data){
     ids.set(key,target);changed.add(target);
     const next=old?{...old}:{id:target,tracks,duration:tracks.reduce((s,t)=>s+t.seconds,0),added:number(b.added,Date.now())};
     if(!old&&b.remote)next.remote=tracks.map(t=>t.src).join('|');
+    for(const key of ['genre','themes','editionLabel'])if(key in b)next[key]=text(b[key]);
+    if(b.workId)next.workId=id(b.workId);
+    if('preferredEdition' in b)next.preferredEdition=!!b.preferredEdition;
+    if(Insights.validDate(b.publication))next.publication=b.publication;
     Object.assign(next,{title:text(b.title),author:text(b.author),narrator:text(b.narrator),series:text(b.series),
       volume:number(b.volume,null),done:!!b.done,dnf:!!b.dnf,fav:!!b.fav,progressHidden:!!b.progressHidden,
       pos:Math.min(next.duration,Math.max(0,number(b.pos))),played:number(b.played),pausedAt:number(b.pausedAt),
@@ -319,7 +325,21 @@ function restorePlan(data){
         })}))};
   }
   const sidebar=data.sidebar?Sidebar.layout(data.sidebar,shelves):state.sidebar;
-  return {books,shelves,bookcase,changed,sidebar};
+  let explore;
+  if(data.explore){
+    const remap=list=>[...new Set((list||[]).map(k=>ids.get(k)).filter(Boolean))];
+    const mapped=(values,valid)=>Object.fromEntries(Object.entries(values||{}).filter(([k,v])=>ids.has(k)&&valid(v)).map(([k,v])=>[ids.get(k),v]));
+    explore={routes:(data.explore.routes||[]).map(r=>({
+      name:text(r.name),ids:remap(r.ids),extra:remap(r.extra),chrono:mapped(r.chrono,Number.isFinite),
+      roles:mapped(r.roles,v=>['Main story','Spin-off','Side story','Novella'].includes(v))
+    }))};
+    const c=data.explore.calendar;
+    if(c)explore.calendar={authors:c.authors.map(text),series:c.series.map(text),
+      manual:c.manual.filter(e=>Insights.validDate(e.date)).map(e=>({
+        manual:true,id:id(e.id),date:e.date,title:text(e.title),series:text(e.series),author:text(e.author)
+      }))};
+  }
+  return {books,shelves,bookcase,changed,sidebar,explore,combineEditions:data.combineEditions};
 }
 function restorePreview(data){
   if(state.absSync?.only)return toast('Show all sources in Connections before restoring a backup.');
@@ -341,12 +361,14 @@ async function applyRestore(data){
     if(current()){remember();audio.pause();endSession();}
     saved();await call('beforeRestore');
     if(!dialog.open||!notice.isConnected)return;
-    const {books,shelves,bookcase,changed,sidebar}=restorePlan(data);
+    const {books,shelves,bookcase,changed,sidebar,explore,combineEditions}=restorePlan(data);
     stopPlayer();
     state.books=books.concat(state.books.filter(b=>!changed.has(b.id)));
     const restored=new Set(shelves.map(s=>s.id));
     state.shelves=shelves.concat(state.shelves.filter(s=>!restored.has(s.id)));
     state.bookcase=bookcase;
+    if(explore)state.explore=explore;
+    if(typeof combineEditions==='boolean')state.combineEditions=combineEditions;
     state.sidebar=Sidebar.layout(sidebar,state.shelves);
     caseHistory.length=0;
     dialog.close();saved();navigate('all');updatePlayer();

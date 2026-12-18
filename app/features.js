@@ -743,7 +743,7 @@ const MissingBooks=(()=>{
     if(name==='wizForget')modal('Disconnect Wizarrd?','<p>Remove the saved key from this PC. Monitoring and downloads on your server will continue.</p>','Disconnect',()=>{
       stop();
       const seq=++request;
-      call('wizRemove',args()).then(()=>{if(seq===request)load();}).catch(e=>toast(e.message));
+      call('wizRemove',args()).then(()=>{Explore.forget();if(seq===request)load();}).catch(e=>toast(e.message));
     });
   }
   function groups(){
@@ -875,6 +875,7 @@ function showSeries(query){
   container.innerHTML=tabs+groups.map(g=>{
     const completed=g.books.filter(b=>b.done).length;
     return '<section class="sequence"><div class="seriesHeading"><h3>'+esc(g.name)+'</h3><small>'+completed+' of '+g.books.length+' finished</small>'+
+      '<button class="seriesMap" data-ex="map" data-key="'+esc(g.name)+'">Reading map</button>'+
       '<button class="seriesQueue" data-do="queueSeries" data-id="'+g.books[0].id+'" title="Queue remaining volumes after the last finished book">'+icon('queue')+'Queue series</button></div>'+
       (missingVolumes(g.books).length?'<p class="seriesGaps">Missing volumes · '+missingVolumes(g.books).join(', ')+'</p>':'')+
       g.books.map(b=>'<article data-id="'+b.id+'"><span class="volume">'+(b.volume!=null?'#'+esc(b.volume):'—')+'</span>'+

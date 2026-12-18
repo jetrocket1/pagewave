@@ -1,15 +1,16 @@
 'use strict';
+const discoveryInsights=typeof module!=='undefined'?require('./intelligence'):Insights;
 function onShelf(b,s){
   return s.rule?matchesRule(b,s.rule):b.shelves.includes(s.id);
 }
 function matchesRule(b,r){
   const status=r.status||'any';
-  return (status==='any'||(status==='new'&&!b.played&&!b.done&&!b.dnf)||
+  return (!r.preset||discoveryInsights.inCollection(b,r.preset))&&(status==='any'||(status==='new'&&!b.played&&!b.done&&!b.dnf)||
     (status==='progress'&&Library.inProgress(b))||(status==='finished'&&b.done)||
     (status==='open'&&!b.done&&!b.dnf))&&
     (!r.rating||b.rating>=r.rating)&&(!r.hours||b.duration<=r.hours*3600)&&
-    (!r.favourite||b.fav)&&(!r.epub||b.reader?.epub!=null)&&
-    (!r.match||[b.series,b.author,b.narrator,b.title].join(' ').toLowerCase().includes(r.match.toLowerCase()));
+    (!r.favourite||b.fav)&&(!r.epub||discoveryInsights.hasEpub(b))&&
+    (!r.match||[b.series,b.author,b.narrator,b.title,b.genre,b.themes].join(' ').toLowerCase().includes(r.match.toLowerCase()));
 }
 function missingVolumes(books){
   const numbers=new Set(books.map(b=>b.volume).filter(n=>Number.isSafeInteger(n)&&n>0));
@@ -23,17 +24,19 @@ function missingVolumes(books){
 }
 function ruleFrom(raw){
   if(!raw)return;
-  return {status:['new','progress','finished','open'].includes(raw.status)?raw.status:'any',
+  return {...(Object.hasOwn(discoveryInsights.presets,raw.preset)?{preset:raw.preset}:{}),status:['new','progress','finished','open'].includes(raw.status)?raw.status:'any',
     rating:[1,2,3,4,5,6].includes(+raw.rating)?+raw.rating:0,hours:+raw.hours>0&&+raw.hours<=10000?+raw.hours:0,
     match:typeof raw.match==='string'?raw.match.trim().slice(0,150):'',favourite:!!raw.favourite,epub:!!raw.epub};
 }
 function ruleFields(value){
   const r=ruleFrom(value||{});
-  return '<div class="rules"><label>Status<select name="status">'+
+  return '<div class="rules"><label>Collection<select name="preset"><option value="">All books</option>'+
+    Object.entries(discoveryInsights.presets).map(([id,name])=>'<option value="'+id+'" '+(r.preset===id?'selected':'')+'>'+name+'</option>').join('')+
+    '</select></label><label>Status<select name="status">'+
     [['any','Any book'],['open','Unfinished, excluding DNF'],['new','Not started'],['progress','In progress'],['finished','Finished']].map(([v,title])=>'<option value="'+v+'" '+(r.status===v?'selected':'')+'>'+title+'</option>').join('')+
     '</select></label><label>Minimum stars<select name="rating">'+[0,1,2,3,4,5,6].map(i=>'<option value="'+i+'" '+(r.rating===i?'selected':'')+'>'+(i?i+' ★':'Any rating')+'</option>').join('')+
     '</select></label><label>Max. hours<input name="hours" type="number" min=".1" max="10000" step=".1" placeholder="Any length" value="'+(r.hours||'')+'"></label>'+
-    '<label>Contains<input name="match" maxlength="150" placeholder="Author, narrator, series or title" value="'+esc(r.match)+'"></label>'+
+    '<label>Contains<input name="match" maxlength="150" placeholder="Title, author, narrator, series, genre or theme" value="'+esc(r.match)+'"></label>'+
     '<label><input name="favourite" type="checkbox" '+(r.favourite?'checked':'')+'> Favourites</label><label><input name="epub" type="checkbox" '+(r.epub?'checked':'')+'> Has EPUB</label></div>';
 }
 function mysteryBook(){

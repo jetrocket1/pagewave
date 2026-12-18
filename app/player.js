@@ -244,6 +244,7 @@ function updatePlayer(){
   $('toggle').title=isPlaying(b)?'Pause':'Play';
   $('toggle').setAttribute('aria-label',$('toggle').title);
   showVolume(state.volume);
+  if(page==='explore')Explore.syncPlayer();
   const buttons=document.querySelectorAll('article .quick,.seriesList article [data-do=play]');
   const index=buttons.length>1?new Map(state.books.map(item=>[item.id,item])):null;
   buttons.forEach(btn=>{

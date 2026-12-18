@@ -134,7 +134,7 @@ function render() {
   $('homeEdit').hidden=page!=='home';
   $('caseTools').hidden=true;
   $('add').hidden=page==='case';
-  $('tools').hidden=!books.length||page==='series'||page==='stats'||page==='case'||page==='home';
+  $('tools').hidden=!books.length||page==='explore'||page==='series'||page==='stats'||page==='case'||page==='home';
   $('search').closest('label').hidden=page==='stats'||page==='case';
   $('search').placeholder=page==='series'?'Search series or books':page==='home'?'Search library':'Search this shelf';
   $('search').disabled=!books.length;
@@ -147,6 +147,7 @@ function render() {
   if(page==='case')return renderCase();
   if(page==='home')return renderHome();
   if(page==='stats')return showStatistics();
+  if(page==='explore')return Explore.render(q);
   if(page==='series')return showSeries(q);
   const matches=bookFilters(books);
   const results=books.filter(b=>(custom?onShelf(b,custom):filter[3](b))&&
@@ -182,11 +183,12 @@ function render() {
       '</div>'+(!action?'<small>MP3, M4B, M4A, FLAC, WAV and more</small>':'')+'</div>';
     return;
   }
-  function tile(b){
+  function tile(b,count=1){
+    const open=count>1?'data-ex="editions" data-key="'+esc(b.id)+'"':'data-do="details"';
     return '<article data-id="'+b.id+'">'+
-    '<div class="jacket"><button class="open" data-do="details" title="'+esc(b.title)+'" aria-label="Open '+esc(b.title)+'">'+cover(b)+'</button>'+
+    '<div class="jacket"><button class="open" '+open+' title="'+esc(b.title)+'" aria-label="Open '+esc(b.title)+'">'+cover(b)+(count>1?'<span class="ixBadge">'+count+' editions</span>':'')+'</button>'+
     '<button data-do="play" class="quick round" title="Play '+esc(b.title)+'">'+icon(isPlaying(b)?'pause':'play')+'</button></div>'+
-    '<div class="meta"><button class="title" data-do="details" title="'+esc(b.title)+'">'+esc(b.title)+'</button><div class="byline">'+
+    '<div class="meta"><button class="title" '+open+' title="'+esc(b.title)+'">'+esc(b.title)+'</button><div class="byline">'+
     (b.rating?'<button class="score '+(b.rating===6?'exceptional':'')+'" data-do="details" title="Your rating · '+b.rating+' stars">'+icon('star')+b.rating+'</button>':'')+
     '<span title="'+esc([b.series,b.author,b.narrator].filter(Boolean).join(' · '))+'">'+
     (b.series&&b.volume!=null?'Book '+esc(b.volume)+' · ':'')+esc(b.author||'Unknown author')+'</span></div></div>'+
@@ -195,7 +197,11 @@ function render() {
     '<button class="icon more" data-do="options" title="Book options">'+icon('more')+'</button></article>';
   }
   if(!stacked&&state.view==='spines'){renderSpines(results);return;}
-  if(!stacked){section.innerHTML=results.map(tile).join('');return;}
+  if(!stacked){
+    section.innerHTML=(page==='all'&&state.combineEditions?
+      Insights.works(results).map(items=>tile(Explore.displayBook(items),items.length)):results.map(b=>tile(b))).join('');
+    return;
+  }
   const groups=Library.seriesStacks(results);
   section.innerHTML=groups.map((items,index)=>{
     if(items.length===1)return tile(items[0]);
@@ -321,6 +327,8 @@ function details(b) {
     '<div class="row"><button type="button" class="primary" data-do="play">'+icon(isPlaying(b)?'pause':'play')+(isPlaying(b)?'Pause':b.done?'Play again':b.pos?'Resume':'Play')+'</button>'+
     '<button type="button" class="icon" title="Organise on shelves" data-do="organise">'+icon('shelf')+'</button><button type="button" class="icon" data-do="options" title="Book options">'+icon('more')+'</button></div></div></div>'+
     ratingControls(b)+bookTools(b)+
+    '<div class="ixTools"><button type="button" class="secondary" data-ex="editions" data-key="'+esc(b.id)+'">Editions</button>'+
+    '<button type="button" class="secondary" data-ex="notes" data-key="'+esc(b.id)+'">Themes &amp; edition</button></div>'+
     '<div class="chapterLabels"><h4>Chapters</h4><small>Start</small><small>Length</small></div><div class="chapters">'+
     chapters.map((c,i)=>'<button type="button" data-do="chapter" data-id="'+i+'" class="'+(i===active?'active':'')+'">'+
       '<small>'+(i+1)+'</small><span title="'+esc(c.title)+'">'+esc(c.title)+'</span>'+

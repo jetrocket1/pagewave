@@ -10,8 +10,8 @@
   .readingTools button{padding-inline:5px}
 }
 .seriesHeading h3{margin-right:auto}
-.seriesQueue{font-size:13px;color:var(--green);white-space:nowrap;padding:6px 8px}
-.seriesQueue:hover,.queued .icon:hover,.hit button:hover{background:var(--hover,#eae9df)}
+.seriesMap,.seriesQueue{font-size:13px;color:var(--green);white-space:nowrap;padding:6px 8px}
+.seriesMap:hover,.seriesQueue:hover,.queued .icon:hover,.hit button:hover{background:var(--hover,#eae9df)}
 dialog:has(#lineup),dialog:has(#findPanel){width:600px}
 .lineHead,#bedtime label,.lineHead label,.queued,.hit{display:flex;align-items:center;gap:8px}
 .lineHead{justify-content:space-between;padding-bottom:14px;font-size:14px}

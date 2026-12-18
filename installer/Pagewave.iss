@@ -47,6 +47,7 @@ FinishedLabel=Pagewave is ready. Open it from the Start menu to add audiobooks a
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
+Source: "..\build\book.ico"; DestDir: "{app}"; DestName: "Pagewave-fox.ico"; Flags: ignoreversion
 Source: "{#Payload}\Pagewave.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Payload}\WebView2Loader.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Payload}\Microsoft.Web.WebView2.Core.dll"; DestDir: "{app}"; Flags: ignoreversion
@@ -138,8 +139,8 @@ Source: "{tmp}\{#FFmpeg}\bin\ffprobe.exe"; DestDir: "{app}"; Flags: external ign
 Source: "{tmp}\{#FFmpeg}\LICENSE"; DestDir: "{app}"; DestName: "FFmpeg-LICENSE.txt"; Flags: external ignoreversion; ExternalSize: 36000; Check: InstallAudioTools
 
 [Icons]
-Name: "{userprograms}\Pagewave"; Filename: "{app}\Pagewave.exe"; WorkingDir: "{app}"; Comment: "Listen to audiobooks and read along"
-Name: "{userdesktop}\Pagewave"; Filename: "{app}\Pagewave.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{userprograms}\Pagewave"; Filename: "{app}\Pagewave.exe"; IconFilename: "{app}\Pagewave-fox.ico"; WorkingDir: "{app}"; Comment: "Listen to audiobooks and read along"
+Name: "{userdesktop}\Pagewave"; Filename: "{app}\Pagewave.exe"; IconFilename: "{app}\Pagewave-fox.ico"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\Pagewave.exe"; Description: "{cm:LaunchProgram,Pagewave}"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent

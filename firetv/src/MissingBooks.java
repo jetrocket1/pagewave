@@ -394,7 +394,7 @@ final class MissingBooks {
             search.run();return true;
         });
         showPending();
-        button(list,"Search health",false,()->health(this::titles));
+        button(list,"Search health",false,()->health(this::titles));allowance();
         recentSearches(field,search);
         if(catalogue==null){field.requestFocus();return;}
         BookRequests.History history=server.searches;
@@ -462,7 +462,7 @@ final class MissingBooks {
         return join(r.optString("source"),size(r),r.optBoolean("confident")?"Strong match":"Check edition");
     }
     private void seriesList(BookRequests.Batch batch,Runnable back,BookRequests.Match focus){
-        header("Search series",back);content();heading(batch.name);
+        header("Search series",back);content();heading(batch.name);allowance();
         if(batch.matches.isEmpty())note("No available volumes found. Check Missing books for monitored titles.");
         else note("Choose one recording per volume. Review your choices together.");
         TextView target=null;
@@ -498,7 +498,7 @@ final class MissingBooks {
     }
     private void reviewSeries(BookRequests.Batch batch,Runnable back){
         Runnable again=()->seriesList(batch,back,null);
-        header("Review downloads",again);content();heading(batch.name);note(batch.total());
+        header("Review downloads",again);content();heading(batch.name);note(batch.total());allowance();
         note("Torrents may upload while downloading. Approve only recordings you can download and share. Review imports separately in Activity.");
         for(BookRequests.Match m:batch.matches)if(m.selected!=null)
             detail(m.title(),m.selected.optString("title")+"\n"+releaseInfo(m.selected));
@@ -515,14 +515,14 @@ final class MissingBooks {
             },()->{Thread.sleep(1300);return current(key);},text->ui.post(()->{if(current(key))progress.setText(text);}))),
             result->{
                 String summary=result.optString("summary");
-                header("Downloads",()->complete(""));content();heading(batch.name);note(summary);
+                header("Downloads",()->complete(""));content();heading(batch.name);note(summary);allowance();
                 TextView activity=button(list,"View Activity",false,()->complete(""));
                 if(!phone)activity.requestFocus();
             },e->complete(UNKNOWN));
         });
     }
     private void recordings(JSONObject book,JSONObject result,Runnable back){
-        header("Find a recording",back);content();
+        header("Find a recording",back);content();allowance();
         if(book.has("book")){heading(book.optString("title"));note(info(book));}
         else edition(book,"",null);
         List<JSONObject> releases=BookRequests.rows(result);
@@ -533,7 +533,7 @@ final class MissingBooks {
             String summary=join(r.optString("source"),size(r),r.optBoolean("confident")?"Strong match":"Check edition");
             row(r.optString("title"),summary,"Review",()->{
                 Runnable again=()->recordings(book,result,back);
-                header("Review download",again);content();
+                header("Review download",again);content();allowance();
                 if(book.has("book")){heading(book.optString("title"));note(info(book));}
                 else edition(book,"",null);
                 detail(r.optString("title"),summary);
@@ -608,11 +608,49 @@ final class MissingBooks {
         }
         return text.toString();
     }
+    private void allowance(){
+        TextView value=label("Checking download allowance…",phone?14:16,GOLD);
+        value.setBackground(tile(panel));value.setPadding(px(12),px(8),px(12),px(8));
+        add(list,value,9,false);
+        int key=epoch;
+        // The screen's epoch cancels timers and ignores old network responses.
+        class Clock implements Runnable {
+            List<JSONObject> entries;
+            long checked;
+            public void run(){
+                if(!current(key))return;
+                if(!visible){ui.postDelayed(this,1000);return;}
+                long elapsed=(SystemClock.elapsedRealtime()-checked)/1000;
+                StringBuilder text=new StringBuilder();
+                boolean due=entries==null||elapsed>=60;
+                if(!due)for(JSONObject row:entries){
+                    int slot=row.optInt("nextIn");
+                    if(slot>0&&elapsed>=slot){due=true;break;}
+                    if(text.length()>0)text.append("\n");
+                    text.append(BookRequests.allowance(row,elapsed));
+                }
+                if(due){
+                    request(()->read("allowance"),info->{
+                        checked=SystemClock.elapsedRealtime();entries=BookRequests.rows(info);
+                        run();
+                    },ex->{
+                        value.setText("Download allowance unavailable");
+                        ui.postDelayed(this,60000);
+                    });
+                }else{
+                    String line=text.length()>0?text.toString():"No download sources configured";
+                    if(!line.contentEquals(value.getText()))value.setText(line);
+                    ui.postDelayed(this,1000);
+                }
+            }
+        }
+        new Clock().run();
+    }
     private void health(Runnable back){
         header("Search health",back);content();note("Checking Wizarrd…");
         request(()->read("searchHealth"),data->{
             list.removeAllViews();
-            button(list,"Refresh",false,()->health(back));
+            button(list,"Refresh",false,()->health(back));allowance();
             if(data.has("manager"))detail("Prowlarr · "+stateName(data.optString("manager"))+" · "+data.optInt("latency")+" ms",
                     "VPN · "+stateName(data.optString("vpn","unknown")));
             if(BookRequests.rows(data).isEmpty())note("No recent searches. Find a book to check your sources.");
@@ -745,7 +783,10 @@ final class MissingBooks {
                         default: why="Approval unconfirmed.";
                     }
                     complete(why+" Check Activity before approving another copy.");break;
-                case "blocked":problem(result.optString("message","This request was blocked."),back);break;
+                case "blocked":
+                    problem(result.optString("message","This request was blocked."),back);
+                    if("limited".equals(result.optString("issue")))allowance();
+                    break;
                 default:if(change)complete(UNKNOWN);else problem("Search unavailable. Check Wizarrd.",back);
             }
         },e->{

@@ -48,6 +48,12 @@ public final class BookRequestsTest {
         System.out.println("PASS native series eligibility, choices, approvals and interrupted batch");
     }
     public static void main(String[] args)throws Exception{
+        JSONObject allowance=new JSONObject("{source:'Test',status:'limited',left:16,limit:24,hours:24,nextIn:3662}");
+        check(BookRequests.allowance(allowance,1).equals("16 of 24 downloads left · Next slot in 01:01:01\nTest · Rolling 24h"));
+        check(BookRequests.allowance(allowance.put("left",0),3662).contains("00:00:00"));
+        check(!BookRequests.allowance(allowance.put("nextIn",0),0).contains("Next slot"));
+        check(BookRequests.allowance(allowance.put("status","unknown"),0).contains("unavailable"));
+        System.out.println("PASS download allowance and countdown");
         batchTest();
         BookRequests.History memory=new BookRequests.History();
         JSONObject results=new JSONObject().put("ticket","memory-only");

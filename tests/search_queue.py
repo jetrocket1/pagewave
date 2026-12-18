@@ -37,6 +37,48 @@ def wait(job, user=1):
     raise AssertionError("Search failed to complete")
 
 
+class Allowance(unittest.TestCase):
+    def setUp(self):
+        self.item = dict(id=2,fields=[dict(name="baseSettings.grabLimit",value=2),
+                                      dict(name="baseSettings.limitsUnit",value=0)])
+        self.now = 1735776000  # 2025-01-02 UTC
+
+    def test_rolling_window_and_lowered_cap(self):
+        def event(t):
+            return dict(indexerId=2,eventType="releaseGrabbed",date=t)
+        records = [event("2025-01-01T00:05:00Z"),event("2025-01-01T00:00:00Z"),
+                   event("2025-01-01T23:00:00-00:00"),event("2025-01-01T00:00:05Z")]
+        read = Mock(return_value=records)
+        self.assertEqual(a.quota(self.item,read,self.now),
+                         dict(status="limited",limit=2,hours=24,left=0,nextIn=300))
+        read.assert_called_once_with(2,2)
+        self.assertEqual(a.quota(self.item,read,self.now+300)["left"],1)
+        self.item["fields"][1]["value"]=1
+        self.assertEqual(a.quota(self.item,read,self.now)["nextIn"],0)
+        self.assertEqual(a.quota(self.item,read,self.now)["left"],2)
+        records[0]["indexerId"]=5
+        with self.assertRaises(ValueError):
+            a.quota(self.item,read,self.now)
+
+    def test_unlimited_and_unknown(self):
+        self.item["fields"][0]["value"]=None
+        self.assertEqual(a.quota(self.item,None,self.now),dict(status="uncapped"))
+        with patch.object(a,"allowances",side_effect=RuntimeError("private URL")):
+            self.assertEqual(a.handle(dict(op="allowance"),2),dict(state="unavailable"))
+
+    def test_limited_fetch_is_not_an_uncertain_handoff(self):
+        class IndexerLocked(ValueError):pass
+        job=dict(state="sending",book=0,single={"title":"Test"})
+        with patch.object(a.torrent,"IndexerLocked",IndexerLocked), \
+             patch.object(a.singles,"context",return_value=({},[])), \
+             patch.object(a.singles,"queue",side_effect=IndexerLocked("private URL")) as send:
+            a.worker(job,{"title":"Test"})
+            self.assertEqual(send.call_count,1)
+            self.assertEqual(a.snapshot(job)["state"],"blocked")
+            self.assertEqual(a.snapshot(job)["issue"],"limited")
+            self.assertNotIn("private",str(a.snapshot(job)))
+
+
 class Searches(unittest.TestCase):
     def setUp(self):
         a.JOBS.clear()

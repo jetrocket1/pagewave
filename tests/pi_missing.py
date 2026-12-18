@@ -31,6 +31,9 @@ class Fixture(BaseHTTPRequestHandler):
 
     def result(self, msg):
         op = msg["op"]
+        if op == "allowance":
+            return dict(state="allowance",rows=[dict(source="Test source",status="limited",
+                        left=16,limit=24,hours=24,nextIn=3662)])
         if op == "gaps":
             return dict(state="gaps", rows=[
                 dict(anchors=["story"], series="The Glasshouse", books=[

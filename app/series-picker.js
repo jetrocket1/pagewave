@@ -27,6 +27,7 @@ const SeriesPicker=(()=>{
     dialog.setAttribute('aria-label','Search series · '+name);
     dialog.addEventListener('close',()=>dialog.removeAttribute('aria-label'),{once:true});
     if(!dialog.open)dialog.showModal();
+    const updateSlots=BookRequests.allowance(dialog,root,head,api);
     const live=()=>dialog.open&&root.isConnected;
     const status=node('p','Checking available books…');
     status.setAttribute('role','status');
@@ -120,15 +121,19 @@ const SeriesPicker=(()=>{
       for(const {b,r,ticket} of choices.values()){
         if(!live())return;
         status.textContent='Sending '+(++attempted)+' of '+choices.size+'…';
-        let state;
-        try{state=(await run(tracked?'approve':'approveSingle',b,{ticket,choice:r.choice})).state;}
+        let state,limited;
+        try{
+          const reply=await run(tracked?'approve':'approveSingle',b,{ticket,choice:r.choice});
+          state=reply.state;limited=state==='blocked'&&reply.issue==='limited';
+        }
         catch{state='uncertain';}
         if(!live())return;
         const ok=state==='queued',known=['changed','blocked','busy'].includes(state);
         if(ok)queued++;
-        panel.append(node('p',join([b.title,ok?'Queued':known?'Not queued · Search again':'Unconfirmed · Check Activity'])));
-        if(!ok&&!known)break;
+        panel.append(node('p',join([b.title,ok?'Queued':limited?'Source limit reached':known?'Not queued · Search again':'Unconfirmed · Check Activity'])));
+        if(limited||(!ok&&!known))break;
       }
+      updateSlots();
       const skipped=choices.size-attempted;
       status.textContent=queued+' of '+choices.size+' queued.'+(skipped?' '+skipped+' not sent.':'');
       foot.append(button('View Activity',showActivity,true));focus();

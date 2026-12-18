@@ -1282,13 +1282,14 @@ sealed partial class Bookrest {
             await Js(@"window.beforeBatch=call;window.batchSteps=[];
               call=async(op,p)=>{
                 if(op!=='wizRelease')return beforeBatch(op,p);
+                if(p.action==='allowance')return {state:'allowance',rows:[{source:'Test',status:'limited',hours:24,limit:24,left:0,nextIn:600}]};
                 batchSteps.push(p.action+p.book);
                 return {state:'ready',ticket:'series'+p.book,rows:[{choice:'example',source:'Test',title:'Sample '+p.book,size:200000000,confident:true}]}
               };
               document.querySelector('[data-do=wizSeriesSearch]').click()");
             await WaitJs("dialog.open&&dialog.querySelectorAll('.seriesVolume').length===2");
             await Js("dialog.querySelectorAll('.seriesOption').forEach(el=>el.click());dialog.querySelector('.seriesFoot .rqGo').click()");
-            await Check("batchSteps.join(',')==='start22,start30'&&dialog.textContent.includes('Approve 2 downloads')");
+            await Check("batchSteps.join(',')==='start22,start30'&&dialog.textContent.includes('0 of 24 downloads left')&&dialog.textContent.includes('Approve 2 downloads')");
             await Shot("series-review");
             await Js("dialog.close();call=beforeBatch");
             await Check("document.querySelectorAll('.gapSearch').length===2");
@@ -1296,6 +1297,7 @@ sealed partial class Bookrest {
               call=async(op,p)=>{
                 if(op==='wizStatus')return {linked:true,paired:true};
                 if(op!=='wizRelease')return beforeSingle(op,p);
+                if(p.action==='allowance')return {state:'allowance',rows:[{source:'Test source',status:'limited',hours:24,limit:24,left:16,nextIn:3662}]};
                 if(p.action==='catalogue')window.searchCount=(window.searchCount||0)+1;
                 if(p.action==='catalogue'&&p.query==='Amber'&&!window.testSearchBusy){window.testSearchBusy=true;return {state:'busy'}}
                 if(p.action==='catalogue'&&p.query==='Amber')return {state:'catalogue',ticket:'catalog',rows:[
@@ -1317,6 +1319,7 @@ sealed partial class Bookrest {
             await Js("dialog.querySelector('input').value='Amber';dialog.querySelector('form').requestSubmit()");
             await WaitJs("dialog.textContent.includes('Find recordings')");
             await Check("dialog.textContent.includes('Amber Coast · Book 2.5')&&dialog.textContent.includes('4.7')&&dialog.textContent.includes('Fantasy')&&dialog.textContent.includes('A novel')&&!dialog.querySelector('.rqEdition img')");
+            await WaitJs("dialog.querySelector('.rqBudget')?.textContent.includes('16 of 24 downloads left')&&dialog.querySelector('[role=timer]').textContent.includes('Next slot')");
             await Shot("standalone");
             await Js("dialog.close();$('libraryFind').click()");
             await WaitJs("dialog.open&&dialog.querySelector('.rqEdition')");
@@ -1332,6 +1335,7 @@ sealed partial class Bookrest {
             await Js("dialog.querySelector('.rqGo').click()");
             await WaitJs("soloQueue===1&&!dialog.open&&$('collection').textContent.includes('An Amber Window')");
             await Js(@"window.soloOps=[];BookRequests.openCatalogue(dialog,'lost-confirmation',async p=>{
+                if(p.action==='allowance')return {state:'allowance',rows:[]};
                 soloOps.push(p.action);
                 if(p.action==='approveSingle')return {state:'uncertain',issue:'network'};
                 if(p.action==='singleStatus')return {state:'uncertain'};
@@ -1364,6 +1368,7 @@ sealed partial class Bookrest {
             await Js("dialog.querySelector('[data-release=back]').click();dialog.querySelectorAll('[data-release]')[1].click();dialog.close()");
             await Check("approvals===0");
             await Js(@"window.lostOps=[];BookRequests.open(dialog,async p=>{
+                if(p.action==='allowance')return {state:'allowance',rows:[]};
                 lostOps.push(p.action);
                 if(p.action==='start')return {state:'ready',ticket:'t',rows:[{title:'Example',choice:'r'}]};
                 if(p.action==='approve')throw Error('lost reply');

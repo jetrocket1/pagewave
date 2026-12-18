@@ -115,6 +115,18 @@ final class BookRequests {
         return reply.put("ticket",ticket);
     }
 
+    static String allowance(JSONObject r,long elapsed){
+        String name=r.optString("source","Indexer");
+        if("uncapped".equals(r.optString("status")))return name+" · No local download limit";
+        int left=r.optInt("left",-1),limit=r.optInt("limit",-1),hours=r.optInt("hours",-1);
+        int next=r.optInt("nextIn",-1);
+        if(!"limited".equals(r.optString("status"))||left<0||limit<1||left>limit||
+                (hours!=1&&hours!=24)||next<0)return name+" · Allowance unavailable";
+        long seconds=Math.max(0,next-elapsed);
+        String timer=next>0?String.format(Locale.ROOT," · Next slot in %02d:%02d:%02d",
+                seconds/3600,seconds/60%60,seconds%60):"";
+        return left+" of "+limit+" downloads left"+timer+"\n"+name+" · Rolling "+hours+"h";
+    }
     static List<JSONObject> rows(JSONObject reply){
         List<JSONObject> list=new ArrayList<>();
         JSONArray rows=reply.optJSONArray("rows");
@@ -186,8 +198,13 @@ final class BookRequests {
                 progress.accept("Sending "+(++attempted)+" of "+count()+" · "+m.title());
                 String state;
                 try{
-                    state=run(api,wait,tracked==null?"approveSingle":"approve",m.book.optString("book","0"),
-                        m.result.getString("ticket"),m.selected.getString("choice"),"").optString("state");
+                    JSONObject reply=run(api,wait,tracked==null?"approveSingle":"approve",m.book.optString("book","0"),
+                        m.result.getString("ticket"),m.selected.getString("choice"),"");
+                    state=reply.optString("state");
+                    if("blocked".equals(state)&&"limited".equals(reply.optString("issue"))){
+                        problems.append("\n").append(m.title()).append(" · Source limit reached");
+                        break;
+                    }
                 }catch(IOException e){state="uncertain";}
                 if("queued".equals(state))queued++;
                 else if(Arrays.asList("changed","busy","blocked").contains(state))

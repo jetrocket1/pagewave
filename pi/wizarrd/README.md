@@ -169,6 +169,12 @@ Run `test_approvals.py` and `test_imports.py` only in a network-disabled disposa
 
 Before upgrading Wizarrd, disable automation, revoke the dedicated API key and review all overlays against the new server code. To roll back, restore the previous mounts and recreate the service. Rotate the pairing key and recreate the service to invalidate existing paired devices. Revoke the series key separately.
 
+## Download allowance upgrade
+
+For a paired 9.1 integration on Wizarrd 0.15.31, verify the [v9.4.0 Wizarrd archive and checksum](https://github.com/jetrocket1/pagewave/releases/tag/v9.4.0). Wait for active work to finish. Back up the database, Compose file and mounted approval module. Replace only the host file mounted at `/app/abw/pagewave_approvals.py` with the new copy and recreate the Wizarrd service. Upgrade Companion and clients. Open **Find a book** and compare the display with Prowlarr history. Restore the previous module and recreate that service to roll back.
+
+The signed `allowance` request reads the grab limit, period and latest release grabs for configured Prowlarr torrent indexers. The app receives only display names, status, limits, remaining counts and relative seconds. No API key or raw download history leaves the server. Hourly and daily limits up to 1,000 are supported. The update leaves server limits unchanged. To set a local cap, use [Prowlarr's advanced indexer settings](https://wiki.servarr.com/prowlarr/quick-start-guide) and observe the source's rules.
+
 ## Search health upgrade
 
 For a working Pagewave 8 installation on Wizarrd 0.15.31, back up your mounted module, Compose configuration and database. Verify the 8.1.0 Wizarrd archive checksum. Wait for approvals, imports and downloads to finish. Replace only the read-only mount source for `/app/abw/pagewave_approvals.py` with the supplied file. Validate Compose and recreate the Wizarrd service alone. Temporary searches are lost. Existing keys and the other mounted modules stay in place. Upgrade Pi Companion and the apps. To roll back, restore the backed-up file and recreate just Wizarrd.

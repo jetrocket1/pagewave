@@ -66,7 +66,7 @@ class Bridge:
 
     def run(self, user, msg):
         op = msg["action"]
-        if op=="searchHealth":
+        if op in ("searchHealth","allowance"):
             return self.signed(op)
         if op in ("stopSearch","retrySources"):
             ticket=msg["ticket"]

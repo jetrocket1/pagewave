@@ -55,13 +55,77 @@ const BookRequests=(()=>{
     if(!rack){rack=node('div',null,'rqRack');rack.setAttribute('aria-live','polite');document.body.append(rack);}
     background.add(b);rack.append(b);return b;
   }
+  // A rolling slot returns when its own grab expires. Refresh the signed count
+  // at that boundary rather than assuming another device hasn't used it.
+  function allowance(dialog,root,head,request){
+    const box=node('div',null,'rqQuota');
+    head.after(box);
+    box.hidden=true;
+    let timer,rows=[],until=0,loading=false,again=false;
+    const live=()=>dialog.open&&root.isConnected&&box.isConnected;
+    const clock=n=>[Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(v=>String(v).padStart(2,'0')).join(':');
+    function tick(){
+      if(!live())return;
+      const now=Date.now();
+      if(!document.hidden&&now>=until)return refresh();
+      for(const {el,end} of rows){
+        const left=Math.ceil((end-now)/1000);
+        if(!document.hidden&&left<=0)return refresh();
+        el.textContent='Next slot in '+clock(Math.max(0,left));
+      }
+      timer=setTimeout(tick,1000);
+    }
+    async function refresh(){
+      if(!live())return;
+      if(loading){again=true;return;}
+      loading=true;clearTimeout(timer);
+      let info;
+      try{info=await request({action:'allowance'});}catch{}
+      loading=false;
+      if(!live())return;
+      if(again){again=false;return refresh();}
+      rows=[];box.replaceChildren();
+      const entries=info?.state==='allowance'&&Array.isArray(info.rows)?info.rows:[];
+      for(const item of entries){
+        const line=node('div',null,'rqBudget');
+        const {status,source,limit,left,nextIn,hours}=item;
+        const valid=status==='limited'&&Number.isInteger(limit)&&limit>0&&Number.isInteger(left)&&
+          left>=0&&left<=limit&&[1,24].includes(hours)&&Number.isInteger(nextIn)&&nextIn>=0;
+        const label=valid?left+' of '+limit+' downloads left':status==='uncapped'?'No local download limit':'Allowance unavailable';
+        line.append(node('strong',label));
+        if(valid&&nextIn>0){
+          const el=node('span');
+          el.setAttribute('role','timer');
+          rows.push({el,end:Date.now()+nextIn*1000});line.append(el);
+        }
+        line.append(node('small',join([source,valid?'Rolling '+hours+'h':''])));
+        if(valid){
+          const meter=node('meter');
+          meter.setAttribute('aria-label','Remaining downloads for '+source);
+          meter.max=limit;meter.value=left;
+          line.append(meter);
+        }
+        box.append(line);
+      }
+      if(info?.state==='unavailable'||!info)box.append(node('small','Download allowance unavailable'));
+      box.hidden=!box.childElementCount;
+      until=Date.now()+60000;
+      tick();
+    }
+    refresh();
+    return refresh;
+  }
   function health(dialog,request){
     const root=node('section',null,'rqSheet'),head=node('div',null,'rqHead'),list=node('div');
     head.append(node('h2','Search health'),button('Close',()=>dialog.close()));
+    let updateSlots;
     const refresh=button('Refresh',async()=>{
       refresh.disabled=true;list.textContent='Checking Wizarrd…';
       try{
-        const data=await request({action:'searchHealth'});
+        const pending=request({action:'searchHealth'});
+        if(updateSlots)updateSlots();
+        else updateSlots=allowance(dialog,root,head,request);
+        const data=await pending;
         if(!Array.isArray(data.rows))throw Error();
         list.replaceChildren(node('p',data.rows.length?'Recent searches · last 10 minutes':'No recent searches. Search for a book to check your sources.'));
         if(data.manager)list.prepend(node('p',join(['Prowlarr',stages[data.manager]||data.manager,data.latency+' ms',
@@ -103,6 +167,7 @@ const BookRequests=(()=>{
     dialog.addEventListener('close',()=>dialog.removeAttribute('aria-label'),{once:true});
     panel.tabIndex=-1;
     dialog.showModal();
+    const updateSlots=review?null:allowance(dialog,root,header,request);
     let busy=false,query=memory?.query||'',catalogue=memory?.catalogue||null,selected=memory?.selected||book;
     const fresh=()=>!memory||Date.now()<memory.until;
     let view='';
@@ -342,6 +407,7 @@ const BookRequests=(()=>{
         if(chip&&memory){memory={...memory};}
         if(chip)chip.textContent=(['ready','catalogue'].includes(reply.state)?'Results ready':'Check search')+' · '+label;
         reply.ticket=ticket;
+        if(committing&&!review&&reply.state==='blocked')updateSlots();
         if(searching&&['timeout','offline','failed','cancelled'].includes(reply.state)){
           draw(status(reply.state==='offline'?'Lost contact with Wizarrd. Check your connection.':stages[reply.state]),
             describe(reply),...(['failed','timeout'].includes(reply.state)?[retry(reply)]:[]),button('Return',book?close:titles));
@@ -371,5 +437,5 @@ const BookRequests=(()=>{
     }
     if(book)run(review?'reviewImport':'start');else if(memory?.recording&&fresh())releases(memory.recording);else titles();
   }
-  return {health,open,openCatalogue,endSession,node,button,join,size,search};
+  return {allowance,health,open,openCatalogue,endSession,node,button,join,size,search};
 })();

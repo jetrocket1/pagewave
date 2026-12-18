@@ -192,6 +192,18 @@ Wizarrd tracks the catalogue. An indexer connection such as Jackett or Prowlarr 
 
 The Windows app does not install those services or configure automatic approval. A server can have its own scheduled policy. Check it before enabling searches, especially for older volumes. For a manual workflow leave automatic search and import disabled. Keep staging outside the watched library and restrict import writes to a separate folder. The [server guide](../pi/wizarrd/README.md) describes version requirements and the limits of the site-specific overlays.
 
+## Download allowance
+
+Open **Find a book** or **Search health** on Windows, iPhone Companion, Android or Fire TV. The same count appears when you review a recording or a series. Each source has its own allowance, shared across devices and anyone else using that Prowlarr indexer.
+
+![Find a book on Windows showing 16 of 24 downloads available and the next slot](images/allowance.png)
+
+**Next slot** counts down to the next release request leaving the rolling window. For example, a request at 09:15 returns one slot at 09:15 the next day on a daily limit. The count comes from Prowlarr's recorded grabs, so it can change even if a transfer never finishes. Searches use a separate budget. The display refreshes while open and checks again at zero. It never submits a download or import on its own.
+
+If Prowlarr blocks a request before it reaches the download client, Pagewave says so and stops any remaining batch approvals. Review Activity before sending another request. A source can impose additional limits even with local slots left. **No local download limit** means Prowlarr has no configured cap. **Allowance unavailable** means Pagewave could not verify the count.
+
+Update the [Wizarrd integration](../pi/wizarrd/README.md#download-allowance-upgrade) and your apps to v9.4.0. Existing approval permissions still apply.
+
 ## Search health
 
 Use **Settings → Connections → Search health** on Windows, **Home → Search health** on iPhone, or **Settings → Search health** on Android and Fire TV. You can also open it inside **Find a book**. Install the [8.1 Wizarrd integration](../pi/wizarrd/README.md#search-health-upgrade) and Pi Companion first.

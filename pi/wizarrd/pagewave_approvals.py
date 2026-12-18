@@ -95,6 +95,86 @@ def reason(exc):
     return "unavailable"
 
 
+# The only data sent to listeners are display names, counts and relative times.
+# Prowlarr's settings and grab history may contain credentials and private URLs.
+_ALLOWANCE_LOCK = threading.Lock()
+_allowance = None
+
+
+def quota(indexer, history, now):
+    from datetime import datetime
+    from math import ceil
+    fields = {f["name"].split(".")[-1]: f.get("value") for f in indexer["fields"]}
+    limit = fields["grabLimit"]
+    if limit is None:
+        return dict(status="uncapped")
+    unit = fields["limitsUnit"]
+    if type(limit) is not int or not 1 <= limit <= 1000 or unit not in (0, 1):
+        raise ValueError()
+    hours = 1 if unit == 1 else 24
+    # The most recent N grabs suffice even if a previously higher cap was lowered.
+    # Count releaseGrabbed events only, as Prowlarr does. Searches cost no slots.
+    events = history(indexer["id"], limit)
+    if not isinstance(events, list):
+        raise ValueError()
+    expiries = []
+    for event in events:
+        if event["eventType"] != "releaseGrabbed" or event["indexerId"] != indexer["id"]:
+            raise ValueError()
+        stamp = datetime.fromisoformat(event["date"].replace("Z", "+00:00"))
+        if stamp.tzinfo is None or stamp.timestamp() > now + 30:
+            raise ValueError()
+        expiry = stamp.timestamp() + hours * 3600
+        if expiry > now:
+            expiries.append(expiry)
+    slots = sorted(expiries, reverse=True)[:limit]
+    return dict(status="limited", limit=limit, hours=hours, left=limit-len(slots),
+                nextIn=ceil(min(slots)-now) if slots else 0)
+
+
+def allowances():
+    import httpx
+    import re
+    global _allowance
+    with _ALLOWANCE_LOCK:
+        if _allowance:
+            at, rows = _allowance
+            age = int(time.monotonic()-at)
+            if 0 <= age < 8 and not any(0 < r.get("nextIn", 0) <= age for r in rows):
+                return [dict(r, nextIn=r["nextIn"]-age) if r.get("nextIn") else r for r in rows]
+        ids = list(dict.fromkeys(torrent.config.TORRENT_INDEXER_IDS))
+        rows = []
+        started = time.monotonic()
+        with httpx.Client(base_url=torrent.config.PROWLARR_URL.rstrip("/")+"/api/v1/",
+                          headers={"X-Api-Key": torrent.config.secret("PROWLARR_API_KEY")},
+                          follow_redirects=False, timeout=3, trust_env=False) as client:
+            def history(ident, limit):
+                return client.get("history/indexer", params=dict(indexerId=ident,
+                                  eventType="releaseGrabbed", limit=limit)).raise_for_status().json()
+            for ident in ids:
+                row = dict(source="Indexer "+str(int(ident)), status="unknown")
+                rows.append(row)
+                if time.monotonic()-started >= 5:
+                    continue
+                try:
+                    data = client.get("indexer/"+str(int(ident))).raise_for_status().json()
+                    if data["id"] != ident:
+                        continue
+                    label = data["name"]
+                    if re.fullmatch(r"[\w .()&+-]{1,60}", label) and not re.search(r"[\w-]{24,}", label):
+                        row["source"] = label
+                    row.update(quota(data, history, time.time()))
+                except (httpx.HTTPError, KeyError, ValueError, TypeError, AttributeError, OverflowError):
+                    pass
+        _allowance = (started, rows)
+        return [dict(r) for r in rows]
+
+
+def clear_allowance():
+    global _allowance
+    _allowance = None
+
+
 def service_check():
     # Query only the configured local manager. Never return upstream text,
     # indexer configuration, URLs, credentials or HTTP headers.
@@ -244,7 +324,7 @@ def expire(job, now):
 
 
 def snapshot(job):
-    result={k:job[k] for k in ("state","rows","partial","issue") if k in job}
+    result={k:job[k] for k in ("state","rows","partial","issue","message") if k in job}
     if "created" not in job:
         return result
     stage=job.get("stage", "queued") if job["state"]=="searching" else job["state"]
@@ -294,9 +374,15 @@ def worker(job, release=None):
             update = recordings(job, book, siblings, enough)
     except (Changed, LookupError):
         update = {"state": "changed"}
+    except torrent.IndexerLocked:
+        # Wizarrd raises this during fetch, before handing anything to the client.
+        update = dict(state="blocked", issue="limited",
+                      message="Prowlarr paused this source or reached its limit. No download was sent. Check the allowance before trying again.")
     except Exception as exc:
         # Never expose upstream errors, source URLs or credentials.
         update = {"state": "uncertain" if release is not None else "failed", "issue":reason(exc)}
+    if release is not None:
+        clear_allowance()
     with LOCK:
         now=time.monotonic()
         expire(job, now)
@@ -494,6 +580,11 @@ def handle(msg, user):
     if op in ("reviewImport", "approveImport", "importStatus"):
         from . import pagewave_imports
         return pagewave_imports.handle(msg, user)
+    if op == "allowance":
+        try:
+            return dict(state=op, rows=allowances())
+        except Exception:
+            return dict(state="unavailable")
     if op == "searchHealth":
         service=service_check()
         with LOCK:

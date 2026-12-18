@@ -155,7 +155,7 @@ sealed class Sources {
         }
         bool searchControl=op=="stopSearch"||op=="retrySources";
         if(searchControl&&book==0)single=true;
-        if(!ping&&op!="activity"&&op!="epubs"&&op!="searchHealth"&&((!begin&&!approve&&!control&&!single&&!searchControl&&op!="epubPreview"&&op!="poll"&&op!="importStatus")||(single?book!=0:book<1)||
+        if(!ping&&op!="activity"&&op!="epubs"&&op!="searchHealth"&&op!="allowance"&&((!begin&&!approve&&!control&&!single&&!searchControl&&op!="epubPreview"&&op!="poll"&&op!="importStatus")||(single?book!=0:book<1)||
             (!begin&&!Regex.IsMatch(ticket,@"^[0-9a-f]{32}\z"))||
             (approve&&!Regex.IsMatch(choice,@"^[0-9a-f]{32}\z"))))
             throw new InvalidDataException("Select a fresh search result.");

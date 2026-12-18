@@ -20,10 +20,10 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "9.5.0"
+VERSION = "9.6.0"
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "app" if (ROOT / "app").is_dir() else ROOT.parent / "app"
-FILES = {"fox.js": "text/javascript", "fox.css": "text/css", "series-picker.js": "text/javascript", "requests.js": "text/javascript", "requests.css": "text/css", "tv.js": "text/javascript", "welcome.js": "text/javascript", "portraits.js": "text/javascript",
+FILES = {"rating-sync.js": "text/javascript", "fox.js": "text/javascript", "fox.css": "text/css", "series-picker.js": "text/javascript", "requests.js": "text/javascript", "requests.css": "text/css", "tv.js": "text/javascript", "welcome.js": "text/javascript", "portraits.js": "text/javascript",
          "tv.css": "text/css", "companion.webmanifest": "application/manifest+json",
          "pagewave.svg": "image/svg+xml", "companion.png": "image/png"}
 LIMIT = 16 * 1024 * 1024
@@ -286,13 +286,56 @@ class Listener:
             return after
 
 
-def journey(directory, owner, data):
+def sync_ratings(storage, account, rows, aliases):
+    """Compare each local score with its last agreed value and the Pi revision.
+    A cleared score has its own revision so old devices cannot revive it.
+    """
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 16:
+        raise Problem(400)
+    seen, result = set(), []
+    with closing(sqlite3.connect(storage / "ratings.sqlite3", timeout=4)) as db, db:
+        db.execute("""CREATE TABLE IF NOT EXISTS ratings
+          (owner TEXT, book TEXT, score INTEGER, revision TEXT, PRIMARY KEY(owner,book))""")
+        db.execute("BEGIN IMMEDIATE")
+        for row in rows:
+            if not isinstance(row, list) or len(row) != 4:
+                raise Problem(400)
+            book, score, base, expected = row
+            if (not isinstance(book, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,180}", book)
+                    or any(type(q) is not int or not 0 <= q <= 24 for q in (score, base))
+                    or not isinstance(expected, str) or not re.fullmatch(r"(?:[0-9a-f]{16})?", expected)
+                    or (not expected and base != 0)):
+                raise Problem(400)
+            if aliases is not None:
+                if book not in aliases:
+                    raise Problem(404)
+                book = aliases[book][0]
+            if book in seen:
+                raise Problem(400)
+            seen.add(book)
+            key = hashlib.sha256(book.encode()).hexdigest()
+            current = db.execute("SELECT score,revision FROM ratings WHERE owner=? AND book=?",
+                                 (account, key)).fetchone()
+            remote, revision = current or (0, "")
+            conflict = False
+            if current is None and score or score != base and score != remote:
+                if current is not None and expected != revision:
+                    conflict = True
+                elif current is not None or score:
+                    remote, revision = score, secrets.token_hex(8)
+                    db.execute("INSERT OR REPLACE INTO ratings VALUES (?,?,?,?)",
+                               (account, key, remote, revision))
+            result.append([remote, revision, conflict])
+    return {"rows": result}
+
+
+def journey(directory, owner, data, aliases=None):
     """Store cumulative visits, never progress positions or credentials."""
     if not directory or not isinstance(data, dict):
         raise Problem(400)
     account = hashlib.sha256(owner.encode()).hexdigest()
     action = data.get("action")
-    if action not in ("status", "enable", "disable", "record", "report", "erase"):
+    if action not in ("status", "enable", "disable", "record", "report", "erase", "ratings"):
         raise Problem(400)
     storage = directory.parent / ("statistics-" + directory.name)
     storage.mkdir(mode=0o700, exist_ok=True)
@@ -300,6 +343,8 @@ def journey(directory, owner, data):
     if not stat.S_ISDIR(info.st_mode) or (os.name == "posix" and
             (info.st_uid != os.getuid() or info.st_mode & 0o077)):
         raise Problem(403)
+    if action == "ratings":
+        return sync_ratings(storage, account, data.get("rows"), aliases)
     with closing(sqlite3.connect(storage / "listening.sqlite3", timeout=4)) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS preferences (owner TEXT PRIMARY KEY, since INTEGER)")
         db.execute("""CREATE TABLE IF NOT EXISTS visits
@@ -539,7 +584,7 @@ class Companion(BaseHTTPRequestHandler):
                                     '<script defer src="/series-picker.js"></script>'
                                     '<script defer src="/missing.js"></script></head>')
             html = html.replace("</head>", '<link rel="stylesheet" href="/companion.css">'
-                                '<script defer src="/companion.js"></script></head>')
+                                '<script defer src="/rating-sync.js"></script><script defer src="/companion.js"></script></head>')
             return self.reply(html.encode(), mime="text/html; charset=utf-8")
         elif self.path in ("/companion.js", "/companion.css"):
             mime = "text/css" if self.path.endswith(".css") else "text/javascript"
@@ -570,7 +615,7 @@ class Companion(BaseHTTPRequestHandler):
                         if alias not in user.books:
                             raise Problem(404)
                         msg.update(book=user.books[alias][0], device="Companion")
-                    result = journey(self.server.storage, user.user, msg)
+                    result = journey(self.server.storage, user.user, msg, user.books)
                     titles = {key: book.get("title", "") for key, book in user.books.values()}
                     for item in result.get("top", []):
                         item["title"] = titles.get(item.pop("book"), "Unavailable book")

@@ -84,6 +84,7 @@ class Provider extends Connect {
     JSONObject missing(String consent,JSONObject message)throws Exception{
         return companion(consent,message,"native-missing");
     }
+    String ratingId(Book b){return jelly?null:ids.get(b.id);}
     JSONObject journey(String consent,JSONObject message)throws Exception{
         return companion(consent,message,"native-journey");
     }

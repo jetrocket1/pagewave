@@ -1254,6 +1254,12 @@ sealed partial class Bookrest {
             await WaitJs("state.books.length===2 && state.books.some(b=>b.absId==='new') && sample.pos===22 && $('absStatus').textContent.includes('linked')");
             await WaitJs("sample.cover!==initialCover && sample.cover.includes('/abs-') && state.books.find(b=>b.absId==='new').cover===sample.cover");
             await Check("sample.customCover==='file:///personal.jpg' && sample.pos===22 && sample.rating===6 && sample.bookmarks[0].note==='Keep'");
+            await Js("window.oldRatingsCall=call;window.originalRatingConnection=state.ratingConnection;state.ratingConnection=state.absSync.account;call=(name,data)=>name==='journey'?Promise.resolve({rows:JSON.parse(data.message).rows.map(([id,q])=>id===sample.absId?[17,'aaaaaaaaaaaaaaaa',q===24]:[0,'',false])}):oldRatingsCall(name,data);SharedRatings.sync()");
+            await WaitJs("sample.rating===6 && sample.ratingSync?.other?.score===4.25 && !$('reviewRatings').hidden");
+            await Js("$('reviewRatings').click();dialog.querySelector('[data-do=piStars]').click()");
+            await WaitJs("sample.rating===4.25 && !sample.ratingSync.other");
+            await Js("call=oldRatingsCall;state.ratingConnection=originalRatingConnection;delete sample.ratingSync;sample.rating=6;dialog.close();connections()");
+            await WaitJs("!!$('absMetadata')");
             await Js("sample.title='Local';sample.author='Edited';sample.narrator='Guest';sample.series='Wrong series';sample.volume=8;sample.genre='Fantasy';sample.seriesEdited=sample.narratorEdited=true;$('absMetadata').click()");
             await Check("!state.absSync.serverMetadata && sample.title==='Local'");
             await Js("dialog.querySelector('form').requestSubmit()");
@@ -1785,9 +1791,11 @@ sealed partial class Bookrest {
         await Js("Library.changeFinishDate(state.activity,finishedBook.id,initialFinish);saved()");
         await Js("window.pickStars=n=>dialog.querySelector('[data-value='+CSS.escape(''+n)+']').click();window.abandoned=state.books.find(b=>b.title==='The Lost Coast');start(abandoned,7);details(abandoned)");
         await WaitJs("isPlaying(abandoned)");
-        await Js("pickStars(4);dialog.querySelector('.quarterRating button:last-child').click()");
+        await Js("window.originalScore=abandoned.rating;window.starEvent=(kind,n,x)=>{const star=dialog.querySelectorAll('.stars button')[n-1],r=star.getBoundingClientRect();star.dispatchEvent(new PointerEvent(kind,{bubbles:true,detail:1,clientX:r.left+r.width*x}))};starEvent('pointermove',5,.12)");
+        await Check("abandoned.rating===originalScore && dialog.querySelector('.ratingBar output').textContent==='4.25 / 6'");
+        await Js("starEvent('click',5,.12)");
         await Check("abandoned.rating===4.25 && !!dialog.querySelector('.stars .partial') && restorePlan(JSON.parse(exportData())).books.some(b=>b.id===abandoned.id && b.rating===4.25)");
-        await Js("$('ratingFilter').value='4.25';dialog.querySelector('.quarterRating button').click()");
+        await Js("$('ratingFilter').value='4.25';dialog.querySelector('.stars button').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}))");
         await Check("$('ratingFilter').value==='4.25' && abandoned.rating===4");
         await Js("$('ratingFilter').value=''");
         await Js("pickStars(1);pickStars(5);pickStars(0);");

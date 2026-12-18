@@ -14,6 +14,7 @@ import java.util.concurrent.*;
 import app.pagewave.tv.Connect.Book;
 import static app.pagewave.tv.TVShelf.timeLeft;
 import org.json.JSONObject;
+import org.json.JSONArray;
 
 public final class Main extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -967,7 +968,7 @@ public final class Main extends Activity {
                     long now=SystemClock.elapsedRealtime();
                     if(now>=coverCheckAt){checkedCovers.clear();coverCheckAt=now+300000;}
                     if(client instanceof Provider&&!((Provider)client).jelly&&insights())syncFinishLog(next);
-                    books=next;lastCheck=SystemClock.elapsedRealtime();shelf(0);
+                    books=next;lastCheck=SystemClock.elapsedRealtime();shelf(0);syncRatings(true);
                     if(client instanceof Provider&&!((Provider)client).choices.isEmpty()){
                         review((Provider)client,((Provider)client).choices.values().iterator().next());return;
                     }
@@ -977,7 +978,7 @@ public final class Main extends Activity {
         });
     }
     private void forget(){
-        prefs.edit().remove("companionConsent").remove("journeyConsent").apply();
+        prefs.edit().remove("companionConsent").remove("journeyConsent").remove("ratingConsent").apply();
         SavedSession.forget(prefs);
         landing=true;pc=null;books.clear();cache.evictAll();checkedCovers.clear();page=0;returnBook=null;filtered=false;
     }
@@ -1865,27 +1866,199 @@ public final class Main extends Activity {
         Object stored=history().getAll().get("stars:"+b.id);
         return stored instanceof Number?((Number)stored).doubleValue():0;
     }
+    private boolean ratingBusy,ratingAgain,ratingOffline;
+    private long nextRatings;
+    private boolean ratingAllowed(String scope){
+        return scope!=null&&(scope.equals(prefs.getString("ratingConsent",""))||
+            scope.equals(prefs.getString("journeyConsent",""))||
+            scope.equals(prefs.getString("companionConsent","")));
+    }
+    private void syncRatings(boolean now){
+        if(!(pc instanceof Provider)||books.isEmpty()||reports.isShutdown())return;
+        if(!now&&nextRatings>SystemClock.elapsedRealtime())return;
+        Provider client=(Provider)pc;
+        String scope=client.companionScope();
+        if(!ratingAllowed(scope))return;
+        if(ratingBusy){ratingAgain|=now;return;}
+        nextRatings=SystemClock.elapsedRealtime()+30000;
+        SharedPreferences log=history();
+        List<Book> batch=new ArrayList<>(books);
+        ratingBusy=true;
+        reports.execute(()->{
+            boolean ok=false;
+            try{
+                for(int start=0;start<batch.size();start+=16){
+                    if(!ratingAllowed(scope))return;
+                    List<String> localIds=new ArrayList<>();
+                    Map<String,?> snapshot=log.getAll();
+                    JSONArray rows=new JSONArray();
+                    for(Book b:batch.subList(start,Math.min(batch.size(),start+16))){
+                        String id=client.ratingId(b);
+                        if(id==null)continue;
+                        Object value=snapshot.get("stars:"+b.id);
+                        int q=value instanceof Number?Math.round(((Number)value).floatValue()*4):0;
+                        rows.put(new JSONArray().put(id).put(q).put(snapshot.containsKey("base:"+b.id)?snapshot.get("base:"+b.id):0)
+                            .put(snapshot.containsKey("revision:"+b.id)?snapshot.get("revision:"+b.id):""));
+                        localIds.add(b.id);
+                    }
+                    if(rows.length()==0)continue;
+                    JSONArray reply=client.journey(scope,new JSONObject().put("action","ratings").put("rows",rows)).getJSONArray("rows");
+                    if(reply.length()!=rows.length())throw new java.io.IOException();
+                    for(int i=0;i<reply.length();i++){
+                        JSONArray item=reply.getJSONArray(i),sent=rows.getJSONArray(i);
+                        int q=item.getInt(0);
+                        String rev=item.getString(1);
+                        if(rev.isEmpty()&&q==0&&sent.getInt(1)==0&&sent.getString(3).isEmpty())continue;
+                        if(q<0||q>24||!rev.matches("[a-f0-9]{16}"))throw new java.io.IOException();
+                        boolean conflict=item.getBoolean(2);
+                        String key=localIds.get(i);
+                        ui.post(()->{
+                            if(pc!=client||!ratingAllowed(scope)||!scope.equals(client.companionScope()))return;
+                            Object value=log.getAll().get("stars:"+key);
+                            int score=value instanceof Number?Math.round(((Number)value).floatValue()*4):0;
+                            if(!log.getString("revision:"+key,"").equals(sent.optString(3)))return;
+                            SharedPreferences.Editor edit=log.edit();
+                            if(conflict){
+                                boolean fresh=!rev.equals(log.getString("otherRev:"+key,""));
+                                edit.putInt("other:"+key,q).putString("otherRev:"+key,rev).apply();
+                                if(fresh&&foreground)for(Book book:books)if(book.id.equals(key)){
+                                    Toast.makeText(this,"Choose a rating in Rate book · "+book.title,Toast.LENGTH_LONG).show();break;
+                                }
+                            }else if(score==sent.optInt(1)||q==sent.optInt(1)){
+                                if(score==sent.optInt(1))edit.putFloat("stars:"+key,q/4f);
+                                edit.putInt("base:"+key,q).putString("revision:"+key,rev)
+                                    .remove("other:"+key).remove("otherRev:"+key).apply();
+                            }
+                        });
+                    }
+                }
+                ok=true;
+            }catch(Exception ignored){/* Local changes are retried on the next foreground check. */}
+            finally{
+                boolean failed=!ok;
+                ui.post(()->{
+                    ratingBusy=false;
+                    if(pc==client)ratingOffline=failed;
+                    if(ratingAgain){ratingAgain=false;syncRatings(true);}
+                });
+            }
+        });
+    }
     private void chooseRating(Book b){
         Connect client=pc;
         if(selected!=b||client==null||client==offline)return;
+        String scope=client instanceof Provider?((Provider)client).companionScope():null;
+        if(scope!=null&&!ratingAllowed(scope)){
+            dialogBuilder().setTitle("Sync ratings with Pi Companion?")
+                .setMessage("Share your Audiobookshelf session, book IDs and ratings with Companion on your server. Only use this on trusted home Wi-Fi. HTTP is unencrypted.")
+                .setPositiveButton("Sync ratings",(d,i)->{
+                    if(pc!=client||selected!=b)return;
+                    prefs.edit().putString("ratingConsent",scope).apply();syncRatings(true);
+                    ratingPicker(b);
+                }).setNegativeButton("This device only",(d,i)->{if(pc==client)ratingPicker(b);}).show();
+            return;
+        }
+        if(ratingAllowed(scope)){
+            SharedPreferences log=history();
+            String key=b.id,rev=log.getString("otherRev:"+key,"");
+            if(!rev.isEmpty()){
+                int q=log.getInt("other:"+key,0);
+                String here=ratingOf(b)==0?"Unrated":starText(ratingOf(b))+" stars";
+                String remote=q==0?"Unrated":starText(q/4.0)+" stars";
+                dialogBuilder().setTitle("Choose a rating · "+b.title)
+                    .setItems(new String[]{"This device · "+here,"Pi · "+remote},(d,i)->{
+                        if(selected!=b||pc!=client||!rev.equals(log.getString("otherRev:"+key,"")))return;
+                        SharedPreferences.Editor edit=log.edit().putString("revision:"+key,rev).putInt("base:"+key,q);
+                        if(i==1)edit.putFloat("stars:"+key,q/4f);
+                        edit.remove("otherRev:"+key).remove("other:"+key).apply();
+                        syncRatings(true);
+                    }).setNegativeButton("Later",null).show();
+                return;
+            }
+        }
+        ratingPicker(b);
+    }
+    private void ratingPicker(Book b){
+        Connect client=pc;
+        if(selected!=b||client==null||client==offline)return;
         boolean local=client instanceof Provider;
-        String[] scores=new String[25];
-        scores[0]="Clear rating";
-        for(int i=1;i<24;i++)scores[i]=starText(i/4.0)+(i==4?" star":" stars");
-        scores[24]="6 stars · Exceptional";
-        int checked=(int)(ratingOf(b)*4);
+        boolean paired=local&&ratingAllowed(((Provider)client).companionScope());
+        String opened=local?history().getString("revision:"+b.id,""):"";
+        LinearLayout panel=new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);panel.setGravity(Gravity.CENTER);
+        panel.setPadding(px(16),px(10),px(16),px(10));
+        TextView preview=new TextView(this);
+        preview.setTextColor(GOLD);preview.setTextSize(19);preview.setGravity(Gravity.CENTER);
+        preview.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        class StarRow extends View{
+            int quarters;
+            final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+            StarRow(){
+                super(Main.this);setFocusable(true);setFocusableInTouchMode(true);setClickable(true);
+                display((int)(ratingOf(b)*4));
+            }
+            void display(int value){
+                quarters=Math.max(0,Math.min(24,value));
+                String label=quarters==0?"Unrated":quarters==24?"6 · Exceptional":starText(quarters/4.0)+" / 6";
+                preview.setText(label);setContentDescription("Your rating · "+label);
+                invalidate();
+            }
+            @Override public void onDraw(Canvas canvas){
+                float width=getWidth()/6f,cy=getHeight()/2f,r=Math.min(width*.45f,cy*.83f);
+                paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(px(1.5f));
+                if(isFocused()&&!phone){
+                    paint.setColor(GOLD);canvas.drawRoundRect(2,2,getWidth()-2,getHeight()-2,px(10),px(10),paint);
+                }
+                paint.setStyle(Paint.Style.FILL);
+                for(int i=0;i<6;i++){
+                    float cx=(i+.5f)*width;
+                    Path star=new Path();
+                    for(int tip=0;tip<10;tip++){
+                        double angle=Math.PI*tip/5-Math.PI/2;
+                        float radius=tip%2==0?r:r*.51f;
+                        float x=cx+radius*(float)Math.cos(angle),y=cy+radius*(float)Math.sin(angle);
+                        if(tip==0)star.moveTo(x,y);else star.lineTo(x,y);
+                    }
+                    star.close();paint.setColor(0xff617176);canvas.drawPath(star,paint);
+                    float fill=Math.max(0,Math.min(1,quarters/4f-i));
+                    canvas.save();canvas.clipRect(cx-r,0,cx-r+2*r*fill,getHeight());
+                    paint.setColor(i==5?0xffff986b:GOLD);canvas.drawPath(star,paint);canvas.restore();
+                }
+            }
+            @Override public boolean onTouchEvent(MotionEvent event){
+                if(event.getActionMasked()==MotionEvent.ACTION_CANCEL)return true;
+                display(Math.max(1,(int)Math.ceil(event.getX()*24/Math.max(1,getWidth()))));
+                return true;
+            }
+            @Override public boolean onKeyDown(int key,KeyEvent event){
+                if(key==KeyEvent.KEYCODE_DPAD_LEFT||key==KeyEvent.KEYCODE_DPAD_RIGHT){
+                    display(quarters+(key==KeyEvent.KEYCODE_DPAD_LEFT?-1:1));return true;
+                }
+                return super.onKeyDown(key,event);
+            }
+        }
+        StarRow stars=new StarRow();
+        panel.addView(stars,new LinearLayout.LayoutParams(-1,px(phone?60:75)));
+        panel.addView(preview);
         android.app.AlertDialog picker=dialogBuilder()
-            .setTitle(local?"Your rating on this device":"Your Pagewave rating")
-            .setSingleChoiceItems(scores,checked,(dialog,index)->{
-                dialog.dismiss();
+            .setTitle(paired?(ratingOffline?"Pi offline · will retry":"Your shared rating"):local?"Your rating on this device":"Your Pagewave rating")
+            .setView(panel)
+            .setNeutralButton("Clear",null)
+            .setPositiveButton("Save",(dialog,index)->{
                 if(selected!=b||pc!=client)return;
-                float score=index/4f;
+                float score=stars.quarters/4f;
                 if(local){
+                    if(paired&&(!opened.equals(history().getString("revision:"+b.id,""))||history().contains("other:"+b.id))){
+                        chooseRating(b);return;
+                    }
                     history().edit().putFloat("stars:"+b.id,score).apply();
+                    if(paired)syncRatings(true);
                     message(score==0?"Rating cleared":starText(score)+" / 6 stars saved on this device");
                 }else change(b,"rate",player.position(),"",score);
             }).setNegativeButton("Cancel",null).show();
-        picker.getListView().setSelection(checked);
+        picker.getButton(-3).setOnClickListener(v->{stars.display(0);stars.requestFocus();});
+        stars.setOnClickListener(v->picker.getButton(-1).performClick());
+        stars.requestFocus();
     }
     private void tools(){
         Book b=selected;
@@ -1974,6 +2147,7 @@ public final class Main extends Activity {
                 if(sleepAt!=0&&sleepAt<=SystemClock.elapsedRealtime()){night=false;sleepAt=0;player.pause();dark(false);}
                 player.tick();update();if(reader!=null&&foreground)reader.tick();if(saver!=null)updateSaver();
             }
+            if(foreground&&(screen==Screen.PLAYER||screen==Screen.SHELF))syncRatings(false);
             if((screen==Screen.PLAYER||screen==Screen.SHELF)&&SystemClock.elapsedRealtime()-lastCheck>3000)check();
             ui.postDelayed(this,player==null?2000:500);
         }

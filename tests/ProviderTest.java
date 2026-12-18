@@ -118,6 +118,7 @@ public class ProviderTest {
             for(boolean jelly:new boolean[]{true,false}){
                 Provider c=client(jelly,"http://127.0.0.1:"+server.getAddress().getPort(),places,"abs-test");
                 Connect.Book b=c.prepare(c.books().get(0));
+                FireTest.check(jelly?c.ratingId(b)==null:"abc".equals(c.ratingId(b)));
                 FireTest.check(b.source.optString("epub","").equals(jelly?"":"124"));
                 FireTest.check(Provider.primaryEpub(new JSONObject("{ebookFile:{ino:'../x',ebookFormat:'epub'}}")).isEmpty());
                 FireTest.check(Provider.primaryEpub(new JSONObject("{ebookFile:{ino:23,ebookFormat:'pdf'}}")).isEmpty());

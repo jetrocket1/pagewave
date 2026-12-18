@@ -525,6 +525,12 @@ Without pairing, the view only reads series. Installing Pagewave does not set up
 
 ## Ratings, series and statistics
 
+### Ratings across devices
+
+Use the same Audiobookshelf account with the authorised Pi Companion v9.6 or later. In Windows **Settings → Connections**, check **Sync ratings via Pi Companion**. A Windows owner with shared statistics connected starts with ratings sync enabled. Uncheck it to stop syncing on this PC. This feature shares the session token with Companion over local HTTP, so use only a trusted network.
+
+Scores follow the Audiobookshelf book ID. Your first sync keeps existing ratings. If a different score already exists, open **Review ratings** in Connections or the book details to choose **This PC** or **Pi**. Clearing a rating syncs too. Leave the apps open for a refresh or choose **Sync now**. Guest and additional Windows profiles, DNF and books outside Audiobookshelf stay local.
+
 ### Sync finish dates
 
 Sign in to the same Audiobookshelf account on each device. Use Windows library sync in the owner profile, direct Audiobookshelf sign-in on Android and Fire TV, and Pi Companion on iPhone. Finish date sync requires v7.14.0 or later. Other Windows profiles keep their own reading history.
@@ -540,7 +546,7 @@ Refresh the library on your other devices. Windows also checks periodically. If 
 
 Audiobookshelf stores the latest completion. Windows retains its local history with one entry per title per year. A correction cannot replace an existing entry in another year. Listening time, bookmarks and EPUB positions stay separate. Editing a date requires a finished book. Pausing or resetting Windows statistics does not erase the date on Audiobookshelf.
 
-Open a cover and choose a whole star. Use **−¼** or **+¼** to adjust the score from 0.25 to 6. For 4.75, choose five stars and press **−¼** once. Only exactly six counts as exceptional. Choose **Clear** to remove a rating. Use **All ratings** to filter or **Highest rated** to sort. **DNF** means “did not finish”. It pauses the book and keeps your place and rating. Choose **Undo DNF** in **History → Did not finish**, or play the book again.
+Open a cover and move the pointer across a star to preview quarters. Click to save. For 4.75, click the third quarter of the fifth star. With a star focused, press the left or right arrow to adjust by 0.25. Only exactly six counts as exceptional. Choose **Clear** to remove a rating. Use **All ratings** to filter or **Highest rated** to sort. **DNF** means “did not finish”. It pauses the book and keeps your place and rating. Choose **Undo DNF** in **History → Did not finish**, or play the book again.
 
 **Series** uses available metadata, titles such as “River Road, Book 2” and folders such as “River Road/Book 2 – Winter”. **Up next** skips finished and DNF books. Choose **Edit book** to fix a series, enter a fractional number such as 0.5 for a prequel, or clear its series name.
 

@@ -75,3 +75,58 @@ const JourneySync=(()=>{
   });
   return {view,refresh,note};
 })();
+
+const SharedRatings=(()=>{
+  const owner=()=>ownerActive()&&!switchingListener&&state.absSync?.account;
+  const scope=()=>owner()&&(state.ratingConnection??state.journeyConnection)===owner()?owner():null;
+  const bound=b=>scope()&&b?.absKey===scope()&&b.absId;
+  const items=()=>state.books.filter(bound);
+  const read=b=>({...b.ratingSync,id:b.absId,score:b.rating||0});
+  let changed=false,failed=false;
+  function refreshBar(b){
+    const el=dialog.querySelector('.ratingBar');
+    if(el?.dataset.id===b.id)el.outerHTML=ratingControls(b);
+  }
+  const shared=ratingReplica({scope,items,read,
+    write(b,{score,base=0,rev='',other}){
+      if(!bound(b)||!state.books.includes(b))return;
+      const first=other&&!b.ratingSync?.other;
+      b.rating=score;b.ratingSync={base,rev,other};
+      changed=true;saved();refreshBar(b);
+      if(first)toast('Two ratings for '+b.title+'. Choose one in the book details.',7500);
+    },
+    send:rows=>call('journey',{kind:'abs',account:scope(),message:JSON.stringify({action:'ratings',rows})}),
+    notify(ok){
+      const status=failed===ok;
+      failed=!ok;
+      if(changed){render();updatePlayer();changed=false;}
+      if(status&&dialog.open){
+        const b=book(dialog.querySelector('.ratingBar')?.dataset.id);
+        if(b)refreshBar(b);
+      }
+      bind();
+    }
+  });
+  function choices(b){
+    if(!bound(b))return '';
+    const other=b.ratingSync?.other;
+    if(!other)return failed?'<small>Ratings offline · will retry</small>':'';
+    const label=n=>n?n+' ★':'Unrated';
+    return '<div class="ratingConflict">Choose a rating'+
+      '<button type="button" class="secondary" data-do="localStars">This PC · '+label(b.rating)+'</button>'+
+      '<button type="button" class="secondary" data-do="piStars">Pi · '+label(other.score)+'</button></div>';
+  }
+  function bind(){
+    const link=$('absRatings'),review=$('reviewRatings');
+    if(!link||!owner())return;
+    link.checked=!!scope();
+    link.onchange=()=>{
+      if(!link.checked){state.ratingConnection='';saved();bind();return;}
+      state.ratingConnection=owner();saved();shared.sync();bind();
+    };
+    const conflicts=items().filter(b=>b.ratingSync?.other);
+    review.hidden=!conflicts.length;review.textContent='Review ratings ('+conflicts.length+')';
+    review.onclick=()=>details(conflicts[0]);
+  }
+  return {...shared,choices,bind};
+})();

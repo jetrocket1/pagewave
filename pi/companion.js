@@ -275,35 +275,76 @@ window.Pocket=(()=>{
   picker.innerHTML=`
     <h2 id="ratingTitle">Your rating</h2>
     <p id="ratingBook"></p>
-    <div class="wholeStars" role="group" aria-label="Whole stars"></div>
-    <div class="quarterSteps">
-      <button id="lessStars" aria-label="Subtract a quarter star">−¼</button>
-      <output id="ratingValue" aria-label="Rating out of six"></output>
-      <button id="moreStars" aria-label="Add a quarter star">+¼</button>
-    </div>
+    <div class="wholeStars" role="group" aria-label="Slide to rate in quarter stars"></div>
+    <output id="ratingValue" aria-label="Rating out of six"></output>
     <p id="ratingStatus" role="status"></p>
     <div class="ratingActions"><button id="clearStars">Clear</button><button id="cancelStars">Cancel</button><button id="saveStars">Save</button></div>`;
   document.body.append(picker);
   const ratingKey=b=>'pagewave.rating.'+b.id;
-  function readStars(b){
-    try{
-      const n=Number(localStorage.getItem(ratingKey(b)));
-      return Number.isInteger(n*4)&&n>=0&&n<=6?n:0;
-    }catch{return 0;}
+  let ratingOffline=false;
+  const starScope=()=>allowed&&profile?.searchScope===owner&&owner;
+  function starRecord(b){
+    const raw=localStorage.getItem(ratingKey(b));
+    const record=raw?JSON.parse(raw):0;
+    const data=typeof record==='number'?{score:record}:record;
+    if(!Number.isInteger(data?.score*4)||data.score<0||data.score>6)throw Error('Invalid rating');
+    return {...data,id:b.id};
   }
+  function readStars(b){
+    try{return starRecord(b).score;}catch{return 0;}
+  }
+  function saveRecord(b,{score,base,rev,other}){
+    localStorage.setItem(ratingKey(b),JSON.stringify({score,base,rev,other}));
+    if(selected?.id===b.id)showStars(selected);
+  }
+  const sharedStars=ratingReplica({
+    scope:starScope,items:()=>books,read:starRecord,write:saveRecord,
+    async send(rows){
+      const res=await request('/journey',JSON.stringify({action:'ratings',rows}));
+      if(!res.ok)throw Error();
+      return res.json();
+    },
+    notify(ok){
+      ratingOffline=!ok;
+      if(selected)showStars(selected);
+    }
+  });
+  const syncStars=()=>{if(!document.hidden&&books.length)sharedStars.sync();};
+  setInterval(syncStars,30000);
+  document.addEventListener('visibilitychange',syncStars);
+  window.addEventListener('online',syncStars);
   function showStars(b){
     const n=readStars(b);
-    rate.textContent=n?'★ '+n:'☆ Rate';
-    rate.setAttribute('aria-label',n?'Edit rating, '+n+' out of 6':'Rate this book');
+    let review=false;
+    try{review=!!(starScope()&&starRecord(b).other);}catch{}
+    rate.textContent=review?'★ Review':n?'★ '+n:'☆ Rate';
+    rate.setAttribute('aria-label',review?'Choose a rating':n?'Edit rating, '+n+' out of 6':'Rate this book');
   }
   let score=0;
   const stars=Array.from({length:6},(_,i)=>{
     const star=text('button','★','');
     star.setAttribute('aria-label',i===5?'6 stars, exceptional':i===0?'1 star':(i+1)+' stars');
-    star.onclick=()=>previewStars(i+1);
+    star.dataset.value=i+1;
+    star.onclick=e=>{if(!e.detail)previewStars(i+1);};
+    star.onkeydown=e=>{
+      if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+      e.preventDefault();e.stopPropagation();previewStars(score+(e.key==='ArrowLeft'?-.25:.25));
+    };
     picker.querySelector('.wholeStars').append(star);
     return star;
   });
+  const strip=picker.querySelector('.wholeStars');
+  function slide(e){
+    const x=e.clientX;
+    const star=stars.find(button=>x<button.getBoundingClientRect().right)||stars[5];
+    previewStars(starAt(star,x));
+  }
+  strip.onpointerdown=e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    strip.setPointerCapture(e.pointerId);slide(e);
+  };
+  strip.onpointermove=e=>{if(strip.hasPointerCapture(e.pointerId))slide(e);};
+  strip.onpointerup=e=>{if(strip.hasPointerCapture(e.pointerId))slide(e);};
   function previewStars(n){
     score=Math.min(6,Math.max(0,n));
     stars.forEach((star,i)=>{
@@ -311,27 +352,41 @@ window.Pocket=(()=>{
       star.setAttribute('aria-pressed',String(score===i+1));
     });
     label('ratingValue',score===6?'6 · Exceptional':score?score+' / 6':'Unrated');
-    $('lessStars').disabled=$('clearStars').disabled=!score;
-    $('moreStars').disabled=score===6;
-    label('ratingStatus','Saved on this device only.');
+    $('clearStars').disabled=!score;
+    label('ratingStatus',!starScope()?'Saved on this device only.':ratingOffline?'Pi offline · saves here and retries automatically.':'Syncs through Pi Companion.');
   }
-  $('lessStars').onclick=()=>previewStars(score-.25);
-  $('moreStars').onclick=()=>previewStars(score+.25);
+
   $('clearStars').onclick=()=>previewStars(0);
-  $('cancelStars').onclick=()=>picker.close();
   rate.onclick=()=>{
     const book=selected;
     if(!book)return;
     label('ratingBook',book.title);
-    previewStars(readStars(book));
-    $('saveStars').onclick=()=>{
+    let initial;
+    try{initial=starRecord(book);}catch{return notice('Allow site storage to save ratings.');}
+    const other=starScope()&&initial.other;
+    const labelScore=n=>n?n+' ★':'Unrated';
+    for(const el of picker.querySelectorAll('.wholeStars,#ratingValue'))el.hidden=!!other;
+    $('clearStars').hidden=!!other;
+    label('saveStars',other?'Keep here':'Save');
+    label('cancelStars',other?'Use Pi':'Cancel');
+    previewStars(initial.score);
+    if(other)label('ratingStatus','Choose a rating. Here · '+labelScore(initial.score)+'    Pi · '+labelScore(other.score));
+    $('cancelStars').onclick=()=>other?commit(false):picker.close();
+    $('saveStars').onclick=()=>commit(true);
+    function commit(local){
       if(selected!==book)return picker.close();
       try{
-        if(score)localStorage.setItem(ratingKey(book),String(score));
-        else localStorage.removeItem(ratingKey(book));
+        if(JSON.stringify(starRecord(book))!==JSON.stringify(initial)){
+          picker.close();rate.click();return;
+        }
+        if(other)sharedStars.choose(book,local);
+        else{
+          saveRecord(book,{...initial,score});
+          sharedStars.sync();
+        }
       }catch{return label('ratingStatus','Could not save. Allow site storage and try again.');}
-      showStars(book);picker.close();
-    };
+      picker.close();
+    }
     picker.showModal();
   };
   const backdrop=text('div','','playerLight'),hint=text('span','','skipHint');
@@ -448,6 +503,7 @@ window.Pocket=(()=>{
     document.body.classList.toggle('atHome',onHome);
     home.hidden=!onHome;
     permissions(profile?.missing);
+    if(id==='library'||id==='playing')syncStars();
     tab(window.CompanionShelf?.current());
     if(selected)update(position(),chapterIndex(position()));
     else backdrop.replaceChildren();

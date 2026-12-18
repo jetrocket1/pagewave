@@ -164,23 +164,15 @@ article:hover .quick,article:focus-within .quick,.quick.playing{opacity:1}
 .score svg{width:14px;height:14px;fill:currentColor}
 .score.exceptional{color:var(--terra)}
 .score:hover{text-decoration:underline}
-.quarterRating{display:flex;align-items:center;gap:4px;background:var(--hover);border-radius:10px}
-.quarterRating button{height:36px;min-width:38px;font-size:16px}
-.quarterRating button:enabled:hover{background:var(--hover)}
-.quarterRating output{min-width:66px;text-align:center;font-variant-numeric:tabular-nums}
-.stars .partial{position:relative}
+.ratingBar output{min-width:66px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
+.ratingBar{flex-wrap:wrap;gap:10px;margin-top:20px;min-height:39px;font-size:14px}
+.stars button{position:relative;height:40px;width:36px;padding:0;color:#847966}
+.stars button:last-child{margin-left:7px}
+.stars button:last-child:before{content:"";position:absolute;left:-4px;height:19px;border-left:1px solid var(--line)}
+.stars svg{width:30px;height:30px;pointer-events:none}
 .starFill{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
 .starFill svg{color:#af6a09;fill:#efb342}
-.stars:has(button:hover) .starFill{display:none}
-.ratingBar{flex-wrap:wrap;gap:10px;margin-top:20px;min-height:39px;font-size:14px}
-.stars{gap:1px}
-.stars button{height:34px;width:30px;color:#847966}
-.stars button:last-child{margin-left:8px;position:relative}
-.stars button:last-child:before{content:"";position:absolute;left:-5px;height:19px;border-left:1px solid var(--line)}
-.stars svg{width:23px;height:23px}
-.stars .filled svg,.stars:has(button:hover) button:is(:hover,:has(~ button:hover)) svg{color:#af6a09;fill:#efb342}
-.stars:has(button:hover) button:hover~button svg{color:#847966;fill:none}
-.stars button:last-child:is(.filled,:hover) svg{color:#ae4e30;fill:#eb8055}
+.stars button:last-child .starFill svg{color:#ae4e30;fill:#eb8055}
 .clearRating{font-size:13px;padding:5px;color:var(--muted)}
 .clearRating:not(:disabled):hover{text-decoration:underline}
 .dnf{margin-left:auto;background:var(--hover);color:var(--ink);font-size:13px;padding:8px 12px;gap:6px}
@@ -305,3 +297,5 @@ footer:not([hidden])~#status{bottom:124px}
   .welcome small{margin-top:12px}
   #collection{padding-bottom:18px}
 }
+
+.ratingConflict{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%}

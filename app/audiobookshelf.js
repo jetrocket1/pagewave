@@ -446,6 +446,7 @@ const AbsShelf=(()=>{
         ({added,updated}=updateCatalog(data,config,manual));
       }
       await sync(config);
+      if(active()===config)SharedRatings.sync();
       config.last=Date.now();
       Edition.syncStatus(config);
       if(manual)saved();
@@ -468,7 +469,9 @@ const AbsShelf=(()=>{
       (config?'<label><input type="checkbox" id="absOnly"> Audiobookshelf only</label>'+
       '<label class="absMetadata"><input type="checkbox" id="absMetadata" aria-describedby="absMetaHint"> Use Audiobookshelf metadata</label>'+
       '<small id="absMetaHint">Replace local book details and custom covers on sync. Ratings, notes and shelves stay yours.</small>'+
-      '<div class="absActions"><button class="primary" id="absNow">Sync now</button><button class="secondary" id="absReview">Review positions</button><button class="secondary" id="absDates">Review dates</button><button id="absUndo">Roll back</button></div>':
+      '<label><input type="checkbox" id="absRatings"> Sync ratings via Pi Companion</label>'+
+      '<small>Shares your account token and ratings with Companion on port 46328 over home HTTP. Use only on a trusted network.</small>'+
+      '<div class="absActions"><button class="secondary" id="reviewRatings" hidden>Review ratings</button><button class="primary" id="absNow">Sync now</button><button class="secondary" id="absReview">Review positions</button><button class="secondary" id="absDates">Review dates</button><button id="absUndo">Roll back</button></div>':
       '<button class="primary" id="absSetup">Preview migration</button>')+'</section>';
   }
   function bind(){
@@ -520,6 +523,7 @@ const AbsShelf=(()=>{
           return false;
         });
     };
+    SharedRatings.bind();
     $('absNow').onclick=()=>refresh(true);
     $('absReview').hidden=!n;$('absReview').textContent='Review positions ('+n+')';
     $('absReview').onclick=review;

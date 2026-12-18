@@ -116,7 +116,7 @@ function connectChange(id,encoded,granted=['owner']){
   let change;
   try{change=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(encoded),x=>x.charCodeAt(0))));}catch{return false;}
   const {action,at,note,rating,seconds}=change||{};
-  if(action==='rate'&&Library.validRating(rating))b.rating=rating;
+  if(action==='rate'&&Library.validRating(rating)){b.rating=rating;if(library===state)SharedRatings.sync();}
   else if(action==='mark'&&Number.isFinite(at)&&at>=0&&at<=b.duration*1000&&typeof note==='string'&&note.length<=500){
     const chapter=Library.chapters(b).findLast(c=>c.at<=at/1000)?.title||b.title;
     (b.bookmarks??=[]).push({id:uid(),created:Date.now(),at:at/1000,note,chapter});

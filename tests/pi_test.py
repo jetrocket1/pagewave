@@ -157,6 +157,31 @@ def main():
     alias = entry["id"]
     def shared(action, **kwargs):
         return json.loads(call("/journey", json.dumps(dict(action=action, **kwargs))))
+    def phone_rating(score, base=0, rev=""):
+        return shared("ratings", rows=[[alias, score, base, rev]])["rows"][0]
+
+    def pc_rating(score, base=0, rev=""):
+        fields = dict(rows=[["story", score, base, rev]])
+        return native(200, "ratings", "/native-journey", fields)["rows"][0]
+
+    assert phone_rating(0) == [0, "", False]
+    first = pc_rating(17)
+    assert first[0] == 17 and first[1] and not first[2]
+    assert phone_rating(0) == first == pc_rating(17)
+    assert phone_rating(18) == [17, first[1], True]
+    agreed = phone_rating(18, 17, first[1])
+    assert agreed[0] == 18 and not agreed[2]
+    assert pc_rating(17, 17, first[1]) == agreed
+    assert pc_rating(19, 17, first[1]) == [18, agreed[1], True]
+    cleared = pc_rating(0, 18, agreed[1])
+    assert cleared[0] == 0 and cleared[1] and not cleared[2]
+    assert phone_rating(18, 18, agreed[1]) == cleared
+    assert phone_rating(18) == [0, cleared[1], True]
+    for bad in (-1, 25, 1.5, True, "9"):
+        call("/journey", json.dumps(dict(action="ratings", rows=[[alias, bad, 0, ""]])),400)
+    call("/journey", json.dumps(dict(action="ratings", rows=[[alias, 24, 0, cleared[1]],
+                                                             ["unknown", 1, 0, ""]])),404)
+    assert pc_rating(0) == cleared
     assert not shared("status")["enabled"]
     stamp = shared("enable")["since"]
     visit = dict(id="a"*32, book=alias, elapsed=2500, media=3750, start=stamp)
@@ -181,6 +206,7 @@ def main():
     shared("enable")
     assert shared("report")["devices"][0]["sessions"] == 1
     assert not shared("erase")["enabled"]
+    assert pc_rating(0) == cleared
     assert json.loads(call("/book/"+alias))["pos"] == 15000
     assert len(json.loads(call("/missing",'{"action":"gaps"}'))["rows"]) == 1
     call("/missing",'{"action":"gaps"}',403,Origin="null")

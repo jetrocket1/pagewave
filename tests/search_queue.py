@@ -16,7 +16,8 @@ def adapter():
     module = importlib.util.module_from_spec(spec)
     with patch.dict(sys.modules, {"abw": Mock(), "fastapi.responses": Mock()}), \
             patch.object(Path, "read_text", return_value="0"*64):
-        spec.loader.exec_module(module)
+        with patch.dict("os.environ",PAGEWAVE_MAINTENANCE="0"):
+            spec.loader.exec_module(module)
     module.pagewave_controls.ACTIONS = set()
     return module
 
@@ -68,7 +69,7 @@ class Allowance(unittest.TestCase):
 
     def test_limited_fetch_is_not_an_uncertain_handoff(self):
         class IndexerLocked(ValueError):pass
-        job=dict(state="sending",book=0,single={"title":"Test"})
+        job=dict(ticket="limit",state="sending",book=0,single={"title":"Test"})
         with patch.object(a.torrent,"IndexerLocked",IndexerLocked), \
              patch.object(a.singles,"context",return_value=({},[])), \
              patch.object(a.singles,"queue",side_effect=IndexerLocked("private URL")) as send:

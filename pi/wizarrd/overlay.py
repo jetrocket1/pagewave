@@ -21,6 +21,7 @@ guard = '''            if user["name"] == "pagewave-desktop-760":
                     return JSONResponse({"detail":"Series read access only"},status_code=403)
 '''
 source = source.replace(previous, "").replace(marker, guard+marker)
+source += '\n@app.on_event("startup")\ndef pagewave_recover():\n    from . import pagewave_approvals\n'
 compile(source, "api.py", "exec")
 with Path(sys.argv[2]).open("x") as out:
     out.write(source)

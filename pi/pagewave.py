@@ -1,5 +1,7 @@
 """Pagewave Companion for a Pi running Audiobookshelf. Python 3.9+, stdlib only."""
 import argparse
+import gzip
+from functools import lru_cache
 from contextlib import closing
 import sqlite3
 from datetime import date, datetime, timezone, timedelta
@@ -20,7 +22,7 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "9.7.0"
+VERSION = "10.0.0"
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "app" if (ROOT / "app").is_dir() else ROOT.parent / "app"
 FILES = {"journal.js": "text/javascript", "rating-sync.js": "text/javascript", "fox.js": "text/javascript", "fox.css": "text/css", "series-picker.js": "text/javascript", "requests.js": "text/javascript", "requests.css": "text/css", "tv.js": "text/javascript", "welcome.js": "text/javascript", "portraits.js": "text/javascript",
@@ -35,6 +37,14 @@ WRITES = [threading.Lock() for _ in range(32)]
 class Problem(Exception):
     def __init__(self, status):
         self.status = status
+
+
+@lru_cache(maxsize=32)
+def static_asset(path):
+    # Only fixed, public installation files reach this cache. Deployments restart the service.
+    raw = path.read_bytes()
+    packed = gzip.compress(raw, compresslevel=5, mtime=0)
+    return raw, packed, 'W/"' + hashlib.sha256(raw).hexdigest() + '"'
 
 
 def segment(value):
@@ -488,6 +498,22 @@ class Companion(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(data)
 
+    def asset(self, path, mime):
+        raw, packed, tag = static_asset(path)
+        headers = {"Cache-Control": "private, no-cache", "ETag": tag, "Vary": "Accept-Encoding"}
+        if self.headers.get("If-None-Match") == tag:
+            self.send_response(304)
+            for name, value in headers.items():
+                self.send_header(name, value)
+            self.send_header("Connection", "close")
+            self.end_headers()
+            return
+        encodings = self.headers.get("Accept-Encoding", "").lower().split(",")
+        if len(packed) < len(raw) and "gzip" in (s.strip() for s in encodings):
+            headers["Content-Encoding"] = "gzip"
+            raw = packed
+        self.reply(raw, fields=headers, mime=mime)
+
     def stream(self, user, path, cover, filename=""):
         headers = {}
         requested = self.headers.get("Range")
@@ -660,12 +686,12 @@ class Companion(BaseHTTPRequestHandler):
             return self.reply(html.encode(), mime="text/html; charset=utf-8")
         elif self.path in ("/companion.js", "/companion.css"):
             mime = "text/css" if self.path.endswith(".css") else "text/javascript"
-            return self.reply((ROOT / self.path[1:]).read_bytes(), mime=mime)
+            return self.asset(ROOT / self.path[1:], mime)
         elif self.path[1:] in FILES and self.path.startswith("/"):
             name = self.path[1:]
-            return self.reply((ASSETS / name).read_bytes(), mime=FILES[name])
+            return self.asset(ASSETS / name, FILES[name])
         elif self.path == "/missing.js" and self.server.bridge:
-            return self.reply((ROOT / self.path[1:]).read_bytes(), mime="text/javascript")
+            return self.asset(ROOT / self.path[1:], "text/javascript")
         elif self.path == "/health":
             return self.reply({"pagewave": VERSION})
         user = self.session()
@@ -863,6 +889,43 @@ class HomeServer(ThreadingHTTPServer):
         return "pwpi" + str(self.server_port)
 
 
+def backup_profile(directory):
+    """Copy only listening data, personal ratings and journal, never session tokens or media."""
+    source=directory.parent/("statistics-"+directory.name)
+    files=[source/(name+".sqlite3") for name in ("listening","ratings","journal")]
+    if not any(p.is_file() for p in files):
+        return
+    root=source/"backups"
+    root.mkdir(mode=0o700,exist_ok=True)
+    for dbfile in files:
+        if not dbfile.is_file() or dbfile.is_symlink():
+            continue
+        final=root/(dbfile.stem+"-"+date.today().isoformat()+".sqlite3")
+        if final.exists():
+            continue
+        fd, temp=tempfile.mkstemp(dir=root)
+        os.close(fd)
+        try:
+            with closing(sqlite3.connect(dbfile.resolve().as_uri()+"?mode=ro",uri=True)) as db, closing(sqlite3.connect(temp)) as target:
+                db.backup(target,pages=128)
+                if target.execute("PRAGMA integrity_check").fetchone()[0]!="ok":
+                    raise IOError("Profile snapshot could not be verified")
+            os.replace(temp,final)
+        finally:
+            Path(temp).unlink(missing_ok=True)
+        for stale in sorted(root.glob(dbfile.stem+"-????-??-??.sqlite3"))[:-7]:
+            stale.unlink()
+
+
+def snapshot_loop(directory):
+    while True:
+        try:
+            backup_profile(directory)
+        except (OSError,sqlite3.Error):
+            print("Profile backup pending. Check disk space and permissions.",flush=True)
+        time.sleep(3600)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--bind", required=True, type=ipaddress.IPv4Interface, help="Pi IPv4 with subnet prefix")
@@ -874,4 +937,5 @@ if __name__ == "__main__":
         parser.error("Choose the private home network interface")
     directory = Path.home() / ".local/share/pagewave-companion" / f"sessions-{opts.port}-{opts.abs_port}"
     with HomeServer((str(opts.bind.ip), opts.port), opts.abs_port, opts.bind.network, directory) as server:
+        threading.Thread(target=snapshot_loop,args=(directory,),daemon=True).start()
         server.serve_forever()

@@ -144,6 +144,11 @@ sealed class Sources {
         string query=S(p,"query").Trim();
         bool single=op=="catalogue"||op=="recordings"||op=="singleStatus"||op=="approveSingle";
         bool begin=op=="start"||op=="reviewImport"||op=="catalogue";
+        if(op=="queueSeries"){
+            if(query.Length<1||query.Length>180 || (ticket.Length==0?book<1:!Regex.IsMatch(ticket,@"^[0-9a-f]{32}\z")))
+                throw new InvalidDataException("Refresh this series.");
+            begin=true;single=book==0;
+        }
         bool approve=op=="approve"||op=="approveImport"||op=="recordings"||op=="approveSingle";
         if(op=="catalogue"&&(query.Length<2||query.Length>120))throw new InvalidDataException("Enter a title, author or series.");
         bool control=op=="pauseTransfer"||op=="resumeTransfer"||op=="cancelTransfer";
@@ -153,9 +158,9 @@ sealed class Sources {
                 throw new InvalidDataException("Refresh the EPUB report before reviewing this edition.");
             approve=op!="epubPreview";
         }
-        bool searchControl=op=="stopSearch"||op=="retrySources";
+        bool searchControl=op=="stopSearch"||op=="retrySources"||op=="reopenSearch";
         if(searchControl&&book==0)single=true;
-        if(!ping&&op!="activity"&&op!="epubs"&&op!="searchHealth"&&op!="allowance"&&((!begin&&!approve&&!control&&!single&&!searchControl&&op!="epubPreview"&&op!="poll"&&op!="importStatus")||(single?book!=0:book<1)||
+        if(!ping&&op!="activity"&&op!="epubs"&&op!="searchHealth"&&op!="reliability"&&op!="allowance"&&((!begin&&!approve&&!control&&!single&&!searchControl&&op!="epubPreview"&&op!="poll"&&op!="importStatus")||(single?book!=0:book<1)||
             (!begin&&!Regex.IsMatch(ticket,@"^[0-9a-f]{32}\z"))||
             (approve&&!Regex.IsMatch(choice,@"^[0-9a-f]{32}\z"))))
             throw new InvalidDataException("Select a fresh search result.");

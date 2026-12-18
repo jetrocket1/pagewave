@@ -30,6 +30,7 @@ final class MissingBooks {
     private final float scale;
     private final Handler ui=new Handler(Looper.getMainLooper());
     private final ExecutorService jobs=Executors.newSingleThreadExecutor();
+    private final ExecutorService images=Executors.newSingleThreadExecutor();
     private final Runnable exit;
     private final int panel;
     private LinearLayout list;
@@ -51,7 +52,7 @@ final class MissingBooks {
         root.setBackgroundColor(phone?0xff0b2425:BASE);
     }
     void close(){
-        closed=true;epoch++;ui.removeCallbacksAndMessages(null);jobs.shutdownNow();
+        closed=true;epoch++;ui.removeCallbacksAndMessages(null);jobs.shutdownNow();images.shutdownNow();
     }
     void back(){if(!closed)previous.run();}
     private int px(int value){return Math.round(value*scale);}
@@ -244,6 +245,7 @@ final class MissingBooks {
             if(!section.equals(last)){
                 heading(group);last=section;
                 if(tab.equals("missing")&&!group.trim().isEmpty()){
+                    button(list,"Search on Pi",false,()->queueSeries(group,b.optString("book"),"",this::shelf));
                     button(list,"Search series",false,()->{
                         List<JSONObject> missing=new ArrayList<>();
                         for(JSONObject v:all)if(v.optInt("groupIndex")==b.optInt("groupIndex"))missing.add(v);
@@ -303,21 +305,35 @@ final class MissingBooks {
         }
     }
     private void artwork(TextView view,String data){
-        if(!data.startsWith("/9j/")||data.length()>32768)return;
+        if(closed||!data.startsWith("/9j/")||data.length()>32768)return;
+        int key=epoch,side=px(phone?78:106);
+        // Reserve space before the result is focused so the list does not shift on decode.
+        ColorDrawable placeholder=new ColorDrawable(0x16000000);
+        placeholder.setBounds(0,0,side,side);
+        view.setCompoundDrawablePadding(px(phone?12:18));
+        view.setCompoundDrawables(placeholder,null,null,null);
+        images.execute(()->{
+            if(!current(key))return;
+            Bitmap cover=thumbnail(data,side);
+            if(cover==null||!current(key))return;
+            ui.post(()->{
+                if(!current(key)||!view.isAttachedToWindow())return;
+                BitmapDrawable art=new BitmapDrawable(context.getResources(),cover);
+                art.setBounds(0,0,side,side);
+                view.setCompoundDrawables(art,null,null,null);
+            });
+        });
+    }
+    private static Bitmap thumbnail(String data,int side){
         try{
             byte[] bytes=android.util.Base64.decode(data,android.util.Base64.NO_WRAP);
             BitmapFactory.Options options=new BitmapFactory.Options();options.inJustDecodeBounds=true;
             BitmapFactory.decodeByteArray(bytes,0,bytes.length,options);
-            if(options.outWidth<=0||options.outHeight<=0||options.outWidth>512||options.outHeight>512)return;
+            if(options.outWidth<=0||options.outHeight<=0||options.outWidth>512||options.outHeight>512)return null;
             options.inJustDecodeBounds=false;
-            Bitmap cover=BitmapFactory.decodeByteArray(bytes,0,bytes.length,options);
-            if(cover==null)return;
-            BitmapDrawable art=new BitmapDrawable(context.getResources(),cover);
-            int side=px(phone?78:106);
-            art.setBounds(0,0,side,side);
-            view.setCompoundDrawablePadding(px(phone?12:18));
-            view.setCompoundDrawables(art,null,null,null);
-        }catch(IllegalArgumentException ignored){ /* Text remains usable. */ }
+            options.inSampleSize=TVShelf.sample(options.outWidth,options.outHeight,side);
+            return BitmapFactory.decodeByteArray(bytes,0,bytes.length,options);
+        }catch(IllegalArgumentException ignored){return null;}
     }
     private TextView edition(JSONObject b,String action,Runnable click){
         String title=b.optString("title"),sub=b.optString("subtitle","");
@@ -394,6 +410,7 @@ final class MissingBooks {
             search.run();return true;
         });
         showPending();
+        button(list,"System health",false,()->system(this::titles));
         button(list,"Search health",false,()->health(this::titles));allowance();
         recentSearches(field,search);
         if(catalogue==null){field.requestFocus();return;}
@@ -409,6 +426,7 @@ final class MissingBooks {
             if(!name.isEmpty()&&shown.add(name.toLowerCase(Locale.ROOT))){
                 TextView findSeries=button(list,"Search series · "+name,false,
                     ()->startSeries(new BookRequests.Batch(name,null),this::titles));
+                if(fresh)button(list,"Search on Pi",false,()->queueSeries(name,"0",catalogue.optString("ticket"),this::titles));
                 if(first==null)first=findSeries;
             }
             String status=b.optString("status");
@@ -436,6 +454,17 @@ final class MissingBooks {
             scroll.post(()->{if(current(key))scroll.scrollTo(0,top);});
             scroll.setOnScrollChangeListener((v,x,y,oldX,oldY)->{if(current(key))history.offset=y;});
         }
+    }
+    private void queueSeries(String name,String id,String ticket,Runnable back){
+        header("Search on Pi",back);content();heading(name);
+        note("Search eligible volumes in the background. Review each result in System health. No downloads will start.");
+        button(list,"Queue searches",true,()->{
+            header("Search on Pi",back);content();note("Saving searches…");
+            request(()->ask(new JSONObject().put("action","queueSeries").put("query",name).put("book",id).put("ticket",ticket)),reply->{
+                if("scheduled".equals(reply.optString("state")))system(back);
+                else problem("Refresh the series and check the v10 integration.",back);
+            },e->problem("Check System health for saved searches.",back));
+        });
     }
     private void startSeries(BookRequests.Batch batch,Runnable back){
         header("Search series",back);content();heading(batch.name);
@@ -646,6 +675,60 @@ final class MissingBooks {
         }
         new Clock().run();
     }
+    private void system(Runnable back){
+        header("System health",back);content();note("Checking services…");
+        request(()->ask(new JSONObject().put("action","reliability")),data->{
+            if(!"reliability".equals(data.optString("state"))){problem("Check the v10 Wizarrd integration.",back);return;}
+            report(data,back,"Activity");
+        },e->problem("Check pairing and the v10 Wizarrd integration.",back));
+    }
+    private void report(JSONObject data,Runnable back,String tab){
+        header("System health",back);content();
+        for(String t:new String[]{"Activity","Searches","Checks"})
+            button(list,t,t.equals(tab),()->report(data,back,t));
+        Runnable here=()->report(data,back,tab);
+        if(tab.equals("Checks")){
+            for(String key:new String[]{"checks","issues"}){
+                JSONArray rows=data.optJSONArray(key);
+                if(rows==null)continue;
+                if(key.equals("issues"))heading("Library checks · "+rows.length());
+                for(int i=0;i<rows.length();i++){
+                    JSONObject row=rows.optJSONObject(i);
+                    detail(row.optString("name"),row.optString("text")+(row.has("ms")?" · "+row.optInt("ms")+" ms":""));
+                }
+            }
+            button(list,"Search health",false,()->health(here));
+        }else if(tab.equals("Searches")){
+            note("Shared for 24 hours. Searches never approve downloads.");
+            JSONArray tasks=data.optJSONArray("pending");
+            if(tasks!=null)for(int i=0;i<tasks.length();i++){
+                JSONObject row=tasks.optJSONObject(i),b=row.optJSONObject("book");
+                String term=row.optString("query");
+                row(term.isEmpty()?b.optString("title"):term,row.optString("state"),
+                    "expired".equals(row.optString("state"))?"Search again":"View search",()->{
+                        query=term;run("reopenSearch",term.isEmpty()?b:null,row,null,here);
+                    });
+            }
+        }else{
+            JSONArray history=data.optJSONArray("history");
+            if(history==null||history.length()==0)note("New approvals will appear here, even after a restart.");
+            else for(int i=0;i<history.length();i++){
+                JSONObject job=history.optJSONObject(i);
+                JSONArray events=job.optJSONArray("events");
+                if(events==null||events.length()==0)continue;
+                row(job.optString("title"),eventText(events.optJSONObject(0)),"History",()->{
+                    header("Approval history",here);content();heading(job.optString("title"));
+                    note(job.optString("release")+" · Reference "+job.optString("reference"));
+                    for(int j=0;j<events.length();j++)note(eventText(events.optJSONObject(j)));
+                });
+            }
+        }
+        button(list,"Run diagnostics",false,()->system(back));
+    }
+    private String eventText(JSONObject event){
+        return java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT)
+            .format(new java.util.Date(event.optLong("at")*1000L))+" · "+event.optString("message");
+    }
     private void health(Runnable back){
         header("Search health",back);content();note("Checking Wizarrd…");
         request(()->read("searchHealth"),data->{
@@ -720,7 +803,7 @@ final class MissingBooks {
         JSONObject data=task.result;
         switch(data.optString("state")){
             case "catalogue":server.searches.remember(task.term,data,SystemClock.elapsedRealtime());restoreSearch();return;
-            case "ready":if(task.book!=null){recordings(task.book,data,back);return;}break;
+            case "ready":if(task.book!=null){if("reopenSearch".equals(task.action)&&!task.book.has("book"))recoveredTicket=data.optString("ticket");recordings(task.book,data,back);return;}break;
             case "timeout":case "failed":
                 header("Search interrupted",back);content();note(describe(data));
                 button(list,"Retry failed sources",false,()->run("retrySources",task.book,data,null,back));return;
@@ -730,9 +813,11 @@ final class MissingBooks {
         }
         problem("Cannot reach the search service. Check Companion and Wizarrd.",back);
     }
+    private String recoveredTicket="";
     private void run(String action,JSONObject b,JSONObject job,JSONObject choice,Runnable back){
         if(action.equals("approveSingle")){
-            if(!server.searches.fresh(SystemClock.elapsedRealtime())){titles();return;}
+            if(!server.searches.fresh(SystemClock.elapsedRealtime())&&(recoveredTicket.isEmpty()||job==null||!recoveredTicket.equals(job.optString("ticket")))){titles();return;}
+            recoveredTicket="";
             server.searches.until=0;
         }
         boolean change=BookRequests.change(action);
@@ -740,7 +825,7 @@ final class MissingBooks {
         String ticket=job==null?(b==null?"":b.optString("control","")):job.optString("ticket");
         String selection=choice==null?"":choice.optString("choice");
         String term=query;
-        if(Arrays.asList("start","catalogue","recordings","retrySources").contains(action)){
+        if(Arrays.asList("start","catalogue","recordings","retrySources","reopenSearch").contains(action)){
             if(server.searches.pending.size()>=6){problem("Open existing results in Find a book first.",this::titles);return;}
             follow(new BookRequests.Pending(action,book,ticket,selection,term,b),back);return;
         }

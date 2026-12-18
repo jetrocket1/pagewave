@@ -8,6 +8,8 @@ import time
 
 from . import config, db, i18n, importer, libraries, search, verify
 
+from . import pagewave_health as health
+
 LOCK = threading.Lock()
 JOBS = {}
 TTL = 600
@@ -17,7 +19,7 @@ class Blocked(Exception):
     """Only fixed, safe messages may be shown to the owner."""
 
 
-def preview(book_id):
+def preview(book_id, probe=False):
     book, _ = search.book_ctx(book_id)
     c = db.conn()
     if (book["owned"] or book["ignored"] or
@@ -88,6 +90,15 @@ def preview(book_id):
                    or any(x["status"] == "warn" for x in checks),
                    checks=[dict(name=i18n.tr(x["name"], "en"), status=x["status"],
                                 text=i18n.tr(x["text"], "en")) for x in checks])
+    if not health.space(root,plan["bytes"]):
+        raise Blocked("Not enough space for this import. Check storage in System health.")
+    if probe:
+        try:
+            extra=health.audio_checks([source / f[0] for f in files if Path(f[0]).suffix.lower() in verify.AUDIO],book)
+        except Exception:
+            raise Blocked("Cannot read the audio at both ends of each track. Check the recording and server media tools.")
+        details["checks"].extend(extra)
+        details["warning"] |= any(x["status"]=="warn" for x in extra)
     # Never accept paths, transfer IDs or override flags from Windows.
     stamp = (d, book.get("asin"), book.get("edition_id"), str(target), files, details)
     return details, stamp
@@ -95,7 +106,7 @@ def preview(book_id):
 
 def worker(job, commit):
     try:
-        details, stamp = preview(job["book"])
+        details, stamp = preview(job["book"], probe=True)
         if not commit:
             update = dict(state="review", details=details, stamp=stamp, choice=secrets.token_hex(16))
         elif stamp != job["stamp"]:
@@ -107,6 +118,11 @@ def worker(job, commit):
         update = dict(state="blocked", message=str(exc))
     except Exception:
         update = dict(state="uncertain" if commit else "failed")
+    if commit:
+        try:
+            health.store.review(job["ticket"],job["user"],job["book"],job["stamp"][0]["id"],update["state"],update.get("message",""))
+        except Exception:
+            update=dict(state="uncertain")
     with LOCK:
         job.update(update, until=time.monotonic()+TTL)
 
@@ -128,11 +144,13 @@ def handle(msg, user):
             if len(JOBS) >= 64 or sum(j["state"] == "checking" for j in JOBS.values()) >= 3:
                 return dict(state="busy")
             ticket = secrets.token_hex(16)
-            job = dict(book=book, user=user, state="checking", until=now+TTL)
+            job = dict(ticket=ticket,book=book, user=user, state="checking", until=now+TTL)
             JOBS[ticket] = job
             threading.Thread(target=worker, args=(job, False), daemon=True).start()
             return dict(state="checking", ticket=ticket)
         job = JOBS.get(msg["ticket"])
+        if not job and op=="importStatus":
+            return health.store.receipt(msg["ticket"],user,book,True) or dict(state="changed")
         if not job or job["user"] != user or job["book"] != book:
             return dict(state="changed")
         if op == "approveImport":
@@ -140,6 +158,7 @@ def handle(msg, user):
                 return dict(state="changed")
             if any(j["state"] == "importing" for j in JOBS.values()):
                 return dict(state="busy")
+            health.store.review(msg["ticket"],user,book,job["stamp"][0]["id"],"importing")
             job["state"] = "importing"
             threading.Thread(target=worker, args=(job, True), daemon=True).start()
         elif op != "importStatus":

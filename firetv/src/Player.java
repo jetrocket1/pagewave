@@ -22,7 +22,9 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
     boolean resting(){return hasPlayed&&!closed&&!ended&&ready&&!wantsPlay;}
     private android.media.audiofx.Equalizer eq;
     private boolean voice;
+    void remix(){ambience.mix(audible,gain);}
     void volume(float value){
+        if(gain==value)return;
         gain=value;
         if(mp!=null&&ready)mp.setVolume(value,value);
         ambience.mix(audible,value);
@@ -99,16 +101,17 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
         }
         return target;
     }
-    private void report(){
+    private void report(){report(position());}
+    private void report(long pos){
         if(!ready||seeking||ended)return;
         lastSave=SystemClock.elapsedRealtime();
-        ui.sync(position(),false);
+        ui.sync(pos,false);
         flushHeard();
     }
     private void flushHeard(){
         if(heard>0){ui.change(book,"listen",heard,"",0);heard=0;}
     }
-    void tick(){
+    long tick(){
         long now=SystemClock.elapsedRealtime(),pos=position();
         if(audible&&ready&&!seeking){
             long elapsed=now-measuredAt;
@@ -117,7 +120,8 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
             measuredAt=now;measuredPos=pos;
         }else measuredAt=0;
         if(heard>=5000)flushHeard();
-        if(wantsPlay&&SystemClock.elapsedRealtime()-lastSave>=5000)report();
+        if(wantsPlay&&now-lastSave>=5000)report(pos);
+        return pos;
     }
     void pause(){
         if(closed)return;
@@ -144,7 +148,7 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
             AudioManager.AUDIOFOCUS_GAIN)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
         if(!focus){pause();ui.message("Another app has audio focus. Select Play to try again.");return;}
         try{
-            volume(gain);mp.start();ui.resumedBook(book);
+            mp.setVolume(gain,gain);mp.start();ui.resumedBook(book);
             try{mp.setPlaybackParams(new PlaybackParams().setPitch(1).setSpeed(speed));}
             catch(IllegalArgumentException ex){speed=1;ui.message("This track only supports normal speed.");}
             lastSave=SystemClock.elapsedRealtime();playbackState(true);

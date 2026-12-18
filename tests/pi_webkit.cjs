@@ -42,6 +42,30 @@ const assert = require('node:assert/strict');
     await page.waitForSelector('#homeRows');
     await page.locator('#homeRows').getByText('The Glasshouse',{exact:true}).first().waitFor();
     assert(await page.locator('#tabHome').getAttribute('aria-current')==='page');
+    if(process.env.PAGEWAVE_BENCH){
+      const result=await page.evaluate(()=>{
+        const original=books,sample=books[0];
+        books=Array.from({length:340},(_,i)=>({...sample,id:String(i),title:'Volume '+i,author:'Author '+i,
+          narrator:'Voice '+i,series:'',cover:false,pos:0,done:i%2===0,played:i%2===0?i+1:0,finishedAt:0}));
+        const time=fn=>{const t=performance.now();fn();void document.body.offsetHeight;return performance.now()-t;};
+        const median=fn=>Array.from({length:5},()=>time(fn)).sort((a,b)=>a-b)[2];
+        const picks=median(()=>Pocket.recommendations(books));
+        const home=median(()=>{greet();list();});
+        const hiddenCards=$('shelf').childElementCount;
+        $('tabLibrary').click();
+        const search=median(()=>{
+          for(const q of ['','v','vol','volume 1']){
+            $('findBook').value=q;$('findBook').dispatchEvent(new Event('input'));
+          }
+        });
+        const hits=$('shelf').childElementCount;
+        books=original;$('findBook').value='';$('tabHome').click();
+        return {picks,home,hiddenCards,search,hits};
+      });
+      assert.equal(result.hits,111);
+      console.log('340 books, median ms and card counts',JSON.stringify(result));
+      assert.equal(result.hiddenCards,0);
+    }
     await page.evaluate(async()=>{
       const id=books[0].id;
       const res=await request('/journey',JSON.stringify({action:'ratings',rows:[[id,0,0,'']]}));
@@ -151,6 +175,17 @@ const assert = require('node:assert/strict');
     await press('Search health');
     await page.getByText(/VPN healthy/).waitFor();
     await page.getByText('16 of 24 downloads left',{exact:true}).waitFor();
+    await page.route('**/missing',route=>route.fulfill({json:{state:'reliability',
+      checks:[{name:'Storage',text:'21 GiB free'}],issues:[{name:'Coast',text:'Check parts'}],
+      history:[{title:'Harbour',reference:'fixture',events:[{at:1700000000,message:'Awaiting verification'}]}],
+      pending:[{query:'Studio',state:'expired',book:{},ticket:'a'.repeat(32)}]}}),{times:1});
+    await press('System health');
+    await page.locator('.rqReceipt summary').tap();
+    await page.getByText('Reference fixture').waitFor();
+    await page.locator('.rqNav button').nth(2).tap();
+    await page.getByText('21 GiB free').waitFor();
+    await page.locator('.rqNav button').nth(1).tap();
+    await page.getByText('Studio',{exact:true}).waitFor();
     await press('Close');
     await shortcut.tap();
     await page.route('**/missing',route=>route.fulfill({json:{state:'catalogue',ticket:'in-memory-only',
@@ -164,7 +199,7 @@ const assert = require('node:assert/strict');
     await press('Close');
     await shortcut.tap();
     assert.equal(await sheet.evaluate(el=>el.scrollTop),800);
-    assert.deepEqual(requests.slice(2),['searchHealth','catalogue']);
+    assert.deepEqual(requests.slice(2),['searchHealth','reliability','catalogue']);
     assert(!await page.evaluate(()=>JSON.stringify(localStorage).includes('private-choice-')));
     await page.evaluate(()=>CompanionShelf.screen('library',false));
     assert(await shortcut.isHidden()&&await page.locator('#missingBooks').isHidden());

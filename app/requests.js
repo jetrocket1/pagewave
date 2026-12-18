@@ -115,6 +115,61 @@ const BookRequests=(()=>{
     refresh();
     return refresh;
   }
+  function system(dialog,request,done,seriesAction){
+    const root=node('section',null,'rqSheet rqBrowse'),head=node('div',null,'rqHead'),body=node('div',null,'rqBody');
+    head.append(node('h2','System health'),button('Close',()=>dialog.close()));
+    const nav=node('div',null,'rqNav'),list=node('div');
+    let selected='Activity',data;
+    function line(parent,title,detail){
+      const item=node('div',null,'rqEntry');
+      item.append(node('strong',title),node('small',detail));parent.append(item);return item;
+    }
+    function paint(){
+      list.replaceChildren();
+      for(const b of nav.children)b.setAttribute('aria-pressed',String(b.textContent===selected));
+      if(selected==='Activity'){
+        list.append(node('p','Approval history · newest first'));
+        for(const item of data.history){
+          const d=node('details',null,'rqReceipt'),summary=node('summary'),latest=item.events[0];
+          summary.append(node('strong',item.title),node('small',latest.message),
+            node('small',new Date(latest.at*1000).toLocaleString()));
+          d.append(summary,node('small',join([item.release,'Reference '+item.reference])));
+          for(const e of item.events)d.append(node('p',join([new Date(e.at*1000).toLocaleString(),e.message])));
+          list.append(d);
+        }
+        if(!data.history.length)list.append(node('small','New approvals will appear here, even after a restart.'));
+      }else if(selected==='Searches'){
+        list.append(node('p','Shared on this server for 24 hours. Refreshing a search never approves a download.'));
+        for(const task of data.pending){
+          const row=line(list,task.query||task.book.title,join([task.book.author,task.state==='expired'?'Choices expired':task.state]));
+          row.append(button(task.state==='expired'?'Search again':'View search',()=>{
+            const tracked=task.book.book?task.book:null;
+            const memory=tracked?null:{query:task.query,selected:task.query?null:task.book,save(){},until:Date.now()+600000};
+            open(dialog,request,done||(()=>system(dialog,request,done,seriesAction)),tracked,false,memory,seriesAction,task);
+          }));
+        }
+        if(!data.pending.length)list.append(node('small','No searches to resume.'));
+      }else{
+        for(const check of data.checks)line(list,check.name,join([check.text,check.ms!=null&&check.ms+' ms']));
+        list.append(node('h3','Library checks'));
+        for(const issue of data.issues)line(list,issue.name,issue.text);
+        if(!data.issues.length)list.append(node('small','No discrepancies found in the checked records.'));
+        list.append(button('Search health',()=>health(dialog,request)));
+      }
+    }
+    for(const name of ['Activity','Searches','Checks'])nav.append(button(name,()=>{selected=name;paint();body.scrollTop=0;}));
+    const refresh=button('Run diagnostics',async()=>{
+      refresh.disabled=true;nav.hidden=true;list.textContent='Checking services…';
+      try{
+        data=await request({action:'reliability'});
+        if(data?.state!=='reliability')throw Error();
+        nav.hidden=false;paint();
+      }catch{list.textContent='Cannot read the system report. Check pairing and the v10 Wizarrd integration.';}
+      finally{refresh.disabled=false;}
+    });
+    body.append(nav,list,refresh);root.append(head,body);dialog.replaceChildren(root);
+    dialog.setAttribute('aria-label','System health');dialog.showModal();refresh.click();
+  }
   function health(dialog,request){
     const root=node('section',null,'rqSheet'),head=node('div',null,'rqHead'),list=node('div');
     head.append(node('h2','Search health'),button('Close',()=>dialog.close()));
@@ -134,7 +189,7 @@ const BookRequests=(()=>{
       }catch{list.textContent='Check the Wizarrd connection and install its Pagewave 8.1 update.';}
       finally{refresh.disabled=false;}
     });
-    root.append(head,refresh,list);dialog.replaceChildren(root);dialog.showModal();refresh.click();
+    root.append(head,button('System health',()=>system(dialog,request)),refresh,list);dialog.replaceChildren(root);dialog.showModal();refresh.click();
   }
   let session;
   function endSession(){session=null;for(const b of background)b.remove();background.clear();}
@@ -157,7 +212,7 @@ const BookRequests=(()=>{
     }
     open(dialog,request,done,null,false,session,seriesAction);
   }
-  function open(dialog,request,done,book=null,review=false,memory=null,seriesAction=null){
+  function open(dialog,request,done,book=null,review=false,memory=null,seriesAction=null,resume=null){
     const root=node('section',null,'rqSheet rqBrowse'),panel=node('div',null,'rqBody'),header=node('div',null,'rqHead');
     const heading=node('h2',review?'Review import':book?'Find a recording':'Find a book');
     const close=()=>dialog.close();
@@ -173,7 +228,7 @@ const BookRequests=(()=>{
     let view='';
     const scroll=()=>{if(memory&&view&&dialog.open&&root.isConnected)memory[view]=panel.scrollTop;};
     panel.addEventListener('scroll',scroll);
-    const active=()=>dialog.open&&root.isConnected&&(!memory||memory===session);
+    const active=()=>dialog.open&&root.isConnected&&(!memory||resume||memory===session);
     const status=text=>{const p=node('p',text);p.setAttribute('role','status');return p;};
     function draw(...children){
       scroll();view='';
@@ -238,7 +293,7 @@ const BookRequests=(()=>{
       const rows=catalogue?.rows||[];
       draw(searchForm(),node('small','Search any series, even one you haven’t started. Wizarrd sends your query to the Audible catalogue.'));
       recent();
-      panel.append(button('Search health',()=>health(dialog,request)));
+      panel.append(button('Search health',()=>health(dialog,request)),button('System health',()=>system(dialog,request,done,seriesAction)));
       if(!catalogue){panel.querySelector('input').focus();return;}
       if(memory)memory.recording=null;
       if(!fresh())panel.append(status('Saved results. Search again to refresh the choices.'));
@@ -364,7 +419,7 @@ const BookRequests=(()=>{
           return;
         }
         let ticket=reply.ticket||fields.ticket;
-        const searching=['catalogue','recordings','start','retrySources'].includes(action);
+        const searching=['catalogue','recordings','start','retrySources','reopenSearch'].includes(action);
         const until=Date.now()+(searching?105000:600000);
         let chip=null,stopped=false,trace,preview;
         const live=()=>!stopped&&(chip?background.has(chip):active());
@@ -385,7 +440,7 @@ const BookRequests=(()=>{
           });
           const hide=button('Run in background',()=>{
             chip=later('Searching · '+label,()=>{
-              if(memory)session=memory;
+              if(memory&&!resume)session=memory;
               chip=null;dialog.replaceChildren(root);dialog.setAttribute('aria-label',heading.textContent);
               dialog.showModal();panel.focus();
             });
@@ -435,7 +490,7 @@ const BookRequests=(()=>{
         else if(active())draw(status(committing?unknown:'Cannot reach the search service. Check your connection and server version.'));
       }finally{busy=false;}
     }
-    if(book)run(review?'reviewImport':'start');else if(memory?.recording&&fresh())releases(memory.recording);else titles();
+    if(resume)run('reopenSearch',{ticket:resume.ticket});else if(book)run(review?'reviewImport':'start');else if(memory?.recording&&fresh())releases(memory.recording);else titles();
   }
-  return {allowance,health,open,openCatalogue,endSession,node,button,join,size,search};
+  return {allowance,health,system,open,openCatalogue,endSession,node,button,join,size,search};
 })();

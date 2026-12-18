@@ -37,7 +37,7 @@ const server=http.createServer((req,res)=>{
   if(path.startsWith('/releases/')&&auth)return error(401);
   if(path==='/releases/latest'){
     if(mode==='limited')return error(429);
-    const version=mode==='same'?fs.readFileSync('AssemblyInfo.cs','utf8').match(/InformationalVersion\("([\d.]+)"/)[1]:mode==='older'?'3.1.0':'10.0.0';
+    const version=mode==='same'?fs.readFileSync('AssemblyInfo.cs','utf8').match(/InformationalVersion\("([\d.]+)"/)[1]:mode==='older'?'3.1.0':'99.0.0';
     const asset={id:1,name:'Pagewave-'+version+'-Setup-x64.exe',size:setup.length,state:'uploaded',digest:mode==='missing'?null:digest};
     return send({tag_name:'v'+version,body:'A new reader. <i>literal text</i>',draft:mode==='draft',prerelease:mode==='preview',
       assets:mode==='duplicate'?[asset,{...asset,id:2}]:[asset]});

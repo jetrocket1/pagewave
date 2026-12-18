@@ -1,5 +1,7 @@
 # Find a missing audiobook with Wizarrd
 
+**Using v10?** See [System health, server searches and request history](reliability.md) for the new Pi features and recovery procedures.
+
 [Pagewave](../README.md) · [Printable two-page guide](Pagewave-Missing-Books-Guide.pdf) · [Server setup](../pi/wizarrd/README.md) · [Connection checks](automatic-downloads-plan.md#server-dashboard)
 
 Use **My Library → Series → Missing books** in the **Windows owner profile** or **Missing books** on [iPhone](#on-iphone), [Android or Fire TV](#on-android-and-fire-tv). You can look for a specific volume, follow its download and check the recording before it joins Audiobookshelf. The examples below use a demo library.

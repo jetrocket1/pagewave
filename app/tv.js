@@ -99,7 +99,7 @@ function art(b){
   }
   return div;
 }
-$('findBook').oninput=()=>list();
+$('findBook').oninput=()=>list(null,true);
 function calendarDay(stamp,manual=true){
   if(!stamp)return '';
   const d=new Date(stamp);
@@ -135,14 +135,24 @@ function editFinish(b,trigger){
   };
   document.body.append(sheet);sheet.showModal();
 }
-function list(focus){
-  const shelf=$('shelf'),fragment=document.createDocumentFragment();
+// Keep the current shelf's cards during search. A normal refresh replaces
+// them so updated metadata, progress, and profile permissions take effect.
+let shelfCards=new WeakMap();
+function list(focus,typing=false){
+  const shelf=$('shelf');
+  if(!typing)shelfCards=new WeakMap();
+  if(window.Pocket?.atHome()){
+    if(shelf.firstChild)shelf.replaceChildren();
+    return;
+  }
+  const rows=[];
   $('filter').setAttribute('aria-pressed',String(filter));
   let target;
   const query=compact.matches?$('findBook').value.trim().toLocaleLowerCase():'';
   for(const b of books){
     if(query&&![b.title,b.author,b.narrator,b.series].join(' ').toLocaleLowerCase().includes(query))continue;
     if(filter&&(!b.pos||b.done||b.dnf))continue;
+    if(typing&&shelfCards.has(b)){rows.push(shelfCards.get(b));continue;}
     const btn=document.createElement('button'),title=document.createElement('b'),detail=document.createElement('small');
     title.textContent=b.title;
     detail.textContent=(b.dnf?'DNF':b.done?'Finished':b.pos?Math.floor(b.pos/10/b.duration)+'% · '+clock(b.pos/1000):clock(b.duration))+' · '+(b.author||'Unknown author');
@@ -160,11 +170,16 @@ function list(focus){
       edit.setAttribute('aria-label','Edit finish date for '+b.title);
       edit.onclick=()=>editFinish(b,edit);
       detail.textContent=b.author||'Unknown author';
-      card.append(btn,edit);fragment.appendChild(card);
-    }else fragment.appendChild(btn);
+      card.append(btn,edit);rows.push(card);
+    }else rows.push(btn);
+    shelfCards.set(b,rows[rows.length-1]);
     if(focus===b.id)target=btn;
   }
-  shelf.textContent='';shelf.appendChild(fragment);
+  if(!typing||rows.length!==shelf.children.length||rows.some((row,i)=>row!==shelf.children[i])){
+    const fragment=document.createDocumentFragment();
+    for(const row of rows)fragment.appendChild(row);
+    shelf.replaceChildren(fragment);
+  }
   if(!shelf.children.length)shelf.textContent=query?'No matching books.':filter?'No books in progress.':direct?'No audiobooks found for this account.':'No books available. Check sharing on the PC.';
   if(!compact.matches)(target||(!$('handoff').hidden&&$('handoff'))||shelf.querySelector('button')||$('filter')).focus();
 }
@@ -279,11 +294,15 @@ function nextVolume(book,library){
   return library.filter(b=>!b.done&&!b.dnf&&key(b)===key(book)&&b.volume!=null&&+b.volume>+book.volume)
     .sort((a,b)=>a.volume-b.volume)[0];
 }
-function greet(){
+function greet(clockOnly=false){
   if(!profile)return;
   const hour=new Date().getHours();
   document.body.dataset.room=profile.room==='day'?Welcome.period(hour):profile.room;
   document.body.classList.toggle('dimRoom',profile.night&&(hour>=21||hour<6));
+  if(clockOnly&&window.Pocket){
+    if(Pocket.atHome())label('shelfTitle',Welcome.greeting(profile.nickname||profile.name));
+    return;
+  }
   $('shelfTitle').textContent=Welcome.greeting(profile.nickname||profile.name);
   if(window.Pocket)return Pocket.greetHome();
   const lead=books.find(b=>b.pos&&!b.done);
@@ -307,7 +326,7 @@ function greet(){
   const tail=lead?'  ·  '+clock((next-lead.pos/1000)/(lead.speed||1))+' to the next break in '+lead.title:'';
   $('welcome').textContent=profile.tone==='Minimal'?'':Welcome.line(profile.tone,lead&&{...lead,pos:lead.pos/1000})+tail;
 }
-setInterval(()=>{if(screen==='library')greet();},60000);
+setInterval(()=>{if(screen==='library'&&!document.hidden)greet(true);},60000);
 $('filter').onclick=()=>{filter=!filter;list();};
 $('reload').onclick=()=>library(null,null);
 function position(){return Math.min(selected.duration,offset+(audio.currentTime||0));}
@@ -343,7 +362,8 @@ function update(){
   }
   const time=clock(t)+' of '+clock(selected.duration);
   if(timeline.getAttribute('aria-valuetext')!==time)timeline.setAttribute('aria-valuetext',time);
-  $('next').disabled=index+1>=selected.chapters.length;
+  const last=index+1>=selected.chapters.length;
+  if($('next').disabled!==last)$('next').disabled=last;
   label('rate',speed+'×');
   label('speedText',speed+'×');
   if(+$('speedChoice').value!==speed)$('speedChoice').value=String(speed);
@@ -457,8 +477,9 @@ async function openBook(b,previous=null){
     }
   }
   unsaved=false;
-  $('parts').textContent='';
-  for(const [index,c] of b.chapters.entries())$('parts').add(new Option(c.title+' · '+clock(c.at),index));
+  const chapters=document.createDocumentFragment();
+  for(const [index,c] of b.chapters.entries())chapters.append(new Option(c.title+' · '+clock(c.at),index));
+  $('parts').replaceChildren(chapters);
   mobileMedia(b);
   selected=b;part=-1;conflict=false;speed=b.speed;lastSent=Date.now();
   const options=[...new Set([...speeds,speed])].sort((a,b)=>a-b);
@@ -537,7 +558,7 @@ audio.onerror=()=>{if(selected)notice('Cannot play this track. Check that the fi
 window.addEventListener('pagehide',()=>{if(selected)save();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&selected){if(!mobileApple&&!compact.matches)audio.pause();save();}});
 setInterval(async()=>{
-  if(screen==='pairing'||checking)return;
+  if(screen==='pairing'||checking||(direct&&document.hidden&&!selected))return;
   const load=loadNumber;
   checking=true;
   try{

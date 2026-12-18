@@ -62,6 +62,7 @@ assert not calls
 assert adapter.handle(req, 1)["state"] == "sending"
 denied(req)
 assert wait(ticket)["state"]=="queued" and calls==[(book_id, "test-only", False)]
+adapter.health.store.change(ticket,"cancelled")
 ticket = adapter.handle(msg, 1)["ticket"]
 req.update(ticket=ticket, choice=wait(ticket)["rows"][0]["choice"])
 c.execute("update book set owned=1 where id=?", (book_id,))

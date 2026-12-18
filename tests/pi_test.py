@@ -120,6 +120,20 @@ def main():
         c.close()
         return data
 
+    import gzip
+    c = http.client.HTTPConnection(*server.server_address, timeout=6)
+    c.request("GET", "/companion.js", headers={"Accept-Encoding": "br, gzip"})
+    r = c.getresponse()
+    tag = r.getheader("ETag")
+    packed = r.read()
+    c.close()
+    raw = call("/companion.js")
+    assert tag and r.getheader("Vary") == "Accept-Encoding" and r.getheader("Content-Encoding") == "gzip"
+    assert gzip.decompress(packed) == raw and len(packed) < len(raw)
+    assert call("/companion.js", **{"Accept-Encoding": "gzip;q=0"}) == raw
+    assert call("/companion.js", expect=304, **{"If-None-Match": tag}) == b""
+    print("PASS Companion JS bytes", len(raw), "gzip", len(packed), "unchanged response body 0")
+
     def native(expect, action="gaps", route="/native-missing", fields=None, **headers):
         c = http.client.HTTPConnection(*server.server_address, timeout=6)
         c.request("POST", route, json.dumps(dict(action=action, **(fields or {}))),

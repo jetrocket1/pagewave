@@ -53,7 +53,7 @@ window.CompanionShelf=(()=>{
   }
   async function api(data){
     const librarySearch=screen==='library'&&!actions.hidden&&sheet.open;
-    const safe=['poll','singleStatus','searchHealth','allowance'].includes(data.action);
+    const safe=['poll','singleStatus','reliability','searchHealth','allowance'].includes(data.action);
     if(!profile?.missing||(!safe&&main.hidden&&!librarySearch))throw Error();
     const res=await request('/missing',JSON.stringify(data));
     if(res.status===401){lock(expired);throw Error();}

@@ -1,0 +1,46 @@
+# System health and recovery
+
+Open **Find a book → System health** on Windows, Companion, Android or Fire TV. Use the paired owner account. These tools need the v10 Wizarrd integration on the Pi. Mobile and TV also need Companion v10. The usual playback and download controls still work with the previous server.
+
+| View | What to look for |
+| --- | --- |
+| Activity | Open an approval to see its reference, recording and time-stamped events. This history starts with v10. Use the regular Missing books → Activity screen for live transfers and import review. |
+| Searches | Reopen a recording or catalogue lookup from another device. Expired choices require a new search. A search never grants permission to download. |
+| Checks | See the signed Wizarrd connection, library access, qBittorrent, Prowlarr, reported VPN status, storage, backup and possible library discrepancies. Open Search health for allowance and source response times. |
+
+## Leave a series running
+
+On Windows or iPhone, select **Search series → Finish searches on Pi** while the search is running. On Android or Fire TV choose **Search on Pi → Queue searches**. In **System health → Searches** open the results and review the edition, narrator and file size. Approve only recordings you have permission to download and share. Use **Activity → Review import** for the separate import decision.
+
+The shared queue keeps up to 40 distinct recent volume searches at a time. If some are missing, review current results and start a fresh search for the rest. The Pi runs up to two background recording lookups at once. Read requests can recover after restart. Interrupted in-flight searches are retried at most twice within an hour. Completed search choices normally expire after ten minutes. The server keeps searchable metadata for up to 24 hours. Clearing device history does not erase this server history. Approval choices and indexer download URLs are excluded from the tracking database.
+
+## If something stops
+
+- **No confirmation**. Check System health → Activity. The server compares the release identifier and transfer record and never automatically resends an approval. A matching title alone is insufficient. If an uncertain claim remains after checking Wizarrd and the client, keep its reference for administrator review. There is no automatic override.
+- **Cooldown or VPN unavailable**. Wait for the source or VPN to recover. Refresh Search health before trying again. A configured indexer can still be offline. The dashboard reports observations and the last known VPN reading, and does not change routing.
+- **Stalled**. Check peers, storage and the connection. Cancelling keeps partial files. Review old staging folders on the server before removing anything. Pagewave never auto-deletes these files.
+- **Review**. The server checks the import plan, samples audio near the beginning and end of each track, reports chapter and artwork metadata, and flags possible duration, numbering or tag mismatches. Sampling cannot guarantee every frame plays. A failed probe or changed destination blocks import.
+- **Awaiting indexing**. Wizarrd requests an Audiobookshelf scan on import. Allow time for its normal scan retry and library sync. The ledger refreshes about once a minute. Indexed means Wizarrd linked an owned Audiobookshelf item. Refresh Pagewave to see it. Ownership discrepancies and possible missing parts require review.
+
+## Upgrade an existing Pi
+
+This installer targets a single-owner Pagewave 9.4 Wizarrd overlay on pinned AudioBook Wizarrd 0.15.31, Docker Compose, the existing read-only Python module mounts and a paired Companion 9.9.0 service. It does not install a new download stack. Wait for transfers and imports to finish and pause playback. The combined update restarts only Wizarrd and Companion. Temporary sessions and searches can end.
+
+1. Download the [v10 Wizarrd archive and checksum](https://github.com/jetrocket1/pagewave/releases/tag/v10.0.0) to a new private directory on the Pi. It includes the matching Companion under `companion/`. The smaller standalone Pi archive only updates Companion.
+2. As the normal Pi user, verify and extract the archive. Replace `PI_ADDRESS` with your Pi’s private IPv4 address.
+
+```sh
+sha256sum -c Pagewave-10.0.0-Wizarrd.tar.gz.sha256 &&
+tar -xzf Pagewave-10.0.0-Wizarrd.tar.gz &&
+python3 -B upgrade.py --companion companion --ip PI_ADDRESS
+```
+
+3. Wait for **Ready**. Reopen Companion and check System health on each device. If the installer stops before the restart, check its version, permissions and mount requirements. Avoid a blind retry after a connection drops. Check the server version first.
+
+## Backups and rollback
+
+- The update saves the previous Compose configuration, mounted Python sources and previous Companion service definition privately under the printed backup directory. Wizarrd stores a one-time settings and user snapshot under the matching directory in `/data`. These settings can contain secrets. Keep backups private.
+- The Pi keeps up to seven local daily SQLite snapshots of the activity database under `/data/pagewave-reliability` and of ratings, notes, DNF and listening history in `~/.local/share/pagewave-companion/statistics-sessions-46328-13378/backups` for the default ports. Previously deleted data can remain until rotation. These copies share the Pi’s disk failure risk.
+- The installer excludes media, cover folders, saved browser sessions, the full Wizarrd catalogue and the Audiobookshelf library. Audiobookshelf owns its users and playback positions. This is not an Audiobookshelf server backup.
+- If startup checks fail the installer attempts to restore the previous configuration and service. For manual rollback, pause playback, stop new approvals, restore `compose.original` over the original Compose file and recreate only the Wizarrd service. Restore `previous.service` as `~/.config/systemd/user/pagewave-companion.service`, run `systemctl --user daemon-reload`, then `systemctl --user restart pagewave-companion.service`.
+- For recovery of an individual SQLite database, stop its service, preserve the live database and any WAL and SHM files together in another private directory, verify the chosen snapshot with `PRAGMA integrity_check`, then restore a copy with the original name, owner and permissions. Restart and compare Activity with Wizarrd before approving anything. Never replace the Wizarrd database with the partial settings snapshot.

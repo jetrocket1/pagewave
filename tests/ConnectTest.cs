@@ -352,7 +352,7 @@ sealed partial class Bookrest {
         await Js("river.allowed=[sharedSample.id];saved()");
         await SwitchTest("River");
         await Check("state.books.length===1 && state.books[0].pos===7.5 && state.current===state.books[0].id");
-        if(!String.IsNullOrEmpty(Environment.GetEnvironmentVariable("PAGEWAVE_TEST_JAVA")))await Check("state.books[0].rating===3");
+        if(!String.IsNullOrEmpty(Environment.GetEnvironmentVariable("PAGEWAVE_TEST_JAVA")))await Check("state.books[0].rating===3.75");
         await SwitchTest("owner");
         await Js("household.members=[];saved()");
         File.AppendAllText(Path.Combine(home,"results.txt"),"CONNECT PASS\n");

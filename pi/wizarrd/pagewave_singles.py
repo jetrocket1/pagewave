@@ -169,3 +169,4 @@ def queue(b, release):
     if not row or not row[0]:
         raise RuntimeError()
     c.execute("INSERT INTO setting(key,value) VALUES(?,?)", ("pagewave_single_"+row[0], str(bid)))
+    return did

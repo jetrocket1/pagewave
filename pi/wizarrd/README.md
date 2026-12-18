@@ -1,5 +1,7 @@
 # Optional Wizarrd approval service
 
+For an existing v9.4 Pagewave integration, start with [v10 setup, diagnostics and rollback](https://github.com/jetrocket1/pagewave/blob/main/docs/reliability.md). The v10 approval and import modules depend on both `pagewave_health.py` and `pagewave_ledger.py`. Upgrade them as a set. Use a disposable data directory and `PAGEWAVE_MAINTENANCE=0` for the isolated container tests.
+
 [Listener guide](../../docs/wizarrd.md) · [Printable guide](../../docs/Pagewave-Missing-Books-Guide.pdf) · [Service checks](../../docs/automatic-downloads-plan.md#server-dashboard)
 
 **For server administrators.** Start with [Server setup](#server-setup) for a new deployment. For upgrades, read the sections from your installed version forward. Adding the approval and import modules does not enable pause, resume and cancel on its own. Review the pinned tracker requirements below.

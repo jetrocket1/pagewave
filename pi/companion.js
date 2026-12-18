@@ -125,8 +125,12 @@ window.Pocket=(()=>{
   // Keep recommendations local. At most one unread volume from each series.
   function recommendations(items){
     const key=s=>(s||'').trim().toLocaleLowerCase();
-    const recent=items.filter(b=>b.pos||b.done).sort((a,b)=>b.played-a.played);
-    const matches=(field,b)=>key(b[field])&&recent.some(r=>key(r[field])===key(b[field]));
+    const authors=new Set(),narrators=new Set();
+    for(const b of items)if(b.pos||b.done){
+      const author=key(b.author),narrator=key(b.narrator);
+      if(author)authors.add(author);
+      if(narrator)narrators.add(narrator);
+    }
     const groups=new Map(),picks=[];
     for(const b of items){
       const name=key(b.series);
@@ -143,7 +147,7 @@ window.Pocket=(()=>{
     }
     for(const p of picks){
       const b=p.book;
-      p.rank=p.last?3:matches('author',b)?2:matches('narrator',b)?1:0;
+      p.rank=p.last?3:authors.has(key(b.author))?2:narrators.has(key(b.narrator))?1:0;
       p.reason=p.last?'Next in '+b.series:p.rank===2?'More by '+b.author:p.rank===1?'Read by '+b.narrator:
         b.series?b.series+(b.volume!=null?' · Book '+b.volume:''):b.author||'From your library';
     }
@@ -219,7 +223,7 @@ window.Pocket=(()=>{
       jump.onclick=()=>{if(books.includes(b))openBook(b);};
       progress();
     }
-    rail('Keep listening',listening.filter(b=>b!==hero).map(book=>({book,reason:remaining(book)})));
+    rail('Keep listening',listening.filter(b=>b!==hero).slice(0,10).map(book=>({book,reason:remaining(book)})));
     const shortcuts=text('div','','homeShortcuts');
     if(allowed){
       const stats=text('button','Statistics');stats.onclick=showStats;shortcuts.append(stats);
@@ -232,7 +236,7 @@ window.Pocket=(()=>{
     rail('Up next in your series',more.filter(p=>p.last));
     const others=more.filter(p=>!p.last);
     rail(others.some(p=>p.rank)?'Picked for you':'From your shelf',others);
-    rail('Recently finished',recent.filter(b=>b.done).map(book=>({book,reason:book.author||'Finished'})));
+    rail('Recently finished',recent.filter(b=>b.done).slice(0,10).map(book=>({book,reason:book.author||'Finished'})));
     if(!books.length)home.append(text('p','Your shelf is empty. Add books in Audiobookshelf, then refresh.'));
     const refresh=text('button','Refresh library','refreshHome');
     refresh.onclick=()=>library(null,null);home.append(refresh);
@@ -578,12 +582,14 @@ window.Pocket=(()=>{
     }
     $('miniProgress').value=t;
     $('miniPlay').classList.toggle('playing',!audio.paused);
-    $('miniPlay').disabled=conflict;
-    $('miniPlay').setAttribute('aria-label',audio.paused?'Play':'Pause');
+    if($('miniPlay').disabled!==conflict)$('miniPlay').disabled=conflict;
+    const action=audio.paused?'Play':'Pause';
+    if($('miniPlay').getAttribute('aria-label')!==action)$('miniPlay').setAttribute('aria-label',action);
     label('miniDetail',conflict?'Place changed · Reload book':unsaved?'Position not saved':
       audio.ended&&part===selected.tracks.length-1?'Finished':
       selected.chapters[index].title+' · '+clock(t));
   }
+  let syncedShelf;
   function display(id){
     if(id!=='playing'){picker.close();journalSheet.close();}
     dock.hidden=!['library','missing'].includes(id);
@@ -591,7 +597,7 @@ window.Pocket=(()=>{
     document.body.classList.toggle('docked',!dock.hidden);
     document.body.classList.toggle('withMini',!dock.hidden&&!!selected);
     if(id==='pairing'){
-      jacket=null;scroll=0;onHome=true;hero=null;home.replaceChildren();
+      syncedShelf=null;jacket=null;scroll=0;onHome=true;hero=null;home.replaceChildren();
       backdrop.replaceChildren();$('miniArt').replaceChildren();label('miniTitle','');label('miniDetail','');
     }
     document.body.classList.toggle('atHome',onHome);
@@ -601,7 +607,8 @@ window.Pocket=(()=>{
       if(starScope())for(const b of books)if(!b.marks){
         try{const row=journalRecord(b);b.marks=row.marks||[];b.dnf=!!row.dnf;}catch{journalOffline=true;}
       }
-      journalBadge();syncStars();
+      journalBadge();
+      if(books!==syncedShelf){syncedShelf=books;syncStars();}
     }
     tab(window.CompanionShelf?.current());
     if(selected)update(position(),chapterIndex(position()));
@@ -639,5 +646,5 @@ window.Pocket=(()=>{
   document.body.classList.add('pocket');
   display(screen);
   if(profile&&screen==='library')greet();
-  return {screen:display,permissions,tab,update,expand,minimise,greetHome,recommendations};
+  return {screen:display,permissions,tab,update,expand,minimise,greetHome,recommendations,atHome:()=>onHome};
 })();

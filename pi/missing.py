@@ -66,9 +66,26 @@ class Bridge:
 
     def run(self, user, msg):
         op = msg["action"]
+        if op=="reliability":
+            result=self.signed(op)
+            if result.get("state")==op:
+                result["checks"].insert(0,dict(name="Pi Companion",text="Connected · signed in"))
+            return result
         if op in ("searchHealth","allowance"):
             return self.signed(op)
-        if op in ("stopSearch","retrySources"):
+        if op=="queueSeries":
+            name=msg["query"]
+            ticket=msg.get("ticket","")
+            book=int(msg.get("book",0))
+            if not isinstance(name,str) or not 1<=len(name)<=180:
+                raise ValueError()
+            if ticket:
+                if not re.fullmatch("[0-9a-f]{32}",ticket):
+                    raise ValueError()
+            elif not any(str(book)==b["book"] for g in self.visible(user,"gaps") for b in g["books"]):
+                return dict(state="changed")
+            return self.signed(op,book=book,query=name,ticket=ticket)
+        if op in ("stopSearch","retrySources","reopenSearch"):
             ticket=msg["ticket"]
             if not isinstance(ticket,str) or not re.fullmatch("[0-9a-f]{32}",ticket):
                 raise ValueError()

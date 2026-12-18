@@ -93,6 +93,8 @@ python3 -B tests/pi_test.py --webkit
 python3 -B pi/package.py
 ```
 
+Set `PAGEWAVE_BENCH=1` for the `--webkit` run to measure Companion with 340 synthetic books. The test reports the median of five runs in milliseconds for recommendations, Home rendering and a four-step library search. It also checks that Home builds no hidden shelf cards and the final query returns 111 matches. Compare runs on the same machine and WebKit build. These timings exclude network requests and device startup.
+
 On Windows, run `tests/pi_test.py --ui` with Python after the test build and audio fixtures are ready for the mobile playback and position checks. To test packaged assets, set `PAGEWAVE_PI_PACKAGE` to the absolute path of a freshly extracted archive before running the tests again.
 
 Publish both Pi archive and checksum. For a Pi-only release, leave GitHub's **Latest** designation on the Windows release. Windows Updates expects a matching installer on that release.

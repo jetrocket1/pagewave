@@ -143,10 +143,12 @@ for field, value, original in [("replaces",1,None),("bundle","[1,2]",None),
     change(field,original)
 
 change("state","verified")
+c.execute("UPDATE book SET runtime_min=NULL WHERE id=?",(bid,))
 change("checks",checks.replace("warn","ok"))
 ticket = ask("reviewImport")["ticket"]
 clean = wait(ticket)
 assert clean["state"]=="review" and not clean["details"]["warning"]
+assert clean["details"]["checks"][-1]["name"]=="Audio samples"
 from abw import pagewave_imports
 pagewave_imports.JOBS[ticket]["until"] = 0
 assert ask("approveImport",ticket=ticket,choice=clean["choice"])["state"]=="changed"

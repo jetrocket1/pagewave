@@ -149,7 +149,16 @@ const SeriesPicker=(()=>{
       }
       // Each source lookup runs individually. Display completed results as
       // they arrive, and stop submitting work when this sheet is dismissed.
-      foot.append(review);update();
+      const queue=button('Finish searches on Pi',async()=>{
+        queue.disabled=true;
+        try{
+          const reply=await api({action:'queueSeries',book:tracked?rows[0].book:0,ticket:cat?.ticket||'',query:name});
+          if(reply.state!=='scheduled')throw Error();
+          if(!live())return;
+          BookRequests.system(dialog,api,showActivity);
+        }catch{queue.textContent='Check System health';queue.disabled=false;queue.onclick=()=>BookRequests.system(dialog,api,showActivity);}
+      });
+      foot.append(queue,review);update();
       let count=0,found=0;
       for(const b of rows){
         if(!live())return;
@@ -159,7 +168,7 @@ const SeriesPicker=(()=>{
         if(result.state==='ready'&&result.ticket&&result.rows?.length)found++;
         add(b,result.state==='ready'&&result.ticket?result:{state:result.state});
       }
-      searching=false;update();
+      queue.remove();searching=false;update();
       status.textContent=found+' of '+rows.length+' editions matched. '+(found?'Choose one recording per volume.':'Try another search later.');
     }catch{
       if(live()){

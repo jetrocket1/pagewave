@@ -18,6 +18,15 @@ public final class FireTest {
             .put("duration",300).put("tracks",new org.json.JSONArray().put(300)).put("chapters",new org.json.JSONArray()));
     }
     public static void main(String[] args) throws Exception {
+        check(TVShelf.sample(800,800,320)==2);
+        check(TVShelf.sample(800,800,800)==1);
+        check(TVShelf.sample(200,200,320)==1);
+        check(TVShelf.sample(4096,3072,320)==8);
+        check(TVShelf.clock(-10).equals("00:00"));
+        check(TVShelf.clock(3599999).equals("59:59"));
+        check(TVShelf.clock(3601000).equals("1:00:01"));
+        check(TVShelf.clock(360010000).equals("100:00:10"));
+        System.out.println("PASS shelf sample sizes and player clocks");
         Book first=part("Morning Star (Part 1 of 2) (Dramatized Adaptation)");
         Book second=part("Morning Star (2 of 2) (Dramatized Adaptation)");
         Book other=part("Another Book (2 of 2)");
@@ -163,7 +172,7 @@ public final class FireTest {
             byte[] block=new byte[37];file.seek(5);file.readFully(block);check(Arrays.equals(audio,block));
         }
         local.save(copy,18500,false);
-        check(local.reconcile(c,books)==0&&b.pos==18500);
+        check(local.reconcile(c,books,local.books())==0&&b.pos==18500);
         local.save(local.books().get(0),12345,false);
         check(local.reconcile(c,List.of(stale))==1&&local.books().get(0).pos==12345&&stale.pos==24000);
         local.remove(copy);check(!local.has(copy.id)&&folder.delete());

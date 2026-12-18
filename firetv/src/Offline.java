@@ -124,16 +124,18 @@ final class Offline extends Connect {
             if(!tmp.renameTo(dir(b.id)))throw new IOException("Cannot finish download");
         }finally{if(tmp.exists())discard(tmp);}
     }
+    private Book readBook(File folder)throws IOException,JSONException{
+        JSONObject row=new JSONObject(new String(read(new File(folder,"meta.json")),StandardCharsets.UTF_8));
+        row.put("cover",new File(folder,"cover").length()>0);
+        Book book=new Book(row);
+        if(!book.id.equals(folder.getName()))throw new IOException("Download ID mismatch");
+        return book;
+    }
     @Override List<Book> books(){
         List<Book> list=new ArrayList<>();
         File[] entries=root.listFiles();
         if(entries!=null)for(File d:entries)if(d.isDirectory()&&d.getName().matches("[a-f0-9-]{36}")){
-            try{
-                JSONObject row=new JSONObject(new String(read(new File(d,"meta.json")),StandardCharsets.UTF_8));
-                row.put("cover",new File(d,"cover").length()>0);
-                Book b=new Book(row);
-                if(b.id.equals(d.getName()))list.add(b);
-            }catch(Exception ignored){}
+                try{list.add(readBook(d));}catch(Exception ignored){}
         }
         Collections.sort(list,(a,b)->Long.compare(b.played,a.played));return list;
     }
@@ -161,11 +163,14 @@ final class Offline extends Connect {
         }catch(JSONException e){throw new IOException(e);}
     }
     int reconcile(Connect online,List<Book> shared){
+        return reconcile(online,shared,books());
+    }
+    int reconcile(Connect online,List<Book> shared,List<Book> copies){
         Provider abs=online instanceof Provider&&!((Provider)online).jelly?(Provider)online:null;
         Map<String,Book> map=new HashMap<>();
         for(Book b:shared)map.put(b.id,b);
         int conflicts=0;
-        for(Book local:books()){
+        for(Book local:copies){
             Book remote=map.get(local.id);
             if(remote==null||local.source.optBoolean("direct")!=(online instanceof Provider))continue;
             if(abs!=null&&abs.choices.containsKey(remote.id))continue;
@@ -187,9 +192,10 @@ final class Offline extends Connect {
         return conflicts;
     }
     void accept(Book b)throws Exception{
-        for(Book copy:books())if(copy.id.equals(b.id)){
-            write(dir(copy.id),copy.source.put("lastSynced",b.pos).put("lastDone",b.done).put("changed",false)
-                .put("pos",b.pos).put("done",b.done));
-        }
+        if(!has(b.id))return;
+        File folder=dir(b.id);
+        Book copy=readBook(folder);
+        write(folder,copy.source.put("lastSynced",b.pos).put("lastDone",b.done).put("changed",false)
+            .put("pos",b.pos).put("done",b.done));
     }
 }

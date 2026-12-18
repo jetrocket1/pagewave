@@ -99,12 +99,13 @@ final class Reader extends Dialog {
                 tick();render();
             }).show();
     }
-    private void trace(){
-        int pos=Math.max(0,Math.min(doc.length-1,estimated()+shift));
+    private int highlightStart,highlightEnd;
+    private void trace(long position){
+        int pos=Math.max(0,Math.min(doc.length-1,doc.passage(position,book.duration,book.chapters)+shift));
         if(at==pos&&lastAt==pos)return;
         lastAt=at=pos;moved=true;
         if(index!=doc.section(pos))layoutPage();
-        else{
+        else if(pos<highlightStart||pos>=highlightEnd){
             number=starts.locate(pos-doc.sections.get(index).start);
             render();
         }
@@ -328,6 +329,7 @@ final class Reader extends Dialog {
         render();
     }
     private void render(){
+        highlightStart=highlightEnd=0;
         Epub.Section s=doc.sections.get(index);
         int first=ReadingPages.first(number,spread());
         boolean pair=spread()&&first+1<starts.size();
@@ -356,7 +358,12 @@ final class Reader extends Dialog {
         if(follow&&number==this.number){
             int offset=Math.max(0,Math.min(text.length()-1,at-s.start-begin));
             int from=text.lastIndexOf('\n',Math.max(0,offset-1))+1,to=text.indexOf('\n',offset);
-            if(from<(to<0?text.length():to))marked.setSpan(new android.text.style.BackgroundColorSpan(0x55cc9636),from,to<0?text.length():to,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            if(to<0)to=text.length();
+            if(from<to){
+                marked.setSpan(new android.text.style.BackgroundColorSpan(0x55cc9636),from,to,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                highlightStart=s.start+begin+from;
+                highlightEnd=s.start+begin+to;
+            }
         }
         page.setText(marked);
     }
@@ -378,10 +385,11 @@ final class Reader extends Dialog {
         at=doc.sections.get(index).start+starts.get(ReadingPages.first(number,spread()));
         moved=false;mark();flush();
     }
-    void tick(){
+    void tick(){tick(player.position());}
+    void tick(long position){
         String modeLabel=follow?"Auto ✓":"Follow";
         if(!modeLabel.contentEquals(followButton.getText()))followButton.setText(modeLabel);
-        if(follow&&!blocked&&!starts.isEmpty())trace();
+        if(follow&&!blocked&&!starts.isEmpty())trace(position);
         if(!player.wantsPlay&&"Pause".contentEquals(play.getText()))flush();
         String label=player.wantsPlay?"Pause":"Play";
         if(!label.contentEquals(play.getText())){play.setText(label);controls();}

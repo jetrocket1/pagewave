@@ -13,6 +13,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import app.pagewave.tv.Connect.Book;
 import static app.pagewave.tv.TVShelf.timeLeft;
+import static app.pagewave.tv.TVShelf.clock;
 import org.json.JSONObject;
 import org.json.JSONArray;
 
@@ -45,9 +46,12 @@ public final class Main extends Activity {
     private FrameLayout stage;
     float scale;
     private String host="", entry="";
-    private int generation, page;
+    private volatile int generation;
+    private int page;
     private boolean foreground, filtered, checking;
     private List<Book> books = new ArrayList<>();
+    private Map<String,Long> downloadBytes=Collections.emptyMap();
+    private long downloadTotal;
     private Book selected;
     private Player player;
     private long lastCheck, sleepAt;
@@ -86,12 +90,14 @@ public final class Main extends Activity {
         glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
         glow.setGradientRadius(px(700));stage.setBackground(glow);
         dawn.addUpdateListener(animation->{
+            if(!foreground||saver!=null)return;
             float strength=(float)animation.getAnimatedValue();
             glow.setGradientCenter(.18f,strength);
             glow.setColors(new int[]{Color.rgb((int)(Color.red(hue)*strength),(int)(Color.green(hue)*strength),
                 (int)(Color.blue(hue)*strength)),0xff102121,0xff071417});
         });
         dawn.start();
+        if(!foreground)dawn.pause();
     }
     private void dark(boolean show){
         if(curtain==null)return;
@@ -166,6 +172,7 @@ public final class Main extends Activity {
     @Override protected void onResume(){
         super.onResume();
         foreground=true;
+        if(dawn!=null&&dawn.isPaused())dawn.resume();
         if(fox!=null)fox.showState(player,true);
         ui.removeCallbacks(tick);ui.post(tick);
         if(requests!=null)requests.visible=true;
@@ -176,6 +183,7 @@ public final class Main extends Activity {
         if(reader!=null)reader.flush();
         if(requests!=null)requests.visible=false;
         foreground=false;
+        if(dawn!=null)dawn.pause();
         if(fox!=null)fox.showState(null,false);
         if(!service){
             ui.removeCallbacks(tick);
@@ -184,6 +192,7 @@ public final class Main extends Activity {
         super.onPause();
     }
     @Override protected void onDestroy(){
+        if(dawn!=null){dawn.cancel();dawn=null;}
         if(requests!=null)requests.close();
         generation++;
         cancelled=true;closeBook(true);
@@ -496,7 +505,7 @@ public final class Main extends Activity {
             target.setOnFocusChangeListener((v,on)->{
                 ring.onFocusChange(v,on);name.setTextColor(on?TVArt.GOLD:TVArt.TEXT);
                 if(on)detail.setText((name.getPaint().measureText(b.title)>px(278)?b.title+"    ·    ":"")+(b.author.isEmpty()?"":b.author+"    ·    ")+timeLeft(b)
-                    +(b.source.optBoolean("hasEpub")?"    ·    EPUB":"")+(pc==offline?"    ·    "+space(offline.size(b)):""));
+                    +(b.source.optBoolean("hasEpub")?"    ·    EPUB":"")+(pc==offline?"    ·    "+space(downloadBytes.get(b.id)):""));
             });
             final int col=i;
             target.setOnKeyListener((v,k,event)->{
@@ -946,9 +955,19 @@ public final class Main extends Activity {
                 }
                 List<Book> next=client.books();
                 if(client==offline&&visible!=null)next.removeIf(b->!visible.contains(b.id));
+                // The serial library worker owns this snapshot until reconciliation completes.
+                boolean reconcile=client!=offline&&(phone||client instanceof Provider);
+                List<Book> copies=reconcile?offline.books():Collections.emptyList();
+                Map<String,Long> sizes=new HashMap<>();
+                long total=0;
+                if(client==offline)for(Book b:next){
+                    long bytes=offline.size(b);
+                    sizes.put(b.id,bytes);total+=bytes;
+                }
+                final long bytesOnDisk=total;
                 if(client instanceof Provider&&!((Provider)client).jelly){
                     Provider server=(Provider)client;
-                    for(Book copy:offline.books()){
+                    for(Book copy:copies){
                         if(!copy.source.optBoolean("hasEpub"))continue;
                         String key="leaf:"+copy.id+":"+copy.source.optString("epub","");
                         if(!prefs.getBoolean(key+"pending",false))continue;
@@ -962,9 +981,10 @@ public final class Main extends Activity {
                         }catch(Exception ignored){ /* Retain the offline change for the next refresh. */ }
                     }
                 }
-                int conflicts=client!=offline&&(phone||client instanceof Provider)?offline.reconcile(client,next):0;
+                int conflicts=reconcile?offline.reconcile(client,next,copies):0;
                 ui.post(()->{
                     if(g!=generation)return;
+                    downloadBytes=sizes;downloadTotal=bytesOnDisk;
                     long now=SystemClock.elapsedRealtime();
                     if(now>=coverCheckAt){checkedCovers.clear();coverCheckAt=now+300000;}
                     if(client instanceof Provider&&!((Provider)client).jelly&&insights())syncFinishLog(next);
@@ -1059,7 +1079,12 @@ public final class Main extends Activity {
         });
     }
 
+    private Bitmap cachedCover(Book b){
+        Bitmap full=cache.get(b.id);
+        return full!=null?full:cache.get("thumb:"+b.id);
+    }
     private void cover(Book b,int x,int y,int side){
+        Bitmap cached=b.cover?cachedCover(b):null;
         if(!phone){
             int tone=SPINES[Math.abs(b.title.hashCode()%SPINES.length)];
             if(side>180){
@@ -1069,7 +1094,7 @@ public final class Main extends Activity {
                         .setBackground(tile(0x13000000,9+pad,0));
                 }
             }
-            if(!b.cover||cache.get(b.id)==null){
+            if(cached==null){
                 View jacket=place(new View(this),x,y,side,side);
                 jacket.setBackground(new TVArt.Jacket(b.title,tone,px(side)));
                 jacket.setClipToOutline(true);
@@ -1077,7 +1102,7 @@ public final class Main extends Activity {
                 TextView fallback=title(b.title,font,x+side/10,y+side/10,side*8/10,side*36/100);
                 fallback.setMaxLines(3);fallback.setGravity(Gravity.CENTER);
             }
-        }else{
+        }else if(cached==null){
         // Cloth binding and a small foil wave for titles without cover art.
         int seed=Math.abs(b.title.hashCode()%SPINES.length);
         int cloth=SPINES[seed];
@@ -1108,39 +1133,48 @@ public final class Main extends Activity {
         ImageView art=place(new ImageView(this),x,y,side,side);
         art.setScaleType(phone?ImageView.ScaleType.CENTER_CROP:ImageView.ScaleType.FIT_CENTER);
         art.setBackground(tile(phone?INK:TVArt.BASE,phone?7:5,0));art.setClipToOutline(true);art.setVisibility(View.INVISIBLE);
-        Bitmap cached=cache.get(b.id);
+        boolean full=side>180||px(side)>400;
+        String key=full?b.id:"thumb:"+b.id;
+        int target=full?800:Math.max(256,px(side));
         if(cached!=null){
             art.setImageBitmap(cached);art.setVisibility(View.VISIBLE);
-            if(pc==offline||checkedCovers.contains(b.id))return;
+            if((!full||cache.get(b.id)!=null)&&(pc==offline||checkedCovers.contains(b.id)||checkedCovers.contains(key)))return;
         }
         int g=generation;Connect c=pc;
         covers.execute(()->{
             try{
                 byte[] bytes=null;
                 Bitmap decoded=null;
-                try{bytes=c.cover(b);decoded=decodeCover(bytes);}catch(java.io.IOException ignored){}
+                if(g!=generation)return;
+                try{
+                    bytes=c.cover(b);
+                    if(g!=generation)return;
+                    decoded=decodeCover(bytes,target);
+                }catch(java.io.IOException ignored){}
                 final boolean onlineImage=decoded!=null&&c!=offline;
                 if(onlineImage){
                     try{offline.refreshCover(b,bytes);}catch(java.io.IOException ignored){}
                 }else if(decoded==null&&cached==null&&c!=offline&&offline.has(b.id)){
-                    decoded=decodeCover(offline.cover(b));
+                    decoded=decodeCover(offline.cover(b),target);
                 }
                 final Bitmap bitmap=decoded;
                 if(bitmap!=null)ui.post(()->{
                     if(g!=generation)return;
-                    if(onlineImage)checkedCovers.add(b.id);
-                    cache.put(b.id,bitmap);art.setImageBitmap(bitmap);art.setVisibility(View.VISIBLE);
+                    if(onlineImage)checkedCovers.add(key);
+                    if(full)cache.remove("thumb:"+b.id);
+                    else cache.remove(b.id);
+                    cache.put(key,bitmap);art.setImageBitmap(bitmap);art.setVisibility(View.VISIBLE);
                     if(b==selected||b==featured)cinema(b,bitmap);
                 });
             }catch(Exception ignored){} // Keep the typeset cover.
         });
     }
-    private static Bitmap decodeCover(byte[] bytes){
+    private static Bitmap decodeCover(byte[] bytes,int target){
         BitmapFactory.Options opts=new BitmapFactory.Options();
         opts.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);
         if(opts.outWidth<=0||opts.outHeight<=0||(long)opts.outWidth*opts.outHeight>50000000L)return null;
-        opts.inJustDecodeBounds=false;opts.inSampleSize=1;
-        while(Math.max(opts.outWidth,opts.outHeight)/opts.inSampleSize>800)opts.inSampleSize*=2;
+        opts.inJustDecodeBounds=false;
+        opts.inSampleSize=TVShelf.sample(opts.outWidth,opts.outHeight,target);
         return BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);
     }
     private Set<String> downloadScope;
@@ -1167,7 +1201,7 @@ public final class Main extends Activity {
         }
         boolean remove=pc==offline;
         dialogBuilder().setTitle(remove?"Remove download?":"Save for offline listening?")
-            .setMessage(remove?"Free "+space(offline.size(b))+". This removes this device’s copy and any unsynced position. The original stays in your library."
+            .setMessage(remove?"Free "+space(downloadBytes.get(b.id))+". This removes this device’s copy and any unsynced position. The original stays in your library."
                 :"Keep Pagewave open until the download finishes. This uses your data connection and phone storage.")
             .setNegativeButton("Cancel",null).setPositiveButton(remove?"Remove":"Download",(d,i)->{
                 if(b!=selected)return;
@@ -1437,7 +1471,7 @@ public final class Main extends Activity {
     }
     private void home(){
         Book b=featured=Connect.lead(books);
-        cinema(b,cache.get(b.id));
+        cinema(b,cachedCover(b));
         if(!phone){tvHome(b);return;}
         int x=24,wide=342;
         String headline=hello();
@@ -1469,13 +1503,16 @@ public final class Main extends Activity {
         if(!show||player==null)return;
         saver=place(new FrameLayout(this),0,0,width,height);
         saver.setBackgroundColor(phone?0xed081819:0xff08090d);saver.setOnClickListener(v->ambient(false));
-        ImageView image=new ImageView(this);image.setImageBitmap(cache.get(selected.id));
-        if(!phone&&cache.get(selected.id)==null)image.setImageDrawable(new TVArt.Jacket(selected.title,roomColour(),px(258)));
+        ImageView image=new ImageView(this);
+        Bitmap cover=cachedCover(selected);
+        image.setImageBitmap(cover);
+        if(!phone&&cover==null)image.setImageDrawable(new TVArt.Jacket(selected.title,roomColour(),px(258)));
         saver.addView(image,box(76,128,258,258));
         saverClock=overlay("",46,392,128,450,75);
         overlay(selected.title,25,392,215,450,80).setMaxLines(2);
         saverProgress=overlay("",17,392,307,468,52);
-        updateSaver();
+        saverMinute=-1;
+        updateSaver(player.position());
     }
     private FrameLayout.LayoutParams box(int x,int y,int w,int h){
         FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(px(w),px(h));
@@ -1486,11 +1523,14 @@ public final class Main extends Activity {
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(size));t.setGravity(Gravity.CENTER_VERTICAL);
         t.setEllipsize(TextUtils.TruncateAt.END);saver.addView(t,box(x,y,w,h));return t;
     }
-    private void updateSaver(){
+    private long saverMinute;
+    private void updateSaver(long pos){
         if(saver==null||player==null)return;
-        long now=System.currentTimeMillis(),pos=player.position();
-        showText(saverClock,android.text.format.DateFormat.getTimeFormat(this).format(new Date(now)));
+        long now=System.currentTimeMillis();
         showText(saverProgress,(pos*100/selected.duration)+"%   ·   "+clock(selected.duration-pos)+" remaining");
+        if(saverMinute==now/60000)return;
+        saverMinute=now/60000;
+        showText(saverClock,android.text.format.DateFormat.getTimeFormat(this).format(new Date(now)));
         for(int i=0;i<saver.getChildCount();i++){
             View child=saver.getChildAt(i);
             child.setTranslationX(px((now/60000%5)*9));child.setTranslationY(px((now/60000%4)*7));
@@ -1540,18 +1580,13 @@ public final class Main extends Activity {
         }
         if(phone){
             if(pc==offline){
-                long bytes=0;for(Book book:books)bytes+=offline.size(book);
-                text(space(bytes),15,SAGE,20,632,116,49);
+                text(space(downloadTotal),15,SAGE,20,632,116,49);
             }
             text((page+1)+" / "+(last+1),13,SAGE,155,pc==offline?632:594,76,35).setGravity(Gravity.CENTER);
             if(page>0)button("Prev",219,632,72,49,()->{page--;shelf(0);});
             if(page<last)button("Next",298,632,72,49,()->{page++;shelf(0);});
             return;
         }
-    }
-    static String clock(long ms){
-        long t=Math.max(0,ms)/1000;
-        return (t>=3600?t/3600+":":"")+String.format(Locale.ROOT,"%02d:%02d",t/60%60,t%60);
     }
     private void review(Provider client,Provider.Difference diff){
         int g=generation;
@@ -1766,7 +1801,7 @@ public final class Main extends Activity {
         int destination=pc==offline?TVArt.Synced.DEVICE:!(pc instanceof Provider)?TVArt.Synced.PC:
             ((Provider)pc).jelly?TVArt.Synced.DEVICE:TVArt.Synced.CLOUD;
         synced=place(new TVArt.Synced(this,destination),phone?198:217,phone?21:30,24,24);
-        cinema(b,cache.get(b.id));
+        cinema(b,cachedCover(b));
         TextView mix,eqButton;
         Runnable bedtime=()->{
             if(sleepAt==0)sleepAt=SystemClock.elapsedRealtime()+(insights()?history().getInt("timer",30):30)*60000L;
@@ -1852,6 +1887,7 @@ public final class Main extends Activity {
         String seriesKey="seriesSound"+pc.personalKey()+":"+series;
         Runnable change=()->{
             player.ambience.choose(prefs.getInt(setting,series.isEmpty()?0:prefs.getInt(seriesKey,0)));
+            player.remix();
             mix.setText(player.ambience.scene==0?"Ambience":Ambience.NAMES[player.ambience.scene]);
             update();
         };
@@ -1868,9 +1904,13 @@ public final class Main extends Activity {
     }
     private double ratingOf(Book b){
         if(!(pc instanceof Provider))return b.rating;
+        return storedRating(history(),b.id);
+    }
+    private static float storedRating(SharedPreferences log,String id){
         // Versions through 9.4 wrote whole scores as integers.
-        Object stored=history().getAll().get("stars:"+b.id);
-        return stored instanceof Number?((Number)stored).doubleValue():0;
+        String key="stars:"+id;
+        try{return log.getFloat(key,0);}
+        catch(ClassCastException old){return log.getInt(key,0);}
     }
     private boolean journalBusy,journalAgain,journalOffline;
     private long nextJournal;
@@ -2051,14 +2091,16 @@ public final class Main extends Activity {
                         if(q<0||q>24||!rev.matches("[a-f0-9]{16}"))throw new java.io.IOException();
                         boolean conflict=item.getBoolean(2);
                         String key=localIds.get(i);
+                        if(!conflict&&q==sent.optInt(1)&&q==sent.optInt(2)&&rev.equals(sent.optString(3))
+                                &&!log.contains("otherRev:"+key))continue;
                         ui.post(()->{
                             if(pc!=client||!ratingAllowed(scope)||!scope.equals(client.companionScope()))return;
-                            Object value=log.getAll().get("stars:"+key);
-                            int score=value instanceof Number?Math.round(((Number)value).floatValue()*4):0;
+                            int score=Math.round(storedRating(log,key)*4);
                             if(!log.getString("revision:"+key,"").equals(sent.optString(3)))return;
                             SharedPreferences.Editor edit=log.edit();
                             if(conflict){
                                 boolean fresh=!rev.equals(log.getString("otherRev:"+key,""));
+                                if(!fresh&&q==log.getInt("other:"+key,-1))return;
                                 edit.putInt("other:"+key,q).putString("otherRev:"+key,rev).apply();
                                 if(fresh&&foreground)for(Book book:books)if(book.id.equals(key)){
                                     Toast.makeText(this,"Choose a rating in Rate book · "+book.title,Toast.LENGTH_LONG).show();break;
@@ -2257,10 +2299,14 @@ public final class Main extends Activity {
         if(!value.contentEquals(view.getText()))view.setText(value);
     }
     void update(){
+        update(player==null?0:player.position());
+    }
+    private void update(long pos){
         if(fox!=null)fox.showState(player,foreground);
         if(player==null)return;
-        long pos=player.position();Book b=selected;
+        Book b=selected;
         player.volume(night&&sleepAt>0?Math.max(0,Math.min(1,(sleepAt-SystemClock.elapsedRealtime())/60000f)):1);
+        if(!foreground)return;
         int i=Book.at(b.chapters,pos);
         showText(chapter,b.names[i]);showText(elapsed,clock(pos));
         long remaining=(i+1<b.chapters.length?b.chapters[i+1]:b.duration)-pos;
@@ -2276,7 +2322,8 @@ public final class Main extends Activity {
             if(!hasNext&&nextChapter.hasFocus())play.requestFocus();
             nextChapter.setEnabled(hasNext);nextChapter.setFocusable(hasNext);nextChapter.setAlpha(hasNext?1f:.4f);
         }
-        stage.setKeepScreenOn(!phone&&player.wantsPlay);
+        boolean awake=!phone&&player.wantsPlay;
+        if(stage.getKeepScreenOn()!=awake)stage.setKeepScreenOn(awake);
         showText(sleep,sleepAt==0?"Sleep timer":"Sleep  "+clock(sleepAt-SystemClock.elapsedRealtime()));
     }
     private final Runnable tick=new Runnable(){
@@ -2284,7 +2331,10 @@ public final class Main extends Activity {
             if(!foreground&&!service)return;
             if(player!=null){
                 if(sleepAt!=0&&sleepAt<=SystemClock.elapsedRealtime()){night=false;sleepAt=0;player.pause();dark(false);}
-                player.tick();update();if(reader!=null&&foreground)reader.tick();if(saver!=null)updateSaver();
+                long position=player.tick();
+                update(position);
+                if(reader!=null&&foreground)reader.tick(position);
+                if(saver!=null&&foreground)updateSaver(position);
             }
             if(foreground&&(screen==Screen.PLAYER||screen==Screen.SHELF)){syncRatings(false);syncJournal(false);}
             if((screen==Screen.PLAYER||screen==Screen.SHELF)&&SystemClock.elapsedRealtime()-lastCheck>3000)check();

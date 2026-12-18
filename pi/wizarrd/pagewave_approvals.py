@@ -11,7 +11,7 @@ import threading
 import time
 
 from fastapi.responses import JSONResponse
-from . import db, search, torrent, pagewave_controls
+from . import db, search, torrent, pagewave_controls, pagewave_health as health
 
 KEY = bytes.fromhex(Path("/run/secrets/pagewave-approvals").read_text().strip())
 if len(KEY) != 32:
@@ -190,6 +190,10 @@ def service_check():
         state = "online" if config.TORRENT_INDEXER_IDS else "unconfigured"
     except Exception as exc:
         state = reason(exc)
+    return dict(manager=state, latency=int(1000*(time.monotonic()-started)), vpn=vpn_status())
+
+
+def vpn_status():
     path = Path("/data/pagewave-search/vpn")
     vpn = "unknown"
     try:
@@ -199,10 +203,10 @@ def service_check():
                 vpn = value
     except (OSError, ValueError):
         pass
-    return dict(manager=state, latency=int(1000*(time.monotonic()-started)), vpn=vpn)
+    return vpn
 
 
-def lookup(job, ident, queries, enough):
+def lookup(job, ident, queries, enough, retries=0):
     import httpx
     started = time.monotonic()
     def mark(state, count=0, attempt=0):
@@ -246,7 +250,13 @@ def lookup(job, ident, queries, enough):
         if job["sources"][ident]["status"] != "limited":
             mark("done", len(found))
     except Exception as exc:
-        mark(reason(exc), len(found))
+        problem=reason(exc)
+        if problem in ("network","timeout") and retries<2 and not found and job["deadline"]-time.monotonic()>8:
+            mark("pacing")
+            time.sleep(2**retries)
+            if active(job) and ident not in torrent.locks():
+                return lookup(job,ident,queries,enough,retries+1)
+        mark(problem, len(found))
     return list(found.values())
 
 
@@ -339,6 +349,7 @@ def snapshot(job):
 
 
 def worker(job, release=None):
+    transfer=None
     if release is None:
         with LOCK:
             expire(job, time.monotonic())
@@ -356,13 +367,13 @@ def worker(job, release=None):
         if not job["book"] and not single:
             update = singles.catalogue(job["query"])
         elif release is not None and single:
-            singles.queue(single, release)
+            transfer=singles.queue(single, release)
             update = {"state": "queued"}
         elif release is not None:
             if not acceptable(release) or not torrent.known(release["guid"]):
                 raise Changed()
             # Keep the server's checks for duplicates, blocked releases and free space.
-            search.grab(book["id"], release, auto=False)
+            transfer=search.grab(book["id"], release, auto=False)
             update = {"state": "queued"}
         else:
             # Read the configured torrent sources only. Do not run an automation
@@ -382,7 +393,15 @@ def worker(job, release=None):
         # Never expose upstream errors, source URLs or credentials.
         update = {"state": "uncertain" if release is not None else "failed", "issue":reason(exc)}
     if release is not None:
+        if update["state"]=="uncertain":
+            explanation={"timeout":"Timed out","network":"Connection lost","auth":"Service refused access",
+                         "limited":"Source limited the request"}.get(update.get("issue"),"Transfer unconfirmed")
+            update["message"]=explanation+". Checking for a matching transfer. Do not resubmit."
         clear_allowance()
+        try:
+            health.store.change(job["ticket"],update["state"],update.get("message",""),transfer)
+        except Exception:
+            update=dict(state="uncertain")
     with LOCK:
         now=time.monotonic()
         expire(job, now)
@@ -393,6 +412,7 @@ def worker(job, release=None):
                             and prior["state"]=="ready"):
                         prior.update(state="changed",choices={},rows=[])
             job.update(update, finished=now, until=now+TTL)
+        health.store.complete(job["ticket"],job["state"])
 
 
 # Read snapshots only. Wizarrd's normal torrent tracker may stop completed
@@ -438,6 +458,7 @@ def activity():
         """).fetchall()
         live = live_transfers(rows)
         snapshots = []
+        phases={}
         seen = set()
         keep = set()
         for r in rows:
@@ -494,6 +515,9 @@ def activity():
                     cached = _checked[key] = (time.monotonic()+30, ready)
                 item["ready"] = cached[1]
             snapshots.append(item)
+            if item.get("live"):
+                phases[r["marker"]]=item["status"]
+        health.store.reconcile(db.conn(),phases)
         for key in list(_checked):
             if key not in keep:
                 del _checked[key]
@@ -546,7 +570,9 @@ def start_search(job, fingerprint, parent=None):
             return dict(state="busy")
         del JOBS[min(candidates, key=lambda key: JOBS[key]["until"])]
     ticket = secrets.token_hex(16)
+    job["ticket"]=ticket
     job["fingerprint"] = fingerprint
+    health.store.search(ticket,job)
     JOBS[ticket] = job
     try:
         now=time.monotonic()
@@ -558,8 +584,147 @@ def start_search(job, fingerprint, parent=None):
     return dict(state="searching", ticket=ticket)
 
 
+def reopen(ticket,user):
+    # Recover metadata only, never an approval. Use fresh server choices after expiry.
+    for item in health.store.searches(user):
+        if item["ticket"]!=ticket:
+            continue
+        job=item["payload"]
+        if job["book"]:
+            job["identity"]=tuple(job["identity"])
+            book,_=missing(job["book"])
+            if job["identity"]!=identity(book):
+                raise Changed()
+            key=("start",job["identity"])
+        elif "single" in job:
+            if singles.duplicate(job["single"]):
+                raise Changed()
+            key=("recordings",job["single"]["asin"])
+        else:
+            key=("catalogue",job["query"].casefold())
+        with LOCK:
+            prior=JOBS.get(ticket)
+            if prior and prior["user"]==user and prior["until"]>time.monotonic() and prior["state"] in ("ready","catalogue","searching"):
+                return dict(snapshot(prior),ticket=ticket)
+            job.update(user=user,state="searching",until=time.monotonic()+1200,attempts=item["attempts"]+int(item["state"]=="searching"))
+            result=start_search(job,key)
+            if result.get("ticket"):
+                health.store.complete(ticket,"superseded")
+            return result
+    raise Changed()
+
+
+def system_health(user):
+    health.store.reconcile(db.conn())
+    checks,issues=health.diagnostics(reason)
+    service=service_check()
+    checks=checks+[dict(name="Prowlarr",text=service["manager"],ms=service["latency"]),
+                   dict(name="VPN",text=service["vpn"])]
+    try:
+        locked=torrent.locks()
+        for ident in torrent.config.TORRENT_INDEXER_IDS:
+            label=str(torrent.name(ident))
+            import re
+            if not re.fullmatch(r"[\w .()&+-]{1,60}",label) or re.search(r"[\w-]{24,}",label):
+                label="Indexer "+str(int(ident))
+            checks.append(dict(name=label,text="Cooldown" if ident in locked else "Configured · see Search health for recent responses"))
+    except Exception:
+        checks.append(dict(name="Indexers",text="Status unavailable"))
+    backlog=[]
+    with LOCK:
+        for record in health.store.searches(user):
+            job=record["payload"]
+            book=job.get("single",{})
+            if job["book"]:
+                ident=job["identity"]
+                book=dict(book=str(job["book"]),asin=ident[2],title=ident[3],author=ident[4])
+            current=JOBS.get(record["ticket"])
+            valid=current and current["until"]>time.monotonic() and current["state"] in ("ready","catalogue","searching")
+            backlog.append(dict(ticket=record["ticket"],query=job.get("query",""),state=current["state"] if valid else ("waiting" if record["state"]=="waiting" else "expired"),
+                                book={k:book.get(k) for k in ("title","author","narrator","lang","book","asin") if book.get(k)}))
+    return dict(state="reliability",checks=checks,issues=issues,history=health.store.history(user),pending=backlog)
+
+
+def schedule_series(msg,user):
+    name=msg.get("query","").strip().casefold()
+    if not 1<=len(name)<=180:
+        raise Changed()
+    ticket=msg.get("ticket")
+    if ticket:
+        with LOCK:
+            parent=JOBS.get(ticket)
+            if not parent or parent["state"]!="catalogue" or parent["user"]!=user or parent["until"]<time.monotonic():
+                raise Changed()
+            jobs=[dict(book=0,single=parent["choices"][r["choice"]]) for r in parent["rows"]
+                  if r.get("choice") and r["series"].strip().casefold()==name]
+    else:
+        groups=[g for g in gaps(user)["rows"] if g["series"].strip().casefold()==name
+                and any(b["book"]==str(msg["book"]) for b in g["books"])]
+        if len(groups)!=1:
+            raise Changed()
+        jobs=[]
+        for row in groups[0]["books"]:
+            if row["status"]=="missing":
+                book,_=missing(int(row["book"]))
+                jobs.append(dict(book=book["id"],identity=identity(book)))
+    with LOCK:
+        previous=health.store.searches(user)
+        def key(job):
+            return job["book"] or job.get("single",{}).get("asin")
+        seen={key(r["payload"]) for r in previous if r["state"] in ("waiting","searching","ready")}
+        count=0
+        for job in jobs:
+            if key(job) in seen:
+                continue
+            if len(seen)>=40:
+                return dict(state="scheduled",count=count,full=True)
+            seen.add(key(job))
+            job.update(user=user)
+            health.store.search(secrets.token_hex(16),job,"waiting")
+            count+=1
+        return dict(state="scheduled",count=count)
+
+
+def restore_queue():
+    for row in reversed(health.store.searches()):
+        if row["state"] not in ("waiting","searching") or row["attempts"]>=2:
+            continue
+        if row["state"]=="searching" and time.time()-row["updated"]>3600:
+            continue
+        with LOCK:
+            if row["ticket"] in JOBS:
+                continue
+            if sum(j["state"]=="searching" for j in JOBS.values())>=2:
+                return
+        try:
+            if reopen(row["ticket"],int(row["owner"]))["state"]=="busy":
+                break
+        except (Changed,LookupError,ValueError):
+            health.store.complete(row["ticket"],"changed")
+
+
+def background():
+    next_check=0
+    while True:
+        try:
+            if time.monotonic()>=next_check:
+                health.maintain()
+                next_check=time.monotonic()+60
+            restore_queue()
+        except Exception:
+            health.backup_state="Recovery paused. Check storage and Wizarrd."
+        time.sleep(10)
+
+
+
 def handle(msg, user):
     op = msg["op"]
+    if op=="queueSeries":
+        return schedule_series(msg,user)
+    if op=="reliability":
+        return system_health(user)
+    if op=="reopenSearch":
+        return reopen(msg["ticket"],user)
     if op == "gaps":
         return gaps(user)
     if op == "activity":
@@ -630,6 +795,9 @@ def handle(msg, user):
                 if not single or singles.duplicate(single):
                     raise Changed()
                 job["single"] = single
+            for key, prior in JOBS.items():
+                if prior["user"]==user and prior["state"]=="ready" and prior.get("single",{}).get("asin")==single["asin"]:
+                    return dict(snapshot(prior),ticket=key)
             return start_search(job, ("recordings", single["asin"]), msg["ticket"])
         if op == "start":
             book, _ = missing(book_id)
@@ -648,11 +816,16 @@ def handle(msg, user):
                        state="searching", until=now+1200)
             return start_search(job, ("start", job["identity"]))
         job = JOBS.get(msg["ticket"])
+        if not job and op in ("poll","singleStatus"):
+            receipt=health.store.receipt(msg["ticket"],user,book_id)
+            if receipt:
+                return receipt
         if not job or job["user"] != user or job["book"] != book_id:
             raise Changed()
         if op=="stopSearch":
             if job["state"]=="searching":
                 job.update(state="cancelled",finished=now,until=now+TTL,rows=[],choices={})
+                health.store.complete(job["ticket"],"cancelled")
             return snapshot(job)
         if op=="retrySources":
             if job["state"] not in ("ready","timeout","failed") or not job.get("partial") and job["state"]=="ready":
@@ -669,6 +842,20 @@ def handle(msg, user):
             if any(j["state"] == "sending" for j in JOBS.values()):
                 return {"state": "busy"}
             selected = job["choices"][msg["choice"]]
+            if vpn_status() in ("unhealthy","starting","offline"):
+                return dict(state="blocked",message="The VPN is not ready. Check System health before approving. Nothing was sent.")
+            if not health.space(torrent.config.TORRENT_COMPLETE_ROOT,selected["size"]):
+                return dict(state="blocked",message="Check storage. Not enough staging space or the folder is unavailable.")
+            c=db.conn()
+            if c.execute("SELECT 1 FROM download WHERE guid=? AND state NOT IN ('cancelled','failed','rejected')",
+                         (selected["guid"],)).fetchone():
+                return dict(state="blocked",message="This recording already has a transfer. Check Activity.")
+            meta=dict(job["single"],id=0) if not book_id else dict(id=book_id,asin=job["identity"][2],title=job["identity"][3])
+            health.store.reconcile(c)
+            floor=c.execute("SELECT coalesce(max(id),0) FROM download").fetchone()[0]
+            if not health.store.reserve(job["ticket"],user,meta,selected,floor):
+                return dict(state="blocked",message="Already requested. Check System health for the original receipt.")
+            health.store.complete(job["ticket"],"sending")
             # Invalidate every alternative, including previous searches for this book.
             for other in JOBS.values():
                 if (other["book"] == book_id and other["state"] == "ready" and
@@ -710,3 +897,9 @@ def dispatch(body, signature, user):
                             headers={"Cache-Control": "no-store"})
     except (TypeError, ValueError, KeyError):
         return JSONResponse({}, 400)
+
+
+# One instance per pinned single-process server. Test fixtures opt out.
+import os
+if os.environ.get("PAGEWAVE_MAINTENANCE","1")=="1":
+    threading.Thread(target=background,name="pagewave-maintenance",daemon=True).start()

@@ -82,6 +82,12 @@ class Provider extends Connect {
         return jelly||ServerHealth.host(base)==null?null:base+"#"+user;
     }
     JSONObject missing(String consent,JSONObject message)throws Exception{
+        return companion(consent,message,"native-missing");
+    }
+    JSONObject journey(String consent,JSONObject message)throws Exception{
+        return companion(consent,message,"native-journey");
+    }
+    private JSONObject companion(String consent,JSONObject message,String route)throws Exception{
         String token;
         synchronized(this){
             if(consent==null||!consent.equals(companionScope()))throw new Failure(403);
@@ -89,9 +95,9 @@ class Provider extends Connect {
             if(!refresh.isEmpty()&&(age<0||age>=540000))renew();
             token=auth;
         }
-        // This one endpoint on the same private IPv4 host is the only exception
+        // This Companion service on the same private IPv4 host is the only exception
         // to open()'s same-origin rule. Never forward a refresh token or password.
-        String endpoint="http://"+ServerHealth.host(base)+":46328/native-missing";
+        String endpoint="http://"+ServerHealth.host(base)+":46328/"+route;
         return BookRequests.send(super.connection(endpoint),token,message);
     }
     private synchronized HttpURLConnection open(String url)throws IOException{

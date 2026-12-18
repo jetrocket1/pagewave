@@ -179,7 +179,7 @@ public final class Main extends Activity {
         if(requests!=null)requests.close();
         generation++;
         cancelled=true;closeBook(true);
-        jobs.shutdown();
+        jobs.shutdown();reports.shutdown();
         covers.shutdownNow();
         ui.removeCallbacksAndMessages(null);
         super.onDestroy();
@@ -264,7 +264,7 @@ public final class Main extends Activity {
             tab("Missing books",465,123,false,()->missingBooks(false)).setTag("missing");
             tab("Downloads",593,99,false,this::downloads);
             tab("Settings",697,79,false,this::tvSettings);
-            text(hello(),14,TVArt.MUTED,781,22,131,40).setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+            tab("Statistics",781,102,false,()->journey("report"));
             return;
         }
         tab("Home",229,74,landing,this::showHome);
@@ -355,6 +355,12 @@ public final class Main extends Activity {
         },null);
     }
     private void tvMenu(String heading,String[] actions,java.util.function.IntConsumer choose,Runnable cancel){
+        if(phone){
+            android.app.AlertDialog menu=dialogBuilder().setTitle(heading)
+                .setItems(actions,(dialog,which)->choose.accept(which)).setNegativeButton("Cancel",null).create();
+            if(cancel!=null)menu.setOnCancelListener(dialog->cancel.run());
+            menu.show();return;
+        }
         android.app.Dialog d=new android.app.Dialog(this,android.R.style.Theme_Material_Dialog_NoActionBar);
         LinearLayout list=new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);list.setPadding(px(24),px(24),px(24),px(22));
@@ -963,7 +969,7 @@ public final class Main extends Activity {
         });
     }
     private void forget(){
-        prefs.edit().remove("companionConsent").apply();
+        prefs.edit().remove("companionConsent").remove("journeyConsent").apply();
         SavedSession.forget(prefs);
         landing=true;pc=null;books.clear();cache.evictAll();checkedCovers.clear();page=0;returnBook=null;filtered=false;
     }
@@ -1193,6 +1199,7 @@ public final class Main extends Activity {
     private long heardHere,lastHeard;
     private void measure(Book b,long ms){
         if(!insights()||ms<=0)return;
+        shareTime(b,ms);
         Calendar now=Calendar.getInstance();
         String date=new java.text.SimpleDateFormat("yyyy-MM-dd",Locale.ROOT).format(now.getTime());
         SharedPreferences log=history();
@@ -1265,6 +1272,97 @@ public final class Main extends Activity {
             startActivity(android.content.Intent.createChooser(send,"Share listening totals"));
         });
         view.show();
+    }
+    // Keep statistics traffic off the player and library download queues.
+    private final ExecutorService reports=Executors.newSingleThreadExecutor();
+    private String visitId="",visitBook="",visitAccount="";
+    private long visitStart,visitElapsed,visitMedia,visitLast;
+    private boolean postingVisit;
+    private volatile boolean sharedActive;
+    private void shareTime(Book b,long ms){
+        if(!(pc instanceof Provider)||dashboardHost()==null||ms<=0)return;
+        Provider client=(Provider)pc;
+        String scope=client.companionScope();
+        if(scope==null||!scope.equals(prefs.getString("journeyConsent","")))return;
+        long now=System.currentTimeMillis();
+        if(!scope.equals(visitAccount)||!visitBook.equals(b.id)||now-visitLast>=300000||now<visitLast||visitElapsed>82800000){
+            visitAccount=scope;visitBook=b.id;visitId=UUID.randomUUID().toString();
+            visitStart=now-ms;visitElapsed=visitMedia=0;
+        }
+        visitLast=now;visitElapsed+=ms;visitMedia+=Math.round(ms*(player==null?b.speed:player.speed));
+        if(postingVisit||reports.isShutdown())return;
+        final long began=visitStart,elapsed=visitElapsed,media=visitMedia;
+        final String key=visitId;
+        postingVisit=true;
+        reports.execute(()->{
+            try{
+                if(!scope.equals(prefs.getString("journeyConsent","")))return;
+                if(!sharedActive){
+                    sharedActive=client.journey(scope,new JSONObject().put("action","status")).optBoolean("enabled");
+                    if(!sharedActive)return;
+                }
+                sharedActive=client.journey(scope,new JSONObject().put("action","record").put("id",key)
+                    .put("book",b.id).put("device",phone?"Android":"Fire TV")
+                    .put("start",began).put("elapsed",elapsed).put("media",media)).optBoolean("enabled");
+            }catch(Exception ignored){/* The next update includes the elapsed time again. */}
+            finally{ui.post(()->postingVisit=false);}
+        });
+    }
+    private void journey(String action){
+        if(!(pc instanceof Provider)||dashboardHost()==null){passport();return;}
+        Provider client=(Provider)pc;
+        String scope=client.companionScope();
+        if(scope==null)return;
+        if(!scope.equals(prefs.getString("journeyConsent",""))){
+            dialogBuilder().setTitle("Shared statistics")
+                .setMessage("Connect to Companion on "+ServerHealth.host(client.base)+":46328? Your Audiobookshelf access token, book IDs, listening times, speed and device type travel over unencrypted home HTTP. Only connect on a trusted network.")
+                .setPositiveButton("Connect",(d,i)->{
+                    if(client!=pc)return;
+                    prefs.edit().putString("journeyConsent",scope).apply();
+                    journey("enable");
+                }).setNeutralButton("This device",(d,i)->passport()).setNegativeButton("Cancel",null).show();
+            return;
+        }
+        Toast.makeText(this,"Checking shared statistics…",Toast.LENGTH_SHORT).show();
+        reports.execute(()->{
+            try{
+                JSONObject reply=client.journey(scope,new JSONObject().put("action",action));
+                ui.post(()->{
+                    if(pc!=client||isDestroyed())return;
+                    if(action.equals("enable")){journey("report");return;}
+                    boolean active=reply.optBoolean("enabled");
+                    sharedActive=active;
+                    StringBuilder text=new StringBuilder();
+                    if(active){
+                        org.json.JSONArray rows=reply.optJSONArray("devices");
+                        long all=0;
+                        for(int n=0;rows!=null&&n<rows.length();n++){
+                            JSONObject row=rows.optJSONObject(n);
+                            long t=row.optLong("elapsed");all+=t;
+                            text.append(row.optString("device")).append("    ").append(Connect.Wrapped.time(t))
+                                .append("    ·    ").append(row.optInt("sessions")).append(" sessions\n");
+                        }
+                        text.insert(0,all>0?Connect.Wrapped.time(all)+" across devices\n\n":"Listen to an audiobook to start your shared history.\n");
+                        org.json.JSONArray top=reply.optJSONArray("top");
+                        for(int n=0;top!=null&&n<Math.min(3,top.length());n++){
+                            JSONObject row=top.optJSONObject(n);
+                            for(Book item:books)if(item.id.equals(row.optString("book")))
+                                text.append("\n").append(item.title).append("  ·  ").append(Connect.Wrapped.time(row.optLong("elapsed")));
+                        }
+                    }else text.append("Shared recording is paused on the Pi.");
+                    if(!insights())text.append("\n\nLocal tracking is off. Turn it on in Personalise to send sessions.");
+                    dialogBuilder().setTitle("Listening statistics").setMessage(text)
+                      .setPositiveButton("Done",null).setNeutralButton("This device",(d,i)->passport())
+                      .setNegativeButton(active?"Pause sharing":"Enable sharing",(d,i)->{
+                        journey(active?"disable":"enable");
+                      }).show();
+                });
+            }catch(Exception ex){ui.post(()->{
+                if(pc==client&&!isDestroyed())dialogBuilder().setTitle("Statistics unavailable")
+                  .setMessage("Check Companion v8 and your authorised account. Local listening history is still available.")
+                  .setPositiveButton("This device",(d,i)->passport()).setNegativeButton("Disconnect stats",(d,i)->prefs.edit().remove("journeyConsent").apply()).show();
+            });}
+        });
     }
     private void passport(){
         dialogBuilder().setTitle("Reading personalities")
@@ -1358,11 +1456,11 @@ public final class Main extends Activity {
         TextView resume=button(Connect.offer(b,System.currentTimeMillis())?"Continue here":b.done?"Listen again":b.pos>0?"Continue listening":"Start listening",x,532,207,54,()->choose(b));
         button("Library  ·  "+books.size(),x+218,532,124,54,this::browse);
         button("Find a listen",24,595,153,44,this::suggestions);
-        button("My passport",188,595,178,44,this::passport);
+        button("Statistics",188,595,178,44,()->journey("report"));
         text(note,12,SAGE,164,484,202,41).setMaxLines(2);
         button("Refresh",24,646,102,44,()->{coverCheckAt=0;load();});
         button("Downloads",135,646,119,44,this::downloads);
-        button("Disconnect",262,646,104,44,this::disconnect);
+        button("Settings",262,646,104,44,this::tvSettings);
         resume.requestFocus();
     }
     private TextView saverClock,saverProgress;
@@ -1412,7 +1510,7 @@ public final class Main extends Activity {
         page=Math.min(page,last);
         button(filtered?"All books":"In progress",20,73,119,48,()->{filtered=!filtered;page=0;shelf(0);});
         button("Refresh",148,73,104,48,()->{coverCheckAt=0;load();});
-        button(pc==offline?"Go back":"Disconnect",261,73,108,48,this::disconnect);
+        button(pc==offline?"Go back":"Settings",261,73,108,48,()->{if(pc==offline)leaveDownloads();else tvSettings();});
         if(pc!=offline)button("Downloads",20,632,116,49,this::downloads);
         if(view.isEmpty()){
             title(filtered?"No books in progress":pc==offline?"No downloads yet":"No books to display",27,20,205,350,60);

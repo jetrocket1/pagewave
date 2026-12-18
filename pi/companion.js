@@ -28,10 +28,89 @@ window.Pocket=(()=>{
   item('Missing','Missing','M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',()=>CompanionShelf.enter('missing'),'Missing books');
   item('Activity','Activity','M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',()=>CompanionShelf.enter('activity'));
   let jacket=null,scroll=0,allowed=false;
+  let previous=null,visit=null,lastPush=0,owner='',tracking=false;
+  async function journey(action,values={}){
+    const scope=owner;
+    const response=await request('/journey',JSON.stringify({action,...values}));
+    if(!response.ok)throw Error('Could not sync statistics. Check your Pi connection.');
+    const data=await response.json();
+    if(scope===owner&&owner===profile?.searchScope){
+      tracking=data.enabled;
+      if(!tracking)visit=previous=null;
+    }
+    return data;
+  }
+  function measure(final=false){
+    if(!tracking&&allowed&&owner&&selected&&!audio.paused&&Date.now()-lastPush>60000){
+      lastPush=Date.now();journey('status').catch(()=>{});
+    }
+    if(!tracking||!selected||!allowed||profile?.searchScope!==owner||audio.seeking){previous=null;return;}
+    const now=Date.now(),pos=audio.currentTime,rate=audio.playbackRate;
+    if(previous&&previous.b===selected&&previous.part===part){
+      const wall=now-previous.time,elapsed=(pos-previous.pos)*1000/previous.rate;
+      if(elapsed>0&&elapsed<=wall+700&&wall>0&&wall<300000){
+        if(!visit||visit.book!==selected.id||now-visit.end>300000||visit.elapsed>82800000){
+          const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+          visit={book:selected.id,id,start:previous.time,elapsed:0,media:0};
+        }
+        visit.end=now;visit.elapsed+=elapsed;visit.media+=elapsed*previous.rate;
+      }
+    }
+    previous=final?null:{b:selected,time:now,pos,part,rate};
+    if(visit&&visit.elapsed>=100&&(final||now-lastPush>=15000)){
+      lastPush=now;
+      journey('record',{...visit,elapsed:Math.round(visit.elapsed),media:Math.round(visit.media)}).catch(()=>{});
+    }
+  }
+  audio.addEventListener('playing',()=>{previous=null;measure();});
+  audio.addEventListener('seeking',()=>{previous=null;});
+  audio.addEventListener('timeupdate',()=>{if(!audio.paused)measure();});
+  audio.addEventListener('pause',()=>measure(true));
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)measure(true);});
+  async function showStats(){
+    const sheet=document.createElement('dialog');
+    sheet.className='pocketStats';
+    const close=text('button','Done'),content=text('div','');
+    close.onclick=()=>sheet.close();
+    sheet.append(close,text('h2','Listening across devices'),content);
+    document.body.append(sheet);sheet.showModal();sheet.onclose=()=>sheet.remove();
+    const initial=owner;
+    async function paint(action){
+      content.textContent='Syncing…';
+      try{
+        const report=await journey(action);
+        if(!sheet.open||initial!==owner){sheet.close();return;}
+        if(action==='enable')return paint('report');
+        content.replaceChildren();
+        const devices=report.devices||[],total=devices.reduce((n,d)=>n+d.elapsed,0);
+        if(report.enabled){
+          content.append(text('h3',clock(total/1000)+' listened'));
+          if(!total)content.append(text('p','Your first shared listening session will appear here.'));
+          for(const d of devices){
+            const meter=document.createElement('progress');
+            meter.value=d.elapsed;meter.max=total;meter.setAttribute('aria-label',d.device);
+            content.append(text('strong',d.device+' · '+clock(d.elapsed/1000)),meter,
+              text('small',d.sessions+' sessions · '+(d.media/d.elapsed).toFixed(2)+'×'));
+          }
+          if(report.top?.length)content.append(text('h3','Most heard'));
+          for(const row of report.top||[])content.append(text('p',row.title+' · '+clock(row.elapsed/1000)));
+        }
+        content.append(text('p',report.enabled?'Your Pi stores listening times, speed, book IDs and device types for this account.':'Sharing is off. Enable it to store book IDs, listening times, speed and device types on your Pi over unencrypted home HTTP.'));
+        const toggle=text('button',report.enabled?'Pause on all devices':'Enable shared statistics');
+        toggle.onclick=()=>paint(report.enabled?'disable':'enable');content.append(toggle);
+      }catch(err){content.textContent=err.message;}
+    }
+    paint('report');
+  }
   function permissions(canManage){
     allowed=!!canManage&&!!window.CompanionShelf;
     for(const id of ['Find','Missing','Activity'])buttons[id].hidden=!allowed;
     buttons.Progress.hidden=allowed;
+    if(!allowed||owner!==profile?.searchScope){
+      document.querySelector('.pocketStats')?.close();
+      tracking=false;visit=previous=null;owner=allowed?profile?.searchScope:'';
+      if(owner)journey('status').catch(()=>{});
+    }
   }
   function tab(which){
     const active=screen==='missing'?(which==='activity'?'Activity':'Missing'):
@@ -108,6 +187,7 @@ window.Pocket=(()=>{
     }
   }
   function greetHome(){
+    permissions(profile?.missing);
     const jump=$('handoff');
     if(!onHome){
       label('shelfTitle','My library');
@@ -140,6 +220,13 @@ window.Pocket=(()=>{
       progress();
     }
     rail('Keep listening',listening.filter(b=>b!==hero).map(book=>({book,reason:remaining(book)})));
+    const shortcuts=text('div','','homeShortcuts');
+    if(allowed){
+      const stats=text('button','Statistics');stats.onclick=showStats;shortcuts.append(stats);
+    }
+    const progressButton=text('button','In progress · '+listening.length);
+    progressButton.onclick=()=>browse(true);
+    shortcuts.append(progressButton);home.append(shortcuts);
     const more=picks.filter(p=>p.book!==hero);
     rail('Up next in your series',more.filter(p=>p.last));
     const others=more.filter(p=>!p.last);
@@ -314,6 +401,8 @@ window.Pocket=(()=>{
     $('back').focus({preventScroll:true});
   }
   $('miniOpen').onclick=expand;
+  $('miniClose').title='Stop and close this book';
+  $('miniClose').setAttribute('aria-label','Stop and close this book');
   $('miniPlay').onclick=()=>$('play').click();
   $('miniClose').onclick=()=>leaveBook();
   $('back').setAttribute('aria-label','Minimise player');

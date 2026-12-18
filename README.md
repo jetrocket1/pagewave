@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.26.0/Pagewave-7.26.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v8.0.0/Pagewave-8.0.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v7.20.0/Pagewave-7.20.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v8.0.0/Pagewave-8.0.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v7.23.0/Pagewave-7.23.0-Pi.tar.gz">Companion for Pi</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v8.0.0/Pagewave-8.0.0-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -43,7 +43,7 @@
 
 **Fire TV** · Install the same APK on an Android-based Fire TV running Fire OS 6 or later. Use the remote to browse, skip chapters and set a sleep timer. For Vega OS or a TV without Android, try the [browser player](docs/connect.md#pair-your-phone-or-tv) on your home network. [Fire TV installation](docs/firetv.md#fire-tv).
 
-Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v7.20.0) over the existing app to keep your downloads.
+Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v8.0.0) over the existing app to keep your downloads.
 
 ## Find a missing book
 
@@ -56,6 +56,10 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**[v8.0.0 · Reading journey](docs/reading-journey.md)** · Explore your listening year with interactive charts, series forecasts, a timeline of covers and a reading universe. Compare new sessions across Windows, iPhone Companion, Android and Fire TV with optional local sharing on your Pi. [Download v8.0.0](https://github.com/jetrocket1/pagewave/releases/tag/v8.0.0).
+
+[![A sample listening year with a daily heatmap, a 24-hour listening clock and weekday breakdown](docs/images/listening-patterns.png)](docs/reading-journey.md)
 
 **[v7.26.0 · Intelligent Library](docs/intelligent-library.md)** · Open **My Library → Explore** on Windows to map your next series, see your Book DNA, compare editions, follow release dates, check your library or pin a smart collection. [Windows download](https://github.com/jetrocket1/pagewave/releases/tag/v7.26.0).
 

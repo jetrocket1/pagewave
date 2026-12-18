@@ -32,6 +32,11 @@ const assert = require('node:assert/strict');
     await page.waitForSelector('#homeRows');
     await page.locator('#homeRows').getByText('The Glasshouse',{exact:true}).first().waitFor();
     assert(await page.locator('#tabHome').getAttribute('aria-current')==='page');
+    await page.locator('.homeShortcuts').getByText('Statistics').click();
+    await page.locator('.pocketStats').getByText('Enable shared statistics').click();
+    await page.locator('.pocketStats').getByText('Pause on all devices').waitFor();
+    if(process.env.PAGEWAVE_SHOTS)await page.screenshot({path:process.env.PAGEWAVE_SHOTS+'/iphone-journey.png'});
+    await page.locator('.pocketStats').getByText('Done').click();
     await page.evaluate(()=>{
       const sample=books[0];
       const demo=(id,title,extras)=>({...sample,id,title,series:'',volume:null,author:'Ada Harper',

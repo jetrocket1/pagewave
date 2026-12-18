@@ -75,7 +75,7 @@ const Wrapped=(()=>{
   function show(year){
     modal('Pagewave Wrapped','<section id="wrapped"><div class="wrapChoices"><b>'+year+'</b><select id="wrapMonth" aria-label="Wrapped period"><option value="">Whole year</option>'+
       Array.from({length:12},(_,i)=>'<option value="-'+String(i+1).padStart(2,'0')+'">'+monthName(i)+'</option>').join('')+
-      '</select><button class="primary" type="button" id="wrapSave">Save PNG</button></div>'+
+      '</select><button type="button" class="secondary" data-jr="share">More cards</button><button class="primary" type="button" id="wrapSave">Save PNG</button></div>'+
       '<label class="turnChoice"><input id="wrapNames" type="checkbox">Include author, narrator and series in PNG</label>'+
       '<div id="wrapReport" aria-live="polite"></div><p role="status" id="wrapStatus"></p><h3>Listening journal</h3><div id="wrapHistory"></div></section>');
     const input=$('wrapMonth'),save=$('wrapSave'),status=$('wrapStatus'),names=$('wrapNames');

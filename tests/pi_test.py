@@ -120,9 +120,9 @@ def main():
         c.close()
         return data
 
-    def native(expect, action="gaps", **headers):
+    def native(expect, action="gaps", route="/native-missing", fields=None, **headers):
         c = http.client.HTTPConnection(*server.server_address, timeout=6)
-        c.request("POST", "/native-missing", json.dumps(dict(action=action)),
+        c.request("POST", route, json.dumps(dict(action=action, **(fields or {}))),
                   {"Content-Type": "application/json", "Authorization": "Bearer privateAccess", **headers})
         res = c.getresponse()
         data = res.read()
@@ -155,11 +155,38 @@ def main():
     entry = json.loads(call("/books/owner"))[0]
     assert entry["series"] == "The Archive" and entry["volume"] == 4
     alias = entry["id"]
+    def shared(action, **kwargs):
+        return json.loads(call("/journey", json.dumps(dict(action=action, **kwargs))))
+    assert not shared("status")["enabled"]
+    stamp = shared("enable")["since"]
+    visit = dict(id="a"*32, book=alias, elapsed=2500, media=3750, start=stamp)
+    shared("record", **visit)
+    shared("record", **visit)
+    shared("record", **dict(visit, elapsed=2000))
+    totals = shared("report")
+    assert totals["devices"][0]["elapsed"] == 2500 and totals["devices"][0]["device"] == "Companion"
+    assert "book" not in totals["top"][0]
+    native(403, "report", "/native-journey", Origin=origin)
+    native(401, "report", "/native-journey", Authorization="Bearer expired")
+    for i, device in enumerate(["Android", "Fire TV", "Windows"]):
+        fields = dict(visit, id=str(i)*32, device=device, book="server-book")
+        assert native(200, "record", "/native-journey", fields)["enabled"]
+    assert len(shared("report")["devices"]) == 4
+    assert len(native(200, "report", "/native-journey")["devices"]) == 4
+    call("/journey", json.dumps(dict(visit,action="record",media=-1)),400)
+    call("/journey", json.dumps(dict(visit,action="record",book="unknown")),404)
+    call("/journey", '{"action":"report"}',403,Origin="null")
+    assert not shared("disable")["enabled"]
+    assert not shared("record", **visit)["enabled"]
+    shared("enable")
+    assert shared("report")["devices"][0]["sessions"] == 1
+    assert not shared("erase")["enabled"]
     assert json.loads(call("/book/"+alias))["pos"] == 15000
     assert len(json.loads(call("/missing",'{"action":"gaps"}'))["rows"]) == 1
     call("/missing",'{"action":"gaps"}',403,Origin="null")
     call("/missing",'{"action":"unknown"}',400)
     server.bridge.owner = "unrelated"
+    call("/journey", '{"action":"report"}',403)
     call("/missing",'{"action":"gaps"}',403)
     assert not json.loads(call("/profiles"))[0]["missing"]
     server.bridge.owner = "user"

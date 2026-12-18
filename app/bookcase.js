@@ -178,7 +178,8 @@ caseArea.addEventListener('change',e=>{
 
 // Keep a draft selection even if the user changes search or filters.
 function addToCase(index){
-  const locked=new Set(passportData(state.activity,state.books).awards.filter(a=>!a.earned&&a.kind).map(a=>a.kind));
+  const {awards,extras}=passportData(state.activity,state.books);
+  const locked=new Set([...awards,...extras].filter(a=>!a.earned&&a.kind).map(a=>a.kind));
   const c=state.bookcase,chosen=new Set();
   const books=state.books.filter(b=>!onCase(b.id)).sort((a,b)=>Number(!!b.fav)-Number(!!a.fav)||(b.rating||0)-(a.rating||0)||Library.compare(a.title,b.title));
   modal('Add to bookcase','<div id="addCase"><div class="pickCase"><select id="caseTarget" aria-label="Destination shelf">'+

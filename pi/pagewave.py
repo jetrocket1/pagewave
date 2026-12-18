@@ -1,5 +1,7 @@
 """Pagewave Companion for a Pi running Audiobookshelf. Python 3.9+, stdlib only."""
 import argparse
+from contextlib import closing
+import sqlite3
 from datetime import date, datetime, timezone, timedelta
 import missing
 import hashlib
@@ -18,7 +20,7 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "7.23.0"
+VERSION = "8.0.0"
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "app" if (ROOT / "app").is_dir() else ROOT.parent / "app"
 FILES = {"series-picker.js": "text/javascript", "requests.js": "text/javascript", "requests.css": "text/css", "tv.js": "text/javascript", "welcome.js": "text/javascript", "portraits.js": "text/javascript",
@@ -284,6 +286,63 @@ class Listener:
             return after
 
 
+def journey(directory, owner, data):
+    """Store cumulative visits, never progress positions or credentials."""
+    if not directory or not isinstance(data, dict):
+        raise Problem(400)
+    account = hashlib.sha256(owner.encode()).hexdigest()
+    action = data.get("action")
+    if action not in ("status", "enable", "disable", "record", "report", "erase"):
+        raise Problem(400)
+    storage = directory.parent / ("statistics-" + directory.name)
+    storage.mkdir(mode=0o700, exist_ok=True)
+    info = storage.lstat()
+    if not stat.S_ISDIR(info.st_mode) or (os.name == "posix" and
+            (info.st_uid != os.getuid() or info.st_mode & 0o077)):
+        raise Problem(403)
+    with closing(sqlite3.connect(storage / "listening.sqlite3", timeout=4)) as db, db:
+        db.execute("CREATE TABLE IF NOT EXISTS preferences (owner TEXT PRIMARY KEY, since INTEGER)")
+        db.execute("""CREATE TABLE IF NOT EXISTS visits
+          (owner TEXT, id TEXT, device TEXT, book TEXT, start INTEGER, elapsed INTEGER, media INTEGER,
+           PRIMARY KEY(owner,id))""")
+        db.execute("BEGIN IMMEDIATE")
+        now = int(time.time() * 1000)
+        if action == "enable":
+            db.execute("INSERT OR IGNORE INTO preferences VALUES (?,?)", (account, now))
+        if action in ("disable", "erase"):
+            db.execute("DELETE FROM preferences WHERE owner=?", (account,))
+        if action == "erase":
+            db.execute("DELETE FROM visits WHERE owner=?", (account,))
+        row = db.execute("SELECT since FROM preferences WHERE owner=?", (account,)).fetchone()
+        result = dict(enabled=bool(row), since=row[0] if row else 0)
+        if not row:
+            return result
+        if action == "record":
+            key, device, book = (data.get(k, "") for k in ("id", "device", "book"))
+            start, elapsed, media = (data.get(k) for k in ("start", "elapsed", "media"))
+            if (not isinstance(key, str) or not re.fullmatch("[a-f0-9-]{24,64}", key)
+                    or device not in ("Windows", "Companion", "Android", "Fire TV")
+                    or not isinstance(book, str) or not re.fullmatch("[A-Za-z0-9_-]{1,255}", book)
+                    or not all(type(n) is int for n in (start, elapsed, media))
+                    or not 0 < elapsed <= 86400000 or not elapsed * .49 <= media <= elapsed * 2.01
+                    or start + elapsed > now + 300000 or start < now - 90*86400000):
+                raise Problem(400)
+            if start >= row[0]:
+                db.execute("""INSERT INTO visits VALUES (?,?,?,?,?,?,?)
+                    ON CONFLICT(owner,id) DO UPDATE SET elapsed=excluded.elapsed, media=excluded.media
+                    WHERE visits.start=excluded.start AND visits.book=excluded.book AND visits.device=excluded.device
+                    AND visits.elapsed < excluded.elapsed""", (account, key, device, book, start, elapsed, media))
+        if action == "report":
+            result["devices"] = [dict(device=d, elapsed=t, media=m, sessions=n, longest=longest)
+                for d,t,m,n,longest in db.execute("""SELECT device,SUM(elapsed),SUM(media),COUNT(*),MAX(elapsed)
+                    FROM visits WHERE owner=? GROUP BY device ORDER BY SUM(elapsed) DESC""", (account,))]
+            result["top"] = [dict(book=b, elapsed=t) for b,t in db.execute("""SELECT book,SUM(elapsed)
+                FROM visits WHERE owner=? GROUP BY book ORDER BY SUM(elapsed) DESC LIMIT 10""", (account,))]
+            result["days"] = [dict(day=d, elapsed=t) for d,t in db.execute("""SELECT date(start/1000,'unixepoch','localtime'),SUM(elapsed)
+                FROM visits WHERE owner=? AND start>=? GROUP BY 1 ORDER BY 1""", (account,now-28*86400000))]
+        return result
+
+
 class Companion(BaseHTTPRequestHandler):
     server_version = "Pagewave/" + VERSION
     sys_version = ""
@@ -436,6 +495,10 @@ class Companion(BaseHTTPRequestHandler):
                 raise Problem(403)
             user = Listener(self.server.port, {"user": dict(id=me["id"], username=me["username"],
                                                            accessToken=auth[0][7:])})
+            if self.path == "/native-journey":
+                if msg.get("device") == "Companion":
+                    raise Problem(400)
+                return self.reply(journey(self.server.storage, user.user, msg))
             # Only actions filtered by library membership need the current book list.
             if msg["action"] in ("gaps", "activity", "start", "approve", "reviewImport", "approveImport",
                                  "pauseTransfer", "resumeTransfer", "cancelTransfer"):
@@ -449,7 +512,7 @@ class Companion(BaseHTTPRequestHandler):
         if (self.headers.get_all("Host") != [self.server.authority] or self.headers.get("Transfer-Encoding")
                 or self.headers.get("Sec-Fetch-Site") == "cross-site" and self.path != "/"):
             return self.reply({"error": "origin"}, 403)
-        if post and self.path == "/native-missing":
+        if post and self.path in ("/native-missing", "/native-journey"):
             return self.native_missing()
         if post:
             # WebKit sends Origin: null on same-origin POSTs under no-referrer.
@@ -490,7 +553,7 @@ class Companion(BaseHTTPRequestHandler):
             return self.reply({"pagewave": VERSION})
         user = self.session()
         bridge = self.server.bridge
-        if post and self.path == "/missing":
+        if post and self.path in ("/missing", "/journey"):
             if not bridge or not bridge.allows(user):
                 raise Problem(403)
             try:
@@ -501,6 +564,17 @@ class Companion(BaseHTTPRequestHandler):
                 if (me.get("id") != user.user or me.get("username") != user.name
                         or me.get("isActive") is False or user.expires <= time.monotonic()):
                     raise Problem(403)
+                if self.path == "/journey":
+                    if msg.get("action") == "record":
+                        alias = msg.get("book")
+                        if alias not in user.books:
+                            raise Problem(404)
+                        msg.update(book=user.books[alias][0], device="Companion")
+                    result = journey(self.server.storage, user.user, msg)
+                    titles = {key: book.get("title", "") for key, book in user.books.values()}
+                    for item in result.get("top", []):
+                        item["title"] = titles.get(item.pop("book"), "Unavailable book")
+                    return self.reply(result)
                 return self.reply(bridge.run(user, msg))
             except (ValueError, TypeError, KeyError):
                 raise Problem(400)

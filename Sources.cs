@@ -849,6 +849,20 @@ sealed class Sources {
         }
         if(!accounts.ContainsKey(kind))throw new InvalidOperationException("Reconnect this service first.");
         var a=accounts[kind];
+        if(kind=="abs"&&op=="journey"){
+            string host=DashboardHost(a.server);
+            if(host==null||a.key!=S(p,"account"))throw new InvalidOperationException("Check your home Audiobookshelf connection.");
+            var content=new StringContent(S(p,"message"),Encoding.UTF8,"application/json");
+            content.Headers.ContentType.CharSet=null;
+            using(var req=await Request(a,"api/me",content)){
+                req.RequestUri=new Uri("http://"+host+":46328/native-journey");
+                using(var stop=new CancellationTokenSource(TimeSpan.FromSeconds(9)))
+                using(var res=await http.SendAsync(req,stop.Token)){
+                    Success(res);
+                    return json.Deserialize<Map>(await res.Content.ReadAsStringAsync());
+                }
+            }
+        }
         if(kind=="abs"&&(op=="wizStatus"||op=="wizRelease"||op=="wizSeries"||op=="wizRemove"||op=="wizOpen"))return await MissingBooks(a,p,op);
         if(op=="mappedStorage"&&(kind=="abs"||kind=="jelly"))
             return await Task.Run(()=>NetworkStorage(new Uri(a.server).Host));

@@ -1,0 +1,77 @@
+'use strict';
+const JourneySync=(()=>{
+  let busy=false,lastCheck=0,enabled=false,sequence=0;
+  const account=()=>ownerActive()&&!switchingListener&&state.absSync?.account;
+  const allowed=()=>account()&&state.journeyConnection===account();
+  const send=(action,fields={})=>call('journey',{kind:'abs',account:account(),message:JSON.stringify({action,...fields})});
+  function view(){
+    return '<h3>Listening across devices</h3><p class="jrNote">Shared Audiobookshelf sessions since pairing. The other views use this Windows profile. Syncing playback positions is independent.</p>'+
+      '<section id="jrAccount" role="status">Checking connection…</section>';
+  }
+  const button=(action,name)=>'<button type="button" class="secondary" data-sync-journey="'+action+'">'+name+'</button>';
+  async function refresh(action='report'){
+    const pane=$('jrAccount'),user=account(),ticket=++sequence;
+    if(!pane)return;
+    if(!user){pane.textContent='The owner can pair a home Audiobookshelf account in Connections.';return;}
+    if(!allowed()&&action==='report'){
+      pane.innerHTML=button('pair','Connect to Pi Companion');return;
+    }
+    pane.textContent='Checking Pi Companion…';
+    try{
+      const report=await send(action);
+      if(user!==account()||ticket!==sequence)return;
+      enabled=report.enabled;lastCheck=Date.now();
+      if(action==='enable'){state.journeyConnection=user;saved();return refresh();}
+      if(action==='erase'){delete state.journeyConnection;saved();}
+      if(!enabled){
+        pane.innerHTML='<p class="jrNote">Sharing is off.</p>'+button('pair','Enable shared statistics')+' '+button('clear','Erase Pi history…');return;
+      }
+      const devices=report.devices,amount=devices.reduce((n,x)=>n+x.elapsed,0);
+      const chart=report.days||[],peak=Math.max(1,...chart.map(d=>d.elapsed));
+      const scroll=chart.length?'<h3>Last four weeks</h3><div class="jrSharedDays">'+chart.map(d=>
+        '<div title="'+esc(d.day)+' · '+listeningTime(d.elapsed/1000)+'"><i style="height:'+Math.round(100*d.elapsed/peak)+'px"></i><small>'+esc(d.day.slice(5))+'</small></div>').join('')+'</div>':'';
+      pane.innerHTML='<div class="ixTools">'+button('report','Refresh')+button('disable','Pause on all devices')+button('clear','Erase Pi history…')+'</div>'+
+        '<div class="jrSplit"><section><h3>'+listeningTime(amount/1000)+' across devices</h3>'+
+        (devices.map(d=>'<div class="jrDevice"><strong>'+esc(d.device)+'</strong><progress value="'+Number(d.elapsed)+'" max="'+amount+'"></progress><small>'+
+        listeningTime(d.elapsed/1000)+' · '+Number(d.sessions)+' sessions · '+(d.media/d.elapsed).toFixed(2)+'×</small></div>').join('')||'<p class="jrNote">Start listening on a connected device to see it here.</p>')+
+        '</section><section><h3>Most heard</h3>'+report.top.map(row=>{
+          const b=state.books.find(x=>x.absKey===user&&x.absId===row.book);
+          return b?'<button class="ixBook" data-do="details" data-id="'+esc(b.id)+'">'+cover(b)+'<span>'+esc(b.title)+'<br><small>'+listeningTime(row.elapsed/1000)+'</small></span></button>':'';
+        }).join('')+'</section></div>'+
+        scroll+'<p class="jrNote">The Pi records book IDs, device type, session times and speed. Windows uploads only while tracking is on. Home HTTP is unencrypted.</p>';
+    }catch{
+      if(ticket===sequence)pane.innerHTML='<p>Couldn’t reach shared statistics. Check Companion v8 and your authorised account.</p>'+button('report','Try again');
+    }
+  }
+  async function note(b,stop){
+    if(!allowed()||!b?.absId||b.absKey!==account()||state.trackingPaused||busy)return;
+    const visit=state.activity.visits?.at(-1),now=Date.now(),id=account();
+    if(!visit||visit.device!=='Windows'||visit.book!==b.id||(!stop&&now-lastCheck<15000))return;
+    busy=true;lastCheck=now;
+    try{
+      if(!enabled){
+        enabled=(await send('status')).enabled;
+        if(!enabled||!allowed()||id!==account())return;
+      }
+      const result=await send('record',{id:visit.id,device:'Windows',book:b.absId,start:visit.start,
+        elapsed:Math.round(visit.seconds*1000),media:Math.round(visit.media*1000)});
+      if(id===account())enabled=result.enabled;
+    }catch{/* A later cumulative update can recover a missed interval. */}
+    finally{busy=false;}
+  }
+  document.addEventListener('click',e=>{
+    if(e.target.closest('[data-jr=manage]')){
+      dialog.close();navigate('stats');ReadingJourney.go('devices');return;
+    }
+    const op=e.target.closest('[data-sync-journey]')?.dataset.syncJourney;
+    if(!op)return;
+    if(op==='pair'||op==='clear'){
+      const pair=op==='pair';
+      modal(pair?'Connect shared statistics?':'Erase shared statistics?',pair?
+        '<p>Use the Companion on your Audiobookshelf host, port 46328. This shares your access token, book IDs, session times, device and playback rate over unencrypted home HTTP. Enable only on a trusted network.</p>':
+        '<p>Permanently delete the sessions on your Pi for this account and turn off sharing. Local history and listening positions stay intact.</p>',
+        pair?'Connect':'Erase Pi history',()=>{dialog.close();refresh(pair?'enable':'erase');return false;});
+    }else refresh(op);
+  });
+  return {view,refresh,note};
+})();

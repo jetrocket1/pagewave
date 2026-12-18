@@ -1,7 +1,7 @@
 'use strict';
 const habitLibrary=typeof module!=='undefined'?require('./library'):Library;
 const Habits=(()=>{
-  function note(activity,b,seconds,end,speed=1){
+  function note(activity,b,seconds,end,speed=1,device='Windows'){
     if(!b||!Number.isFinite(seconds)||seconds<=0||seconds>15)return;
     const day=new Date(end),key=habitLibrary.dayKey(day);
     const records=activity.records??={};
@@ -9,6 +9,15 @@ const Habits=(()=>{
     row.books[b.id]=(row.books[b.id]||0)+seconds;
     row.hours[day.getHours()]+=seconds;
     if(speed>=1.5)row.fast+=seconds;
+    // A gap of five minutes, a book change or a device change starts a new visit.
+    const visits=activity.visits??=[];
+    const prev=visits.at(-1);
+    let visit=prev;
+    if(!prev||prev.book!==b.id||prev.device!==device||end<prev.end||end-prev.end>=300000||prev.date!==key){
+      visit={id:crypto.randomUUID(),book:b.id,device,date:key,start:Math.round(end-seconds*1000),seconds:0,media:0};
+      visits.push(visit);
+    }
+    visit.end=end;visit.seconds+=seconds;visit.media+=speed*seconds;
     const session=activity.run;
     const length=(session&&session.id===b.id&&end>=session.end&&end-session.end<300000?session.length:0)+seconds;
     activity.run={id:b.id,length,end};

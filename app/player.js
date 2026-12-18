@@ -49,6 +49,7 @@ function measurePlayback(stop=false){
     if(!state.trackingPaused){
       Library.addListening(state.activity.days,delta,time);
       Habits.note(state.activity,current(),delta,time,state.rate);
+      if(delta>0)JourneySync.note(current(),stop);
     }
     countChildTime(delta,time);
   }

@@ -40,7 +40,7 @@ function listeningTime(seconds){
 }
 function progressLine(label,value,goal,formatted,unit){
   const target=goal?'<small>of '+goal+' '+unit+'</small>':'';
-  return '<div class="goal"><span>'+label+'</span><div><strong>'+formatted+'</strong> '+target+'</div>'+
+  return '<div class="goal"><span>'+(goal?'<svg viewBox="0 0 36 36" class="jrGoal" aria-hidden="true"><circle cx="18" cy="18" r="15"/><circle cx="18" cy="18" r="15" pathLength="100" stroke-dasharray="'+Math.min(100,value*100/goal)+' 100"/></svg>':'')+label+'</span><div><strong>'+formatted+'</strong> '+target+'</div>'+
     (goal?'<progress aria-label="'+label+' goal" max="'+goal+'" value="'+Math.min(goal,value)+'"></progress><small>'+
       (value>=goal?'Goal reached':Math.floor(value/goal*100)+'% of goal')+'</small>':'<small>No goal set</small>')+'</div>';
 }
@@ -49,8 +49,9 @@ function trackingSettings(){
     <label><input id="countTime" type="checkbox" ${state.trackingPaused?'':'checked'}>Record listening time and finished books</label>
     <p>Turn this off while testing. Pagewave still saves your place, bookmarks and library changes. Sessions you skip won’t be added later.</p>
     <button type="button" class="secondary" data-do="annualGoals">${icon('edit')}Annual goals for ${new Date().getFullYear()}</button>
+    <button type="button" class="secondary" data-jr="manage">Shared statistics</button>
     <button type="button" data-do="resetStats">Reset statistics…</button>
-    <p>Clear listening history, streaks and completion totals for every year. Keep your annual goals and your library.</p>
+    <p>Clear this profile’s listening history, streaks and completion totals for every year. Manage Pi history separately under Devices. Keep your annual goals and your library.</p>
     </div><div class="actions"><button type="button" class="primary" data-do="close">Done</button></div>`);
   $('countTime').onchange=e=>{
     measurePlayback(true);
@@ -68,6 +69,8 @@ function confirmReset(){
     state.activity={days:{},completed:{},earlier:[],goals:state.activity.goals};
     for(const b of [...state.books,...(state.absHidden||[])])if(b.done&&b.absId)b.absFinish={reset:true};
     state.trackingPaused=data.has('pause');
+    state.journeyFrame=state.journeySky=false;
+    document.body.classList.remove('jrFrame','jrBackdrop');
     statsYear=new Date().getFullYear();
     journeyMonth=journeyDay=null;
     measurePlayback();
@@ -86,12 +89,14 @@ function showStatistics(){
   container.innerHTML=`<div class="statHeading">
     <select id="statYear" aria-label="Statistics year">${[...years].sort((a,b)=>b-a).map(y=>'<option '+(y===statsYear?'selected':'')+'>'+y+'</option>').join('')}</select>
     <button data-do="tracking">${icon('settings')}${state.trackingPaused?'Tracking paused':'Tracking'}</button>
-    <button data-do="wrapped">Wrapped</button>
-    <button data-do="passport">${icon('chapters')}Passport</button>
+    <button data-do="wrapped" title="Monthly and yearly recap cards">Wrapped</button>
+    <button data-do="passport" title="Stamps, achievements and trophy cabinet">${icon('chapters')}Passport</button>
     <button class="secondary" data-do="goals">${icon('edit')}Annual goals</button></div>
-    <div id="activity">
+    <nav class="ixTabs" id="jrNav" aria-label="Statistics views"></nav>
+    <div id="jrDetail"></div><div id="activity">
       <section class="goals"><div id="goalLines"></div><div class="coastline" aria-hidden="true"></div></section>
       <div class="streaks"></div>
+      <div id="jrOverview"></div>
       <div class="history">
         <section class="yearGraph"><h3>Listening by month</h3><p id="yearNote"></p>
           <div class="months">${Array.from({length:12},(_,i)=>`<button data-month="${i}"><span class="bar"><i></i></span><small>${monthName(i,'short')}</small></button>`).join('')}</div>
@@ -109,7 +114,7 @@ function showStatistics(){
       <p class="totals"></p>
     </div>`;
   $('statYear').onchange=e=>{
-    statsYear=+e.target.value;
+    statsYear=+e.target.value;ReadingJourney.render();
     journeyMonth=journeyDay=null;
     refreshStatistics();
   };
@@ -132,6 +137,7 @@ function showStatistics(){
       refreshStatistics();
     }
   };
+  ReadingJourney.render();
   refreshStatistics();
 }
 function refreshStatistics(){
@@ -1060,13 +1066,14 @@ function passportData(activity,books){
     ['','Well travelled',stamps.length,25,'books'],
     ['','Century club',hours,100,'hours']
   ].map(([kind,title,value,target,unit])=>({kind,title,value,target,unit,earned:value>=target}));
-  return {stamps,awards};
+  const extras=JourneyData.milestones(activity,books).filter(v=>v[3]).map(v=>({kind:v[3],earned:v[2]>=1}));
+  return {stamps,awards,extras};
 }
 function readingPassport(){
   const {stamps,awards}=passportData(state.activity,state.books);
   modal('Reading passport','<div id="passport"><div class="passTop">'+icon('chapters')+
     '<div><strong>'+stamps.length+' stamp'+(stamps.length===1?'':'s')+'</strong><span>'+awards.filter(x=>x.earned).length+' of '+awards.length+' achievements</span></div></div>'+
-    Celebrate.collection()+'<div class="awardList">'+awards.map(a=>'<div class="award '+(a.earned?'earned':'')+'">'+
+    '<div class="ixTools"><button type="button" class="secondary" data-jr="rewards">Trophy cabinet & rewards</button></div>'+Celebrate.collection()+'<div class="awardList">'+awards.map(a=>'<div class="award '+(a.earned?'earned':'')+'">'+
       (a.kind?ornamentArt(a.kind):icon('star'))+'<div><b>'+a.title+'</b><small>'+a.value+' / '+a.target+' '+a.unit+'</small>'+
       '<progress max="'+a.target+'" value="'+Math.min(a.target,a.value)+'"></progress><small>'+
       (a.kind?ornaments[a.kind][0]+(a.earned?' · Unlocked':' · Locked'):a.earned?'Earned':'In progress')+'</small></div></div>').join('')+

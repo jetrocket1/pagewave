@@ -60,6 +60,8 @@ function loadHousehold(data){
     state.look=normaliseLook();applyLook();chooseListener();return false;
   }
   Object.assign(state,Profiles.project(household,listener));
+  document.body.classList.toggle('jrFrame',!!state.journeyFrame);
+  document.body.classList.toggle('jrBackdrop',!!state.journeySky);
   if(!ownerActive()){
     document.body.classList.add('member');
     state.dashboard??={name:listener.name};

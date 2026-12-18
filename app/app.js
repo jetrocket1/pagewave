@@ -133,7 +133,7 @@ function render() {
   $('caseActions').hidden=page!=='case';
   $('homeEdit').hidden=page!=='home';
   $('caseTools').hidden=true;
-  $('add').hidden=page==='case';
+  $('add').hidden=page==='case'||page==='stats';
   $('tools').hidden=!books.length||page==='explore'||page==='series'||page==='stats'||page==='case'||page==='home';
   $('search').closest('label').hidden=page==='stats'||page==='case';
   $('search').placeholder=page==='series'?'Search series or books':page==='home'?'Search library':'Search this shelf';
@@ -569,6 +569,7 @@ document.addEventListener('click',e=>{
       else{
         if(!b.dnf&&current()===b){remember();audio.pause();}
         b.dnf=!b.dnf;
+        if(!state.trackingPaused)(state.activity.decisions??=[]).push({book:b.id,date:Library.dayKey(new Date()),dnf:b.dnf});
         b.done=!b.dnf&&b.pos>=b.duration;
         if(b.dnf){undoCompletion(b);dequeue(b.id);}
         else if(b.done)completeBook(b);

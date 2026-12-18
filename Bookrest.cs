@@ -273,7 +273,7 @@ sealed partial class Bookrest : Form {
                     string path=null;
                     if(e.AdditionalObjects!=null)path=e.AdditionalObjects.OfType<CoreWebView2File>().Select(f=>f.Path).FirstOrDefault();
                     object result;
-                    if((op=="wizAlert"||op=="wizRelease"||op=="wizSeries"||op=="wizRemove"||op=="wizOpen")&&await web.ExecuteScriptAsync("Boolean(ownerActive() && state.absSync)")!="true")
+                    if((op=="journey"||op=="wizAlert"||op=="wizRelease"||op=="wizSeries"||op=="wizRemove"||op=="wizOpen")&&await web.ExecuteScriptAsync("Boolean(ownerActive() && state.absSync)")!="true")
                         throw new InvalidOperationException("Only the library owner can use Wizarrd.");
                     if(op=="wizAlert"){AlertImport(Sources.S(args,"outcome"));result=true;}
                     else if(op=="checkAudio")result=await CheckTrack(args);
@@ -463,8 +463,9 @@ sealed partial class Bookrest : Form {
     bool SaveCard(string png){
         if(String.IsNullOrEmpty(png)||png.Length>6000000)throw new InvalidDataException("Invalid card size.");
         byte[] bytes=Convert.FromBase64String(png);
-        if(bytes.Length<24||BitConverter.ToString(bytes,0,24)!="89-50-4E-47-0D-0A-1A-0A-00-00-00-0D-49-48-44-52-00-00-05-A0-00-00-07-08")
-            throw new InvalidDataException("Expected a 1440 by 1800 PNG card.");
+        if(bytes.Length<24||BitConverter.ToString(bytes,0,16)!="89-50-4E-47-0D-0A-1A-0A-00-00-00-0D-49-48-44-52"||
+           !new[]{"00-00-05-A0-00-00-07-08","00-00-05-A0-00-00-05-A0","00-00-04-38-00-00-07-80"}.Contains(BitConverter.ToString(bytes,16,8)))
+            throw new InvalidDataException("Expected a Pagewave PNG card.");
 #if TEST
         string destination=Path.Combine(data,"card.png");
 #else

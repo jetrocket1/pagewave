@@ -4,6 +4,7 @@ const ornaments={
   plant:['Rubber plant',.72,.88],lamp:['Brass lamp',.66,1.05],cat:['Sleeping cat',.88,.46],
   print:['Mountain print',.95,.78],globe:['Desk globe',.74,.94],space:['Empty space',.38,.30],
   photo:['Framed photo',.88,.74],
+  mountain:['Mountain medal',.85,.77],laurel:['Laurel wreath',.75,.8],crown:['Story crown',.8,.62],
   cup:['Golden cup',.65,.76],moon:['Crescent moon',.67,.70],beacon:['Lighthouse',.60,1.02],compass:['Compass',.69,.75]
 };
 const ornamentArt=(kind)=>'<svg class="caseArt" aria-hidden="true"><use href="#orn-'+kind+'"/></svg>';
@@ -26,6 +27,9 @@ document.body.insertAdjacentHTML('beforeend','<svg aria-hidden="true" width="0" 
   '<linearGradient id="nightMount" x2="0" y2="1"><stop stop-color="#235067"/><stop offset=".5" stop-color="#eea86e"/><stop offset="1" stop-color="#f8d194"/></linearGradient>'+
   '<linearGradient id="tabby" x2="0" y2="1"><stop stop-color="#e09247"/><stop offset=".7" stop-color="#af542c"/><stop offset="1" stop-color="#713821"/></linearGradient>'+
   '</defs>'+
+  '<symbol id="orn-mountain" viewBox="0 0 150 155"><circle cx="75" cy="73" r="60" fill="#1c4b51" stroke="url(#brass)" stroke-width="10"/><path d="M20 99L60 38 85 76 102 57 131 99Z" fill="#bbe2d8"/><path d="M26 137H124V151H26Z" fill="url(#brass)"/></symbol>'+
+  '<symbol id="orn-laurel" viewBox="0 0 150 150"><circle cx="75" cy="75" r="57" fill="#235048" stroke="url(#brass)" stroke-width="15" stroke-dasharray="9 4"/><path fill="url(#brass)" d="M75 29L85 62 120 63 92 85 103 119 75 98 47 119 58 85 30 63 65 62Z"/></symbol>'+
+  '<symbol id="orn-crown" viewBox="0 0 150 105"><path d="M8 18L46 46 75 4 104 46 142 18 128 80H22Z M22 87H128V100H22Z" fill="url(#brass)"/><circle cx="75" cy="57" r="11" fill="#a02f41"/></symbol>'+
   '<symbol id="orn-cup" viewBox="0 0 150 175">'+
   '<path d="M41 27H8Q7 88 58 84M109 27H142Q143 88 92 84" stroke="#da9c42" fill="none" stroke-width="10"/>'+
   '<path fill="url(#brass)" d="M29 13H121Q121 92 83 103V126L109 140H41L67 126V103Q29 92 29 13Z"/>'+

@@ -180,6 +180,12 @@ function commandList(query){
     add('Add books','Library','plus',visit(()=>$('add').click()),'import folder files');
     add('Scan for books','Library','updates',visit(()=>$('scan').click()),'update folders');
   }
+  for(const [key,name] of Object.entries({overview:'Reading journey',patterns:'Listening patterns',records:'Listening records',series:'Series statistics',timeline:'Reading timeline',universe:'Reading universe',devices:'Shared statistics'})){
+    add(name,'Statistics','calendar',visit(()=>{navigate('stats');ReadingJourney.go(key);}),key==='devices'?'devices sync companion':key==='patterns'?'heatmap genre ratings clock':'');
+  }
+  for(const [key,name] of Object.entries({map:'Series Universe',dna:'Book DNA',editions:'Compare editions',calendar:'Release calendar',doctor:'Library Doctor',sets:'Smart collections'})){
+    add(name,'My Library · Explore','library',visit(()=>Explore.open(key)));
+  }
   add('Mystery pick','Library','shuffle',visit(()=>$('mystery').click()),'random');
   add('Listening plans','Reading desk','calendar',()=>openDesk({tab:'plans'}),'finish by planner goals');
   if(!current())add('Play queue','Listening','queue',()=>$('queueButton').click(),'','tool:queue');

@@ -144,7 +144,7 @@ final class Player implements AudioManager.OnAudioFocusChangeListener {
             AudioManager.AUDIOFOCUS_GAIN)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
         if(!focus){pause();ui.message("Another app has audio focus. Select Play to try again.");return;}
         try{
-            volume(gain);mp.start();
+            volume(gain);mp.start();ui.resumedBook(book);
             try{mp.setPlaybackParams(new PlaybackParams().setPitch(1).setSpeed(speed));}
             catch(IllegalArgumentException ex){speed=1;ui.message("This track only supports normal speed.");}
             lastSave=SystemClock.elapsedRealtime();playbackState(true);

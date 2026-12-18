@@ -10,7 +10,7 @@ final class TVShelf {
     final List<Book> list=new ArrayList<>();
     final int page,last,count,focus;
     TVShelf(List<Book> books,boolean filtered,int page,int focus,String returnBook){
-        for(Book b:books)if(!filtered||(!b.done&&b.pos>0))list.add(b);
+        for(Book b:books)if(!filtered||(!b.done&&!b.source.optBoolean("dnf")&&b.pos>0))list.add(b);
         for(int i=0;i<list.size();i++)if(list.get(i).id.equals(returnBook)){
             page=i/COLUMNS;focus=i%COLUMNS;break;
         }
@@ -21,6 +21,7 @@ final class TVShelf {
     }
     Book at(int col){return list.get(page*COLUMNS+col);}
     static String timeLeft(Book b){
+        if(b.source.optBoolean("dnf"))return "DNF";
         if(b.done)return "Finished";
         long minutes=(Math.max(0,b.duration-b.pos)+59999)/60000;
         return (minutes>=60?minutes/60+" h ":"")+(minutes%60)+" min"+(b.pos>0?" left":"");
@@ -29,7 +30,7 @@ final class TVShelf {
         List<Book> picks=new ArrayList<>();
         Book next=Connect.nextVolume(books,lead);
         if(next!=null)picks.add(next);
-        for(Book b:books)if(b!=lead&&b!=next&&picks.size()<4)picks.add(b);
+        for(Book b:books)if(b!=lead&&b!=next&&!b.source.optBoolean("dnf")&&picks.size()<4)picks.add(b);
         return picks;
     }
 }

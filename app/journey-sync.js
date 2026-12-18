@@ -130,3 +130,75 @@ const SharedRatings=(()=>{
   }
   return {...shared,choices,bind};
 })();
+
+const SharedJournal=(()=>{
+  const account=()=>ownerActive()&&!switchingListener&&state.absSync?.account;
+  const scope=()=>account()&&state.journalConnection===account()?account():null;
+  const bound=b=>scope()&&b?.absKey===scope()&&b.absId;
+  let changed=false,failed=false;
+  function read(b){
+    if(!bound(b))return {};
+    if(!b.journal||b.journal.book!==b.absId||b.journal.account!==scope()){
+      const pending=[];
+      for(const m of b.bookmarks||[]){
+        if(!/^[a-f0-9-]{32,36}$/.test(m.id))m.id=uid();
+        pending.push(journalEdit('seed',m,uid()));
+      }
+      if(b.dnf)pending.push(journalEdit('initial',true,uid()));
+      b.journal={account:scope(),book:b.absId,pending};
+    }
+    return b.journal;
+  }
+  function refresh(b){
+    if(!dialog.open)return;
+    const bar=dialog.querySelector('.ratingBar');
+    if(bar?.dataset.id===b.id)bar.outerHTML=ratingControls(b);
+    if(dialog.querySelector('.bookmarks')?.dataset.id===b.id)showMarks(b);
+  }
+  function apply(b,row){
+    if(!bound(b)||!state.books.includes(b))return;
+    const local=new Map((b.bookmarks||[]).map(m=>[m.id,m])),chapters=Library.chapters(b);
+    b.bookmarks=row.marks.map(m=>{
+      if(!/^[a-f0-9-]{32,36}$/.test(m.id)||!Number.isSafeInteger(m.at)||typeof m.note!=='string')throw Error('Invalid bookmark');
+      const at=Math.min(b.duration,m.at/1000);
+      const mark=local.get(m.id)||{id:m.id,at,created:m.created,chapter:chapters.findLast(c=>c.at<=at)?.title||b.title};
+      mark.note=m.note;return mark;
+    });
+    if(!!b.dnf!==row.dnf){
+      b.dnf=row.dnf;
+      if(b.dnf){
+        if(current()===b&&!audio.paused){remember();audio.pause();}
+        dequeue(b.id);
+      }
+    }
+    changed=true;refresh(b);
+  }
+  const api=journalClient({scope,id:b=>bound(b)||'',items:()=>state.books.filter(bound),
+    read,apply,store(b,log){Object.assign(read(b),log);saved();},
+    send:msg=>call('journey',{kind:'abs',account:scope(),message:JSON.stringify(msg)}),
+    status(ok){
+      if(!ok&&!failed)toast('Bookmarks and DNF saved locally. Pagewave will retry Pi sync.');
+      failed=!ok;
+      if(changed){render();updatePlayer();changed=false;}
+      bind();
+    }
+  });
+  function bind(){
+    const input=$('absJournal');
+    if(!input||!account())return;
+    input.checked=!!scope();
+    input.onchange=()=>{
+      state.journalConnection=input.checked?account():'';
+      if(input.checked)api.sync();
+      saved();bind();
+    };
+    $('journalHint').textContent=failed&&scope()?'Waiting for Pi Companion · automatic retry':
+      'Shares your account token, audio bookmarks, notes and DNF over home HTTP. EPUB passages stay on this PC.';
+  }
+  function change(b,op,mark){
+    if(!bound(b))return;
+    read(b);
+    api.change(b,journalEdit(op,mark,uid()));
+  }
+  return {change,bind,bound,sync:api.sync};
+})();

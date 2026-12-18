@@ -157,6 +157,31 @@ def main():
     alias = entry["id"]
     def shared(action, **kwargs):
         return json.loads(call("/journey", json.dumps(dict(action=action, **kwargs))))
+    def phone_journal(edit=None, rev=""):
+        return shared("journal", books=[[alias, rev]], edit=edit)["journals"][0]
+
+    def pc_journal(edit=None):
+        return native(200, "journal", "/native-journey", dict(books=[["story", ""]],edit=edit))["journals"][0]
+
+    assert phone_journal() is None
+    mark = dict(id="a"*32, at=15750, created=123, note="A note")
+    seed = dict(mark, op="seed", nonce="1"*32, excerpt="keep private", section=2, word=32)
+    assert pc_journal(seed)["marks"] == [mark]
+    assert phone_journal()["marks"] == [mark]
+    later = dict(mark, op="put", note="later edit", nonce="2"*32)
+    edited = phone_journal(later)
+    assert phone_journal(rev=edited["rev"]) is None
+    pc_journal(dict(mark, op="put", note="newest", nonce="3"*32))
+    assert phone_journal(later)["marks"][0]["note"] == "newest"
+    assert phone_journal(dict(op="dnf",value=True,nonce="4"*32))["dnf"]
+    assert not pc_journal(dict(op="dnf",value=False,nonce="5"*32))["dnf"]
+    assert not phone_journal(dict(op="initial",value=True,nonce="6"*32))["dnf"]
+    assert pc_journal(dict(op="delete",id=mark["id"],nonce="7"*32))["marks"] == []
+    assert phone_journal(dict(seed,nonce="8"*32))["marks"] == []
+    native(400,"journal","/native-journey",dict(books=[["story",""]],edit=dict(later,nonce="9"*32,note="x"*501)))
+    call("/journey", json.dumps(dict(action="journal",books=[["story",""]])),404)
+    print("PASS bookmark merge, note privacy, retries, DNF, undo and tombstones")
+
     def phone_rating(score, base=0, rev=""):
         return shared("ratings", rows=[[alias, score, base, rev]])["rows"][0]
 

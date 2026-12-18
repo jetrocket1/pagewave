@@ -119,7 +119,9 @@ function connectChange(id,encoded,granted=['owner']){
   if(action==='rate'&&Library.validRating(rating)){b.rating=rating;if(library===state)SharedRatings.sync();}
   else if(action==='mark'&&Number.isFinite(at)&&at>=0&&at<=b.duration*1000&&typeof note==='string'&&note.length<=500){
     const chapter=Library.chapters(b).findLast(c=>c.at<=at/1000)?.title||b.title;
-    (b.bookmarks??=[]).push({id:uid(),created:Date.now(),at:at/1000,note,chapter});
+    const mark={id:uid(),created:Date.now(),at:at/1000,note,chapter};
+    (b.bookmarks??=[]).push(mark);
+    if(library===state)SharedJournal.change(b,'put',mark);
     b.bookmarks.sort((a,c)=>a.at-c.at);
   }else if(action==='listen'&&Number.isFinite(seconds)&&seconds>0&&seconds<=15){
     if(!library.trackingPaused){
@@ -149,6 +151,7 @@ function connectPosition(id,expected,position,finished,granted=['owner'],device=
   b.pos=finished?b.duration:Math.min(position/1000,b.duration);
   b.played=Date.now();b.pausedAt=b.played;
   if(position&&!finished)b.handoff={device,from};else delete b.handoff;
+  if(b.dnf&&library===state)SharedJournal.change(b,'dnf',false);
   b.done=!!finished;b.dnf=false;b.progressHidden=false;
   if(library===state){
     if(finished){completeBook(b);dequeue(b.id);}

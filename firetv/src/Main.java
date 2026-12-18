@@ -968,7 +968,7 @@ public final class Main extends Activity {
                     long now=SystemClock.elapsedRealtime();
                     if(now>=coverCheckAt){checkedCovers.clear();coverCheckAt=now+300000;}
                     if(client instanceof Provider&&!((Provider)client).jelly&&insights())syncFinishLog(next);
-                    books=next;lastCheck=SystemClock.elapsedRealtime();shelf(0);syncRatings(true);
+                    books=next;lastCheck=SystemClock.elapsedRealtime();applyJournal();shelf(0);syncRatings(true);syncJournal(true);
                     if(client instanceof Provider&&!((Provider)client).choices.isEmpty()){
                         review((Provider)client,((Provider)client).choices.values().iterator().next());return;
                     }
@@ -978,7 +978,7 @@ public final class Main extends Activity {
         });
     }
     private void forget(){
-        prefs.edit().remove("companionConsent").remove("journeyConsent").remove("ratingConsent").apply();
+        prefs.edit().remove("companionConsent").remove("journeyConsent").remove("ratingConsent").remove("journalConsent").apply();
         SavedSession.forget(prefs);
         landing=true;pc=null;books.clear();cache.evictAll();checkedCovers.clear();page=0;returnBook=null;filtered=false;
     }
@@ -1502,7 +1502,7 @@ public final class Main extends Activity {
         if(!phone){tvLibrary(focus);return;}
         if(pc!=offline)button("Home",140,632,73,49,this::showHome);
         List<Book> view=new ArrayList<>();
-        for(Book b:books)if(!filtered||(!b.done&&b.pos>0))view.add(b);
+        for(Book b:books)if(!filtered||(!b.done&&!b.source.optBoolean("dnf")&&b.pos>0))view.add(b);
         for(int i=0;i<view.size();i++)if(view.get(i).id.equals(returnBook)){page=i/PAGE;focus=i%PAGE;}
         returnBook=null;
         int last=Math.max(0,(view.size()-1)/PAGE);
@@ -1522,7 +1522,7 @@ public final class Main extends Activity {
             Book b=view.get(page*PAGE+i);
             cover(b,x,y,138);
             text(b.title,15,CREAM,x,y+145,157,20).setTypeface(Typeface.DEFAULT_BOLD);
-            String detail=b.done?"Finished":b.pos>0?(100*b.pos/b.duration)+"%  ·  "+clock(b.duration-b.pos)+" left":b.author;
+            String detail=b.source.optBoolean("dnf")?"DNF":b.done?"Finished":b.pos>0?(100*b.pos/b.duration)+"%  ·  "+clock(b.duration-b.pos)+" left":b.author;
             text((b.source.optBoolean("hasEpub")?"EPUB · ":"")+(detail.isEmpty()?clock(b.duration):detail),13,SAGE,x,y+166,160,17);
             if(b.pos>0&&!b.done)place(new View(this),x,y+135,Math.max(1,(int)(138*b.pos/b.duration)),3).setBackgroundColor(GOLD);
             View card=place(new View(this),x-5,y-5,phone?164:148,phone?197:148);
@@ -1762,6 +1762,7 @@ public final class Main extends Activity {
     private void openBook(Book b,boolean silent,android.media.session.MediaSession session){
         begin(Screen.PLAYER,b.source.optBoolean("hasEpub")?"AUDIO + EPUB":"NOW LISTENING");
         heardHere=0;selected=b;returnBook=b.id;saveWarning=false;
+        applyJournal();
         int destination=pc==offline?TVArt.Synced.DEVICE:!(pc instanceof Provider)?TVArt.Synced.PC:
             ((Provider)pc).jelly?TVArt.Synced.DEVICE:TVArt.Synced.CLOUD;
         synced=place(new TVArt.Synced(this,destination),phone?198:217,phone?21:30,24,24);
@@ -1773,7 +1774,10 @@ public final class Main extends Activity {
         };
         if(phone){
             cover(b,92,69,206);
-            if(pc instanceof Provider)button("Rate",304,78,72,46,()->chooseRating(b));
+            if(pc instanceof Provider){
+                button("Rate",304,78,72,46,()->chooseRating(b));
+                if(journalScope()!=null)button("Notes",14,78,72,46,()->journalMenu(b));
+            }
             text(b.author,15,GOLD,20,284,350,26).setGravity(Gravity.CENTER);
             TextView heading=title(b.title,24,20,312,350,60);
             heading.setMaxLines(2);heading.setGravity(Gravity.CENTER);
@@ -1816,7 +1820,9 @@ public final class Main extends Activity {
             cover(b,50,113,308);
             boolean rateHere=pc instanceof Provider,readHere=b.source.optBoolean("hasEpub");
             if(readHere)button("Read EPUB",50,439,rateHere?150:308,44,()->readBook(b));
-            if(rateHere)button("Rate book",readHere?208:50,439,readHere?150:308,44,()->chooseRating(b));
+            if(rateHere)button(journalScope()==null?"Rate book":"Book tools",readHere?208:50,439,readHere?150:308,44,()->{
+                if(journalScope()==null)chooseRating(b);else journalMenu(b);
+            });
             displayTitle(b.title,33,392,86,520,82);
             text(b.author,18,TVArt.MUTED,392,175,520,31);
             chapter=text("",17,TVArt.TEXT,392,226,520,32);
@@ -1865,6 +1871,139 @@ public final class Main extends Activity {
         // Versions through 9.4 wrote whole scores as integers.
         Object stored=history().getAll().get("stars:"+b.id);
         return stored instanceof Number?((Number)stored).doubleValue():0;
+    }
+    private boolean journalBusy,journalAgain,journalOffline;
+    private long nextJournal;
+    private String journalScope(){
+        return pc instanceof Provider?((Provider)pc).companionScope():null;
+    }
+    private boolean canJournal(String scope){
+        return scope!=null&&(ratingAllowed(scope)||scope.equals(prefs.getString("journalConsent","")));
+    }
+    private BookJournal journalCache(){
+        SharedPreferences data=history();
+        return new BookJournal(new BookJournal.Cache(){
+            public String get(String id){return data.getString("journal:"+id,"{}");}
+            public void save(String id,String value){data.edit().putString("journal:"+id,value).apply();}
+        });
+    }
+    private boolean applyJournal(){
+        if(!canJournal(journalScope()))return false;
+        BookJournal cache=journalCache();
+        boolean changed=false;
+        List<Book> all=new ArrayList<>(books);
+        if(selected!=null&&!all.contains(selected))all.add(selected);
+        for(Book b:all)try{
+            boolean stopped=cache.get(b.id).optBoolean("dnf");
+            if(stopped==b.source.optBoolean("dnf"))continue;
+            b.source.put("dnf",stopped);changed=true;
+            if(stopped&&selected==b&&player!=null&&player.wantsPlay)player.pause();
+        }catch(org.json.JSONException ignored){}
+        return changed;
+    }
+    private void syncJournal(boolean now){
+        if(!now&&nextJournal>SystemClock.elapsedRealtime())return;
+        String scope=journalScope();
+        if(!canJournal(scope)||reports.isShutdown()||books.isEmpty())return;
+        if(journalBusy){journalAgain|=now;return;}
+        Provider client=(Provider)pc;
+        Map<String,String> ids=new LinkedHashMap<>();
+        for(Book book:books){
+            String id=client.ratingId(book);
+            if(id!=null)ids.put(book.id,id);
+        }
+        BookJournal cache=journalCache();
+        journalBusy=true;nextJournal=SystemClock.elapsedRealtime()+30000;
+        reports.execute(()->{
+            boolean ok=false;
+            try{
+                cache.sync(ids,msg->{
+                    if(!canJournal(scope))throw new java.io.IOException();
+                    return client.journey(scope,msg);
+                });ok=true;
+            }catch(Exception ignored){/* Durable outbox retries on the next foreground check. */}
+            boolean failed=!ok;
+            ui.post(()->{
+                journalBusy=false;
+                if(pc==client&&scope.equals(journalScope())){
+                    journalOffline=failed;
+                    if(applyJournal()&&foreground&&screen==Screen.SHELF&&requests==null)shelf(0);
+                }
+                if(journalAgain){journalAgain=false;syncJournal(true);}
+            });
+        });
+    }
+    private void journalChange(Book b,JSONObject edit){
+        if(selected!=b||!canJournal(journalScope()))return;
+        try{
+            journalCache().change(b.id,edit);
+            applyJournal();syncJournal(true);
+            if(player!=null)message(journalOffline?"Saved here · retrying Pi sync":"Saved · syncing with Pi");
+        }catch(Exception e){message("Could not save this change");}
+    }
+    void resumedBook(Book b){
+        if(selected==b&&b.source.optBoolean("dnf"))changeDnf(b,false);
+    }
+    private void changeDnf(Book b,boolean value){
+        try{journalChange(b,new JSONObject().put("op","dnf").put("value",value));}
+        catch(org.json.JSONException ignored){}
+    }
+    private void editNote(Book b,JSONObject mark,long at){
+        EditText input=new EditText(this);
+        input.setHint("Optional note");input.setSingleLine(true);
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(500)});
+        if(mark!=null)input.setText(mark.optString("note"));
+        dialogBuilder().setTitle("Bookmark · "+clock(at)).setView(input)
+            .setNegativeButton("Cancel",null).setPositiveButton("Save",(d,w)->{
+                try{journalChange(b,BookJournal.note(mark,input.getText().toString().trim(),at));}
+                catch(org.json.JSONException ignored){}
+            }).show();
+    }
+    private void journalMenu(Book b){
+        if(selected!=b||player==null)return;
+        String scope=journalScope();
+        if(scope==null)return;
+        if(!canJournal(scope)){
+            dialogBuilder().setTitle("Share bookmarks with Pi Companion?")
+                .setMessage("Sync audio bookmarks, notes and DNF over unencrypted home HTTP. Use only on a trusted network. Your Audiobookshelf session goes to Companion.")
+                .setPositiveButton("Connect",(d,i)->{
+                    if(selected!=b||!scope.equals(journalScope()))return;
+                    prefs.edit().putString("journalConsent",scope).apply();syncJournal(true);journalMenu(b);
+                }).setNegativeButton("Cancel",null).setNeutralButton("Rate book",(d,i)->chooseRating(b)).show();return;
+        }
+        JSONObject state;
+        try{state=journalCache().get(b.id);}catch(Exception e){message("Could not open bookmarks");return;}
+        long at=player.position();
+        boolean stopped=state.optBoolean("dnf");
+        List<String> labels=new ArrayList<>(Arrays.asList("Save bookmark · "+clock(at),"Bookmark with note",
+            stopped?"Undo DNF":"Mark as DNF","Rate book"));
+        List<JSONObject> marks=new ArrayList<>();
+        JSONArray rows=state.optJSONArray("marks");
+        if(rows!=null)for(int i=0;i<rows.length();i++)marks.add(rows.optJSONObject(i));
+        marks.sort(Comparator.comparingLong(m->m.optLong("at")));
+        for(JSONObject m:marks)labels.add(clock(m.optLong("at"))+"  ·  "+(m.optString("note").isEmpty()?"Bookmark":m.optString("note")));
+        dialogBuilder().setTitle(journalOffline?"Bookmarks · waiting for Pi":"Bookmarks and notes")
+            .setItems(labels.toArray(new String[0]),(d,i)->{
+                if(selected!=b)return;
+                if(i==0){try{journalChange(b,BookJournal.note(null,"",at));}catch(org.json.JSONException ignored){}}
+                else if(i==1)editNote(b,null,at);
+                else if(i==2)changeDnf(b,!stopped);
+                else if(i==3)chooseRating(b);
+                else{
+                    JSONObject m=marks.get(i-4);long target=m.optLong("at");
+                    dialogBuilder().setTitle(clock(target)+"  "+m.optString("note"))
+                        .setItems(new String[]{"Jump to bookmark","Edit note","Delete bookmark"},(a,index)->{
+                            if(selected!=b)return;
+                            if(index==0)player.seek(target);
+                            else if(index==1)editNote(b,m,target);
+                            else dialogBuilder().setTitle("Delete bookmark on all devices?")
+                                .setNegativeButton("Cancel",null).setPositiveButton("Delete",(x,y)->{
+                                    try{journalChange(b,new JSONObject().put("op","delete").put("id",m.getString("id")));}
+                                    catch(org.json.JSONException ignored){}
+                                }).show();
+                        }).show();
+                }
+            }).setNegativeButton("Close",null).show();
     }
     private boolean ratingBusy,ratingAgain,ratingOffline;
     private long nextRatings;
@@ -2147,7 +2286,7 @@ public final class Main extends Activity {
                 if(sleepAt!=0&&sleepAt<=SystemClock.elapsedRealtime()){night=false;sleepAt=0;player.pause();dark(false);}
                 player.tick();update();if(reader!=null&&foreground)reader.tick();if(saver!=null)updateSaver();
             }
-            if(foreground&&(screen==Screen.PLAYER||screen==Screen.SHELF))syncRatings(false);
+            if(foreground&&(screen==Screen.PLAYER||screen==Screen.SHELF)){syncRatings(false);syncJournal(false);}
             if((screen==Screen.PLAYER||screen==Screen.SHELF)&&SystemClock.elapsedRealtime()-lastCheck>3000)check();
             ui.postDelayed(this,player==null?2000:500);
         }

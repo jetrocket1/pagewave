@@ -141,3 +141,14 @@ body.pocket[data-screen=playing] main{isolation:isolate}
 #ratingPicker .wholeStars button:last-child{--gold:#ff986b}
 #ratingValue{display:block;margin:.8rem 0;font-size:1.16rem;font-variant-numeric:tabular-nums}
 #saveStars{background:var(--gold);color:#102e2e}
+
+#myMarks{position:absolute;bottom:0;left:0;display:flex;align-items:center;gap:4px;justify-content:center;min-height:44px;min-width:44px;padding:0 10px;border-radius:24px;background:#092423f2;color:var(--gold);box-shadow:0 4px 14px #001c}
+#myMarks svg{width:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;pointer-events:none}
+#journalSheet{width:min(94vw,30rem);max-height:84dvh;overflow:auto;padding:16px;border:1px solid var(--hair);border-radius:22px;background:#102e2e;color:var(--ink)}
+#journalSheet::backdrop{background:#020f12c9}
+#journalSheet h2{font:1.5rem Georgia,serif;margin:4px 0}
+#journalSheet p{color:var(--muted);font-size:.92rem;overflow-wrap:anywhere}
+#journalSheet button{padding:8px 10px;min-height:44px;margin:2px;font-size:.94rem}
+#journalSheet input{background:#081b1b;border:1px solid var(--hair);border-radius:10px;width:100%;margin:16px 0;padding:12px}
+.jmRow{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--hair)}
+.jmRow button:first-child{flex:1;overflow-wrap:anywhere;text-align:left;color:var(--gold);background:none;border:none}

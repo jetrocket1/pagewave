@@ -295,9 +295,10 @@ function restorePlan(data){
       speed:b.speed>=.5&&b.speed<=3?number(b.speed,1):undefined,
       plan:!b.done?Desk.validate(b.plan,next.duration):undefined,
       rating:Library.validRating(b.rating)?b.rating:0,shelves:b.shelves.filter(s=>shelfIds.has(s)),
-      bookmarks:(b.bookmarks||[]).map(m=>({id:uid(),at:Math.max(0,Math.min(next.duration,number(m.at))),
+      bookmarks:(b.bookmarks||[]).map(m=>({id:/^[a-f0-9-]{32,36}$/.test(m.id)?m.id:uid(),at:Math.max(0,Math.min(next.duration,number(m.at))),
         created:number(m.created),chapter:text(m.chapter),note:text(m.note),excerpt:text(m.excerpt),epub:epub(m.epub),
         section:number(m.section),word:number(m.word)}))});
+    if(next.journal&&!next.journal.pending?.length)delete next.journal;
     if(epub(b.reader?.epub)&&(!old?.reader||old.reader.epub===b.reader.epub)){
       const r=b.reader;
       next.reader={epub:r.epub,section:number(r.section),word:number(r.word),offset:number(r.offset),

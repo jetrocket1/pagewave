@@ -356,6 +356,7 @@ function start(b,pos,play=true,continuing=false) {
         dequeue(b.id);saved();
         if(dialog.open&&$('lineup'))queueDialog();
       }
+      if(b.dnf)SharedJournal.change(b,'dnf',false);
       if(b.dnf||b.progressHidden){b.dnf=false;b.progressHidden=false;saved();render();}
       updatePlayer();
     };
@@ -377,6 +378,7 @@ function start(b,pos,play=true,continuing=false) {
       }
       const continueQueue=state.autoNext&&!sleepPlan;
       clearSleep();
+      if(b.dnf)SharedJournal.change(b,'dnf',false);
       b.pos=b.duration;b.done=true;b.dnf=false;
       endSession();
       completeBook(b);

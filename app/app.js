@@ -606,7 +606,7 @@ document.addEventListener('click',e=>{
       }
       else{
         if(!b.dnf&&current()===b){remember();audio.pause();}
-        b.dnf=!b.dnf;
+        b.dnf=!b.dnf;SharedJournal.change(b,'dnf',b.dnf);
         if(!state.trackingPaused)(state.activity.decisions??=[]).push({book:b.id,date:Library.dayKey(new Date()),dnf:b.dnf});
         b.done=!b.dnf&&b.pos>=b.duration;
         if(b.dnf){undoCompletion(b);dequeue(b.id);}
@@ -623,6 +623,7 @@ document.addEventListener('click',e=>{
     }
     case 'done':
       if(b.id===state.current)stopPlayer();
+      if(b.dnf)SharedJournal.change(b,'dnf',false);
       b.dnf=false;b.done=!b.done;b.pos=b.done?b.duration:0;b.played=b.done?Date.now():0;
       if(b.done){completeBook(b);dequeue(b.id);}else undoCompletion(b);
       AbsShelf.schedule();

@@ -195,10 +195,10 @@ window.Pocket=(()=>{
     }
     const offsets=[...home.querySelectorAll('.bookRail')].map(r=>r.scrollLeft);
     home.replaceChildren();jump.replaceChildren();jump.onclick=null;
-    const recent=books.slice().sort((a,b)=>b.played-a.played);
+    const recent=books.filter(b=>!b.dnf).sort((a,b)=>b.played-a.played);
     const listening=recent.filter(b=>b.pos&&!b.done);
-    const picks=recommendations(books).filter(p=>p.book!==selected);
-    hero=selected&&!selected.done?selected:listening[0]||picks[0]?.book;
+    const picks=recommendations(books.filter(b=>!b.dnf)).filter(p=>p.book!==selected);
+    hero=selected&&!selected.done&&!selected.dnf?selected:listening[0]||picks[0]?.book;
     jump.hidden=!hero;
     const inProgress=hero&&(hero===selected||hero.pos);
     const intro=hero&&inProgress&&hero!==selected?Welcome.line(profile.tone,{...hero,pos:hero.pos/1000}):'';
@@ -282,6 +282,100 @@ window.Pocket=(()=>{
   document.body.append(picker);
   const ratingKey=b=>'pagewave.rating.'+b.id;
   let ratingOffline=false;
+  const journalBtn=text('button','','');
+  journalBtn.id='myMarks';journalBtn.hidden=true;
+  journalBtn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg><span></span>';
+  journalBtn.setAttribute('aria-label','Bookmarks, notes and DNF');cover.append(journalBtn);
+  const journalSheet=document.createElement('dialog');
+  journalSheet.id='journalSheet';journalSheet.setAttribute('aria-label','Bookmarks and notes');
+  document.body.append(journalSheet);
+  let journalOffline=false,journalDirty=false;
+  const journalKey=b=>'pagewave.journal.'+b.id;
+  const journalId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+  function journalRecord(b){return JSON.parse(localStorage.getItem(journalKey(b))||'{}');}
+  function journalBadge(){
+    journalBtn.hidden=!starScope()||!selected;
+    if(journalBtn.hidden)return;
+    const n=selected.marks?.length;
+    journalBtn.lastChild.textContent=selected.dnf?'DNF':n?String(n):'';
+  }
+  function applyJournal(b,row){
+    b.marks=row.marks||[];
+    if(row.dnf&&selected===b&&!b.dnf&&!audio.paused)audio.pause();
+    b.dnf=!!row.dnf;journalDirty=true;
+  }
+  const journal=journalClient({
+    scope:()=>starScope(),id:b=>b.id,items:()=>books,read:journalRecord,
+    store(b,{pending,rev}){
+      localStorage.setItem(journalKey(b),JSON.stringify({pending,rev,marks:b.marks||[],dnf:!!b.dnf}));
+    },
+    apply:applyJournal,
+    async send(msg){
+      const response=await request('/journey',JSON.stringify(msg));
+      if(!response.ok)throw Error();
+      return response.json();
+    },
+    status(ok){
+      journalOffline=!ok;journalBadge();
+      if(journalDirty&&screen==='library'){greetHome();list();}
+      journalDirty=false;
+      if(journalSheet.open&&!journalSheet.querySelector('input')&&selected)showJournal(selected);
+    }
+  });
+  function journalChange(b,op,value){
+    if(!starScope()||b!==selected)return;
+    const edit=journalEdit(op,value,journalId());
+    const before={dnf:b.dnf,marks:b.marks};
+    if(op==='dnf')b.dnf=!!value;
+    else{
+      b.marks=(b.marks||[]).filter(m=>m.id!==edit.id);
+      if(op==='put')b.marks.push({id:edit.id,at:edit.at,created:edit.created,note:edit.note});
+      b.marks.sort((a,b)=>a.at-b.at);
+    }
+    try{journal.change(b,edit);}
+    catch{Object.assign(b,before);notice('Could not save. Allow site storage and try again.');return;}
+    if(op==='dnf'&&value)audio.pause();
+    journalBadge();
+    if(journalSheet.open)showJournal(b);
+  }
+  function showJournal(b){
+    if(!b||!starScope())return;
+    const sheet=journalSheet,head=text('div','','jmRow');
+    const button=(name,fn)=>{
+      const btn=text('button',name);btn.onclick=()=>{if(b===selected)fn();};return btn;
+    };
+    head.append(text('h2','Bookmarks'),button('Done',()=>sheet.close()));
+    sheet.replaceChildren(head,text('p',b.title));
+    const edit=mark=>{
+      const entry=mark||{id:journalId(),created:Date.now(),at:Math.round(position()*1000),note:''};
+      const input=document.createElement('input');
+      input.maxLength=500;input.value=entry.note;input.placeholder='Add a note (optional)';
+      input.setAttribute('aria-label','Bookmark note');
+      const save=()=>journalChange(b,'put',{...entry,at:entry.at/1000,note:input.value.trim()});
+      input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)save();};
+      sheet.replaceChildren(text('h2','Bookmark · '+clock(entry.at/1000)),input,
+        button('Cancel',()=>showJournal(b)),button('Save bookmark',save));
+      input.focus();
+    };
+    sheet.append(button('Add bookmark',()=>edit()),button(b.dnf?'Undo DNF':'Mark as DNF',()=>journalChange(b,'dnf',!b.dnf)));
+    let pending=false;
+    try{pending=journalRecord(b).pending?.length;}catch{}
+    sheet.append(text('p',journalOffline?'Waiting for Pi · will retry':pending?'Syncing…':'Shared with your Pagewave devices'));
+    for(const m of b.marks||[]){
+      const row=text('div','','jmRow'),at=clock(m.at/1000);
+      row.append(button(at+(m.note?' · '+m.note:''),()=>{sheet.close();seek(m.at/1000,!audio.paused);}),
+        button('Edit',()=>edit(m)),button('Delete',()=>{
+          sheet.replaceChildren(text('h2','Delete bookmark at '+at+'?'),text('p','This removes the bookmark and note on your other devices.'),
+            button('Cancel',()=>showJournal(b)),button('Delete everywhere',()=>journalChange(b,'delete',m)));
+        }));
+      sheet.append(row);
+    }
+    if(!sheet.open)sheet.showModal();
+  }
+  journalBtn.onclick=()=>showJournal(selected);
+  audio.addEventListener('playing',()=>{
+    if(selected?.dnf&&!audio.paused&&starScope())journalChange(selected,'dnf',false);
+  });
   const starScope=()=>allowed&&profile?.searchScope===owner&&owner;
   function starRecord(b){
     const raw=localStorage.getItem(ratingKey(b));
@@ -309,7 +403,7 @@ window.Pocket=(()=>{
       if(selected)showStars(selected);
     }
   });
-  const syncStars=()=>{if(!document.hidden&&books.length)sharedStars.sync();};
+  const syncStars=()=>{if(!document.hidden&&books.length){sharedStars.sync();journal.sync();}};
   setInterval(syncStars,30000);
   document.addEventListener('visibilitychange',syncStars);
   window.addEventListener('online',syncStars);
@@ -450,7 +544,7 @@ window.Pocket=(()=>{
     let start=null,suppress=0;
     const cancel=()=>{start=null;};
     el.addEventListener('pointerdown',e=>{
-      if(e.pointerType==='mouse'||!e.isPrimary||e.target.closest('select,input,#miniPlay,#miniClose,#myRating'))return cancel();
+      if(e.pointerType==='mouse'||!e.isPrimary||e.target.closest('select,input,#miniPlay,#miniClose,#myRating,#myMarks'))return cancel();
       suppress=0;
       start={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,book:selected};
       if(el.hasPointerCapture?.(e.pointerId)===false&&e.isTrusted)el.setPointerCapture(e.pointerId);
@@ -476,7 +570,7 @@ window.Pocket=(()=>{
     progress();
     if(!selected)return;
     if(jacket!==selected){
-      picker.close();showStars(selected);
+      picker.close();journalSheet.close();showStars(selected);journalBadge();
       jacket=selected;$('miniArt').replaceChildren(art(selected));
       backdrop.replaceChildren(art(selected));
       label('miniTitle',selected.title);
@@ -491,7 +585,7 @@ window.Pocket=(()=>{
       selected.chapters[index].title+' · '+clock(t));
   }
   function display(id){
-    if(id!=='playing')picker.close();
+    if(id!=='playing'){picker.close();journalSheet.close();}
     dock.hidden=!['library','missing'].includes(id);
     $('mini').hidden=!selected;
     document.body.classList.toggle('docked',!dock.hidden);
@@ -503,7 +597,12 @@ window.Pocket=(()=>{
     document.body.classList.toggle('atHome',onHome);
     home.hidden=!onHome;
     permissions(profile?.missing);
-    if(id==='library'||id==='playing')syncStars();
+    if(id==='library'||id==='playing'){
+      if(starScope())for(const b of books)if(!b.marks){
+        try{const row=journalRecord(b);b.marks=row.marks||[];b.dnf=!!row.dnf;}catch{journalOffline=true;}
+      }
+      journalBadge();syncStars();
+    }
     tab(window.CompanionShelf?.current());
     if(selected)update(position(),chapterIndex(position()));
     else backdrop.replaceChildren();

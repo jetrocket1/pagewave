@@ -525,11 +525,24 @@ Without pairing, the view only reads series. Installing Pagewave does not set up
 
 ## Ratings, series and statistics
 
+### Bookmarks across devices
+
+Update Pi Companion and the apps to v9.7.0 or later. Use the same authorised Audiobookshelf account and the same audio edition. In Windows **Settings → Connections**, enable **Sync bookmarks, notes and DNF via Pi Companion** and select **Sync now**. Only the Windows owner shares these items. Other Windows profiles and Jellyfin remain separate.
+
+- **Windows** — Press **Ctrl+B** to save a bookmark. Open **Reading desk** to find and edit notes. Use the DNF button in book details.
+- **iPhone** — Open the player and tap the bookmark icon beside the cover. Add a bookmark with an optional note. Tap a saved time to jump back.
+- **Android** — Open **Notes** in the player.
+- **Fire TV** — Select **Book tools**, then save a bookmark or open a saved time to jump, edit or delete.
+
+The Pi merges bookmarks by ID. For competing edits the last change accepted by the Pi wins. Deleting a bookmark removes it and its note across devices. DNF pauses the book and keeps your place. Undo DNF or resume playback to clear it. Allow a short time for other open apps to refresh. Changes made during an outage retry when the app is running and connected again.
+
+Notes and audio timestamps are stored on the Pi. The native clients send the account session token over local HTTP. Use this only on a trusted home network. This feature leaves EPUB excerpts, sections and word offsets on the original device. Text you type or paste into a note is shared.
+
 ### Ratings across devices
 
 Use the same Audiobookshelf account with the authorised Pi Companion v9.6 or later. In Windows **Settings → Connections**, check **Sync ratings via Pi Companion**. A Windows owner with shared statistics connected starts with ratings sync enabled. Uncheck it to stop syncing on this PC. This feature shares the session token with Companion over local HTTP, so use only a trusted network.
 
-Scores follow the Audiobookshelf book ID. Your first sync keeps existing ratings. If a different score already exists, open **Review ratings** in Connections or the book details to choose **This PC** or **Pi**. Clearing a rating syncs too. Leave the apps open for a refresh or choose **Sync now**. Guest and additional Windows profiles, DNF and books outside Audiobookshelf stay local.
+Scores follow the Audiobookshelf book ID. Your first sync keeps existing ratings. If a different score already exists, open **Review ratings** in Connections or the book details to choose **This PC** or **Pi**. Clearing a rating syncs too. Leave the apps open for a refresh or choose **Sync now**. Guest and additional Windows profiles and books outside Audiobookshelf stay local.
 
 ### Sync finish dates
 

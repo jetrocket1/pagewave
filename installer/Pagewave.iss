@@ -67,6 +67,7 @@ Source: "{#Payload}\app\wrapped.js"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\insights.js"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\journey-sync.js"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\rating-sync.js"; DestDir: "{app}\app"; Flags: ignoreversion
+Source: "{#Payload}\app\journal.js"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\journey.js"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\charts.css"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "{#Payload}\app\tools.js"; DestDir: "{app}\app"; Flags: ignoreversion

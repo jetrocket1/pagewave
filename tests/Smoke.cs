@@ -1260,6 +1260,10 @@ sealed partial class Bookrest {
             await WaitJs("sample.rating===4.25 && !sample.ratingSync.other");
             await Js("call=oldRatingsCall;state.ratingConnection=originalRatingConnection;delete sample.ratingSync;sample.rating=6;dialog.close();connections()");
             await WaitJs("!!$('absMetadata')");
+            await Js("window.testJournalMark=sample.bookmarks[0];window.prevJournal=sample.journal;window.jlog=[];testJournalMark.excerpt='Private passage';state.journalConnection=state.absSync.account;call=(name,data)=>{if(name!=='journey')return oldRatingsCall(name,data);const msg=JSON.parse(data.message);jlog.push(msg);return Promise.resolve({journals:msg.books.map(([id])=>id===sample.absId?{rev:'bbbbbbbbbbbbbbbb',dnf:false,marks:[{id:testJournalMark.id,note:'From Pi',at:2000,created:1000}]}:null)})};SharedJournal.sync()");
+            await WaitJs("sample.bookmarks[0]?.note==='From Pi' && sample.journal?.rev==='bbbbbbbbbbbbbbbb'");
+            await Check("!JSON.stringify(jlog).includes('Private passage') && sample.bookmarks[0].excerpt==='Private passage' && sample.pos===22");
+            await Js("call=oldRatingsCall;delete state.journalConnection;sample.journal=prevJournal;delete testJournalMark.excerpt;testJournalMark.note='Keep';saved()");
             await Js("sample.title='Local';sample.author='Edited';sample.narrator='Guest';sample.series='Wrong series';sample.volume=8;sample.genre='Fantasy';sample.seriesEdited=sample.narratorEdited=true;$('absMetadata').click()");
             await Check("!state.absSync.serverMetadata && sample.title==='Local'");
             await Js("dialog.querySelector('form').requestSubmit()");

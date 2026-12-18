@@ -20,10 +20,10 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "9.6.0"
+VERSION = "9.7.0"
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "app" if (ROOT / "app").is_dir() else ROOT.parent / "app"
-FILES = {"rating-sync.js": "text/javascript", "fox.js": "text/javascript", "fox.css": "text/css", "series-picker.js": "text/javascript", "requests.js": "text/javascript", "requests.css": "text/css", "tv.js": "text/javascript", "welcome.js": "text/javascript", "portraits.js": "text/javascript",
+FILES = {"journal.js": "text/javascript", "rating-sync.js": "text/javascript", "fox.js": "text/javascript", "fox.css": "text/css", "series-picker.js": "text/javascript", "requests.js": "text/javascript", "requests.css": "text/css", "tv.js": "text/javascript", "welcome.js": "text/javascript", "portraits.js": "text/javascript",
          "tv.css": "text/css", "companion.webmanifest": "application/manifest+json",
          "pagewave.svg": "image/svg+xml", "companion.png": "image/png"}
 LIMIT = 16 * 1024 * 1024
@@ -329,13 +329,83 @@ def sync_ratings(storage, account, rows, aliases):
     return {"rows": result}
 
 
+def sync_journal(storage, account, data, aliases):
+    """Serialise changes per account. Polling never writes a stale local snapshot."""
+    entries = data.get("books")
+    edit = data.get("edit")
+    if (not isinstance(entries, list) or not 1 <= len(entries) <= 16
+            or edit is not None and (len(entries) != 1 or not isinstance(edit, dict))):
+        raise Problem(400)
+    result = []
+    with closing(sqlite3.connect(storage / "journal.sqlite3", timeout=4)) as db, db:
+        db.execute("CREATE TABLE IF NOT EXISTS volumes (owner TEXT, book TEXT, rev TEXT, dnf INTEGER, PRIMARY KEY(owner,book))")
+        db.execute("""CREATE TABLE IF NOT EXISTS marks
+            (owner TEXT, book TEXT, id TEXT, at INTEGER, created INTEGER, note TEXT,
+             PRIMARY KEY(owner,book,id))""")
+        # Receipts contain no text. A lost response must never replay an old
+        # edit after another device has changed or deleted that bookmark.
+        db.execute("CREATE TABLE IF NOT EXISTS receipts (owner TEXT, nonce TEXT, PRIMARY KEY(owner,nonce))")
+        db.execute("BEGIN IMMEDIATE")
+        for entry in entries:
+            if not isinstance(entry, list) or len(entry) != 2:
+                raise Problem(400)
+            book, known = entry
+            if (not isinstance(book, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,180}", book)
+                    or not isinstance(known, str) or not re.fullmatch(r"(?:[a-f0-9]{16})?", known)):
+                raise Problem(400)
+            if aliases is not None:
+                if book not in aliases:
+                    raise Problem(404)
+                book = aliases[book][0]
+            key = hashlib.sha256(book.encode()).hexdigest()
+            pair = (account, key)
+            rev, dnf = db.execute("SELECT rev,dnf FROM volumes WHERE owner=? AND book=?", pair).fetchone() or ("", None)
+            if edit is not None:
+                op, nonce = edit.get("op"), edit.get("nonce")
+                if (op not in ("seed", "put", "delete", "dnf", "initial")
+                        or not isinstance(nonce, str) or not re.fullmatch(r"[a-f0-9-]{32,36}", nonce)):
+                    raise Problem(400)
+                if db.execute("INSERT OR IGNORE INTO receipts VALUES (?,?)", (account, nonce)).rowcount:
+                    if op in ("dnf", "initial"):
+                        if type(edit.get("value")) is not bool:
+                            raise Problem(400)
+                        if op == "dnf" or dnf is None:
+                            dnf = int(edit["value"])
+                    else:
+                        mid = edit.get("id")
+                        if not isinstance(mid, str) or not re.fullmatch(r"[a-f0-9-]{32,36}", mid):
+                            raise Problem(400)
+                        mark = (account, key, mid)
+                        if op == "delete":
+                            # A tombstone blocks seed imports from older library copies.
+                            db.execute("INSERT OR REPLACE INTO marks VALUES (?,?,?,NULL,NULL,NULL)", mark)
+                        else:
+                            at, created, note = edit.get("at"), edit.get("created"), edit.get("note")
+                            if (type(at) is not int or not 0 <= at <= 10**11 or type(created) is not int
+                                    or not 0 <= created < 10**14 or not isinstance(note, str)
+                                    or len(note) > 500 or len(note.encode()) > 2000):
+                                raise Problem(400)
+                            if op == "put" or not db.execute("SELECT 1 FROM marks WHERE owner=? AND book=? AND id=?", mark).fetchone():
+                                db.execute("INSERT OR REPLACE INTO marks VALUES (?,?,?,?,?,?)", mark + (at, created, note))
+                    rev = secrets.token_hex(8)
+                    db.execute("INSERT OR REPLACE INTO volumes VALUES (?,?,?,?)", pair + (rev, dnf))
+            if known == rev and edit is None:
+                result.append(None)
+            else:
+                marks = [dict(id=mid, at=at, created=created, note=note)
+                         for mid, at, created, note in db.execute(
+                             "SELECT id,at,created,note FROM marks WHERE owner=? AND book=? AND at IS NOT NULL ORDER BY at,id", pair)]
+                result.append(dict(rev=rev, dnf=bool(dnf), marks=marks))
+    return {"journals": result}
+
+
 def journey(directory, owner, data, aliases=None):
     """Store cumulative visits, never progress positions or credentials."""
     if not directory or not isinstance(data, dict):
         raise Problem(400)
     account = hashlib.sha256(owner.encode()).hexdigest()
     action = data.get("action")
-    if action not in ("status", "enable", "disable", "record", "report", "erase", "ratings"):
+    if action not in ("status", "enable", "disable", "record", "report", "erase", "ratings", "journal"):
         raise Problem(400)
     storage = directory.parent / ("statistics-" + directory.name)
     storage.mkdir(mode=0o700, exist_ok=True)
@@ -343,6 +413,8 @@ def journey(directory, owner, data, aliases=None):
     if not stat.S_ISDIR(info.st_mode) or (os.name == "posix" and
             (info.st_uid != os.getuid() or info.st_mode & 0o077)):
         raise Problem(403)
+    if action == "journal":
+        return sync_journal(storage, account, data, aliases)
     if action == "ratings":
         return sync_ratings(storage, account, data.get("rows"), aliases)
     with closing(sqlite3.connect(storage / "listening.sqlite3", timeout=4)) as db, db:
@@ -584,7 +656,7 @@ class Companion(BaseHTTPRequestHandler):
                                     '<script defer src="/series-picker.js"></script>'
                                     '<script defer src="/missing.js"></script></head>')
             html = html.replace("</head>", '<link rel="stylesheet" href="/companion.css">'
-                                '<script defer src="/rating-sync.js"></script><script defer src="/companion.js"></script></head>')
+                                '<script defer src="/rating-sync.js"></script><script defer src="/journal.js"></script><script defer src="/companion.js"></script></head>')
             return self.reply(html.encode(), mime="text/html; charset=utf-8")
         elif self.path in ("/companion.js", "/companion.css"):
             mime = "text/css" if self.path.endswith(".css") else "text/javascript"

@@ -152,7 +152,7 @@ function openDesk(view={tab:'marks',q:'',kind:'',id:'',limit:40}){
       view.scroll=list.scrollTop;
       if(btn.dataset.open==='card')return quoteCard(b,m,back);
       if(btn.dataset.open==='edit')return modal('Bookmark note',field('Note','note',m.note,false),'Save',data=>{
-        m.note=data.get('note').trim();saved();back();return false;
+        m.note=data.get('note').trim();SharedJournal.change(b,'put',m);saved();back();return false;
       });
       jumpMark(b,m).catch(()=>toast('Audio restored. Reattach the EPUB to read along.'));
     };

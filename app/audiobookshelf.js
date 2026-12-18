@@ -126,7 +126,7 @@ const AbsShelf=(()=>{
     if(current()===b){recap=null;resetAudio();}
     Object.assign(b,point(remote));
     if(remote.pos>0&&!remote.done)b.handoff={from:'Audiobookshelf'};else delete b.handoff;
-    if(started(remote)){b.played=remote.played||Date.now();delete b.progressHidden;delete b.pausedAt;b.dnf=false;}
+    if(started(remote)){b.played=remote.played||Date.now();delete b.progressHidden;delete b.pausedAt;if(!SharedJournal.bound(b))b.dnf=false;}
     b.absBase=remote;delete b.absConflict;
   }
   async function read(config){
@@ -446,7 +446,7 @@ const AbsShelf=(()=>{
         ({added,updated}=updateCatalog(data,config,manual));
       }
       await sync(config);
-      if(active()===config)SharedRatings.sync();
+      if(active()===config){SharedRatings.sync();SharedJournal.sync();}
       config.last=Date.now();
       Edition.syncStatus(config);
       if(manual)saved();
@@ -469,6 +469,8 @@ const AbsShelf=(()=>{
       (config?'<label><input type="checkbox" id="absOnly"> Audiobookshelf only</label>'+
       '<label class="absMetadata"><input type="checkbox" id="absMetadata" aria-describedby="absMetaHint"> Use Audiobookshelf metadata</label>'+
       '<small id="absMetaHint">Replace local book details and custom covers on sync. Ratings, notes and shelves stay yours.</small>'+
+      '<label><input type="checkbox" id="absJournal"> Sync bookmarks, notes and DNF via Pi Companion</label>'+
+      '<small id="journalHint"></small>'+
       '<label><input type="checkbox" id="absRatings"> Sync ratings via Pi Companion</label>'+
       '<small>Shares your account token and ratings with Companion on port 46328 over home HTTP. Use only on a trusted network.</small>'+
       '<div class="absActions"><button class="secondary" id="reviewRatings" hidden>Review ratings</button><button class="primary" id="absNow">Sync now</button><button class="secondary" id="absReview">Review positions</button><button class="secondary" id="absDates">Review dates</button><button id="absUndo">Roll back</button></div>':
@@ -523,7 +525,7 @@ const AbsShelf=(()=>{
           return false;
         });
     };
-    SharedRatings.bind();
+    SharedRatings.bind();SharedJournal.bind();
     $('absNow').onclick=()=>refresh(true);
     $('absReview').hidden=!n;$('absReview').textContent='Review positions ('+n+')';
     $('absReview').onclick=review;

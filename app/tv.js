@@ -142,10 +142,10 @@ function list(focus){
   const query=compact.matches?$('findBook').value.trim().toLocaleLowerCase():'';
   for(const b of books){
     if(query&&![b.title,b.author,b.narrator,b.series].join(' ').toLocaleLowerCase().includes(query))continue;
-    if(filter&&(!b.pos||b.done))continue;
+    if(filter&&(!b.pos||b.done||b.dnf))continue;
     const btn=document.createElement('button'),title=document.createElement('b'),detail=document.createElement('small');
     title.textContent=b.title;
-    detail.textContent=(b.done?'Finished':b.pos?Math.floor(b.pos/10/b.duration)+'% · '+clock(b.pos/1000):clock(b.duration))+' · '+(b.author||'Unknown author');
+    detail.textContent=(b.dnf?'DNF':b.done?'Finished':b.pos?Math.floor(b.pos/10/b.duration)+'% · '+clock(b.pos/1000):clock(b.duration))+' · '+(b.author||'Unknown author');
     const cover=art(b);
     if(b.pos>0&&!b.done){
       const progress=document.createElement('progress');
@@ -555,7 +555,7 @@ document.addEventListener('pointerdown',clearRemoteFocus);
 document.addEventListener('focusin',clearRemoteFocus);
 document.addEventListener('keydown',e=>{
   const k=e.key,active=document.activeElement;
-  if(direct&&screen==='pairing')return;
+  if(active?.closest('dialog')||direct&&screen==='pairing')return;
   if(screen==='missing'||active===$('parts')||active===$('speedChoice')||active===$('findBook'))return;
   if(screen==='pairing'&&(/^[0-9]$/.test(k)||k==='Backspace')){e.preventDefault();key(k==='Backspace'?'⌫':k);return;}
   const back=['Escape','Backspace','GoBack','BrowserBack'].includes(k)||e.keyCode===10009;

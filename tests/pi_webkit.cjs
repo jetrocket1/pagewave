@@ -423,6 +423,33 @@ const assert = require('node:assert/strict');
       event('pointerdown',0,0);event('pointerup',dx,dy);
     },[x,y]);
     await page.emulateMedia({reducedMotion:'reduce'});
+    // The multitrack playback fixture uses fake IDs. Send its journal
+    // requests to the corresponding real alias on the isolated Pi server.
+    const realId=await page.evaluate(async()=>(await (await request('/books/owner')).json())[0].id);
+    const mapping=async route=>{
+      const body=route.request().postDataJSON();
+      if(body.action!=='journal')return route.continue();
+      body.books=body.books.map(([,rev])=>[realId,rev]);
+      return route.continue({postData:JSON.stringify(body)});
+    };
+    await page.route('**/journey',mapping);
+    await page.click('#myMarks');
+    const journalPress=name=>page.locator('#journalSheet').getByRole('button',{name,exact:true}).click();
+    await journalPress('Add bookmark');
+    await page.fill('#journalSheet input','Keep this thought');
+    await journalPress('Save bookmark');
+    const synced=()=>page.waitForFunction(()=>!JSON.parse(localStorage.getItem('pagewave.journal.'+selected.id))?.pending?.length);
+    await synced();
+    await journalPress('Edit');
+    await page.fill('#journalSheet input','Revised thought');
+    await journalPress('Save bookmark');await synced();
+    await journalPress('Mark as DNF');await synced();
+    assert(await page.evaluate(()=>selected.dnf));
+    await journalPress('Undo DNF');await synced();
+    await journalPress('Delete');await journalPress('Delete everywhere');await synced();
+    assert(await page.evaluate(()=>!selected.dnf&&!selected.marks.length));
+    await journalPress('Done');await page.unroute('**/journey',mapping);
+    console.log('PASS Companion add, edit, delete, DNF and undo with Pi receipts');
     const before=await page.evaluate(()=>audio.currentTime);
     await swipe('.jacket',24,0);
     await swipe('.jacket',85,85);

@@ -1035,6 +1035,7 @@ async function addBookmark(note=''){
   if(!book(b.id))return;
   (b.bookmarks??=[]).push(mark);
   b.bookmarks.sort((a,b)=>a.at-b.at);
+  SharedJournal.change(b,'put',mark);
   if(current()===b&&!playerInfo.hidden)updateBookOverview(b);
   saved();
   toast((mark.excerpt?'Passage and audio saved':'Audio bookmark saved')+' · '+clock(at));
@@ -1048,7 +1049,7 @@ function showMarks(b){
       '<button type="button" class="icon" data-do="noteMark" title="Edit note">'+icon('edit')+'</button>'+
       '<button type="button" class="icon" data-do="deleteMark" title="Remove bookmark">'+icon('trash')+'</button></div>').join(''):
       '<p>Use the bookmark button in the player or press Ctrl+B. Select a passage in the reader first to save those words.</p>';
-  modal('Bookmarks','<div class="bookmarks"><h3>'+esc(b.title)+'</h3>'+list+'</div><div class="actions"><button type="button" class="secondary" data-do="desk">'+icon('search')+'Search all bookmarks</button></div>');
+  modal('Bookmarks','<div class="bookmarks" data-id="'+b.id+'"><h3>'+esc(b.title)+'</h3>'+list+'</div><div class="actions"><button type="button" class="secondary" data-do="desk">'+icon('search')+'Search all bookmarks</button></div>');
 }
 async function jumpMark(b,mark){
   dialog.close();
@@ -1089,10 +1090,10 @@ function featureAction(action,el,b){
     case 'marks':showMarks(b);break;
     case 'jumpMark':jumpMark(b,mark).catch(()=>toast('Audio restored. Reattach the EPUB to read along.'));break;
     case 'noteMark':modal('Bookmark note',field('Note','note',mark.note,false),'Save',data=>{
-      mark.note=data.get('note').trim();saved();showMarks(b);return false;
+      mark.note=data.get('note').trim();SharedJournal.change(b,'put',mark);saved();showMarks(b);return false;
     });break;
     case 'deleteMark':modal('Remove bookmark?','<p>'+clock(mark.at)+' · '+esc(mark.chapter)+'</p>','Remove',()=>{
-      b.bookmarks=b.bookmarks.filter(m=>m!==mark);saved();showMarks(b);return false;
+      b.bookmarks=b.bookmarks.filter(m=>m!==mark);SharedJournal.change(b,'delete',mark);saved();showMarks(b);return false;
     });break;
     default:return false;
   }

@@ -144,7 +144,7 @@ class Connect {
     }
     static Book lead(List<Book> books){
         Book best=null;
-        for(Book b:books)if(!b.done&&b.pos>0&&(best==null||best.played<b.played))best=b;
+        for(Book b:books)if(!b.done&&!b.source.optBoolean("dnf")&&b.pos>0&&(best==null||best.played<b.played))best=b;
         if(best!=null)return best;
         Book finished=null;
         for(Book b:books)if(b.done&&b.source.has("volume")&&(finished==null||b.played>finished.played))finished=b;

@@ -856,6 +856,8 @@ sealed class Sources {
             content.Headers.ContentType.CharSet=null;
             using(var req=await Request(a,"api/me",content)){
                 req.RequestUri=new Uri("http://"+host+":46328/native-journey");
+                // Companion accepts a small, length-delimited POST without a 100-continue handshake.
+                req.Headers.ExpectContinue=false;
                 using(var stop=new CancellationTokenSource(TimeSpan.FromSeconds(9)))
                 using(var res=await http.SendAsync(req,stop.Token)){
                     Success(res);

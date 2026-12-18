@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v8.0.0/Pagewave-8.0.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v8.0.1/Pagewave-8.0.1-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v8.0.0/Pagewave-8.0.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
@@ -56,6 +56,8 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**[v8.0.1 · Windows shared statistics](https://github.com/jetrocket1/pagewave/releases/tag/v8.0.1)** fixes a connection error when Windows sends listening statistics to Pi Companion. Keep Companion, Android and Fire TV on v8.0.0.
 
 **[v8.0.0 · Reading journey](docs/reading-journey.md)** · Explore your listening year with interactive charts, series forecasts, a timeline of covers and a reading universe. Compare new sessions across Windows, iPhone Companion, Android and Fire TV with optional local sharing on your Pi. [Download v8.0.0](https://github.com/jetrocket1/pagewave/releases/tag/v8.0.0).
 

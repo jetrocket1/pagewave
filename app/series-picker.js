@@ -41,7 +41,10 @@ const SeriesPicker=(()=>{
       const ask=()=>api({action,...params,...fields});
       let reply=await search(action,ask,live,()=>{status.textContent='Waiting for Wizarrd…';});
       const ticket=reply.ticket||fields.ticket,limit=Date.now()+600000;
+      const label=status.textContent;
       while(live()&&['searching','sending'].includes(reply.state)){
+        if(reply.stage&&reply.state==='searching')status.textContent=label+' · '+reply.seconds+'s'+
+          (reply.ahead?' · '+reply.ahead+' ahead':'')+(reply.sources||[]).map(s=>' · '+s.name+': '+s.status).join('');
         if(!ticket||Date.now()>limit)throw Error();
         await new Promise(resolve=>setTimeout(resolve,1300));
         if(!live())throw Error();

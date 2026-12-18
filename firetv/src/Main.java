@@ -27,7 +27,8 @@ public final class Main extends Activity {
     private SharedPreferences prefs;
     private Connect pc;
     private MissingBooks requests;
-    private void missingBooks(boolean find){
+    private void missingBooks(boolean find){missingBooks(find,false);}
+    private void missingBooks(boolean find,boolean diagnostics){
         if(dashboardHost()==null||requests!=null)return;
         begin(Screen.REQUESTS,"");
         stage.removeAllViews();
@@ -38,7 +39,7 @@ public final class Main extends Activity {
             if(entry!=null&&!phone)entry.requestFocus();
         });
         stage.addView(requests.root);
-        requests.open(find);
+        requests.open(find,diagnostics);
     }
     private FrameLayout stage;
     float scale;
@@ -340,13 +341,14 @@ public final class Main extends Activity {
     }
     private void tvSettings(){
         List<String> actions=new ArrayList<>(Arrays.asList("Personalise","My passport","Refresh library"));
-        if(dashboardHost()!=null)actions.add("Server dashboard");
+        if(dashboardHost()!=null){actions.add("Server dashboard");actions.add("Search health");}
         if(pc.listeners.size()>1)actions.add("Switch profile");
         actions.add("Disconnect");
         tvMenu("Settings",actions.toArray(new String[0]),i->{
             switch(actions.get(i)){
                 case "Personalise":preferences();break;
                 case "Server dashboard":serverDashboard();break;
+                case "Search health":missingBooks(true,true);break;
                 case "My passport":passport();break;
                 case "Refresh library":coverCheckAt=0;load();break;
                 case "Switch profile":pickListener(pc);break;

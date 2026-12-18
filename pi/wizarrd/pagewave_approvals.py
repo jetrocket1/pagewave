@@ -23,7 +23,7 @@ TTL = 600
 # Keep slow source lookups off the catalogue workers. Only read jobs enter
 # these bounded queues. An approval still runs exactly once under its ticket.
 CATALOGUE = ThreadPoolExecutor(max_workers=2, thread_name_prefix="catalogue")
-RECORDINGS = ThreadPoolExecutor(max_workers=1, thread_name_prefix="recordings")
+RECORDINGS = ThreadPoolExecutor(max_workers=2, thread_name_prefix="recordings")
 MAX_RESULTS = 40
 MAX_PENDING = 6
 
@@ -59,7 +59,212 @@ def acceptable(hit):
             and 0 < (hit.get("size") or 0) <= 4 * 1024**3)
 
 
+# A source owns only its own query. Results are scored and authorised by
+# the existing worker, never by the HTTP client or the UI.
+SOURCES = ThreadPoolExecutor(max_workers=4, thread_name_prefix="indexer")
+LIMIT = 90
+FAILED = {"timeout", "limited", "unavailable", "paused", "network", "auth", "failed"}
+
+
+def progress(job, **fields):
+    with LOCK:
+        if not active(job):
+            return False
+        job.update(fields)
+        return True
+
+
+def active(job):
+    return job["state"] == "searching" and time.monotonic() < job["deadline"]
+
+
+def reason(exc):
+    try:
+        import httpx
+    except ImportError:
+        return "unavailable"
+    code = getattr(getattr(exc, "response", None), "status_code", None)
+    if code in (401, 403):
+        return "auth"
+    if code == 429:
+        return "limited"
+    if isinstance(exc, (TimeoutError, httpx.TimeoutException)):
+        return "timeout"
+    if isinstance(exc, httpx.NetworkError):
+        return "network"
+    return "unavailable"
+
+
+def service_check():
+    # Query only the configured local manager. Never return upstream text,
+    # indexer configuration, URLs, credentials or HTTP headers.
+    started = time.monotonic()
+    try:
+        import httpx
+        config = torrent.config
+        response = httpx.get(config.PROWLARR_URL+"/api/v1/indexerstatus", timeout=3,
+                             headers={"X-Api-Key":config.secret("PROWLARR_API_KEY")})
+        status = response.raise_for_status().json()
+        if not isinstance(status, list):
+            raise ValueError()
+        state = "online" if config.TORRENT_INDEXER_IDS else "unconfigured"
+    except Exception as exc:
+        state = reason(exc)
+    path = Path("/data/pagewave-search/vpn")
+    vpn = "unknown"
+    try:
+        if 0 <= time.time()-path.stat().st_mtime < 120:
+            value = path.read_text()[:16].strip()
+            if value in ("healthy","unhealthy","starting","offline"):
+                vpn = value
+    except (OSError, ValueError):
+        pass
+    return dict(manager=state, latency=int(1000*(time.monotonic()-started)), vpn=vpn)
+
+
+def lookup(job, ident, queries, enough):
+    import httpx
+    started = time.monotonic()
+    def mark(state, count=0, attempt=0):
+        with LOCK:
+            if active(job):
+                job["sources"][ident].update(status=state, count=count, attempt=attempt,
+                                             ms=int(1000*(time.monotonic()-started)))
+    found = {}
+    try:
+        with httpx.Client(timeout=30, headers={"X-Api-Key": torrent.config.secret("PROWLARR_API_KEY")}) as client:
+            for attempt, term in enumerate(queries[:3], 1):
+                if not active(job):
+                    break
+                if ident in torrent.config.TORRENT_PACED_IDS:
+                    mark("pacing", len(found), attempt)
+                    if torrent._slot():
+                        mark("limited", len(found), attempt)
+                        break
+                if not active(job):
+                    break
+                mark("waiting", len(found), attempt)
+                response = client.get(torrent.config.PROWLARR_URL+"/api/v1/search",
+                                      params={"query": term, "indexerIds": [ident], "categories": [3030]},
+                                      timeout=max(1, min(40, job["deadline"]-time.monotonic())))
+                rows = response.raise_for_status().json()
+                if not isinstance(rows, list):
+                    raise ValueError()
+                for raw in rows:
+                    if not active(job):
+                        break
+                    if (raw.get("protocol") != "torrent" or raw.get("indexerId") != ident or
+                            not raw.get("guid") or not raw.get("title")):
+                        continue
+                    torrent.remember(raw)
+                    found.setdefault(raw["guid"], dict(guid=raw["guid"], source="audiobookbay",
+                        title=raw["title"], indexer=job["sources"][ident]["name"], size=raw.get("size"),
+                        age_days=raw.get("age"), grabs=raw.get("grabs"), seeders=raw.get("seeders"),
+                        info_url=raw.get("infoUrl")))
+                if found and enough(list(found.values())):
+                    break
+        if job["sources"][ident]["status"] != "limited":
+            mark("done", len(found))
+    except Exception as exc:
+        mark(reason(exc), len(found))
+    return list(found.values())
+
+
+def recordings(job, book, siblings, enough):
+    import re
+    from concurrent.futures import wait, FIRST_COMPLETED
+    ids = list(dict.fromkeys(torrent.config.TORRENT_INDEXER_IDS))
+    if not ids:
+        return dict(state="failed",issue="unavailable")
+    progress(job, stage="prowlarr")
+    locked = torrent.locks()
+    retry = job.get("retry")
+    sources = {}
+    for i in ids:
+        if not active(job):
+            return {}
+        label = str(torrent.name(i))
+        if not re.fullmatch(r"[\w .()&+-]{1,60}", label) or re.search(r"[\w-]{24,}", label):
+            label = "Indexer "+str(i)
+        sources[i] = dict(name=label, status="paused" if i in locked else "queued", ms=0, count=0)
+    if retry:
+        sources.update({i:dict(row) for i,row in retry.items() if i in ids and row["status"]=="done"})
+    if not progress(job, stage="sources", sources=sources):
+        return {}
+    queries = search.usenet.abb_queries(book)
+    # Purge stale indexer rows using the same retention as the built-in search.
+    for guid, (stamp, _) in list(getattr(torrent, "_releases", {}).items()):
+        if time.time()-stamp > 3600:
+            torrent._releases.pop(guid,None)
+    pending = {SOURCES.submit(lookup, job, i, queries, enough): i for i in ids if sources[i]["status"]=="queued"}
+    hits = dict(job.get("saved", {}))
+    choices, rows = {}, []
+    while active(job):
+        if pending:
+            done, _ = wait(pending, timeout=.3, return_when=FIRST_COMPLETED)
+            if not done:
+                continue
+            for future in done:
+                ident = pending.pop(future)
+                for hit in future.result():
+                    hits.setdefault(hit["guid"], hit)
+        progress(job, stage="scoring")
+        results = list(hits.values())
+        for hit in results:
+            hit.update(search.scoring.score(book, hit, siblings))
+        search._mark_blocked(book["id"], results)
+        choices, rows = {}, []
+        for hit in sorted(results, key=search._rank):
+            if not acceptable(hit) or not torrent.known(hit["guid"]):
+                continue
+            choice = secrets.token_hex(16)
+            choices[choice] = hit
+            rows.append(dict(choice=choice, title=str(hit["title"])[:360],
+                             source=str(hit.get("indexer") or "Torrent")[:96],
+                             size=int(hit["size"]), confident=hit["verdict"] == "sicher"))
+            if len(rows) >= 40:
+                break
+        progress(job, stage="sources" if pending else "scoring", rows=rows, choices=choices,
+                 saved=dict(hits))
+        if not pending:
+            break
+    for future in pending:
+        future.cancel()
+    return dict(state="ready", choices=choices, rows=rows, partial=any(
+        s["status"]!="done" for s in sources.values()))
+
+
+def expire(job, now):
+    if job["state"]=="searching" and now >= job.get("deadline", float("inf")):
+        for row in job.get("sources", {}).values():
+            if row["status"] not in FAILED | {"done"}:
+                row["status"]="timeout"
+        job.update(state="ready" if job.get("rows") else "timeout", partial=True,
+                   finished=now, until=now+TTL)
+
+
+def snapshot(job):
+    result={k:job[k] for k in ("state","rows","partial","issue") if k in job}
+    if "created" not in job:
+        return result
+    stage=job.get("stage", "queued") if job["state"]=="searching" else job["state"]
+    before=sum(1 for other in JOBS.values() if other["state"]=="searching" and
+               ("query" in other)==("query" in job) and other.get("created",0)<job["created"])
+    result.update(stage=stage, ahead=before if stage=="queued" else 0,
+                  seconds=int(job.get("finished",time.monotonic())-job["created"]),
+                  sources=[dict(s) for s in job.get("sources",{}).values()])
+    if job["state"]=="searching":
+        result["rows"]=[{k:v for k,v in row.items() if k!="choice"} for row in job.get("rows",[])]
+    return result
+
+
 def worker(job, release=None):
+    if release is None:
+        with LOCK:
+            expire(job, time.monotonic())
+            if not active(job):
+                return
+            job["stage"]="catalogueSearch" if "query" in job else "checking"
     try:
         single = job.get("single")
         if single:
@@ -82,33 +287,26 @@ def worker(job, release=None):
         else:
             # Read the configured torrent sources only. Do not run an automation
             # task or change the results used by scheduled searches.
+            rejected = set(search.rejected_reasons(book["id"]))
+            takes = search.wrong_takes(book["id"])
             def enough(rows):
-                return search._sure_single(book, siblings, rows, set(search.rejected_reasons(book["id"])),
-                                           search.wrong_takes(book["id"]))
-            hits, warnings, _ = search._ask("audiobookbay", book, enough=enough)
-            for hit in hits:
-                hit.update(search.scoring.score(book, hit, siblings))
-            search._mark_blocked(book["id"], hits)
-            choices = {}
-            rows = []
-            for hit in sorted(hits, key=search._rank):
-                if not acceptable(hit) or not torrent.known(hit["guid"]):
-                    continue
-                choice = secrets.token_hex(16)
-                choices[choice] = hit
-                rows.append(dict(choice=choice, title=str(hit["title"])[:360],
-                                 source=str(hit.get("indexer") or "Torrent")[:96],
-                                 size=int(hit["size"]), confident=hit["verdict"] == "sicher"))
-                if len(rows) >= 40:
-                    break
-            update = dict(state="ready", choices=choices, rows=rows, partial=bool(warnings))
+                return search._sure_single(book, siblings, rows, rejected, takes)
+            update = recordings(job, book, siblings, enough)
     except (Changed, LookupError):
         update = {"state": "changed"}
-    except Exception:
+    except Exception as exc:
         # Never expose upstream errors, source URLs or credentials.
-        update = {"state": "uncertain" if release is not None else "failed"}
+        update = {"state": "uncertain" if release is not None else "failed", "issue":reason(exc)}
     with LOCK:
-        job.update(update, until=time.monotonic()+TTL)
+        now=time.monotonic()
+        expire(job, now)
+        if release is not None or job["state"]=="searching":
+            if update.get("state")=="ready" and job["book"]:
+                for prior in JOBS.values():
+                    if (prior is not job and prior["book"]==job["book"] and prior["user"]==job["user"]
+                            and prior["state"]=="ready"):
+                        prior.update(state="changed",choices={},rows=[])
+            job.update(update, finished=now, until=now+TTL)
 
 
 # Read snapshots only. Wizarrd's normal torrent tracker may stop completed
@@ -257,7 +455,7 @@ def start_search(job, fingerprint, parent=None):
     # progress, an approval receipt, or the catalogue this selection came from.
     if len(JOBS) >= MAX_RESULTS:
         candidates = [key for key, old in JOBS.items() if key != parent and
-                      old["state"] in ("catalogue", "ready", "failed", "changed")]
+                      old["state"] in ("catalogue", "ready", "failed", "changed", "timeout", "cancelled")]
         if not candidates:
             return dict(state="busy")
         del JOBS[min(candidates, key=lambda key: JOBS[key]["until"])]
@@ -265,6 +463,8 @@ def start_search(job, fingerprint, parent=None):
     job["fingerprint"] = fingerprint
     JOBS[ticket] = job
     try:
+        now=time.monotonic()
+        job.update(created=now,deadline=now+LIMIT,stage="queued")
         (CATALOGUE if catalogue else RECORDINGS).submit(worker, job)
     except RuntimeError:
         del JOBS[ticket]
@@ -295,8 +495,25 @@ def handle(msg, user):
     if op in ("reviewImport", "approveImport", "importStatus"):
         from . import pagewave_imports
         return pagewave_imports.handle(msg, user)
+    if op == "searchHealth":
+        service=service_check()
+        with LOCK:
+            recent=[]
+            now=time.monotonic()
+            for job in reversed(list(JOBS.values())):
+                expire(job,now)
+                if job["user"] != user or "created" not in job or job["until"] <= now:
+                    continue
+                info=snapshot(job)
+                info.pop("rows",None)
+                info.update(kind="Catalogue" if "query" in job else "Recordings",
+                            age=int(now-job["created"]))
+                recent.append(info)
+            return dict(state=op,rows=recent[:12],**service)
     book_id = int(msg["book"])
     solo = op in ("catalogue", "recordings", "singleStatus", "approveSingle")
+    if op in ("retrySources","stopSearch"):
+        solo=book_id==0
     if (book_id < 1 and not solo) or (solo and book_id != 0):
         raise Changed()
     if op in pagewave_controls.ACTIONS:
@@ -304,6 +521,7 @@ def handle(msg, user):
     with LOCK:
         now = time.monotonic()
         for key in list(JOBS):
+            expire(JOBS[key], now)
             if JOBS[key]["until"] <= now and JOBS[key]["state"] not in ("sending", "searching"):
                 del JOBS[key]
         if op in ("catalogue", "recordings"):
@@ -330,7 +548,7 @@ def handle(msg, user):
             for key, job in JOBS.items():
                 if (job["user"] == user and job["book"] == book_id and job["identity"] == identity(book)
                         and job["state"] == "ready" and job["rows"]):
-                    return dict(state="ready", ticket=key, rows=job["rows"], partial=job["partial"])
+                    return dict(snapshot(job),ticket=key)
             for key, job in JOBS.items():
                 if job["state"] == "sending" and job["book"] == book_id:
                     if job["user"] == user:
@@ -342,6 +560,19 @@ def handle(msg, user):
         job = JOBS.get(msg["ticket"])
         if not job or job["user"] != user or job["book"] != book_id:
             raise Changed()
+        if op=="stopSearch":
+            if job["state"]=="searching":
+                job.update(state="cancelled",finished=now,until=now+TTL,rows=[],choices={})
+            return snapshot(job)
+        if op=="retrySources":
+            if job["state"] not in ("ready","timeout","failed") or not job.get("partial") and job["state"]=="ready":
+                raise Changed()
+            retry={k:job[k] for k in ("user","book","query","identity","single") if k in job}
+            retry.update(state="searching",until=now+1200,retry=job.get("sources"),
+                         saved={g:dict(h) for g,h in job.get("saved",{}).items()})
+            if retry.get("single") and singles.duplicate(retry["single"]):
+                raise Changed()
+            return start_search(retry,job["fingerprint"],msg["ticket"])
         if op in ("approve", "approveSingle"):
             if job["state"] != "ready" or msg["choice"] not in job["choices"]:
                 raise Changed()
@@ -357,7 +588,7 @@ def handle(msg, user):
             threading.Thread(target=worker, args=(job, selected), daemon=True).start()
         elif op not in ("poll", "singleStatus"):
             raise Changed()
-        return {k: job[k] for k in ("state", "rows", "partial") if k in job}
+        return snapshot(job)
 
 
 def sign(data):

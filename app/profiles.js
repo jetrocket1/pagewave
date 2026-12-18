@@ -43,7 +43,7 @@ if(typeof module!=='undefined')module.exports=Profiles;
 
 let household,listener,switchingListener=false;
 const ownerActive=()=>!!listener&&listener===household.owner;
-const ownerTools=new Set('add files folder scan folders connections serverDashboard seriesView wizFind wizTransfer wizPair wizImport wizSearch wizSeriesSearch wizOpen wizReload wizLink wizForget libraryTools downloads storage offline relink edit remove findCover attach sharePanel'.split(' '));
+const ownerTools=new Set('add files folder scan folders connections serverDashboard seriesView wizHealth wizFind wizTransfer wizPair wizImport wizSearch wizSeriesSearch wizOpen wizReload wizLink wizForget libraryTools downloads storage offline relink edit remove findCover attach sharePanel'.split(' '));
 function allowedAction(action){
   return !!listener&&(ownerActive()||!ownerTools.has(action));
 }
@@ -194,7 +194,7 @@ async function switchListener(id){
   if(scanning||busy||downloading.size||attachTo&&calls.size)return listenerMessage('Please wait for the current library operation to finish.');
   switchingListener=true;
   try{
-    if(listener){audio.pause();remember();rememberReading();endSession();}
+    if(listener){BookRequests.endSession();audio.pause();remember();rememberReading();endSession();}
     const contents=JSON.stringify(profileSnapshot());
     listenerMessage('Opening profile…');
     await call('switchListener',{listener:id,contents});

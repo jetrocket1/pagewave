@@ -66,6 +66,13 @@ class Bridge:
 
     def run(self, user, msg):
         op = msg["action"]
+        if op=="searchHealth":
+            return self.signed(op)
+        if op in ("stopSearch","retrySources"):
+            ticket=msg["ticket"]
+            if not isinstance(ticket,str) or not re.fullmatch("[0-9a-f]{32}",ticket):
+                raise ValueError()
+            return self.signed(op,book=int(msg.get("book",0)),ticket=ticket)
         if op in ("gaps", "activity"):
             rows = self.visible(user, op)
             for row in rows:

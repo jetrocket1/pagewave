@@ -29,8 +29,51 @@ const BookRequests=(()=>{
   }
   // Only query strings go to local storage. Results and server choices stay
   // in this page's memory, scoped to the current signed-in catalogue owner.
+  const stages={online:'Online',unconfigured:'No indexers configured',queued:'Waiting in queue',checking:'Checking book details',catalogueSearch:'Searching Audible',
+    prowlarr:'Checking Prowlarr',sources:'Checking recording sources',scoring:'Checking editions',
+    ready:'Results ready',catalogue:'Catalogue ready',limited:'Rate limited',auth:'Sign-in required',
+    network:'Connection failed · check network or VPN',timeout:'Timed out',paused:'Paused by Prowlarr',
+    unavailable:'Unavailable',failed:'Search failed',done:'Finished',pacing:'Waiting for rate limit',
+    waiting:'Waiting for reply',cancelled:'Cancelled',changed:'Selection changed'};
+  function describe(info){
+    const line=node('div',null,'rqTrace');
+    line.append(node('strong',join([stages[info.issue||info.stage]||'Contacting Wizarrd',
+      info.ahead?info.ahead+' ahead':'',info.seconds!=null?info.seconds+'s':''])));
+    for(const s of info.sources||[]){
+      const row=node('div',null,'rqSource');
+      row.append(node('strong',s.name),node('small',join([stages[s.status]||'Checking',
+        s.attempt?'Attempt '+s.attempt:'',s.count?s.count+' candidates':'',s.ms?Math.round(s.ms/100)/10+'s':''])));
+      line.append(row);
+    }
+    return line;
+  }
+  const background=new Set();
+  function later(label,resume){
+    const b=button(label,()=>{if(document.querySelector('dialog[open]'))return;
+      b.remove();background.delete(b);resume();},true);
+    let rack=document.querySelector('.rqRack');
+    if(!rack){rack=node('div',null,'rqRack');rack.setAttribute('aria-live','polite');document.body.append(rack);}
+    background.add(b);rack.append(b);return b;
+  }
+  function health(dialog,request){
+    const root=node('section',null,'rqSheet'),head=node('div',null,'rqHead'),list=node('div');
+    head.append(node('h2','Search health'),button('Close',()=>dialog.close()));
+    const refresh=button('Refresh',async()=>{
+      refresh.disabled=true;list.textContent='Checking Wizarrd…';
+      try{
+        const data=await request({action:'searchHealth'});
+        if(!Array.isArray(data.rows))throw Error();
+        list.replaceChildren(node('p',data.rows.length?'Recent searches · last 10 minutes':'No recent searches. Search for a book to check your sources.'));
+        if(data.manager)list.prepend(node('p',join(['Prowlarr',stages[data.manager]||data.manager,data.latency+' ms',
+          data.vpn&&data.vpn!=='unknown'?'VPN '+data.vpn:'VPN status unavailable'])));
+        for(const row of data.rows)list.append(node('h3',row.kind+' · '+Math.floor(row.age/60)+' min ago'),describe(row));
+      }catch{list.textContent='Check the Wizarrd connection and install its Pagewave 8.1 update.';}
+      finally{refresh.disabled=false;}
+    });
+    root.append(head,refresh,list);dialog.replaceChildren(root);dialog.showModal();refresh.click();
+  }
   let session;
-  function endSession(){session=null;}
+  function endSession(){session=null;for(const b of background)b.remove();background.clear();}
   function openCatalogue(dialog,scope,request,done,seriesAction){
     if(!scope)return;
     if(session?.scope!==scope){
@@ -130,6 +173,7 @@ const BookRequests=(()=>{
       const rows=catalogue?.rows||[];
       draw(searchForm(),node('small','Search any series, even one you haven’t started. Wizarrd sends your query to the Audible catalogue.'));
       recent();
+      panel.append(button('Search health',()=>health(dialog,request)));
       if(!catalogue){panel.querySelector('input').focus();return;}
       if(memory)memory.recording=null;
       if(!fresh())panel.append(status('Saved results. Search again to refresh the choices.'));
@@ -155,22 +199,31 @@ const BookRequests=(()=>{
       }
       view='booksTop';panel.scrollTop=memory?.booksTop||0;
     }
+    function retry(result){
+      return button('Retry failed sources',()=>run('retrySources',{ticket:result.ticket}));
+    }
     function releases(result){
       const back=button('Back to books',titles);
       const summary=book?entry(selected.title,join([selected.author,selected.narrator])):edition(selected);
       function list(){
         draw(...(book?[]:[back]),summary,status((result.rows.length?'Compare the recordings below.':'No matching recordings found.')+
           (result.partial?' Some sources didn’t respond.':'')));
+        if(result.sources?.length)panel.append(describe(result));
+        if(result.partial)panel.append(retry(result));
         if(!fresh())panel.append(status('These recording choices expired. Go back to books and search again.'));
         for(const r of result.rows){
           const detail=join([r.source,size(r.size),r.confident?'Strong match':'Check edition']);
           const reviewButton=button('Review',()=>{
             if(!fresh()){list();return;}
-            draw(summary,entry(r.title,detail),
+            draw(node('h3','Approve this download?'),summary,entry(r.title,detail),
               node('p','Torrents can upload while downloading. Only approve recordings you have permission to download and share. Review the import separately in Activity.'),
               button('Back to results',list),
               button('Approve download',()=>run(book?'approve':'approveSingle',{ticket:result.ticket,choice:r.choice}),true));
+            const controls=panel.querySelectorAll('button');
+            controls[controls.length-2].dataset.release='back';
+            controls[controls.length-1].dataset.release='approve';
           });
+          reviewButton.dataset.release='review';
           reviewButton.disabled=!fresh();
           panel.append(entry(r.title,detail,reviewButton));
         }
@@ -178,7 +231,7 @@ const BookRequests=(()=>{
       }
       list();
     }
-    function preview(result){
+    function importPreview(result){
       const d=result.details;
       draw(entry(d.title,join([d.author,d.narrator,d.series,d.volume&&'#'+d.volume])),
         entry(d.release,join([d.source,size(d.size),d.audio+' audio track'+(d.audio===1?'':'s'),d.files+' file'+(d.files===1?'':'s')])),
@@ -201,7 +254,7 @@ const BookRequests=(()=>{
       }
       busy=true;
       const committing=action.startsWith('approve');
-      const ask=(action,params)=>request({action,book:book?.book||0,...params});
+      const ask=(action,params)=>request({action,book:book?.book||0,...(book?.asin?{asin:book.asin}:{}),...params});
       const unknown='Check Activity before trying again. The server may have received your approval.';
       draw(status(({catalogue:'Searching the catalogue…',reviewImport:'Checking the recording…',
         approveImport:'Importing on your server…',approveSingle:'Sending approval…',approve:'Sending approval…'})[action]||
@@ -211,23 +264,61 @@ const BookRequests=(()=>{
           draw(status('Wizarrd is busy. Retrying your search automatically…'));
         });
         if(!active())return;
-        if(reply.state==='searching')draw(status(action==='catalogue'?'Searching the catalogue…':'Searching your sources…'));
+
         if(reply.state==='busy'&&['catalogue','recordings','start'].includes(action)){
           draw(status('Wizarrd is still busy. Your search hasn’t started yet.'),
             button('Retry search',()=>run(action,fields),true),
             ...(!book?[button('Back to search',titles)]:[]));
           return;
         }
-        const ticket=reply.ticket||fields.ticket,until=Date.now()+10*60*1000;
-        while(active()&&['searching','sending','checking','importing'].includes(reply.state)){
-          if(Date.now()>until)throw Error();
-          await new Promise(resolve=>setTimeout(resolve,1300));
-          if(!active())return;
-          reply=await ask(review?'importStatus':book?'poll':'singleStatus',{ticket});
+        let ticket=reply.ticket||fields.ticket;
+        const searching=['catalogue','recordings','start','retrySources'].includes(action);
+        const until=Date.now()+(searching?105000:600000);
+        let chip=null,stopped=false,trace,preview;
+        const live=()=>!stopped&&(chip?background.has(chip):active());
+        const label=action==='catalogue'||(!selected&&!book)?query:selected?.title||'Search';
+        const update=()=>{
+          trace.replaceChildren(describe(reply));preview.replaceChildren();
+          if(reply.rows?.length){
+            preview.append(node('strong',reply.rows.length+(reply.rows.length===1?' match so far':' matches so far')));
+            for(const hit of reply.rows.slice(0,6))preview.append(entry(hit.title,join([hit.source,size(hit.size)])));
+          }
+        };
+        if(searching&&reply.state==='searching'){
+          trace=node('div');preview=node('div');
+          const cancel=button('Cancel search',async()=>{
+            stopped=true;cancel.disabled=true;
+            try{await ask('stopSearch',{ticket});if(active())draw(status('Search closed.'),button('Return',book?close:titles));}
+            catch{if(active())draw(status('Could not confirm cancellation. No download was requested.'));}
+          });
+          const hide=button('Run in background',()=>{
+            chip=later('Searching · '+label,()=>{
+              if(memory)session=memory;
+              chip=null;dialog.replaceChildren(root);dialog.setAttribute('aria-label',heading.textContent);
+              dialog.showModal();panel.focus();
+            });
+            close();
+          },true);
+          const actions=node('div',null,'rqActions');
+          actions.append(hide,cancel);
+          draw(node('h3',label),trace,actions,preview);update();
         }
-        if(!active())return;
+        while(live()&&['searching','sending','checking','importing'].includes(reply.state)){
+          if(Date.now()>until){if(!searching)throw Error();reply={state:'timeout'};break;}
+          await new Promise(resolve=>setTimeout(resolve,chip?3000:1400));
+          if(!live())return;
+          try{reply=await ask(review?'importStatus':book?'poll':'singleStatus',{ticket});}
+          catch(e){if(!searching)throw e;reply={state:'offline'};}
+          if(trace&&live()&&reply.state==='searching')update();
+        }
+        if(!live())return;
+        if(chip&&memory){memory={...memory};}
+        if(chip)chip.textContent=(['ready','catalogue'].includes(reply.state)?'Results ready':'Check search')+' · '+label;
         reply.ticket=ticket;
-        if(reply.state==='catalogue'){
+        if(searching&&['timeout','offline','failed','cancelled'].includes(reply.state)){
+          draw(status(reply.state==='offline'?'Lost contact with Wizarrd. Check your connection.':stages[reply.state]),
+            describe(reply),...(['failed','timeout'].includes(reply.state)?[retry(reply)]:[]),button('Return',book?close:titles));
+        }else if(reply.state==='catalogue'){
           catalogue=reply;
           Object.assign(memory,{query,catalogue,until:Date.now()+600000,selected:null,recording:null,booksTop:0,hitsTop:0});
           titles();
@@ -236,7 +327,7 @@ const BookRequests=(()=>{
           if(memory)Object.assign(memory,{selected,recording:reply,hitsTop:0});
           releases(reply);
         }
-        else if(reply.state==='review')preview(reply);
+        else if(reply.state==='review')importPreview(reply);
         else if(['queued','imported'].includes(reply.state)){close();done(reply.state);}
         else{
           if(memory&&reply.state==='changed'){memory.until=0;memory.recording=null;}
@@ -251,5 +342,5 @@ const BookRequests=(()=>{
     }
     if(book)run(review?'reviewImport':'start');else if(memory?.recording&&fresh())releases(memory.recording);else titles();
   }
-  return {open,openCatalogue,endSession,node,button,join,size,search};
+  return {health,open,openCatalogue,endSession,node,button,join,size,search};
 })();

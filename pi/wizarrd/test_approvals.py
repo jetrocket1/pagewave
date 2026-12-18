@@ -19,7 +19,11 @@ book, _ = adapter.missing(book_id)
 msg = dict(op="start", book=book_id, asin=book["asin"] or "")
 calls = []
 hit = dict(title=book["title"], guid="test-only", indexer="Test source", source="audiobookbay", size=123456)
-search._ask = lambda *args, **kwargs: ([dict(hit)], [], [])
+torrent.config.TORRENT_INDEXER_IDS = [1]
+torrent.locks = lambda: {}
+torrent.name = lambda i: "Test source"
+search.usenet.abb_queries = lambda book: ["test"]
+adapter.lookup = lambda *args: [dict(hit)]
 search.scoring.score = lambda *args: dict(score=99, verdict="sicher", bundle=None, reasons=[])
 torrent.known = lambda guid: guid == hit["guid"]
 search.grab = lambda bid, selected, auto: calls.append((bid, selected["guid"], auto))

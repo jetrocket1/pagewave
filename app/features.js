@@ -547,94 +547,8 @@ const MissingBooks=(()=>{
   function releases(book){
     const group=groups().find(g=>g.books.some(b=>b.book===book&&b.status==='missing'));
     if(!group||!result.paired)return;
-    const item=group.books.find(b=>b.book===book),seq=request;
-    dialog.innerHTML='<section class="releaseSheet">'+dialogHeader('Find a recording')+
-      '<div class="releaseBook">'+cover(group.anchor)+'<div><small>'+esc(group.name)+(item.volume?' · #'+esc(item.volume):'')+
-      '</small><h3>'+esc(item.title)+'</h3><span>'+esc(item.author)+'</span></div></div>'+
-      '<div id="releaseResults" tabindex="-1"></div></section>';
-    dialog.showModal();
-    const panel=$('releaseResults');
-    const current=()=>seq===request&&bound===account()&&page==='series'&&dialog.open&&panel===$('releaseResults');
-    const btn=(action,label,primary=false)=>'<button class="'+(primary?'primary':'secondary')+'" data-release="'+action+'">'+label+'</button>';
-    const message=(text,controls='')=>{
-      panel.innerHTML='<p role="status">'+esc(text)+'</p><div class="actions">'+controls+'</div>';
-    };
-    let ticket='',rows=[],partial=false,selected=null,pending=false;
-    const details=r=>'<div class="releaseInfo"><strong>'+esc(r.title)+'</strong><span>'+esc(r.source)+' · '+diskSize(r.size)+' · '+
-      (r.confident?'Strong match':'Check edition')+'</span></div>';
-    function list(){
-      selected=null;
-      panel.innerHTML='<p role="status">'+rows.length+' recording'+(rows.length===1?'':'s')+' found'+
-        (partial?' · Some sources didn’t respond':'')+'</p><ul>'+rows.map((r,i)=>'<li>'+details(r)+btn(i,'Review')+'</li>').join('')+'</ul>'+
-        '<small>Results expire after 10 minutes. Only single recordings up to 4 GiB are shown. Match ratings are estimates.</small>';
-    }
-    function review(index){
-      selected=rows[index];
-      panel.innerHTML='<h3>Approve this download?</h3>'+details(selected)+
-        '<p>Wizarrd will send this recording to the download client on your server. When verification finishes, review the import in Activity.</p>'+
-        '<p>Torrents can upload while downloading. Only approve recordings you have permission to download and share.</p>'+
-        '<div class="actions">'+btn('back','Back to results')+btn('approve','Approve download',true)+'</div>';
-      panel.querySelector('button').focus();
-    }
-    async function run(approve){
-      if(pending||!current()||(approve&&!selected))return;
-      pending=true;
-      let submitted=approve;
-      message(approve?'Sending your approval…':'Searching your sources. You can close this window and select Search again to see the results. Matches stay available for 10 minutes.');
-      try{
-        const ask=action=>call('wizRelease',{...args(),book,asin:item.asin,action,ticket,choice:approve?selected.choice:''});
-        let reply=approve?await ask('approve'):await BookRequests.search('start',()=>ask('start'),current,
-          ()=>message('Wizarrd is busy. Retrying your search automatically…'));
-        if(!current())return;
-        if(reply.state==='searching')message('Searching your sources…');
-        const until=Date.now()+12*60*1000;
-        if(!approve)ticket=reply.ticket;
-        while(current()&&['searching','sending'].includes(reply.state)){
-          if(reply.state==='sending')submitted=true;
-          if(Date.now()>until)throw new Error('Search timed out. Try again later.');
-          await new Promise(resolve=>setTimeout(resolve,1800));
-          if(!current())return;
-          reply=await ask('poll');
-        }
-        if(!current())return;
-        if(reply.state==='ready'){
-          rows=reply.rows;partial=reply.partial;
-          if(rows.length)list();
-          else message(partial?'No matches yet. Some sources didn’t respond.':'No matching single recordings found. Try again after the next catalogue update.',btn('again','Search again'));
-        }else if(reply.state==='queued'){
-          dialog.close();view='activity';$('search').value='';load();
-          toast('Download queued. Review the import when it finishes.');
-        }else if(reply.state==='busy'){
-          message('Another request is running. Try again in a moment.',btn('again','Search again'));
-        }else if(reply.state==='changed'){
-          message('This choice has expired or the book has changed. Refresh your series before searching again.',btn('refresh','Refresh series'));
-        }else if(reply.state==='uncertain'||submitted){
-          message('Couldn’t confirm the download. Check Activity before trying again.',btn('activity','Check activity'));
-        }else message('Search failed. Check your server and sources, then try again.',btn('again','Search again'));
-      }catch(e){
-        if(current())message(submitted?'Couldn’t confirm the download. Check Activity before trying again.':e.message,
-          submitted?btn('activity','Check activity'):btn('again','Try again'));
-      }finally{
-        pending=false;
-        if(current()){dialog.scrollTop=0;panel.focus({preventScroll:true});}
-      }
-    }
-    panel.onclick=e=>{
-      const button=e.target.closest('[data-release]');
-      if(!button||pending||!current())return;
-      const key=button.dataset.release;
-      if(key==='approve')run(true);
-      else if(key==='again')run(false);
-      else if(key==='back'){
-        const index=rows.indexOf(selected);list();
-        panel.querySelector('[data-release="'+index+'"]').focus();
-      }else if(key==='activity'||key==='refresh'){
-        dialog.close();
-        if(key==='activity'){view='activity';$('search').value='';}
-        load();
-      }else if(rows[key])review(key);
-    };
-    run(false);
+    const item=group.books.find(b=>b.book===book);
+    BookRequests.open(dialog,seriesApi(bound),()=>{openActivity();toast('Download queued. Review the import in Activity.');},item);
   }
   const pendingTransfers=new Set();
   function transferButtons(b){
@@ -717,6 +631,7 @@ const MissingBooks=(()=>{
   function action(name,el){
     if(!ownerActive())return;
     if(name==='wizTransfer')manageTransfer(el);
+    if(name==='wizHealth')return BookRequests.health(dialog,seriesApi(account()));
     if(name==='wizFind')return findBook();
     if(name==='wizPair')pair();
     if(name==='wizImport')reviewImport(el.dataset.book);
@@ -1018,7 +933,7 @@ function featureAction(action,el,b){
   const id=el.closest('[data-mark]')?.dataset.mark;
   const mark=id&&b?.bookmarks?.find(m=>m.id===id);
   switch(action){
-    case 'wizFind':case 'wizTransfer':case 'wizPair':case 'wizImport':case 'wizSearch':case 'wizSeriesSearch':case 'seriesView':case 'wizOpen':case 'wizReload':case 'wizLink':case 'wizForget':
+    case 'wizHealth':case 'wizFind':case 'wizTransfer':case 'wizPair':case 'wizImport':case 'wizSearch':case 'wizSeriesSearch':case 'seriesView':case 'wizOpen':case 'wizReload':case 'wizLink':case 'wizForget':
       MissingBooks.action(action,el);break;
     case 'desk':openDesk();break;
     case 'plan':listeningPlan(b);break;

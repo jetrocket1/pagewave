@@ -25,7 +25,11 @@ audible.search = lambda q, lang: [item, dict(volume, asin="B0000000ZV", title="L
     dict(volume, asin="B0000000ZT", title="Firelight", sequence="11",series_all=None,release_date="2999-01-01")]
 hit = dict(title="An Amber Window - Della Grove [M4B]", guid="test-only",
            indexer="Test source", source="audiobookbay", size=320000000)
-search._ask = lambda *args, **kwargs: ([dict(hit)], [], [])
+torrent.config.TORRENT_INDEXER_IDS = [1]
+torrent.locks = lambda: {}
+torrent.name = lambda i: "Test source"
+search.usenet.abb_queries = lambda book: ["test"]
+a.lookup = lambda *args: [dict(hit)]
 torrent.known = lambda guid: guid == "test-only"
 
 

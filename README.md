@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v8.0.1/Pagewave-8.0.1-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v8.1.0/Pagewave-8.1.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v8.0.0/Pagewave-8.0.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v8.1.0/Pagewave-8.1.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v8.0.0/Pagewave-8.0.0-Pi.tar.gz">Companion for Pi</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v8.1.0/Pagewave-8.1.0-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -43,7 +43,7 @@
 
 **Fire TV** · Install the same APK on an Android-based Fire TV running Fire OS 6 or later. Use the remote to browse, skip chapters and set a sleep timer. For Vega OS or a TV without Android, try the [browser player](docs/connect.md#pair-your-phone-or-tv) on your home network. [Fire TV installation](docs/firetv.md#fire-tv).
 
-Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v8.0.0) over the existing app to keep your downloads.
+Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v8.1.0) over the existing app to keep your downloads.
 
 ## Find a missing book
 
@@ -57,7 +57,9 @@ This optional workflow needs a configured Wizarrd server. Search and approval re
 
 ## What’s new in Pagewave
 
-**[v8.0.1 · Windows shared statistics](https://github.com/jetrocket1/pagewave/releases/tag/v8.0.1)** fixes a connection error when Windows sends listening statistics to Pi Companion. Keep Companion, Android and Fire TV on v8.0.0.
+**[v8.1.0 · Search health](docs/wizarrd.md#search-health)** · See queue position, elapsed time and source responses in Find a book. Preview matches, keep listening and retry failed sources. [Download v8.1.0](https://github.com/jetrocket1/pagewave/releases/tag/v8.1.0).
+
+**[v8.0.1 · Windows shared statistics](https://github.com/jetrocket1/pagewave/releases/tag/v8.0.1)** fixes a connection error when Windows sends listening statistics to Pi Companion.
 
 **[v8.0.0 · Reading journey](docs/reading-journey.md)** · Explore your listening year with interactive charts, series forecasts, a timeline of covers and a reading universe. Compare new sessions across Windows, iPhone Companion, Android and Fire TV with optional local sharing on your Pi. [Download v8.0.0](https://github.com/jetrocket1/pagewave/releases/tag/v8.0.0).
 

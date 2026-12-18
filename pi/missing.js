@@ -53,7 +53,8 @@ window.CompanionShelf=(()=>{
   }
   async function api(data){
     const librarySearch=screen==='library'&&!actions.hidden&&sheet.open;
-    if(!profile?.missing||(main.hidden&&!librarySearch))throw Error();
+    const safe=['poll','singleStatus','searchHealth'].includes(data.action);
+    if(!profile?.missing||(!safe&&main.hidden&&!librarySearch))throw Error();
     const res=await request('/missing',JSON.stringify(data));
     if(res.status===401){lock(expired);throw Error();}
     if(!res.ok)throw Error();
@@ -181,5 +182,5 @@ window.CompanionShelf=(()=>{
       }
     }
   }
-  return {screen:display,enter,catalogue,current:()=>tab};
+  return {health:()=>BookRequests.health(sheet,api),screen:display,enter,catalogue,current:()=>tab};
 })();

@@ -179,3 +179,15 @@ Each part keeps its own audio and progress. Existing books, replacements and fil
 Wizarrd tracks the catalogue. An indexer connection such as Jackett or Prowlarr searches configured sources. The download client writes to staging. Wizarrd checks the recording and handles import. Audiobookshelf indexes the library, streams the audio and stores playback progress.
 
 The Windows app does not install those services or configure automatic approval. A server can have its own scheduled policy. Check it before enabling searches, especially for older volumes. For a manual workflow leave automatic search and import disabled. Keep staging outside the watched library and restrict import writes to a separate folder. The [server guide](../pi/wizarrd/README.md) describes version requirements and the limits of the site-specific overlays.
+
+## Search health
+
+Use **Settings → Connections → Search health** on Windows, **Home → Search health** on iPhone, or **Settings → Search health** on Android and Fire TV. You can also open it inside **Find a book**. Install the [8.1 Wizarrd integration](../pi/wizarrd/README.md#search-health-upgrade) and Pi Companion first.
+
+- **Searching Audible** checks book editions. After you choose a title, Pagewave queries recording indexers via Prowlarr. Candidate counts can include duplicates and unsuitable editions. Review becomes available after scoring and filtering finish.
+- **Waiting in queue** shows earlier jobs in that queue. Two recording searches can run together. The 90-second limit includes queue time. An upstream request already sent may finish later. Cancel closes the search for everyone following that ticket. It cannot cancel a download.
+- **Run in background** keeps an individual search available while you browse or listen. On Windows and iPhone, tap the in-app alert to return. On Android and Fire TV, reopen **Find a book** after the notification. Keep Pagewave running. If iOS suspends the page, it checks again when you return. Whole-series searches show progress one book at a time and stay on their selection screen.
+- **Retry failed sources** retains previous matches, skips successful indexers and respects cooldowns. For a failed catalogue lookup it retries that lookup. Completed results normally expire after ten minutes and can be removed earlier under load.
+- **Search health** shows the response time of Prowlarr’s local status check and recent searches for the paired account. Source times include pacing and repeated queries. A paused source or rate limit needs time to recover. A connection failure alone does not identify the cause. Check the optional VPN health reading and Prowlarr before retrying.
+
+Search and retry never approve a recording or import. Check Activity before repeating an approval after losing your connection.

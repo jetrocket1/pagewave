@@ -3,6 +3,7 @@ import importlib.util
 from pathlib import Path
 import sys
 import threading
+from types import SimpleNamespace
 import time
 import unittest
 from unittest.mock import Mock, patch
@@ -39,6 +40,7 @@ def wait(job, user=1):
 class Searches(unittest.TestCase):
     def setUp(self):
         a.JOBS.clear()
+        a.search.rejected_reasons.return_value=[]
         a.singles.catalogue = Mock(return_value=dict(state="catalogue", choices={}, rows=[]))
 
     def test_reopened_search_and_independent_queries(self):
@@ -80,7 +82,7 @@ class Searches(unittest.TestCase):
     def test_mixed_catalogue_and_missing_volume(self):
         a.JOBS["old"]=dict(user=1,book=0,state="catalogue",until=time.monotonic()+600)
         book=dict(id=41,asin="fixture",edition_id=2,title="Ocean",author="Lee",sequence="1")
-        with patch.object(a,"missing",return_value=(book,[])):
+        with patch.object(a,"missing",return_value=(book,[])), patch.object(a,"recordings",return_value=dict(state="ready",rows=[],choices={},partial=False)):
             a.search._ask.return_value=([],[],[])
             response=a.handle(dict(op="start", book=41, asin="fixture"),1)
             self.assertEqual(response["state"],"searching")
@@ -90,6 +92,96 @@ class Searches(unittest.TestCase):
                     break
                 time.sleep(.01)
             self.assertEqual(data["state"],"ready")
+
+
+    def test_partial_timeout_and_selective_retry(self):
+        book=dict(id=77,asin="test",edition_id=4,title="Amber",author="Test",sequence="1")
+        started,release=threading.Event(),threading.Event()
+        calls=[]
+        def lookup(job,i,*args):
+            calls.append(i)
+            if i==2 and calls.count(2)==1:
+                started.set()
+                release.wait(3)
+                job["sources"][i]["status"]="timeout"
+                return []
+            job["sources"][i]["status"]="done"
+            return [dict(source="audiobookbay",guid=str(i),title="Edition "+str(i),size=10)]
+        t=SimpleNamespace(config=SimpleNamespace(TORRENT_INDEXER_IDS=[1,2]),locks=lambda:{},
+                          name=lambda i:"Source "+str(i),known=lambda g:True)
+        with patch.object(a,"missing",return_value=(book,[])),patch.object(a,"torrent",t),patch.object(a,"lookup",lookup):
+            a.search.scoring.score.return_value=dict(verdict="sicher")
+            a.search._rank.side_effect=lambda row:row["title"]
+            result=a.handle(dict(op="start",book=77,asin="test"),1)
+            msg=dict(book=77,ticket=result["ticket"],op="poll")
+            try:
+                self.assertTrue(started.wait(1))
+                for _ in range(100):
+                    info=a.handle(msg,1)
+                    if info.get("rows"):break
+                    time.sleep(.01)
+                self.assertEqual(info["state"],"searching")
+                self.assertNotIn("choice",info["rows"][0])
+                self.assertNotIn("guid",info["rows"][0])
+                with patch.object(a,"service_check",return_value={}):
+                    self.assertFalse(a.handle(dict(op="searchHealth"),2)["rows"])
+                with self.assertRaises(a.Changed):
+                    a.handle(dict(msg,op="stopSearch"),2)
+            finally:
+                release.set()
+            def finish():
+                for _ in range(100):
+                    state=a.handle(msg,1)
+                    if state["state"]!="searching":return state
+                    time.sleep(.01)
+                self.fail("Search unfinished")
+            self.assertTrue(finish()["partial"])
+            msg["ticket"]=a.handle(dict(msg,op="retrySources"),1)["ticket"]
+            final=finish()
+            self.assertEqual(len(final["rows"]),2)
+            self.assertFalse(final["partial"])
+            self.assertEqual(calls.count(1),1)
+            self.assertEqual(calls.count(2),2)
+
+    def test_source_request_privacy_and_pacing(self):
+        job=dict(deadline=time.monotonic()+2,state="searching",sources={4:dict(name="Test")})
+        config=SimpleNamespace(TORRENT_PACED_IDS=[4],secret=lambda k:"fixture",PROWLARR_URL="http://fixture")
+        t=SimpleNamespace(config=config,_slot=Mock(return_value=None),remember=Mock())
+        http=Mock()
+        http.TimeoutException=TimeoutError
+        http.NetworkError=ConnectionError
+        client=http.Client.return_value
+        client.__enter__=Mock(return_value=client)
+        client.__exit__=Mock(return_value=False)
+        client.get.return_value.raise_for_status.return_value.json.return_value=[
+            dict(indexerId=4,protocol="torrent",guid="private",title="Edition",downloadUrl="private-url"),
+            dict(indexerId=7,protocol="torrent",guid="invalid",title="Other")]
+        with patch.dict(sys.modules,{"httpx":http}),patch.object(a,"torrent",t):
+            hits=a.lookup(job,4,["first","second"],lambda rows:True)
+            self.assertEqual(len(hits),1)
+            self.assertEqual(client.get.call_args.kwargs["params"]["indexerIds"],[4])
+            t._slot.assert_called_once()
+            self.assertNotIn("private",str(job))
+            err=Exception("sensitive URL")
+            err.response=SimpleNamespace(status_code=429)
+            client.get.side_effect=err
+            a.lookup(job,4,["term"],lambda rows:False)
+            self.assertEqual(job["sources"][4]["status"],"limited")
+            self.assertNotIn("sensitive",str(job))
+
+    def test_expiry_and_cancel_ignore_late_results(self):
+        done=threading.Event()
+        a.singles.catalogue.side_effect=lambda q: done.wait(3) and {"state":"catalogue","rows":[q]}
+        try:
+            for action,expected in [("stopSearch","cancelled"),("singleStatus","timeout")]:
+                ticket=catalogue(action)["ticket"]
+                if expected=="timeout":
+                    a.JOBS[ticket]["deadline"]=time.monotonic()-1
+                self.assertEqual(a.handle(dict(op=action,ticket=ticket,book=0),1)["state"],expected)
+        finally:
+            done.set()
+        time.sleep(.04)
+        self.assertEqual({j["state"] for j in a.JOBS.values()},{"cancelled","timeout"})
 
 
 if __name__=="__main__":

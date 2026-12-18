@@ -13,7 +13,22 @@ final class BookRequests {
     interface Wait { boolean next()throws InterruptedException; }
 
     // One instance per signed-in provider. Only the six terms are persisted.
+    static final class Pending {
+        final String action,id,ticket,choice,term,title;
+        final JSONObject book;
+        volatile boolean background,cancel;
+        boolean started;
+        JSONObject result,last;
+        java.util.function.Consumer<JSONObject> update;
+        Runnable finish;
+        Pending(String action,String id,String ticket,String choice,String term,JSONObject book){
+            this.action=action;this.id=id;this.ticket=ticket;this.choice=choice;this.term=term;this.book=book;
+            this.title=book==null?term:book.optString("title");
+        }
+        Pending retry(){return new Pending(action,id,ticket,choice,term,book);}
+    }
     static final class History {
+        final List<Pending> pending=new ArrayList<>();
         String query="";
         JSONObject catalogue;
         long until;
@@ -92,7 +107,7 @@ final class BookRequests {
         ticket=reply.optString("ticket",ticket);
         long start=System.nanoTime();
         while(Arrays.asList("searching","checking","sending","importing").contains(reply.getString("state"))){
-            if(ticket.isEmpty()||System.nanoTime()-start>600000000000L||!wait.next())
+            if(ticket.isEmpty()||System.nanoTime()-start>("searching".equals(reply.optString("state"))?105000000000L:600000000000L)||!wait.next())
                 throw new InterruptedIOException();
             // Only repeat status reads. An interrupted approval is never replayed.
             reply=api.ask(new JSONObject().put("action",poll).put("book",book).put("ticket",ticket));

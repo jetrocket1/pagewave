@@ -168,3 +168,9 @@ The import service selects the completed download on the server. Approval uses a
 Run `test_approvals.py` and `test_imports.py` only in a network-disabled disposable instance with the mounted modules, a writable temporary /data, FFmpeg and a copy of a populated Wizarrd database containing a missing English volume. The first test uses a stub downloader. The second uses a generated M4B, temporary staging and library folders and a stub scan callback. Never run the tests on your live database.
 
 Before upgrading Wizarrd, disable automation, revoke the dedicated API key and review all overlays against the new server code. To roll back, restore the previous mounts and recreate the service. Rotate the pairing key and recreate the service to invalidate existing paired devices. Revoke the series key separately.
+
+## Search health upgrade
+
+For a working Pagewave 8 installation on Wizarrd 0.15.31, back up your mounted module, Compose configuration and database. Verify the 8.1.0 Wizarrd archive checksum. Wait for approvals, imports and downloads to finish. Replace only the read-only mount source for `/app/abw/pagewave_approvals.py` with the supplied file. Validate Compose and recreate the Wizarrd service alone. Temporary searches are lost. Existing keys and the other mounted modules stay in place. Upgrade Pi Companion and the apps. To roll back, restore the backed-up file and recreate just Wizarrd.
+
+Run `python -B tests/search_queue.py` from the source checkout for isolated tests. For the optional VPN indicator, run `sh vpn-health.sh VPN_CONTAINER WIZARRD_CONTAINER` on the Docker host with a user timer once a minute. It copies only Docker health into Wizarrd’s data directory. The app treats the reading as unknown after two minutes. Never mount the Docker socket in Wizarrd. The indicator reports container health, not proof of an external IP or tunnel route.

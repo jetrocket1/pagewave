@@ -144,8 +144,9 @@ final class MissingBooks {
         return join(b.optString("author",""),narrator.isEmpty()?"":"Read by "+narrator,
             b.optString("lang",""),b.optString("date",""),min>0?min/60+"h "+min%60+"m":"");
     }
-    void open(boolean find){
-        Runnable start=find?this::restoreSearch:this::refresh;
+    void open(boolean find){open(find,false);}
+    void open(boolean find,boolean diagnostics){
+        Runnable start=diagnostics?()->health(exit):find?this::restoreSearch:this::refresh;
         consent=prefs.getString("companionConsent","");
         if(consent.equals(server.companionScope())){start.run();return;}
         header(find?"Find a book":"Missing books",exit);content();
@@ -161,7 +162,7 @@ final class MissingBooks {
         });
     }
     private void unlink(){
-        server.searches.remember("",null,0);
+        server.searches.pending.clear();server.searches.remember("",null,0);
         prefs.edit().remove("companionConsent").apply();exit.run();
     }
 
@@ -360,7 +361,7 @@ final class MissingBooks {
         add(head,label("Recent searches",15,MUTED),0,true);
         button(head,"Clear history",false,()->{
             prefs.edit().remove(historyKey()).apply();
-            server.searches.remember("",null,0);restoreSearch();
+            server.searches.pending.clear();server.searches.remember("",null,0);restoreSearch();
         });
         HorizontalScrollView strip=new HorizontalScrollView(context);
         LinearLayout chips=box(true);strip.addView(chips);add(list,strip,6,false);
@@ -392,6 +393,8 @@ final class MissingBooks {
             if(id!=EditorInfo.IME_ACTION_SEARCH)return false;
             search.run();return true;
         });
+        showPending();
+        button(list,"Search health",false,()->health(this::titles));
         recentSearches(field,search);
         if(catalogue==null){field.requestFocus();return;}
         BookRequests.History history=server.searches;
@@ -440,7 +443,13 @@ final class MissingBooks {
         note("Stay here while Pagewave searches. Back stops new searches.");
         int key=epoch;
         request(()->{
-            batch.find(msg->{if(!current(key))throw new InterruptedException();return ask(msg);},
+            batch.find(msg->{
+                if(!current(key))throw new InterruptedException();
+                JSONObject result=ask(msg);
+                if(result.has("stage")&&result.optString("state").equals("searching"))
+                    ui.post(()->{if(current(key))progress.setText(describe(result));});
+                return result;
+            },
                 ()->{Thread.sleep(1300);return current(key);},
                 text->ui.post(()->{if(current(key))progress.setText(text);}));
             return new JSONObject();
@@ -518,7 +527,8 @@ final class MissingBooks {
         else edition(book,"",null);
         List<JSONObject> releases=BookRequests.rows(result);
         if(releases.isEmpty())note("No matching recordings found.");
-        if(result.optBoolean("partial"))note("Some sources didn’t respond.");
+        if(result.has("stage"))note(describe(result));
+        if(result.optBoolean("partial"))button(list,"Retry failed sources",false,()->run("retrySources",book,result,null,back));
         for(JSONObject r:releases){
             String summary=join(r.optString("source"),size(r),r.optBoolean("confident")?"Strong match":"Check edition");
             row(r.optString("title"),summary,"Review",()->{
@@ -562,6 +572,126 @@ final class MissingBooks {
             agree.setOnCheckedChangeListener((v,on)->{approve.setEnabled(on);approve.setAlpha(on?1f:.45f);});
         }
     }
+    private static String stateName(String s){
+        switch(s){
+            case "catalogueSearch":return "Searching Audible";
+            case "checking":return "Checking book";
+            case "prowlarr":return "Checking Prowlarr";
+            case "sources":return "Checking sources";
+            case "scoring":return "Checking editions";
+            case "unconfigured":return "No indexers configured";
+            case "network":return "Connection failed · check network or VPN";
+            case "auth":return "Sign-in required";
+            case "limited":return "Rate limited";
+            case "paused":return "Paused by Prowlarr";
+            case "pacing":return "Waiting for rate limit";
+            case "timeout":return "Timed out";
+            case "waiting":return "Waiting for reply";
+            default:return s.isEmpty()?"Contacting Wizarrd":Character.toUpperCase(s.charAt(0))+s.substring(1);
+        }
+    }
+    private String describe(JSONObject data){
+        StringBuilder text=new StringBuilder(stateName(data.optString("issue",data.optString("stage"))));
+        if(data.optInt("ahead")>0)text.append("  ·  ").append(data.optInt("ahead")).append(" ahead");
+        if(data.has("seconds"))text.append("  ·  ").append(data.optInt("seconds")).append("s");
+        JSONArray sources=data.optJSONArray("sources");
+        for(int i=0;sources!=null&&i<sources.length();i++){
+            JSONObject row=sources.optJSONObject(i);
+            text.append("\n").append(row.optString("name")).append("  ·  ").append(stateName(row.optString("status")));
+            if(row.optInt("attempt")>1)text.append("  ·  attempt ").append(row.optInt("attempt"));
+            if(row.optInt("ms")>0)text.append("  ·  ").append(Math.round(row.optInt("ms")/100f)/10f).append("s");
+        }
+        if("searching".equals(data.optString("state"))){
+            List<JSONObject> rows=BookRequests.rows(data);
+            if(!rows.isEmpty())text.append("\n\n").append(rows.size()).append(rows.size()==1?" match so far":" matches so far");
+            for(int i=0;i<Math.min(4,rows.size());i++)text.append("\n").append(rows.get(i).optString("title"));
+        }
+        return text.toString();
+    }
+    private void health(Runnable back){
+        header("Search health",back);content();note("Checking Wizarrd…");
+        request(()->read("searchHealth"),data->{
+            list.removeAllViews();
+            button(list,"Refresh",false,()->health(back));
+            if(data.has("manager"))detail("Prowlarr · "+stateName(data.optString("manager"))+" · "+data.optInt("latency")+" ms",
+                    "VPN · "+stateName(data.optString("vpn","unknown")));
+            if(BookRequests.rows(data).isEmpty())note("No recent searches. Find a book to check your sources.");
+            for(JSONObject row:BookRequests.rows(data))
+                detail(row.optString("kind")+"  ·  "+row.optInt("age")/60+" min ago",describe(row));
+        },e->problem("Check Wizarrd pairing and the Pagewave 8.1 integration.",back));
+    }
+    private void showPending(){
+        for(BookRequests.Pending task:new ArrayList<>(server.searches.pending)){
+            String prefix=task.result==null?"Searching · ":"View results · ";
+            button(list,prefix+task.title,false,()->{
+                if(!server.searches.pending.remove(task))return;
+                task.background=false;
+                follow(task,this::titles);
+            });
+        }
+    }
+    private void follow(BookRequests.Pending task,Runnable back){
+        if(task.result!=null){finishSearch(task,back);return;}
+        header("Searching",back);content();heading(task.title);
+        TextView progress=label("Contacting Wizarrd…",16,MUTED);
+        add(list,progress,10,false);
+        int key=epoch;
+        button(list,"Run in background",false,()->{
+            task.background=true;server.searches.pending.add(task);exit.run();
+            Toast.makeText(context,"Open Find a book to return to your search.",Toast.LENGTH_LONG).show();
+        });
+        button(list,"Cancel search",false,()->{
+            task.cancel=true;back.run();
+        });
+        task.update=info->{if(current(key))progress.setText(describe(info));};
+        if(task.last!=null)task.update.accept(task.last);
+        task.finish=()->{if(current(key))finishSearch(task,back);};
+        if(task.started)return;
+        task.started=true;
+        String guard=consent;
+        Handler callbacks=new Handler(Looper.getMainLooper());
+        new Thread(()->{
+            JSONObject result;
+            try{
+                result=BookRequests.run(msg->{
+                    if(!guard.equals(prefs.getString("companionConsent","")))throw new java.io.IOException();
+                    JSONObject reply=ask(msg);
+                    if("searching".equals(reply.optString("state"))){
+                        String ticket=reply.optString("ticket",msg.optString("ticket"));
+                        callbacks.post(()->{task.last=reply;if(!task.background)task.update.accept(reply);});
+                        if(task.cancel&&!ticket.isEmpty())
+                            return ask(new JSONObject().put("action","stopSearch").put("ticket",ticket).put("book",task.id));
+                    }
+                    return reply;
+                },()->{Thread.sleep(task.background?3000:1400);return true;},
+                task.action,task.id,task.ticket,task.choice,task.term);
+            }catch(Exception e){result=new JSONObject();}
+            JSONObject value=result;
+            callbacks.post(()->{
+                task.result=value;
+                if(task.cancel||!guard.equals(prefs.getString("companionConsent","")))return;
+                if(task.background){
+                    boolean ok=Arrays.asList("catalogue","ready").contains(value.optString("state"));
+                    Toast.makeText(context.getApplicationContext(),(ok?"Results ready":"Check search")+" · Find a book",Toast.LENGTH_LONG).show();
+                }else task.finish.run();
+                task.update=null;task.finish=null;
+            });
+        },"Pagewave-search").start();
+    }
+    private void finishSearch(BookRequests.Pending task,Runnable back){
+        JSONObject data=task.result;
+        switch(data.optString("state")){
+            case "catalogue":server.searches.remember(task.term,data,SystemClock.elapsedRealtime());restoreSearch();return;
+            case "ready":if(task.book!=null){recordings(task.book,data,back);return;}break;
+            case "timeout":case "failed":
+                header("Search interrupted",back);content();note(describe(data));
+                button(list,"Retry failed sources",false,()->run("retrySources",task.book,data,null,back));return;
+            case "busy":header("Search waiting",back);content();note("Wizarrd is busy.");
+                button(list,"Retry search",false,()->follow(task.retry(),back));return;
+            case "changed":problem("Selection expired. Search again.",back);return;
+        }
+        problem("Cannot reach the search service. Check Companion and Wizarrd.",back);
+    }
     private void run(String action,JSONObject b,JSONObject job,JSONObject choice,Runnable back){
         if(action.equals("approveSingle")){
             if(!server.searches.fresh(SystemClock.elapsedRealtime())){titles();return;}
@@ -572,6 +702,10 @@ final class MissingBooks {
         String ticket=job==null?(b==null?"":b.optString("control","")):job.optString("ticket");
         String selection=choice==null?"":choice.optString("choice");
         String term=query;
+        if(Arrays.asList("start","catalogue","recordings","retrySources").contains(action)){
+            if(server.searches.pending.size()>=6){problem("Open existing results in Find a book first.",this::titles);return;}
+            follow(new BookRequests.Pending(action,book,ticket,selection,term,b),back);return;
+        }
         header(change?"Activity":"Searching",change?()->complete(UNKNOWN):back);
         content();note(change?"Sending your request…":action.equals("reviewImport")?"Checking the recording…":
             action.equals("catalogue")?"Searching the catalogue…":"Searching your sources…");

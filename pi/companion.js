@@ -223,6 +223,7 @@ window.Pocket=(()=>{
     const shortcuts=text('div','','homeShortcuts');
     if(allowed){
       const stats=text('button','Statistics');stats.onclick=showStats;shortcuts.append(stats);
+      const health=text('button','Search health');health.onclick=()=>CompanionShelf.health();shortcuts.append(health);
     }
     const progressButton=text('button','In progress · '+listening.length);
     progressButton.onclick=()=>browse(true);

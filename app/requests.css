@@ -82,3 +82,12 @@ dialog:has(.rqSheet){width:min(94vw,540px);max-height:88vh;max-height:88dvh;padd
 .seriesFoot button{min-width:0}
 .seriesPicker .rqEntry{margin-top:12px}
 @media(max-width:420px){.msDialog .rqSheet:not(.rqBrowse){padding:16px}.msDialog .rqBody,.msDialog .rqHead{padding-inline:16px}.msDialog .rqSearch{margin-top:5px}.msShelf .msTabs button{font-size:.8rem}}
+
+.rqTrace{margin:12px 0 18px;padding:14px 16px;border-left:3px solid currentColor;background:rgba(128,128,128,.09);border-radius:0 12px 12px 0;font-variant-numeric:tabular-nums}
+.rqSource{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;padding-top:10px}
+.rqSource small{font-size:.9em}
+.rqRack{position:fixed;z-index:500;bottom:calc(145px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-height:25vh;overflow:auto;display:grid;gap:6px;width:min(92%,390px)}
+.rqRack button{border:1px solid #efc686;border-radius:14px;background:#163a38;color:#ffe0a7;box-shadow:0 6px 24px #0004;min-height:46px;padding:10px 16px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.rqActions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.rqActions button+button{margin:0}
+.rqActions button{flex:auto}

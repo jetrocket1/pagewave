@@ -115,11 +115,11 @@ const BookRequests=(()=>{
     refresh();
     return refresh;
   }
-  function system(dialog,request,done,seriesAction){
+  function system(dialog,request,done,seriesAction,initial='Activity'){
     const root=node('section',null,'rqSheet rqBrowse'),head=node('div',null,'rqHead'),body=node('div',null,'rqBody');
     head.append(node('h2','System health'),button('Close',()=>dialog.close()));
     const nav=node('div',null,'rqNav'),list=node('div');
-    let selected='Activity',data;
+    let selected=initial,data;
     function line(parent,title,detail){
       const item=node('div',null,'rqEntry');
       item.append(node('strong',title),node('small',detail));parent.append(item);return item;
@@ -145,8 +145,20 @@ const BookRequests=(()=>{
           option.value=h;option.selected=h===result.hours;select.append(option);
         }
         select.onchange=()=>cleanup({action:'cleanupHours',book:Number(select.value)});
-        label.append(select);list.append(label,node('small','Applies to all devices. Pagewave checks automatically and asks before each removal.'));
+        label.append(select);list.append(label,node('small','Applies to all devices. Pagewave checks automatically. Removal requires your approval.'));
         if(!result.rows.length)list.append(node('p','No download folders to review.'));
+        const ready=result.rows.filter(r=>r.ticket);
+        if(result.batchTicket&&ready.length>1){
+          const total=size(ready.reduce((sum,r)=>sum+r.size,0));
+          list.append(button('Review all '+ready.length+' · '+total,()=>{
+            const keep=button('Keep all files',()=>cleanup());
+            list.replaceChildren(node('h3','Remove '+ready.length+' duplicates?'),
+              node('p','Permanently remove these download folders ('+total+') and their stopped qBittorrent entries. Library copies stay. Changed or active downloads are skipped.'));
+            for(const r of ready)line(list,r.title,size(r.size));
+            list.append(keep,button('Remove all '+ready.length,()=>cleanup({action:'approveCleanupBatch',ticket:result.batchTicket})));
+            body.scrollTop=0;keep.focus({preventScroll:true});
+          },true));
+        }
         for(const r of result.rows){
           const row=line(list,r.title,join([size(r.size),r.detail]));
           if(!r.ticket)continue;
@@ -160,7 +172,7 @@ const BookRequests=(()=>{
         list.append(button('Refresh',()=>cleanup()));
       }catch{
         if(active()){
-          list.textContent=message.action==='approveCleanup'?'Removal unconfirmed. Refresh to check the latest status.':'Review unavailable. Check that Wizarrd and Companion are updated.';
+          list.textContent=message.action.startsWith('approveCleanup')?'Removal unconfirmed. Refresh to check the latest status.':'Review unavailable. Check that Wizarrd and Companion are updated.';
           list.append(button('Refresh',()=>cleanup()));
         }
       }
@@ -201,7 +213,7 @@ const BookRequests=(()=>{
         list.append(button('Search health',()=>health(dialog,request)));
       }
     }
-    for(const name of ['Activity','Searches','Checks','Cleanup'])nav.append(button(name,()=>{selected=name;paint();body.scrollTop=0;}));
+    for(const name of ['Activity','Searches','Checks','Cleanup'])nav.append(button(name,()=>{selected=name;if(!data&&name!=='Cleanup')refresh.click();else paint();body.scrollTop=0;}));
     const refresh=button('Run diagnostics',async()=>{
       refresh.disabled=true;nav.hidden=true;list.textContent='Checking services…';
       try{
@@ -212,7 +224,8 @@ const BookRequests=(()=>{
       finally{refresh.disabled=false;}
     });
     body.append(nav,list,refresh);root.append(head,body);dialog.replaceChildren(root);
-    dialog.setAttribute('aria-label','System health');dialog.showModal();refresh.click();
+    dialog.setAttribute('aria-label','System health');dialog.showModal();
+    if(initial==='Cleanup')paint();else refresh.click();
   }
   function health(dialog,request){
     const root=node('section',null,'rqSheet'),head=node('div',null,'rqHead'),list=node('div');

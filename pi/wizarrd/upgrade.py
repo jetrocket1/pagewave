@@ -1,4 +1,4 @@
-"""Upgrade a pinned Pagewave 10.0 Wizarrd overlay and optionally Companion."""
+"""Upgrade a pinned Pagewave 10.1 Wizarrd overlay and optionally Companion."""
 import argparse
 import json
 import os
@@ -32,13 +32,12 @@ def overlay(source, folder):
     pattern=r"(?m)^([ \t]*)-[ \t]*[^\n]*?:/app/abw/(api|pagewave_(?:approvals|imports|singles|ledger|health|cleanup))\.py:ro[\"']?[ \t]*(?:#.*)?$"
     source=source.replace("\r\n","\n")
     found=re.findall(pattern,source)
-    expected={"api",*MODULES[:5]}
-    check({name for _,name in found}==expected and len(found)==6 and len({i for i,_ in found})==1,
-          "Expected the existing six read-only Pagewave API mounts. No settings changed.")
+    expected={"api",*MODULES}
+    check({name for _,name in found}==expected and len(found)==7 and len({i for i,_ in found})==1,
+          "Expected the existing seven read-only Pagewave API mounts. No settings changed.")
     def substitute(match):
         name=match[2]
-        names=[name] if name!="api" else [name,*MODULES[5:]]
-        return "\n".join(f"{match[1]}- ./{folder}/{m}.py:/app/abw/{m}.py:ro" for m in names)
+        return f"{match[1]}- ./{folder}/{name}.py:/app/abw/{name}.py:ro"
     return re.sub(pattern,substitute,source)
 
 
@@ -65,7 +64,7 @@ def main(args):
     if args.companion:
         import ipaddress
         check(ipaddress.IPv4Address(args.ip).is_private,"Use the local Pi address.")
-        check(health(args.ip)=="10.0.0","Expected Companion 10.0.0 before the combined upgrade.")
+        check(health(args.ip)=="10.1.0","Expected Companion 10.1.0 before the combined upgrade.")
     info=json.loads(run("docker","inspect",NAME))[0]
     labels=info["Config"]["Labels"]
     service=labels["com.docker.compose.service"]
@@ -76,8 +75,8 @@ def main(args):
     os.chdir(path.parent)
     command=["docker","compose","-p",labels["com.docker.compose.project"],"-f",str(path)]
     old=path.read_bytes()
-    check(not any(m.get("Destination","").endswith("/pagewave_cleanup.py") for m in info.get("Mounts",[])),
-          "The new integration is already mounted. Check System health.")
+    check(any(m.get("Destination","").endswith("/pagewave_cleanup.py") for m in info.get("Mounts",[])),
+          "Install the v10.1 integration first.")
     work=Path(tempfile.mkdtemp(prefix="pagewave-v10-",dir=path.parent))
     api=run("docker","exec",NAME,"cat","/app/abw/api.py")
     check("pagewave_approvals.dispatch" in api and api.count("def pagewave_recover(")==1
@@ -92,7 +91,7 @@ def main(args):
     backup=work/"backup"
     backup.mkdir(mode=0o700)
     (backup/"compose.original").write_bytes(old)
-    for name in ("api",*MODULES[:5]):
+    for name in ("api",*MODULES):
         (backup/(name+".py")).write_text(run("docker","exec",NAME,"cat","/app/abw/"+name+".py")+"\n")
     new=overlay(old.decode(),work.name).encode()
     candidate=work/"candidate.yml"
@@ -172,7 +171,7 @@ a.health.discrepancies()
 assert a.handle(dict(op='ping'),-1)=={'state':'paired'}
 """)
                 if args.companion:
-                    check(bridge.signed("cleanupList").get("state")=="cleanup","Check cleanup service.")
+                    check(bridge.signed("cleanupStatus").get("state")=="cleanupStatus","Check cleanup service.")
                     check(bridge.signed("reliability").get("state")=="reliability","Check the upgrade.")
                 else:
                     try:
@@ -187,7 +186,7 @@ assert a.handle(dict(op='ping'),-1)=={'state':'paired'}
         if args.companion:
             touched=True
             run("sh",str(Path(args.companion).resolve()/"install.sh"),args.ip)
-            check(health(args.ip)=="10.1.0","Companion health check failed.")
+            check(health(args.ip)=="10.2.0","Companion health check failed.")
     except BaseException:
         print("Update failed. Restoring previous service definitions.",flush=True)
         replace(path,old)

@@ -41,6 +41,27 @@ const assert = require('node:assert/strict');
     assert(Math.abs(session.expires-Date.now()/1000-30*86400)<60);
     await page.waitForSelector('#homeRows');
     await page.locator('#homeRows').getByText('The Glasshouse',{exact:true}).first().waitFor();
+    const cleanGroup=[];
+    await page.locator('.msCleanup strong').waitFor();
+    await page.route('**/missing',route=>{
+      const msg=route.request().postDataJSON();
+      cleanGroup.push(msg);
+      const rows=[{title:'First',ticket:'a'.repeat(32),size:1048576},{title:'Second',ticket:'b'.repeat(32),size:2097152},
+        {title:'Still seeding',detail:'Keep'}];
+      return route.fulfill({json:{state:'cleanup',batchTicket:'d'.repeat(32),hours:24,
+        rows:msg.action==='approveCleanupBatch'?[]:rows}});
+    },{times:3});
+    await page.locator('.msCleanup button').first().tap();
+    await page.getByText('Review all 2 · 3 MiB').tap();
+    assert(!await page.getByText('Still seeding').count());
+    await page.getByText('Keep all files').tap();
+    await page.getByText('Review all 2 · 3 MiB').tap();
+    assert.deepEqual(cleanGroup.map(m=>m.action),['cleanupList','cleanupList']);
+    await page.getByText('Remove all 2').tap();
+    await page.getByText('No download folders to review.').waitFor();
+    assert.deepEqual(cleanGroup[2],{action:'approveCleanupBatch',ticket:'d'.repeat(32)});
+    await page.locator('.msDialog .rqHead button').tap();
+    console.log('PASS cleanup notification, group review, cancellation, protected items and one approval');
     assert(await page.locator('#tabHome').getAttribute('aria-current')==='page');
     if(process.env.PAGEWAVE_BENCH){
       const result=await page.evaluate(()=>{
@@ -136,7 +157,7 @@ const assert = require('node:assert/strict');
       if(r.url()!==origin+'/missing')return;
       const op=r.postDataJSON().action;
       if(op==='allowance')allowanceReads++;
-      else requests.push(op);
+      else if(op!=='cleanupStatus')requests.push(op);
     });
     const shortcut=page.locator('#tabFind');
     await capture('iphone-entry');

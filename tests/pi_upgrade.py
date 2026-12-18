@@ -23,7 +23,7 @@ class Setup(unittest.TestCase):
         self.root=Path(tmp.name)
         self.src=self.root/"compose.yml"
         self.src.write_text("services:\n  wizarrd:\n    volumes:\n"+"".join(
-            "      - ./old/"+m+".py:/app/abw/"+m+".py:ro\n" for m in ("api",*upgrade.MODULES[:5])))
+            "      - ./old/"+m+".py:/app/abw/"+m+".py:ro\n" for m in ("api",*upgrade.MODULES)))
         self.original=self.src.read_bytes()
 
     def test_profile_snapshots(self):
@@ -55,7 +55,7 @@ class Setup(unittest.TestCase):
         restarts=[]
         def fake(*cmd,text=None,timeout=None):
             if cmd[1]=="inspect":
-                return json.dumps([dict(Config=dict(Labels=labels,Image="local"),Image="sha")])
+                return json.dumps([dict(Mounts=[dict(Destination="/app/abw/pagewave_cleanup.py")],Config=dict(Labels=labels,Image="local"),Image="sha")])
             if "cat" in cmd:
                 return '# pagewave_approvals.dispatch\n@app.on_event("startup")\ndef pagewave_recover(): pass'
             if "image" in cmd:

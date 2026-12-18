@@ -274,18 +274,34 @@ const MissingBooks=(()=>{
   }
   function openActivity(){
     if(!account()||switchingListener||document.querySelector('dialog[open]'))return;
+    if(noticeKind==='cleanup'){
+      dismiss();BookRequests.system(dialog,seriesApi(account()),null,null,'Cleanup');return;
+    }
     dismiss();navigate('series');view='activity';load();
   }
   function notifyImport(outcome,title,detail=''){
     if(state.importAlerts===false)return;
     noticeKind=outcome;
-    if(outcome!=='ready')Edition.event(outcome==='imported'?'Import complete':'Import needs attention',title,'activityList');
-    $('importHeading').textContent=({ready:'Ready to import',imported:'Import complete',attention:'Import needs attention'})[outcome];
+    $('noticeActivity').textContent=outcome==='cleanup'?'Review cleanup':'View activity';
+    if(outcome!=='ready'&&outcome!=='cleanup')Edition.event(outcome==='imported'?'Import complete':'Import needs attention',title,'activityList');
+    $('importHeading').textContent=({cleanup:'Ready for cleanup',ready:'Ready to import',imported:'Import complete',attention:'Import needs attention'})[outcome];
     $('importTitle').textContent=title;
     $('importDetail').textContent=detail;
     $('importDetail').hidden=!detail;
     $('importNotice').hidden=false;
     call('wizAlert',{outcome}).catch(()=>{}); // The in-app alert works if Windows silences banners.
+  }
+  function announceCleanup(info,id){
+    if(!Array.isArray(info?.ids))return;
+    if(!info.ids.length){
+      if(noticeKind==='cleanup')dismiss();
+      return;
+    }
+    const seen=state.cleanupNotices?.account===id?state.cleanupNotices.seen:[];
+    if(state.importAlerts===false||noticeKind||!info.ids.some(k=>!seen.includes(k)))return;
+    state.cleanupNotices={account:id,seen:[...new Set([...seen,...info.ids])].slice(-500)};
+    saved();
+    notifyImport('cleanup',info.ids.length+' verified duplicate'+(info.ids.length===1?'':'s')+' · '+diskSize(info.size),'Library copies stay. Review before removing.');
   }
   function announce(rows,id){
     const ready=rows.filter(r=>r.ready&&r.book!==importJob?.book);
@@ -334,6 +350,7 @@ const MissingBooks=(()=>{
       delay=running?4:8;
       if(!running&&!(page==='series'&&view==='activity'))delay=30;
       announce(rows,id);
+      announceCleanup(data.cleanup,id);
       const wasOffline=offline;offline=false;
       if(!view||!result?.paired||bound!==id)return;
       const byBook=new Map(rows.map(r=>[r.book,r]));
@@ -901,7 +918,7 @@ const MissingBooks=(()=>{
       '<div class="gapActions">'+(error?refresh:open)+button('wizLink','Connect Wizarrd')+(error?forget:'')+'</div>');
     const all=groups(),books=all.flatMap(g=>g.books);
     const count=kind=>books.filter(b=>category(b)===kind).length;
-    const alerts=result.paired&&view==='activity'?'<label class="gapAlerts"><input id="gapAlerts" type="checkbox" '+(state.importAlerts!==false?'checked':'')+'>Import alerts</label>':'';
+    const alerts=result.paired&&view==='activity'?'<label class="gapAlerts"><input id="gapAlerts" type="checkbox" '+(state.importAlerts!==false?'checked':'')+'>Import and cleanup alerts</label>':'';
     const signal=result.paired&&view==='activity'&&offline?'<span class="gapSignal" role="status">Live updates unavailable · Retrying</span>':'';
     const top='<div class="gapBar"><div class="seriesViews" role="group" aria-label="Book status">'+tab('missing','Missing · '+count('missing'))+
       tab('upcoming','Upcoming · '+count('upcoming'))+tab('activity','Activity · '+count('activity'))+(result.paired?tab('epubs','EPUBs'):'')+'</div><div class="gapActions">'+alerts+(result.paired?button('wizFind','Find a book','primary'):'')+refresh+pairing+'</div></div>'+

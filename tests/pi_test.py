@@ -158,6 +158,9 @@ def main():
     native(400,"cleanupHours",fields=dict(book=False))
     native(400,"approveCleanup",fields=dict(ticket="../bad"))
     assert native(200,"approveCleanup",fields=dict(ticket="c"*32))["busy"]
+    assert native(200,"cleanupStatus")["cleanup"]["ids"]==["fixture-ready"]
+    native(400,"approveCleanupBatch",fields=dict(ticket="all"))
+    assert native(200,"approveCleanupBatch",fields=dict(ticket="d"*32))["busy"]
     print("PASS signed cleanup requests and validation")
     server.bridge.name = "someone"
     native(403)

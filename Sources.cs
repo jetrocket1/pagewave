@@ -160,9 +160,9 @@ sealed class Sources {
         }
         bool searchControl=op=="stopSearch"||op=="retrySources"||op=="reopenSearch";
         if(searchControl&&book==0)single=true;
-        bool cleanup=op=="cleanupList"||op=="cleanupHours"||op=="approveCleanup";
+        bool cleanup=op=="cleanupList"||op=="cleanupHours"||op=="approveCleanup"||op=="approveCleanupBatch";
         if((op=="cleanupHours"&&!Regex.IsMatch(S(p,"book"),@"^(0|24|72|168|336|720)\z"))||
-           (op=="approveCleanup"&&!Regex.IsMatch(ticket,@"^[0-9a-f]{32}\z")))
+           ((op=="approveCleanup"||op=="approveCleanupBatch")&&!Regex.IsMatch(ticket,@"^[0-9a-f]{32}\z")))
             throw new InvalidDataException("Refresh the cleanup review.");
         if(!cleanup&&!ping&&op!="activity"&&op!="epubs"&&op!="searchHealth"&&op!="reliability"&&op!="allowance"&&((!begin&&!approve&&!control&&!single&&!searchControl&&op!="epubPreview"&&op!="poll"&&op!="importStatus")||(single?book!=0:book<1)||
             (!begin&&!Regex.IsMatch(ticket,@"^[0-9a-f]{32}\z"))||

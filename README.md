@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v10.1.0/Pagewave-10.1.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v10.2.0/Pagewave-10.2.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v10.1.0/Pagewave-10.1.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v10.2.0/Pagewave-10.2.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v10.1.0/Pagewave-10.1.0-Pi.tar.gz">Companion for Pi</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v10.2.0/Pagewave-10.2.0-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -43,7 +43,7 @@
 
 **Fire TV** · Install the same APK on an Android-based Fire TV running Fire OS 6 or later. Use the remote to browse, skip chapters and set a sleep timer. For Vega OS or a TV without Android, try the [browser player](docs/connect.md#pair-your-phone-or-tv) on your home network. [Fire TV installation](docs/firetv.md#fire-tv).
 
-Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v10.1.0) over the existing app to keep your downloads.
+Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v10.2.0) over the existing app to keep your downloads.
 
 ## Find a missing book
 
@@ -57,9 +57,11 @@ This optional workflow needs a configured Wizarrd server. Search and approval re
 
 ## What’s new in Pagewave
 
+**[v10.2.0 · Cleanup alerts and group review](docs/reliability.md#alerts-and-group-approval)** · Get an alert when duplicates are ready. Choose **Review all** to see the eligible titles and total size, then approve the group with one confirmation.
+
 **[v10.1.0 · Review duplicate downloads](docs/reliability.md#review-duplicate-downloads)** · Under **Find a book → System health → Cleanup**, set a review delay and check which stopped transfers have verified library copies. Each removal requires your approval.
 
-**[v10.0.0 · Reliable downloads and imports](docs/reliability.md)** · Open **Find a book → System health** to follow approvals from other devices, reopen a search or see which service needs attention. The new history requires the [v10 Wizarrd integration](https://github.com/jetrocket1/pagewave/releases/tag/v10.1.0). This release also brings the v9.9 mobile performance improvements to GitHub.
+**[v10.0.0 · Reliable downloads and imports](docs/reliability.md)** · Open **Find a book → System health** to follow approvals from other devices, reopen a search or see which service needs attention. The new history requires the [v10 Wizarrd integration](https://github.com/jetrocket1/pagewave/releases/tag/v10.2.0). This release also brings the v9.9 mobile performance improvements to GitHub.
 
 **[v9.8.0 · Faster startup and browsing on Windows](https://github.com/jetrocket1/pagewave/releases/tag/v9.8.0)** · Pagewave prepares your library while the window starts, keeps covers in place as you narrow a search and saves progress in the background. An unchanged Audiobookshelf catalogue no longer rebuilds your shelf.
 

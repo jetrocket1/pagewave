@@ -1493,7 +1493,7 @@ sealed partial class Bookrest {
               window.controlButton=op=>document.querySelector('[data-do=wizTransfer][data-op='+op+']');
               call=async(op,p)=>{
                 if(op==='wizAlert'){progressAlerts++;return true}
-                if(op==='wizRelease'&&p.action==='activity')return {state:'activity',rows:[{...snapshotRow},{...snapshotRow,transfer:'other',ready:true,anchors:['other-library']}]};
+                if(op==='wizRelease'&&p.action==='activity')return {state:'activity',cleanup:window.fixtureCleanup,rows:[{...snapshotRow},{...snapshotRow,transfer:'other',ready:true,anchors:['other-library']}]};
                 if(op==='wizRelease'&&p.action.endsWith('Transfer')){
                   if(p.ticket!==snapshotRow.control||p.book!=='25')throw Error('Incorrect target');
                   controls.push(p.action);
@@ -1530,7 +1530,12 @@ sealed partial class Bookrest {
             await Js("$('gapAlerts').click();snapshotRow.transfer='26@test';MissingBooks.watch()");
             await WaitJs("state.importNotices.seen.includes('26@test')");
             await Check("!state.importAlerts&&$('importNotice').hidden&&progressAlerts===1");
-            await Js("$('gapAlerts').click();call=liveCall;delete demoBook.transfer");
+            await Js("$('gapAlerts').click();window.fixtureCleanup={ids:['ready'],size:1048576};MissingBooks.watch()");
+            await WaitJs("!$('importNotice').hidden&&$('importHeading').textContent==='Ready for cleanup'&&progressAlerts===2");
+            await Js("$('dismissImport').click();MissingBooks.watch()");
+            await Task.Delay(200);
+            await Check("$('importNotice').hidden&&progressAlerts===2");
+            await Js("call=liveCall;delete demoBook.transfer;delete window.fixtureCleanup");
             web.IsMuted=true;
             await Js("start(sample,22)");
             await WaitJs("current()===sample&&!audio.paused&&audio.currentTime>22.1");

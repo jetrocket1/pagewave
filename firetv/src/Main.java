@@ -2326,9 +2326,43 @@ public final class Main extends Activity {
         if(stage.getKeepScreenOn()!=awake)stage.setKeepScreenOn(awake);
         showText(sleep,sleepAt==0?"Sleep timer":"Sleep  "+clock(sleepAt-SystemClock.elapsedRealtime()));
     }
+    private long nextCleanupCheck;
+    private boolean cleanupPending;
+    private void checkCleanup(){
+        if(cleanupPending||dashboardHost()==null||reports.isShutdown()||books.isEmpty()
+                ||SystemClock.elapsedRealtime()<nextCleanupCheck)return;
+        Provider server=(Provider)pc;
+        String scope=prefs.getString("companionConsent","");
+        if(scope.isEmpty()||!scope.equals(server.companionScope()))return;
+        nextCleanupCheck=SystemClock.elapsedRealtime()+60000;
+        cleanupPending=true;
+        reports.execute(()->{
+            try{
+                JSONObject info=server.missing(scope,new JSONObject().put("action","cleanupStatus")).optJSONObject("cleanup");
+                JSONArray ids=info==null?null:info.optJSONArray("ids");
+                if(ids==null||ids.length()==0)return;
+                String key="cleanupSeen:"+scope;
+                Set<String> seen=new HashSet<>(prefs.getStringSet(key,Collections.emptySet()));
+                boolean fresh=false;
+                for(int i=0;i<ids.length();i++)fresh|=seen.add(ids.getString(i));
+                if(fresh)ui.post(()->{
+                    if(!foreground||pc!=server||!scope.equals(prefs.getString("companionConsent","")))return;
+                    if(seen.size()>500){
+                        seen.clear();
+                        for(int i=0;i<ids.length();i++)seen.add(ids.optString(i));
+                    }
+                    prefs.edit().putStringSet(key,seen).apply();
+                    Toast.makeText(this,ids.length()+(ids.length()==1?" download":" downloads")+
+                            " ready for cleanup. Open Missing books → Cleanup.",Toast.LENGTH_LONG).show();
+                });
+            }catch(Exception ignored){ /* An unavailable server must not interrupt playback. */ }
+            finally{ui.post(()->cleanupPending=false);}
+        });
+    }
     private final Runnable tick=new Runnable(){
         public void run(){
             if(!foreground&&!service)return;
+            if(foreground)checkCleanup();
             if(player!=null){
                 if(sleepAt!=0&&sleepAt<=SystemClock.elapsedRealtime()){night=false;sleepAt=0;player.pause();dark(false);}
                 long position=player.tick();

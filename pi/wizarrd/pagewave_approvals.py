@@ -521,7 +521,8 @@ def activity():
         for key in list(_checked):
             if key not in keep:
                 del _checked[key]
-        return dict(state="activity", rows=snapshots)
+        from . import pagewave_cleanup
+        return dict(state="activity",rows=snapshots,cleanup=pagewave_cleanup.summary())
 
 
 def gaps(user):
@@ -724,7 +725,7 @@ def background():
 
 def handle(msg, user):
     op = msg["op"]
-    if op in ("cleanupList","cleanupHours","approveCleanup"):
+    if op in ("cleanupList","cleanupStatus","cleanupHours","approveCleanup","approveCleanupBatch"):
         from . import pagewave_cleanup
         return pagewave_cleanup.handle(msg,user)
     if op=="queueSeries":

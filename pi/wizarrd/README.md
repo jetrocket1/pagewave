@@ -1,6 +1,6 @@
 # Optional Wizarrd approval service
 
-For an existing v10.0 Pagewave integration, start with [v10 setup, diagnostics and rollback](https://github.com/jetrocket1/pagewave/blob/main/docs/reliability.md). The v10 approval and import modules depend on `pagewave_cleanup.py`, `pagewave_health.py` and `pagewave_ledger.py`. Upgrade them as a set. Use a disposable data directory and `PAGEWAVE_MAINTENANCE=0` for the isolated container tests.
+For an existing v10.1 Pagewave integration, start with [v10 setup, diagnostics and rollback](https://github.com/jetrocket1/pagewave/blob/main/docs/reliability.md). The v10 approval and import modules depend on `pagewave_cleanup.py`, `pagewave_health.py` and `pagewave_ledger.py`. Upgrade them as a set. Use a disposable data directory and `PAGEWAVE_MAINTENANCE=0` for the isolated container tests.
 
 [Listener guide](../../docs/wizarrd.md) · [Printable guide](../../docs/Pagewave-Missing-Books-Guide.pdf) · [Service checks](../../docs/automatic-downloads-plan.md#server-dashboard)
 

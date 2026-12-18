@@ -42,7 +42,36 @@ window.CompanionShelf=(()=>{
     b.dataset.tab=key;tabs.append(b);
   }
   main.append(top,head,tabs,query,message,list);
+  const alert=node('aside',null,'msCleanup');
+  alert.hidden=true;alert.setAttribute('role','status');document.body.append(alert);
+  let owner='',lastCheck=0,seen=[],checking=false;
+  function hideAlert(){alert.hidden=true;}
+  async function checkCleanup(){
+    const scope=owner;
+    if(!scope||checking||document.hidden||sheet.open||Date.now()-lastCheck<60000)return;
+    checking=true;lastCheck=Date.now();
+    try{
+      const info=(await api({action:'cleanupStatus'})).cleanup;
+      if(scope!==owner||document.hidden||sheet.open||!Array.isArray(info?.ids))return;
+      if(!info.ids.length){hideAlert();return;}
+      if(!info.ids.some(id=>!seen.includes(id)))return;
+      seen=[...new Set([...seen,...info.ids])].slice(-500);
+      try{localStorage.setItem('pwCleanup:'+scope,JSON.stringify(seen));}catch{}
+      alert.replaceChildren(node('strong',info.ids.length+' ready for cleanup · '+size(info.size)),
+        button('Review',()=>{hideAlert();BookRequests.system(sheet,api,null,null,'Cleanup');},true),
+        button('Dismiss',hideAlert));
+      alert.hidden=false;
+    }catch{}finally{checking=false;}
+  }
+  setInterval(checkCleanup,15000);
+  document.addEventListener('visibilitychange',checkCleanup);
   function display(id,allowed){
+    const scope=allowed?profile?.searchScope:'';
+    if(scope!==owner){
+      hideAlert();owner=scope;seen=[];lastCheck=0;
+      try{const ids=JSON.parse(localStorage.getItem('pwCleanup:'+owner));if(Array.isArray(ids))seen=ids;}catch{}
+    }
+    if(allowed)setTimeout(checkCleanup,0);
     window.Pocket?.permissions(allowed);
     if(!allowed)BookRequests.endSession();
     actions.hidden=id!=='library'||!allowed;main.hidden=id!=='missing'||!allowed;
@@ -53,9 +82,9 @@ window.CompanionShelf=(()=>{
   }
   async function api(data){
     const librarySearch=screen==='library'&&!actions.hidden&&sheet.open;
-    const safe=['poll','singleStatus','reliability','searchHealth','allowance'].includes(data.action);
+    const safe=['poll','singleStatus','cleanupStatus','reliability','searchHealth','allowance'].includes(data.action);
     const reviewing=sheet.open&&sheet.querySelector('.rqNav button[aria-pressed=true]')?.textContent==='Cleanup'
-      &&['cleanupList','cleanupHours','approveCleanup'].includes(data.action);
+      &&['cleanupList','cleanupHours','approveCleanup','approveCleanupBatch'].includes(data.action);
     if(!profile?.missing||(!safe&&main.hidden&&!librarySearch&&!reviewing))throw Error();
     const res=await request('/missing',JSON.stringify(data));
     if(res.status===401){lock(expired);throw Error();}

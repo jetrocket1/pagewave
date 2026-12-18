@@ -283,10 +283,41 @@ def scan(hours):
     return ready,rows
 
 
+def summary():
+    # Read the last completed scan without issuing approval tickets or touching disk.
+    with LOCK:
+        if BUSY or not LAST:
+            return None
+        ids=[hashlib.sha256((r["marker"]+r["client_id"]).encode()).hexdigest()[:24]
+             for r,_ in CHECKED.values()]
+        return dict(ids=ids,size=sum(row.get("size",0) for row in ROWS))
+
+
+def batch_result(reviews,hours):
+    removed=0
+    kept=[]
+    for review in reviews:
+        try:
+            remove(review,hours)
+            removed+=1
+        except Keep as exc:
+            if exc.__cause__ is not None:
+                return f"Removed {removed} of {len(reviews)}. Stopped at {review[0]['title']}. {exc}"
+            kept.append(review[0]["title"])
+        except Exception:
+            return f"Removed {removed} of {len(reviews)}. Stopped at {review[0]['title']}. Check the client and staging folder."
+    text=f"Removed {removed} of {len(reviews)} duplicates and their stopped transfers."
+    if kept:
+        text+=" Kept after rechecking: "+", ".join(kept)+"."
+    return text
+
+
 def worker(hours,review):
     global CHECKED,ROWS,BUSY,LAST,NOTICE
     notice=""
-    if review:
+    if isinstance(review,list):
+        notice=batch_result(review,hours)
+    elif review:
         try:
             remove(review,hours)
             notice="Removed duplicate and stopped transfer for "+review[0]["title"]+". Library copy verified."
@@ -324,15 +355,18 @@ def schedule():
 def handle(msg,user):
     global NOTICE
     op=msg["op"]
+    if op=="cleanupStatus":
+        return dict(state=op,cleanup=summary())
     with LOCK:
         now=time.monotonic()
         hours=retention()
         for key,item in list(REVIEWS.items()):
             if item[0]<=now:
                 del REVIEWS[key]
-        if op=="approveCleanup":
+        if op in ("approveCleanup","approveCleanupBatch"):
             entry=REVIEWS.get(msg.get("ticket"))
-            if BUSY or not entry or entry[1]!=user or entry[2]!=hours:
+            if (BUSY or not entry or entry[1]!=user or entry[2]!=hours
+                    or isinstance(entry[3],list)!=(op=="approveCleanupBatch")):
                 return dict(state="changed")
             NOTICE=""
             start(hours,entry[3])
@@ -361,4 +395,11 @@ def handle(msg,user):
                         REVIEWS[ticket]=(now+600,user,hours,review)
                     data["ticket"]=ticket
                 result["rows"].append(data)
+            if len(CHECKED)>1:
+                # Bind this approval to exactly the verified copies shown in this scan.
+                ticket=next((k for k,v in REVIEWS.items() if v[1]==user and isinstance(v[3],list)),None)
+                if not ticket:
+                    ticket=secrets.token_hex(16)
+                    REVIEWS[ticket]=(now+600,user,hours,list(CHECKED.values()))
+                result["batchTicket"]=ticket
         return result

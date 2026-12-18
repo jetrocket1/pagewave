@@ -234,6 +234,7 @@ final class MissingBooks {
             if(tab.equals(key)){active=v;v.setSelected(true);v.setTextColor(GOLD);}
         }
         content();
+        button(list,"Cleanup",false,()->cleanup(this::shelf,"cleanupList",0,""));
         note(notice);if(stale)note("Showing last known progress. Retrying…");
         String last="";
         List<JSONObject> all=BookRequests.filter(gaps,activity,tab);
@@ -754,6 +755,24 @@ final class MissingBooks {
                     button(list,delayName(h)+(current==h?"  ✓":""),false,()->cleanup(back,"cleanupHours",h,""));
             });
             JSONArray rows=data.optJSONArray("rows");
+            if(rows!=null&&data.has("batchTicket")){
+                List<JSONObject> eligible=new ArrayList<>();
+                long bytes=0;
+                for(int i=0;i<rows.length();i++){
+                    JSONObject r=rows.optJSONObject(i);
+                    if(r.has("ticket")){eligible.add(r);bytes+=r.optLong("size");}
+                }
+                int count=eligible.size();
+                String total=Math.round(bytes/1048576.0)+" MiB";
+                if(count>1)button(list,"Review all "+count+" · "+total,false,()->{
+                    header("Remove "+count+" duplicates?",reload);content();
+                    note("Permanently remove these download folders ("+total+") and their stopped qBittorrent entries. Library copies stay. Changed or active downloads are skipped.");
+                    for(JSONObject r:eligible)detail(r.optString("title"),Math.round(r.optLong("size")/1048576.0)+" MiB");
+                    button(list,"Keep all files",false,reload).requestFocus();
+                    button(list,"Remove all "+count,false,()->cleanup(back,"approveCleanupBatch",0,data.optString("batchTicket")));
+                    scroll.scrollTo(0,0);
+                });
+            }
             if(rows==null||rows.length()==0)note("No download folders to review.");
             else for(int i=0;i<rows.length();i++){
                 JSONObject r=rows.optJSONObject(i);

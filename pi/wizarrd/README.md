@@ -79,7 +79,7 @@ python3 -B graphic-7170/prepare_graphicaudio.py graphic-7170/original.py graphic
 
 Back up the database and Compose file. Replace the read-only `pagewave_approvals.py` mount with the v7.15.1 version. Keep the existing catalogue, tracker, control and import modules. When no transfers or approvals are running, validate Compose and recreate Wizarrd. This clears old search tickets. Update the apps and Pi Companion for automatic retries.
 
-Catalogue and recording searches use separate bounded queues. Completed results are retained for up to ten minutes, with the earliest expiring results removed first under load. Running searches and approvals are protected. Run `python -B tests/search_queue.py` from the repository root for offline regression tests.
+Catalogue and recording searches use separate bounded queues. Completed results are retained for up to ten minutes, with the earliest expiring results removed first under load. Running searches and approvals are protected. For installation files, use the named Wizarrd package linked in the [setup and recovery guide](../../docs/reliability.md).
 
 ## Upgrade from 7.13 or 7.14
 

@@ -1,8 +1,0 @@
-[Unit]
-Description=Watch for approved Pagewave EPUB imports
-
-[Path]
-PathExistsGlob=%h/.local/share/pagewave-wizarrd/data/pagewave-epubs/desk/requests/*.request
-
-[Install]
-WantedBy=default.target

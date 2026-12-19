@@ -1,8 +1,0 @@
-[Unit]
-Description=Check and place approved Pagewave EPUBs
-
-[Service]
-Type=oneshot
-UMask=0077
-NoNewPrivileges=true
-ExecStart=/usr/bin/python3 -I -B %h/.local/share/pagewave-wizarrd/epub-910/pagewave_epub_place.py /srv/audiobookshelf/disk/Audiobookshelf/audiobooks %h/.local/share/pagewave-wizarrd/data/pagewave-epubs/desk %h/.local/share/pagewave-wizarrd/manual-770/pair

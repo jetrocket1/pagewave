@@ -1,6 +1,6 @@
 # Pagewave user guide
 
-[Overview](../README.md) · [Latest downloads](https://github.com/jetrocket1/pagewave/releases/latest) · [Android and Fire TV](firetv.md) · [Pagewave Connect](connect.md) · [Build and test](development.md)
+[Overview](../README.md) · [Latest downloads](https://github.com/jetrocket1/pagewave/releases/latest) · [Android and Fire TV](firetv.md) · [Pagewave Connect](connect.md) · [Get help](https://github.com/jetrocket1/pagewave/issues)
 
 This guide covers the Windows app. To take a book with you, [pair your phone or TV](connect.md#pair-your-phone-or-tv) or [sign in to a server directly](firetv.md#listen).
 
@@ -25,7 +25,7 @@ This guide covers the Windows app. To take a book with you, [pair your phone or 
 
 Pagewave runs on Windows 10 version 1809 or later and Windows 11, on x64 PCs with .NET Framework 4.8 or later.
 
-1. Open the [latest release](https://github.com/jetrocket1/pagewave/releases/latest). Under **Assets**, choose the file ending in `Setup-x64.exe`. The `.sha256` file is a checksum. The ZIP and tar.gz archives contain source code.
+1. Open the [latest release](https://github.com/jetrocket1/pagewave/releases/latest). Under **Assets**, choose the file ending in `Setup-x64.exe`. The `.sha256` file is a checksum. Skip the automatic **Source code** archives. The separately named **Pagewave-…-Pi.tar.gz** package is for Raspberry Pi.
 2. Close Pagewave if it is running. Launch the installer, choose whether to add a desktop shortcut and select **Install**.
 3. Open **Pagewave** from Start. Use the same Windows account to keep your previous library, even if you used a portable build.
 

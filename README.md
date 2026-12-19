@@ -30,7 +30,7 @@
   <a href="docs/firetv.md">Phone and Fire TV setup</a> ·
   <a href="docs/connect.md">Pair a device</a> ·
   <a href="docs/guide.md#keyboard-shortcuts">Shortcuts</a> ·
-  <a href="docs/development.md">Build from source</a>
+  <a href="https://github.com/jetrocket1/pagewave/issues">Get help</a>
 </p>
 
 ## Start listening
@@ -306,8 +306,10 @@ Returning after a break? **Previously in this book** brings back short extracts 
 
 *Screenshots use sample books and fictional listening history. Android screens were captured in an emulator.*
 
-## Help and development
+## Support and updates
 
-[All guides](docs/README.md) · [Back up your library](docs/guide.md#storage-and-backups) · [Troubleshoot pairing](docs/connect.md#if-it-wont-connect) · [Browse releases](https://github.com/jetrocket1/pagewave/releases) · [Build and test](docs/development.md)
+[All guides](docs/README.md) · [Back up your library](docs/guide.md#storage-and-backups) · [Troubleshoot pairing](docs/connect.md#if-it-wont-connect) · [Browse releases](https://github.com/jetrocket1/pagewave/releases)
+
+This is Pagewave’s public home for installers, guides and release notes. Development moved to a private repository after [v12.2.0](https://github.com/jetrocket1/pagewave/releases/tag/v12.2.0). Previous releases and their source history remain available. For a current installation, choose the named Pagewave package for your device under **Assets**. GitHub’s automatic source archives reflect the public repository.
 
 [Report a problem or suggest a feature](https://github.com/jetrocket1/pagewave/issues). For a bug, include the Pagewave version, device, operating system, file format or service and the steps to reproduce it. Leave out pairing codes, addresses, private paths, credentials and book files.

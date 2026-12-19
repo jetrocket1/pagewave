@@ -1,6 +1,6 @@
 'use strict';
 // Windows and Pi Companion use the same per-recording tickets. Nothing here
-// adds a monitored series, imports files or persists approval choices.
+// in a recording search starts monitoring or imports files.
 const SeriesPicker=(()=>{
   const {node,button,join,size,search}=BookRequests;
   const normal=s=>String(s??'').trim().replace(/\s+/g,' ').toLowerCase();
@@ -18,7 +18,7 @@ const SeriesPicker=(()=>{
       seen.add(id);return true;
     }).sort((a,b)=>(number(a)||'~').localeCompare(number(b)||'~',undefined,{numeric:true}));
   }
-  async function open(dialog,api,name,tracked,activity,back){
+  async function open(dialog,api,name,tracked,activity,back,prepared){
     const root=node('section',null,'rqSheet rqBrowse seriesPicker'),head=node('div',null,'rqHead');
     const panel=node('div',null,'rqBody'),foot=node('div',null,'seriesFoot');
     const heading=node('h2',name),close=button('Close',()=>dialog.close());
@@ -176,7 +176,7 @@ const SeriesPicker=(()=>{
       foot.append(button('View Activity',showActivity,true));focus();
     }
     try{
-      const cat=tracked?null:await run('catalogue',null,{query:name});
+      const cat=tracked?null:prepared||await run('catalogue',null,{query:name});
       if(!live())return;
       if(cat&&cat.state!=='catalogue')throw Error();
       const rows=eligible(tracked||cat.rows,name,!!tracked);
@@ -214,5 +214,95 @@ const SeriesPicker=(()=>{
       }
     }
   }
-  return {open,eligible};
+  // An exact edition can be tagged once per session. A refused change stays
+  // available for review. No automatic retries of a write with a lost response.
+  const attempted=new Set();
+  async function tagExact(rows,api){
+    for(const item of rows){
+      if(!item.exact||item.linked||attempted.has(item.ticket))continue;
+      attempted.add(item.ticket);
+      try{
+        const reply=await api({action:'seriesAuto',ticket:item.ticket});
+        if(reply.state!=='seriesLinked')break;
+      }catch{break;}
+    }
+  }
+  const describe=b=>join([b.series,part(b)]);
+  function discovery(dialog,api,items,activity,refresh){
+    const root=node('section',null,'rqSheet rqBrowse'),head=node('div',null,'rqHead');
+    const heading=node('h2','Discovered series'),body=node('div',null,'rqBody');
+    head.append(heading,button('Close',()=>dialog.close()));
+    body.tabIndex=-1;
+    root.append(head,body);dialog.replaceChildren(root);
+    dialog.setAttribute('aria-label','Discovered series');
+    if(!dialog.open)dialog.showModal();
+    const live=()=>dialog.open&&root.isConnected;
+    let generation=0;
+    const draw=(title,...content)=>{
+      heading.textContent=title;body.replaceChildren(...content);
+      body.scrollTop=0;body.focus({preventScroll:true});
+    };
+    function list(){
+      generation++;
+      draw('Discovered series',node('small','From books in your library. Choose a series to compare volumes.'));
+      for(const b of items){
+        const row=node('article',null,'rqEntry');
+        row.append(node('strong',describe(b)),node('small',join([b.title,b.author])),
+          node('small',b.linked?'In your library':b.exact?'Edition matched':'Check this match'),
+          button('View series',()=>view(b)));
+        body.append(row);
+      }
+    }
+    async function view(item,action='seriesView'){
+      const key=++generation;
+      const current=()=>live()&&key===generation;
+      const ask=action=>api({action,ticket:item.ticket});
+      draw(item.series,node('p',action==='seriesView'?'Checking volumes…':'Saving your choice…'));
+      try{
+        const result=await ask(action);
+        if(!current())return;
+        if(result.state==='catalogue'){
+          return open(dialog,api,item.series,null,activity,()=>discovery(dialog,api,items,activity,refresh),result);
+        }
+        if(result.state==='seriesLinked'){item.linked=true;return view(item);}
+        if(result.state==='seriesMonitored'){
+          draw(item.series,node('p','Monitoring future releases. Downloads and imports still need approval.'),
+            button('Show missing books',()=>{dialog.close();refresh();},true));
+          return;
+        }
+        if(result.state!=='seriesView'){
+          const msg=result.state==='protected'?'The library entry is locked, already grouped or not editable. Check Audiobookshelf.':
+            result.state==='blocked'?'Check the existing monitoring settings in Wizarrd. No automation rules were changed.':
+            'Refresh Missing books to check the latest series details.';
+          draw(item.series,node('p',msg),button('Refresh',()=>{dialog.close();refresh();}));return;
+        }
+        const b=result.item,rows=result.rows;
+        const count=state=>rows.filter(r=>r.status===state).length;
+        const stats=join([count('owned')+' owned',count('missing')+' missing',count('upcoming')+' upcoming']);
+        const tools=node('div',null,'rqActions');
+        draw(b.series,node('strong',stats),node('small',join([b.title,b.author,part(b)])));
+        if(count('missing'))tools.append(button('Search missing books',()=>view(item,'seriesSearch'),true));
+        if(b.linked)tools.append(button('Monitor series',()=>view(item,'seriesMonitor')));
+        else tools.append(button('Review match',()=>{
+          draw('Review match',node('h3',b.title),node('small',b.author),
+            node('p','Add '+describe(b)+' to this audiobook in Audiobookshelf? Your files and progress stay in place.'),
+            button('Back',()=>view(item)),button('Save series',()=>view(item,'seriesApply'),true));
+        }));
+        body.append(node('p',b.linked?'Monitoring checks for future volumes. Downloads stay manual.':
+          'Check the title and author before adding series details.'),tools);
+        const labels={owned:'Owned',missing:'Missing',upcoming:'Upcoming',listed:'Already listed'};
+        for(const r of rows){
+          const row=node('div',null,'rqEntry');
+          row.append(node('strong',join([part(r),r.title])),node('small',join([labels[r.status],r.status==='upcoming'&&r.date])));
+          body.append(row);
+        }
+        body.append(button('Back to discoveries',list));
+      }catch{
+        if(current())draw(item.series,node('p','Could not confirm the series status. Refresh Missing books.'),
+          button('Refresh',()=>{dialog.close();refresh();}));
+      }
+    }
+    list();
+  }
+  return {open,eligible,discovery,tagExact};
 })();

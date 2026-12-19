@@ -270,6 +270,30 @@ const assert = require('node:assert/strict');
     await press('Missing books');
     await page.getByText('A Green Door',{exact:false}).first().waitFor();
     await capture('iphone-gaps');
+    const discoveryCalls=await page.evaluate(async()=>{
+      const calls=window.discoveryCalls=[];
+      const item={title:'A Green Door',series:'Coast',author:'Iris',volume:'1',ticket:'sample',exact:false};
+      const rows=[{title:item.title,volume:'1',status:'owned'},{title:'Moss',volume:'2',status:'missing'},
+        {title:'Light',volume:'3',status:'upcoming',date:'2030-02-01'}];
+      async function api({action}){
+        calls.push(action);
+        if(action==='seriesApply'){item.linked=true;return {state:'seriesLinked'};}
+        return {state:'seriesView',item,rows};
+      }
+      await SeriesPicker.tagExact([item],api);
+      SeriesPicker.discovery(document.querySelector('.msDialog'),api,[item],()=>{},()=>{});
+      return calls;
+    });
+    assert.deepEqual(discoveryCalls,[]);
+    await press('View series');
+    await page.getByText('1 owned · 1 missing · 1 upcoming').waitFor();
+    await press('Review match');
+    assert.deepEqual(await page.evaluate(()=>window.discoveryCalls),['seriesView']);
+    await press('Save series');
+    await page.getByText('Monitor series',{exact:true}).waitFor();
+    await capture('iphone-discovery');
+    assert.deepEqual(await page.evaluate(()=>window.discoveryCalls),['seriesView','seriesApply','seriesView']);
+    await press('Close');
     await press('Search series');
     await page.locator('.seriesVolume summary').click();
     await page.locator('.seriesOption').click();

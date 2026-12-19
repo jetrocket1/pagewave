@@ -346,6 +346,8 @@ const MissingBooks=(()=>{
       if(data?.state!=='activity')throw new Error('Activity unavailable');
       const library=new Set(state.books.filter(b=>b.absKey===id&&!b.absUnavailable).map(b=>b.absId));
       const rows=data.rows.filter(r=>r.single||r.anchors.some(item=>library.has(item)));
+      const discoveries=(data.discoveries||[]).filter(b=>library.has(b.anchor));
+      if(discoveries.length)SeriesPicker.tagExact(discoveries,seriesApi(id));
       Edition.transfers(rows);
       const running=rows.some(r=>transferStates.has(r.status));
       delay=running?4:8;
@@ -377,7 +379,9 @@ const MissingBooks=(()=>{
       const singles=rows.filter(r=>r.single);
       const singlesChanged=JSON.stringify(result.singles||[])!==JSON.stringify(singles);
       result.singles=singles;
-      let changed=wasOffline||singlesChanged,removed=false;
+      const found=JSON.stringify(result.discoveries||[])!==JSON.stringify(discoveries);
+      result.discoveries=discoveries;
+      let changed=wasOffline||found||singlesChanged,removed=false;
       for(const edition of result.editions)for(const b of edition.books){
         const live=byBook.get(b.book);
         if(live){
@@ -688,6 +692,9 @@ const MissingBooks=(()=>{
   function action(name,el){
     if(!ownerActive())return;
     if(name==='wizTransfer')manageTransfer(el);
+    if(name==='wizDiscover'&&result?.discoveries?.length&&bound===account()){
+      return SeriesPicker.discovery(dialog,seriesApi(bound),result.discoveries,openActivity,()=>{view='missing';load();});
+    }
     if(name==='wizHealth')return BookRequests.health(dialog,seriesApi(account()));
     if(name==='wizFind')return findBook();
     if(name==='wizPair')pair();
@@ -951,9 +958,12 @@ const MissingBooks=(()=>{
     const count=kind=>books.filter(b=>category(b)===kind).length;
     const alerts=result.paired&&view==='activity'?'<label class="gapAlerts"><input id="gapAlerts" type="checkbox" '+(state.importAlerts!==false?'checked':'')+'>Download, import and cleanup alerts</label>':'';
     const signal=result.paired&&view==='activity'&&offline?'<span class="gapSignal" role="status">Live updates unavailable · Retrying</span>':'';
+    const discovered=result.discoveries?.length&&['missing','activity'].includes(view)?
+      '<div class="gapSource">'+button('wizDiscover','Discovered series · '+result.discoveries.length)+
+      '<span>'+esc(result.discoveries[0].series)+' · Review volumes and monitoring</span></div>':'';
     const top='<div class="gapBar"><div class="seriesViews" role="group" aria-label="Book status">'+tab('missing','Missing · '+count('missing'))+
       tab('upcoming','Upcoming · '+count('upcoming'))+tab('activity','Activity · '+count('activity'))+(result.paired?tab('epubs','EPUBs'):'')+'</div><div class="gapActions">'+alerts+(result.paired?button('wizFind','Find a book','primary'):'')+refresh+pairing+'</div></div>'+
-      '<div class="gapSource">Wizarrd · '+all.filter(e=>!e.single).length+' monitored series'+(all.some(g=>g.stale)?' · Some catalogue entries may be out of date':'')+signal+open+forget+'</div>';
+      '<div class="gapSource">Wizarrd · '+all.filter(e=>!e.single).length+' monitored series'+(all.some(g=>g.stale)?' · Some catalogue entries may be out of date':'')+signal+open+forget+'</div>'+discovered;
     if(view==='epubs'&&result.paired)return top+epubView(query,empty);
     const sections=all.map(g=>{
       const entries=g.books.filter(b=>category(b)===view&&[g.name,b.title,b.author].join(' ').toLowerCase().includes(query));
@@ -1124,7 +1134,7 @@ function featureAction(action,el,b){
   const id=el.closest('[data-mark]')?.dataset.mark;
   const mark=id&&b?.bookmarks?.find(m=>m.id===id);
   switch(action){
-    case 'wizHealth':case 'wizFind':case 'wizTransfer':case 'wizPair':case 'wizImport':case 'wizSearch':case 'wizSeriesSearch':case 'seriesView':case 'wizOpen':case 'wizReload':case 'wizLink':case 'wizForget':
+    case 'wizDiscover':case 'wizHealth':case 'wizFind':case 'wizTransfer':case 'wizPair':case 'wizImport':case 'wizSearch':case 'wizSeriesSearch':case 'seriesView':case 'wizOpen':case 'wizReload':case 'wizLink':case 'wizForget':
       MissingBooks.action(action,el);break;
     case 'desk':openDesk();break;
     case 'plan':listeningPlan(b);break;

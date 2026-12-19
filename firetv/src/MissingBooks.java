@@ -217,6 +217,83 @@ final class MissingBooks {
             if(!stale){stale=true;shelf();}else ui.postDelayed(this::watch,5000);
         });
     }
+    private final Set<String> attemptedSeries=new HashSet<>();
+    private void discoveries(){
+        JSONArray rows=activity.optJSONArray("discoveries");
+        if(rows==null||rows.length()==0)return;
+        if(!tab.equals("upcoming")){
+            button(list,"Discovered series · "+rows.length()+"  ›",false,()->discoveriesList(rows)).setTag("seriesDiscovery");
+        }
+        for(int i=0;i<rows.length();i++){
+            JSONObject item=rows.optJSONObject(i);
+            if(item==null||!item.optBoolean("exact")||item.optBoolean("linked"))continue;
+            String ticket=item.optString("ticket");
+            if(!attemptedSeries.add(ticket))continue;
+            request(()->ask(new JSONObject().put("action","seriesAuto").put("ticket",ticket)),reply->{
+                if("seriesLinked".equals(reply.optString("state")))refresh();
+            },e->{ /* Keep the manual review available. */ });
+            break;
+        }
+    }
+    private void discoveriesList(JSONArray rows){
+        header("Discovered series",this::shelf);content();
+        for(int i=0;i<rows.length();i++){
+            JSONObject item=rows.optJSONObject(i);
+            if(item==null)continue;
+            String status=item.optBoolean("linked")?"In your library":item.optBoolean("exact")?"Edition matched":"Check this match";
+            row(item.optString("series")+" · Book "+item.optString("volume"),
+                item.optString("title")+" · "+item.optString("author")+" · "+status,
+                "View series",()->seriesDetails(item,"seriesView",()->discoveriesList(rows)));
+        }
+    }
+    private void seriesDetails(JSONObject item,String action,Runnable back){
+        String name=item.optString("series"),ticket=item.optString("ticket");
+        header(name,back);content();
+        note(action.equals("seriesView")?"Checking volumes…":"Saving your choice…");
+        request(()->ask(new JSONObject().put("action",action).put("ticket",ticket)),reply->{
+            String state=reply.optString("state");
+            if(state.equals("catalogue")){
+                startSeries(new BookRequests.Batch(name,null,reply),back);return;
+            }
+            if(state.equals("seriesLinked")){seriesDetails(item,"seriesView",this::refresh);return;}
+            if(state.equals("seriesMonitored")){
+                notice="Monitoring future releases. Downloads still need approval.";tab="missing";refresh();return;
+            }
+            if(!state.equals("seriesView")){
+                problem(state.equals("protected")?"Check the existing series and permissions in Audiobookshelf.":
+                    "Refresh Missing books to check the latest series details.",this::refresh);return;
+            }
+            JSONObject current=reply.optJSONObject("item");
+            List<JSONObject> volumes=BookRequests.rows(reply);
+            int owned=0,missing=0,upcoming=0;
+            for(JSONObject r:volumes){
+                switch(r.optString("status")){
+                    case "owned":owned++;break;
+                    case "missing":missing++;break;
+                    case "upcoming":upcoming++;break;
+                }
+            }
+            list.removeAllViews();
+            heading(owned+" owned · "+missing+" missing · "+upcoming+" upcoming");
+            note(current.optString("title")+" · "+current.optString("author")+" · Book "+current.optString("volume"));
+            if(missing>0)button(list,"Search missing books",false,()->seriesDetails(current,"seriesSearch",back));
+            if(current.optBoolean("linked")){
+                note("Monitoring checks future releases. Downloads stay manual.");
+                button(list,"Monitor series",false,()->seriesDetails(current,"seriesMonitor",back));
+            }else button(list,"Review match",false,()->{
+                header("Review match",()->seriesDetails(current,"seriesView",back));content();
+                detail(current.optString("title"),current.optString("author"));
+                note("Add "+name+" · Book "+current.optString("volume")+" to this audiobook in Audiobookshelf?");
+                button(list,"Save series",false,()->seriesDetails(current,"seriesApply",back));
+            });
+            for(JSONObject r:volumes){
+                String status=r.optString("status");
+                detail("Book "+r.optString("volume")+" · "+r.optString("title"),
+                    status.equals("listed")?"Already listed":stateName(status)+(status.equals("upcoming")?" · "+r.optString("date"):""));
+            }
+            button(list,"Back to discoveries",false,back);
+        },err->problem("Could not confirm the series status. Refresh Missing books.",this::refresh));
+    }
     private void shelf(){
         LinearLayout top=header("Missing books",exit);
         LinearLayout tools=phone?box(true):top;
@@ -235,6 +312,7 @@ final class MissingBooks {
         }
         content();
         button(list,"Cleanup",false,()->cleanup(this::shelf,"cleanupList",0,""));
+        discoveries();
         note(notice);if(stale)note("Showing last known progress. Retrying…");
         String last="";
         List<JSONObject> all=BookRequests.filter(gaps,activity,tab);

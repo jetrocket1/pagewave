@@ -48,6 +48,15 @@ public final class BookRequestsTest {
         System.out.println("PASS native series eligibility, choices, approvals and interrupted batch");
     }
     public static void main(String[] args)throws Exception{
+        JSONObject prepared=new JSONObject("{state:'catalogue',ticket:'sample',rows:["+
+            "{series:'Amber',status:'owned',volume:'1'}, {series:'Amber',status:'upcoming',volume:'3'},"+
+            "{title:'Rain',series:'Amber',status:'available',volume:'2',choice:'two'}]}");
+        BookRequests.Batch found=new BookRequests.Batch("Amber",null,prepared);
+        found.find(msg->{
+            check("recordings".equals(msg.optString("action"))&&"two".equals(msg.optString("choice")));
+            return new JSONObject("{state:'ready',rows:[]}");
+        },()->true,text->{});
+        check(found.matches.size()==1);
         JSONObject health=new JSONObject("{manager:'online',vpn:'healthy',rows:[]}");
         JSONObject slot=new JSONObject("{status:'limited',availability:'paused',left:15}");
         List<JSONObject> slots=Collections.singletonList(slot);

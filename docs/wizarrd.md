@@ -219,3 +219,15 @@ Use **Settings → Connections → Search health** on Windows, **Home → Search
 If a single download approval loses its confirmation, Windows and Companion check the receipt and Activity. **Check again** repeats those checks without submitting another approval. A title match can be another edition. Verify it in Activity before deciding whether to make a new request.
 
 Search and retry never approve a recording or import. Check Activity before repeating an approval after losing your connection.
+
+## Discovered series
+
+Use **Missing books → Discovered series → View series** on Windows, iPhone Companion, Android or Fire TV. The shortcut appears when there are suggestions for books in the signed-in library. Give Audiobookshelf and Wizarrd time to index new imports, then refresh Missing books.
+
+- The Pi checks ungrouped titles against the configured Audible catalogue, including books already on the shelf. It can send edition IDs or title and author. The check runs in the background and caches matches for seven days. Catalogue coverage varies.
+- When an owner app checks Activity, it can fill missing series fields using that listener’s Audiobookshelf permissions. An automatic match requires a matching edition ID, title, author, language and a single numbered series confirmed by its volume list. Locked fields and existing conflicting series are left alone. Wizarrd’s Audiobookshelf account can stay read-only.
+- For an uncertain match, check the book, author and number under **Review match**. Choose **Save series** only if correct. Closing the screen leaves the suggestion unchanged.
+- **Search missing books** opens the usual recording picker. Owned, already listed and upcoming volumes are excluded. Choose recordings individually, approve downloads, then review each import separately.
+- **Monitor series** is a separate choice after tagging. A newly discovered series starts with automation off. Once monitored it moves to the standard Missing and Upcoming tabs. This does not enable automatic downloads. Existing Wizarrd rules stay in place.
+
+The [combined Pi upgrade](reliability.md#upgrade-an-existing-pi) needs `--discover` to enable checks. To pause discovery, rename the empty marker `/data/pagewave-reliability/series-enabled` in the Wizarrd container. Restore that filename to resume. Existing tags and monitoring choices remain in place. The Companion-only package cannot install the Wizarrd component.

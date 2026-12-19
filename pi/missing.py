@@ -64,8 +64,50 @@ class Bridge:
         return [r for r in reply["rows"] if (op == "activity" and r.get("single"))
                 or allowed.intersection(r["anchors"])]
 
+    def discovery(self,user,op,ticket):
+        if not isinstance(ticket,str) or not re.fullmatch("[0-9a-f]{32}",ticket):
+            raise ValueError()
+        allowed={key for key,_ in user.books.values()}
+        # Never accept a book ID, series name or volume from the device.
+        view=self.signed("seriesView",ticket=ticket)
+        target=view.get("item") or {}
+        if target.get("anchor") not in allowed or target.get("ticket")!=ticket:
+            return dict(state="changed")
+        if op=="seriesView":
+            return view
+        reply=self.signed(op,ticket=ticket)
+        if op not in ("seriesApply","seriesAuto") or reply.get("state")!="seriesTarget":
+            return reply
+        if (reply.get("anchor")!=target["anchor"] or reply.get("ticket")!=ticket
+                or op=="seriesAuto" and not reply.get("exact")):
+            return dict(state="changed")
+        anchor=reply["anchor"]
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,255}",anchor):
+            raise ValueError()
+        path="api/items/"+anchor
+        item=user.get(path)
+        media=item["media"]
+        md=media["metadata"]
+        existing=md.get("series")
+        name=reply["series"]
+        volume=reply["volume"]
+        if (item["id"]!=anchor or md.get("title")!=reply["title"] or (md.get("asin") or "")!=reply["asin"]
+            or not isinstance(existing,list) or len(existing)>1 or existing and
+            (existing[0].get("name")!=name or existing[0].get("sequence") not in (None,"",volume))):
+            return dict(state="protected")
+        if not existing or not existing[0].get("sequence"):
+            if any("series" in (m.get("lockedFields") or []) for m in (md,media)):
+                return dict(state="protected")
+            body=json.dumps(dict(metadata=dict(series=[dict(name=name,sequence=volume)]))).encode()
+            with user.request(path+"/media","PATCH",body,{"Content-Type":"application/json"}) as res:
+                if res.status not in (200,204):
+                    return dict(state="protected")
+        return self.signed("seriesConfirm",ticket=ticket)
+
     def run(self, user, msg):
         op = msg["action"]
+        if op in ("seriesView","seriesSearch","seriesMonitor","seriesApply","seriesAuto"):
+            return self.discovery(user,op,msg.get("ticket"))
         if op in ("saveRecording","resumeRecording","forgetRecording"):
             ticket=msg.get("ticket","")
             if not isinstance(ticket,str) or not re.fullmatch("[0-9a-f]{32}",ticket):
@@ -117,6 +159,15 @@ class Bridge:
                 raise ValueError()
             return self.signed(op,book=int(msg.get("book",0)),ticket=ticket)
         if op in ("gaps", "activity"):
+            if op=="activity":
+                reply=self.signed(op)
+                if reply.get("state")!=op:
+                    raise Unavailable()
+                allowed={key for key,_ in user.books.values()}
+                rows=[r for r in reply["rows"] if r.get("single") or allowed.intersection(r["anchors"])]
+                for row in rows:
+                    row.pop("anchors",None)
+                return dict(state=op,rows=rows,discoveries=[r for r in reply.get("discoveries",[]) if r["anchor"] in allowed])
             rows = self.visible(user, op)
             for row in rows:
                 row.pop("anchors", None)

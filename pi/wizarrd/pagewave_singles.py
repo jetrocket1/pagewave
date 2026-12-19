@@ -31,16 +31,33 @@ def retry_id(b):
     return row[0] if row and not search.active_download(row[0]) else None
 
 
+def distinct_volumes(left, right):
+    # Series-prefixed titles often share every word before the colon. Only
+    # relax that fallback when both records identify different volumes.
+    if db.norm(left["title"]) == db.norm(right["title"]):
+        return False
+    for book in (left,right):
+        name, number = series_info(book, "")
+        if not name or not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?",number):
+            return False
+        if book is left:
+            series, volume = db.series_key(name), db.parse_seq(number)
+        else:
+            return bool(series and series==db.series_key(name) and volume is not None
+                        and db.parse_seq(number) not in (None,volume))
+    return False
+
+
 def duplicate(b):
     title = db.norm(b["title"].split(":")[0])
     author = db.norm(b["author"])
-    for r in db.conn().execute("""SELECT id,asin,author,title FROM book WHERE asin=? OR owned=1
+    for r in db.conn().execute("""SELECT id,asin,author,title,series_all,sequence FROM book WHERE asin=? OR owned=1
             OR EXISTS(SELECT 1 FROM download WHERE book_id=book.id
                       AND state IN ('queued','downloading','arrived','verified','review','imported'))""", (b["asin"],)):
         if r["asin"] == b["asin"] and r["id"] == retry_id(b):
             continue
         if r["asin"] == b["asin"] or (db.norm(r["title"].split(":")[0]) == title
-                                     and db.norm(r["author"] or "") == author):
+                                     and db.norm(r["author"] or "") == author and not distinct_volumes(b, dict(r))):
             return True
     return False
 

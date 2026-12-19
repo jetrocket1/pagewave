@@ -161,11 +161,13 @@ sealed class Sources {
         if(op=="saveRecording")approve=true;
         bool searchControl=op=="resumeRecording"||op=="forgetRecording"||op=="saveRecording"||op=="stopSearch"||op=="retrySources"||op=="reopenSearch";
         if(searchControl&&book==0)single=true;
+        bool discovery=op=="seriesAuto"||op=="seriesApply"||op=="seriesConfirm"||op=="seriesView"||op=="seriesSearch"||op=="seriesMonitor";
+        if(discovery&&!Regex.IsMatch(ticket,@"^[0-9a-f]{32}\z"))throw new InvalidDataException("Refresh the series list.");
         bool cleanup=op=="cleanupList"||op=="cleanupHours"||op=="approveCleanup"||op=="approveCleanupBatch";
         if((op=="cleanupHours"&&!Regex.IsMatch(S(p,"book"),@"^(0|24|72|168|336|720)\z"))||
            ((op=="approveCleanup"||op=="approveCleanupBatch")&&!Regex.IsMatch(ticket,@"^[0-9a-f]{32}\z")))
             throw new InvalidDataException("Refresh the cleanup review.");
-        if(!cleanup&&!ping&&op!="activity"&&op!="epubs"&&op!="searchHealth"&&op!="reliability"&&op!="allowance"&&((!begin&&!approve&&!control&&!single&&!searchControl&&op!="epubPreview"&&op!="poll"&&op!="importStatus")||(single?book!=0:book<1)||
+        if(!discovery&&!cleanup&&!ping&&op!="activity"&&op!="epubs"&&op!="searchHealth"&&op!="reliability"&&op!="allowance"&&((!begin&&!approve&&!control&&!single&&!searchControl&&op!="epubPreview"&&op!="poll"&&op!="importStatus")||(single?book!=0:book<1)||
             (!begin&&!Regex.IsMatch(ticket,@"^[0-9a-f]{32}\z"))||
             (approve&&!Regex.IsMatch(choice,@"^[0-9a-f]{32}\z"))))
             throw new InvalidDataException("Select a fresh search result.");
@@ -187,11 +189,39 @@ sealed class Sources {
                 Account current;
                 if(S(reply,"nonce")!=nonce||!accounts.TryGetValue("abs",out current)||current!=account)
                     throw new InvalidOperationException("Connection changed. Refresh your series.");
+                if((op=="seriesAuto"||op=="seriesApply")&&S(reply,"state")=="seriesTarget"){
+                    if(S(reply,"ticket")!=ticket||op=="seriesAuto"&&!Convert.ToBoolean(reply["exact"]))
+                        throw new InvalidDataException("Refresh the edition.");
+                    if(!await FillSeries(account,reply))return new {state="protected"};
+                    return await ReleaseAction(account,url,token,binding,new Map{{"action","seriesConfirm"},{"ticket",ticket}});
+                }
                 if(ping&&S(reply,"state")=="paired")
                     File.WriteAllBytes(ApprovalPath,ProtectedData.Protect(Utf(binding+pairing),null,DataProtectionScope.CurrentUser));
                 return reply;
             }
         }
+    }
+    // The target comes exclusively from a signed suggestion. Re-read the
+    // library record and send only the missing field, never a full book.
+    async Task<bool> FillSeries(Account a,Map target) {
+        string id=Segment(S(target,"anchor")),path="api/items/"+id;
+        string name=S(target,"series"),volume=S(target,"volume");
+        var item=await Json(await Request(a,path));
+        var media=Obj(item,"media");var md=Obj(media,"metadata");
+        if(S(item,"id")!=id||S(md,"title")!=S(target,"title")||S(md,"asin")!=S(target,"asin")||
+           md==null||!md.ContainsKey("series")||md["series"]==null||name.Length==0||volume.Length==0)return false;
+        var existing=json.ConvertToType<Map[]>(md["series"]);
+        if(existing.Length>1||existing.Length==1&&S(existing[0],"name")!=name)return false;
+        if(existing.Length==1&&S(existing[0],"sequence")!="")return S(existing[0],"sequence")==volume;
+        if(new[]{md,media}.Any(m=>m.ContainsKey("lockedFields")&&json.Serialize(m["lockedFields"]).Contains("\"series\"")))return false;
+        Account current;
+        if(!accounts.TryGetValue("abs",out current)||current!=a)return false;
+        var patch=new {metadata=new {series=new[]{new {name,sequence=volume}}}};
+        using(var req=await Request(a,path+"/media",new StringContent(json.Serialize(patch),Encoding.UTF8,"application/json"))){
+            req.Method=new HttpMethod("PATCH");
+            using(var res=await http.SendAsync(req))Success(res);
+        }
+        return true;
     }
     static string SeriesBookState(Map b) {
         string state=S(b,"state"),transfer=S(Obj(b,"download"),"state");

@@ -22,7 +22,7 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "10.6.1"
+VERSION = "10.7.0"
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "app" if (ROOT / "app").is_dir() else ROOT.parent / "app"
 FILES = {"journal.js": "text/javascript", "rating-sync.js": "text/javascript", "fox.js": "text/javascript", "fox.css": "text/css", "series-picker.js": "text/javascript", "requests.js": "text/javascript", "requests.css": "text/css", "tv.js": "text/javascript", "welcome.js": "text/javascript", "portraits.js": "text/javascript",
@@ -643,7 +643,7 @@ class Companion(BaseHTTPRequestHandler):
                     raise Problem(400)
                 return self.reply(journey(self.server.storage, user.user, msg))
             # Only actions filtered by library membership need the current book list.
-            if msg["action"] in ("gaps", "activity", "start", "approve", "reviewImport", "approveImport",
+            if msg["action"] in ("seriesView","seriesSearch","seriesApply","seriesAuto","seriesMonitor","gaps", "activity", "start", "approve", "reviewImport", "approveImport",
                                  "pauseTransfer", "resumeTransfer", "cancelTransfer"):
                 user.books = user.library_items()
             return self.reply(bridge.run(user, msg))

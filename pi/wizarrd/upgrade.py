@@ -12,8 +12,11 @@ import urllib.request
 
 HERE = Path(__file__).resolve().parent
 NAME = "pagewave-wizarrd"
-MODULES = ("pagewave_approvals", "pagewave_imports", "pagewave_singles",
+PREVIOUS = ("pagewave_approvals", "pagewave_imports", "pagewave_singles",
            "pagewave_ledger", "pagewave_health", "pagewave_cleanup")
+
+
+MODULES = (*PREVIOUS, "pagewave_series")
 
 
 def check(ok, message):
@@ -47,12 +50,15 @@ def overlay(source, folder):
     pattern=r"(?m)^([ \t]*)-[ \t]*[^\n]*?:/app/abw/(api|importer|pagewave_(?:approvals|imports|singles|ledger|health|cleanup))\.py:ro[\"']?[ \t]*(?:#.*)?$"
     source=source.replace("\r\n","\n")
     found=re.findall(pattern,source)
-    expected={"api","importer",*MODULES}
+    expected={"api","importer",*PREVIOUS}
     check({name for _,name in found}==expected and len(found)==8 and len({i for i,_ in found})==1,
           "Expected the existing eight read-only Pagewave API mounts. No settings changed.")
     def substitute(match):
         name=match[2]
-        return f"{match[1]}- ./{folder}/{name}.py:/app/abw/{name}.py:ro"
+        line=f"{match[1]}- ./{folder}/{name}.py:/app/abw/{name}.py:ro"
+        if name=="pagewave_singles":
+            line+=f"\n{match[1]}- ./{folder}/pagewave_series.py:/app/abw/pagewave_series.py:ro"
+        return line
     return re.sub(pattern,substitute,source)
 
 
@@ -79,7 +85,7 @@ def main(args):
     if args.companion:
         import ipaddress
         check(ipaddress.IPv4Address(args.ip).is_private,"Use the local Pi address.")
-        check(health(args.ip)=="10.6.0","Expected Companion 10.6.0 before the combined upgrade.")
+        check(health(args.ip)=="10.6.1","Expected Companion 10.6.1 before the combined upgrade.")
     info=json.loads(run("docker","inspect",NAME))[0]
     labels=info["Config"]["Labels"]
     service=labels["com.docker.compose.service"]
@@ -98,7 +104,8 @@ def main(args):
           and '@app.on_event("startup")' in api,"Unrecognised API. Check the installed version.")
     (work/"api.py").write_text(api+"\n")
     importer=run("docker","exec",NAME,"cat","/app/abw/importer.py")
-    (work/"importer.py").write_text(portable_planner(importer+"\n"))
+    check("# Pagewave portable folders" in importer,"Expected the 10.6.1 folder planner.")
+    (work/"importer.py").write_text(importer+"\n")
     for module in MODULES:
         shutil.copyfile(HERE/(module+".py"),work/(module+".py"))
     for p in work.glob("*.py"):
@@ -108,7 +115,7 @@ def main(args):
     backup=work/"backup"
     backup.mkdir(mode=0o700)
     (backup/"compose.original").write_bytes(old)
-    for name in ("api","importer",*MODULES):
+    for name in ("api","importer",*PREVIOUS):
         (backup/(name+".py")).write_text(run("docker","exec",NAME,"cat","/app/abw/"+name+".py")+"\n")
     new=overlay(old.decode(),work.name).encode()
     candidate=work/"candidate.yml"
@@ -203,7 +210,13 @@ assert a.handle(dict(op='ping'),-1)=={'state':'paired'}
         if args.companion:
             touched=True
             run("sh",str(Path(args.companion).resolve()/"install.sh"),args.ip)
-            check(health(args.ip)=="10.6.1","Companion health check failed.")
+            check(health(args.ip)=="10.7.0","Companion health check failed.")
+        if getattr(args,"discover",False):
+            inside("""
+from abw import pagewave_series as s
+s.cache()
+(s.health.store.root/"series-enabled").touch(mode=0o600)
+""")
     except BaseException:
         print("Update failed. Restoring previous service definitions.",flush=True)
         replace(path,old)
@@ -220,6 +233,7 @@ assert a.handle(dict(op='ping'),-1)=={'state':'paired'}
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
+    p.add_argument("--discover",action="store_true",help="Enable series catalogue checks and exact-match tagging by signed-in clients")
     p.add_argument("--check",action="store_true")
     p.add_argument("--ip")
     p.add_argument("--companion",type=lambda s:str(Path(s).resolve()))

@@ -23,7 +23,7 @@ class Setup(unittest.TestCase):
         self.root=Path(tmp.name)
         self.src=self.root/"compose.yml"
         self.src.write_text("services:\n  wizarrd:\n    volumes:\n"+"".join(
-            "      - ./old/"+m+".py:/app/abw/"+m+".py:ro\n" for m in ("api","importer",*upgrade.MODULES)))
+            "      - ./old/"+m+".py:/app/abw/"+m+".py:ro\n" for m in ("api","importer",*upgrade.PREVIOUS)))
         self.original=self.src.read_bytes()
 
     def test_profile_snapshots(self):
@@ -71,7 +71,7 @@ class Setup(unittest.TestCase):
             if cmd[1]=="inspect":
                 return json.dumps([dict(Mounts=[dict(Destination="/app/abw/pagewave_cleanup.py")],Config=dict(Labels=labels,Image="local"),Image="sha")])
             if cmd[-1]=="/app/abw/importer.py":
-                return 'def execute():\n    series_dir, name = target_rel(book)\n'
+                return '# Pagewave portable folders\ndef execute():\n    series_dir, name = target_rel(book)\n'
             if "cat" in cmd:
                 return '# pagewave_approvals.dispatch\n@app.on_event("startup")\ndef pagewave_recover(): pass'
             if "image" in cmd:

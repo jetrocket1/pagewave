@@ -799,7 +799,12 @@ def activity(user):
             if key not in keep:
                 del _checked[key]
         from . import pagewave_cleanup
-        return dict(state="activity",rows=snapshots,cleanup=pagewave_cleanup.summary(),
+        try:
+            from . import pagewave_series
+            discoveries=pagewave_series.report()
+        except Exception:
+            discoveries=[]
+        return dict(state="activity",rows=snapshots,discoveries=discoveries,cleanup=pagewave_cleanup.summary(),
                     recoveries=recoveries(),reviews=pagewave_imports.notices(user))
 
 
@@ -1023,6 +1028,8 @@ def background():
                 try:
                     from . import pagewave_cleanup
                     pagewave_cleanup.schedule()
+                    from . import pagewave_series
+                    pagewave_series.schedule()
                     if _WATCH or _RECENT:
                         allowances()
                 except Exception:
@@ -1117,6 +1124,9 @@ def hold_reply(job,hit,message):
 
 def handle(msg, user):
     op = msg["op"]
+    if op in ("seriesView","seriesSearch","seriesApply","seriesAuto","seriesConfirm","seriesMonitor"):
+        from . import pagewave_series
+        return pagewave_series.handle(msg,user)
     if op in ("cleanupList","cleanupStatus","cleanupHours","approveCleanup","approveCleanupBatch"):
         from . import pagewave_cleanup
         response=pagewave_cleanup.handle(msg,user)

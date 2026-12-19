@@ -32,7 +32,7 @@ window.CompanionShelf=(()=>{
   const states={queued:'Queued',stalled:'Waiting for peers',paused:'Paused',downloading:'Downloading',
     checking:'Checking files',problem:'Client error',review:'Review needed',verified:'Verified',
     arrived:'Verifying',imported:'Imported · Awaiting sync'};
-  let tab='missing',gaps=[],activity=[],epoch=0,timer,unavailable=false;
+  let tab='missing',gaps=[],activity=[],discoveries=[],epoch=0,timer,unavailable=false;
   query.type='search';query.placeholder='Filter by book, author or series';
   query.setAttribute('aria-label',query.placeholder);query.oninput=paint;
   message.setAttribute('role','status');message.hidden=true;
@@ -101,7 +101,7 @@ window.CompanionShelf=(()=>{
     actions.hidden=id!=='library'||!allowed;main.hidden=id!=='missing'||!allowed;
     if(main.hidden){
       clearTimeout(timer);epoch++;sheet.close();sheet.replaceChildren();
-      activity=[];gaps=[];list.replaceChildren();query.value='';signal('');
+      activity=[];gaps=[];discoveries=[];list.replaceChildren();query.value='';signal('');
     }
   }
   async function api(data){
@@ -150,6 +150,12 @@ window.CompanionShelf=(()=>{
       b.setAttribute('aria-pressed',String(tab===k));
     }
     const filter=query.value.toLowerCase().trim(),fragment=document.createDocumentFragment();
+    if(discoveries.length&&tab!=='upcoming'){
+      const entry=node('div',null,'msGroup');
+      entry.append(node('strong',discoveries[0].series),button('Discovered series · '+discoveries.length,()=>
+        SeriesPicker.discovery(sheet,api,discoveries,()=>enter('activity'),()=>enter('missing'))));
+      fragment.append(entry);
+    }
     let last=null;
     for(const b of rows){
       if((labels[b.status]?b.status:'activity')!==tab)continue;
@@ -200,7 +206,9 @@ window.CompanionShelf=(()=>{
         const data=await api({action:'activity'});
         if(key!==epoch)return;
         if(sheet.open){timer=setTimeout(()=>watch(key),5000);return;}
-        const changed=JSON.stringify(data.rows)!==JSON.stringify(activity);
+        const changed=JSON.stringify(data.rows)!==JSON.stringify(activity)||
+          JSON.stringify(discoveries)!==JSON.stringify(data.discoveries||[]);
+        discoveries=data.discoveries||[];SeriesPicker.tagExact(discoveries,api);
         if(unavailable)signal('');
         if(changed||unavailable){
           const removed=activity.some(old=>!data.rows.some(r=>r.book===old.book));
@@ -227,6 +235,7 @@ window.CompanionShelf=(()=>{
       const [series,live]=await Promise.all([api({action:'gaps'}),api({action:'activity'})]);
       if(key!==epoch)return;
       gaps=series.rows.flatMap((e,group)=>e.books.map(b=>({...b,series:e.series,group})));
+      discoveries=live.discoveries||[];SeriesPicker.tagExact(discoveries,api);
       activity=live.rows;unavailable=false;signal(text);paint();
       timer=setTimeout(()=>watch(key),activity.length?5000:15000);
     }catch{if(key===epoch){unavailable=true;signal('Could not load Wizarrd. Check your server and tap Refresh.');}}

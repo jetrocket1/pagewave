@@ -267,9 +267,13 @@ final class BookRequests {
         final List<JSONObject> tracked;
         final List<Match> matches=new ArrayList<>();
         boolean submitted;
-        Batch(String name,List<JSONObject> tracked){this.name=name;this.tracked=tracked;}
+        final JSONObject prepared;
+        Batch(String name,List<JSONObject> tracked){this(name,tracked,null);}
+        Batch(String name,List<JSONObject> tracked,JSONObject prepared){
+            this.name=name;this.tracked=tracked;this.prepared=prepared;
+        }
         void find(Api api,Wait wait,java.util.function.Consumer<String> progress)throws Exception{
-            JSONObject cat=tracked==null?run(api,wait,"catalogue","0","","",name):null;
+            JSONObject cat=prepared!=null?prepared:tracked==null?run(api,wait,"catalogue","0","","",name):null;
             if(cat!=null&&!"catalogue".equals(cat.optString("state")))throw new IOException();
             List<JSONObject> eligible=new ArrayList<>();
             Set<String> seen=new HashSet<>();

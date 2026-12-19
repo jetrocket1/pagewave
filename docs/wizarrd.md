@@ -31,19 +31,28 @@ Use the filter to narrow existing gaps. **Upcoming** lists announcements. **Acti
 
 ## Check another source
 
-With **Pi Companion 12.7.0** and the matching apps, open **Find a book → Sources & limits → Search sources**. Choose a mode and select **Save sources** on Windows or iPhone. On Android and Fire TV, choosing a mode saves it immediately. The setting follows the authorised Missing books account on that Pi. Friends cannot use it.
+Use the [combined Pi upgrade](reliability.md#upgrade-an-existing-pi) for v12.9.0. This release includes the source controls and search improvements together. Update your apps and reopen Companion.
 
-| Mode | What happens when you look for recordings |
-| --- | --- |
-| Wizarrd only (default) | Only your existing sources run automatically. |
-| Both · Wizarrd first | Show selectable recordings first. On Windows and iPhone, use the comparison shortcut to jump to the extra listings. |
-| Both · I Am Going To Read first | Put comparison listings above Wizarrd recordings. |
-| Wizarrd + shared shelf only | Compare against the shared shelf without sending a title to live search. |
-| I Am Going To Read only | Skip the Wizarrd recording search. The book catalogue still comes from Wizarrd. |
+### Choose sources
 
-Start a **new** search after changing modes. Both mixed modes with live search and the I Am Going To Read only mode send the selected title to the external service. In a series search, this includes the titles of eligible volumes. The Pi spaces out live searches, so later volumes can still be waiting when the first recordings are ready. Open a volume to compare. Closing the series stops further submissions. A search moved to Wizarrd for background processing uses its own sources.
+Open **Find a book → Sources & limits → Search sources** as the Missing books owner. Select the sources you want, move them with the arrows and choose **Save sources**. On Windows and iPhone, drag the handle. On Android, hold and drag the source name. On Fire TV, use Up and Down beside a source. Keep at least one enabled. Start a fresh search after saving. Old recording choices may expire. The settings apply to the owner's devices, never to Friends.
 
-The shared shelf and live search report their own status. If one times out, check the others before retrying. A possible duplicate has a similar title and the same reported size. Pagewave groups matching shelf and live listings while keeping Wizarrd's download choices separate. Only Wizarrd recordings can be selected, saved or approved, including **Download series once**.
+- **Download** lists torrent indexers already selected in Wizarrd through Prowlarr. Add any authorised indexer there first and check it supports the audiobook category. Pagewave never asks for its password or passkey. Wizarrd still supplies the book catalogue when you disable all recording indexers.
+- **Shared shelf** compares against public metadata from [I Am Going To Read](https://iamgoingtoread.web.app/). Matching happens on the Pi.
+- **Live listings** sends titles to the same site, including each eligible series volume. New installations keep both comparison sources off. Previously selected sources stay enabled. A background search moved to Wizarrd uses only its recording indexers.
+- **Borrow** opens an [OverDrive](https://www.overdrive.com/) search for the title only when you choose it. Check loan availability using your library card. Borrowed recordings stay in the library service. Pagewave cannot confirm availability or import a loan.
+
+Enabled sources run independently, so other results can appear during a timeout or pause. The highest priority active source determines which section appears first. The two comparison sources stay together, in their selected order. Only Wizarrd offers **Review download**. Reordering never submits a download. Each recording keeps its own approval and source limits.
+
+**Test** refreshes the indexer status in Prowlarr or contacts the chosen comparison service. The live test uses *Pride and Prejudice*. A Prowlarr response confirms the manager connection. A real search checks the upstream site. Wait for any cooldown before retrying. Success and mean response time cover up to 50 uncached requests. Comparison history resets when Companion restarts. Download source history and up to 256 author preferences are stored on the Pi, using hashed author names. A confirmed queue action supplies the author preference.
+
+### Find a particular edition
+
+Use the selector by the search field to choose **All**, **Series**, **Narrator** or **ISBN**. All accepts titles or authors. The ISBN option sends the number to [Open Library](https://openlibrary.org/) to resolve a title, then searches for audiobook editions. Always check narrator, language and runtime before choosing one.
+
+If the catalogue returns no results, Pagewave tries common spelling and punctuation variants. Recording searches use at most three terms per indexer. Strong edition matches lead. Among similar scores, Pagewave prefers unabridged M4B, a source previously used for that author and a reliable response history. Priority breaks ties. Similar listings of the same size are grouped for comparison. Your filters still apply.
+
+A sample, missing chapters, an abridged label, a multipart warning or a listed runtime materially shorter than the selected edition can demote a result and exclude it from automatic series approval. Listings often omit duration. Review the downloaded audio in **Activity** for confirmation.
 
 ### One-off checks
 

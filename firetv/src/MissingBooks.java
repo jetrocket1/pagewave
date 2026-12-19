@@ -600,6 +600,7 @@ final class MissingBooks {
                     run("recordings",b,catalogue,b,this::titles);
                 }:null);
             if(enabled){
+                extraSource(b,this::titles);
                 if(first==null)first=v;
                 String choice=b.optString("choice");
                 if(choice.equals(history.focus))restoreFocus=v;
@@ -734,6 +735,31 @@ final class MissingBooks {
         });
         approvalButton.setEnabled(false);
     }
+    private void extraSource(JSONObject book,Runnable back){
+        button(list,"Check I Am Going To Read",false,()->lookup(book.optString("title"),false,back));
+    }
+    private void lookup(String title,boolean live,Runnable back){
+        header("I Am Going To Read",back);content();
+        heading(title);
+        note("Search only · Narrator and runtime unverified");
+        Runnable other=()->button(list,live?"Check shared shelf":"Send title to live search",false,
+            ()->lookup(title,!live,back));
+        int key=epoch;
+        TextView progress=label(live?"Searching live listings…":"Checking shared shelf…",16,MUTED);
+        add(list,progress,12,false);
+        request(()->ask(new JSONObject().put("action","externalSearch").put("query",title).put("live",live)),result->{
+            if(!current(key))return;
+            String state=result.optString("state");
+            if("external".equals(state)){
+                List<JSONObject> rows=BookRequests.rows(result);
+                progress.setText((live?"Live listings":"Shared shelf")+" · "+(rows.isEmpty()?"No matches":rows.size()+" possible match"+(rows.size()==1?"":"es")));
+                for(JSONObject r:rows)detail(r.optString("title"),join(r.optString("author"),r.optString("format"),size(r)));
+            }else progress.setText("timeout".equals(state)?"Source timed out. Try again later.":
+                "limited".equals(state)?"Source rate limited. Try later.":
+                "busy".equals(state)?"Another lookup is running. Try again shortly.":"Source unavailable. Check Pi Companion.");
+            other.run();
+        },e->progress.setText("Check the connection to Pi Companion 12.2 or later."));
+    }
     private void recordings(JSONObject book,JSONObject result,Runnable back){
         header("Find a recording",back);content();allowance();
         if(book.has("book")){heading(book.optString("title"));note(info(book));}
@@ -745,6 +771,7 @@ final class MissingBooks {
         else if(releases.isEmpty())note("No recordings match these filters. Reset filters to see all listings.");
         else if(releases.size()!=all.size())note(releases.size()+" of "+all.size()+" recordings shown.");
         if(result.has("stage"))note(describe(result));
+        if(!result.has("bookInfo"))extraSource(book,()->recordings(book,result,back));
         if(result.optBoolean("partial"))button(list,"Retry failed sources",false,()->run("retrySources",book,result,null,back));
         for(JSONObject r:releases){
             String summary=join(BookRequests.matchText(r),r.optString("source"),size(r));
@@ -818,7 +845,7 @@ final class MissingBooks {
         }
     }
     private String describe(JSONObject data){
-        StringBuilder text=new StringBuilder(stateName(data.optString("issue",data.optString("stage"))));
+        StringBuilder text=new StringBuilder(data.optBoolean("partial")?"Search incomplete":stateName(data.optString("issue",data.optString("stage"))));
         if(data.optInt("ahead")>0)text.append("  ·  ").append(data.optInt("ahead")).append(" ahead");
         if(data.has("seconds"))text.append("  ·  ").append(data.optInt("seconds")).append("s");
         JSONArray sources=data.optJSONArray("sources");

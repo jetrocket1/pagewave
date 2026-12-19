@@ -37,7 +37,7 @@ const BookRequests=(()=>{
     waiting:'Waiting for reply',cancelled:'Cancelled',changed:'Selection changed'};
   function describe(info){
     const line=node('div',null,'rqTrace');
-    line.append(node('strong',join([stages[info.issue||info.stage]||'Contacting Wizarrd',
+    line.append(node('strong',join([info.partial?'Search incomplete':stages[info.issue||info.stage]||'Contacting Wizarrd',
       info.ahead?info.ahead+' ahead':'',info.seconds!=null?info.seconds+'s':''])));
     for(const s of info.sources||[]){
       const row=node('div',null,'rqSource');
@@ -511,6 +511,24 @@ const BookRequests=(()=>{
       }
       panel.append(head,items);
     }
+    function extraSource(title,back){
+      function lookup(live){
+        const result=status(live?'Searching live listings…':'Checking shared shelf…');
+        draw(button('Back to results',back),node('h3','I Am Going To Read','rqExternal'),
+          node('strong',title),node('small','Search only · Narrator and runtime unverified'),result);
+        request({action:'externalSearch',query:title,live}).then(reply=>{
+          if(!active()||!result.isConnected)return;
+          if(reply.state==='external'){
+            const count=reply.rows.length;
+            result.textContent=(live?'Live listings':'Shared shelf')+' · '+(count?count+' possible match'+(count===1?'':'es'):'No matches');
+            for(const row of reply.rows)panel.append(entry(row.title,join([row.author,row.format,size(row.size)])));
+          }else result.textContent=({timeout:'Source timed out. Try again later.',limited:'Source rate limited. Try later.',
+            busy:'Another lookup is running. Try again shortly.'})[reply.state]||'Source unavailable. Check Pi Companion.';
+          panel.append(button(live?'Check shared shelf':'Send title to live search',()=>lookup(!live)));
+        }).catch(()=>{result.textContent='Check the connection to Pi Companion 12.2 or later.';});
+      }
+      return button('Check I Am Going To Read',()=>lookup(false));
+    }
     function edition(b,action){
       const row=node('article',null,'rqEntry rqEdition'),details=node('div');
       if(typeof b.cover==='string'&&b.cover.length<=32768&&/^\/9j\/[A-Za-z0-9+/]+=*$/.test(b.cover)){
@@ -572,7 +590,9 @@ const BookRequests=(()=>{
           selected=b;run('recordings',{ticket:catalogue.ticket,choice:b.choice});
         });
         find.disabled=!b.choice||!fresh();
-        panel.append(edition(b,find));
+        const item=edition(b,find);
+        if(b.choice&&b.status!=='upcoming')find.after(extraSource(b.title,titles));
+        panel.append(item);
       }
       view='booksTop';panel.scrollTop=memory?.booksTop||0;
     }
@@ -614,6 +634,7 @@ const BookRequests=(()=>{
         draw(...(book?[]:[back]),summary,...(resume?.held?[]:[filters]),status(line+
           (result.partial?' Some sources didn’t respond. Check source status before retrying.':'')));
         if(result.sources?.length)panel.append(describe(result));
+        if(!resume?.held)panel.append(extraSource(selected.title,list));
         if(result.partial)panel.append(retry(result));
         if(!fresh())panel.append(status('These recording choices expired. Go back to books and search again.'));
         for(const r of rows){

@@ -108,6 +108,8 @@ dialog:has(.rqSheet){width:min(94vw,540px);max-height:88vh;max-height:88dvh;padd
 .rqBody:has([data-release=approve])>h3{margin:8px 0 10px}
 @media(max-height:460px){.rqQuota{max-height:26vh}}
 .rqBrowse>.rqQuota{margin:0 20px 6px}
+.rqBrowse:has(.rqExternal)>.rqQuota{display:none}
+.rqBody .rqExternal+strong{display:block;margin-bottom:6px}
 .rqBudget{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;padding:10px 12px;background:color-mix(in srgb,var(--green) 8%,transparent);border-radius:10px;font-size:.89rem;line-height:1.35}
 .rqSheet button:disabled,.seriesFoot button:disabled{opacity:.48;cursor:not-allowed}
 .rqStrong>small{color:var(--green);font-weight:600}

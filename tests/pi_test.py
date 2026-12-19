@@ -15,6 +15,17 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, os.environ.get("PAGEWAVE_PI_PACKAGE", str(ROOT / "pi")))
 import pagewave
+import extra_source
+
+
+def public_fixture(query):
+    if query:
+        assert query == "An Amber Window"
+        return "ok", []
+    return "ok", [dict(title="An Amber Window <sample>", format="M4B", size=1048576)]
+
+
+extra_source._fetch = public_fixture
 
 
 class Shelf(BaseHTTPRequestHandler):
@@ -153,6 +164,12 @@ def main():
     native(403, Host="wrong.test")
     native(403, **{"Sec-Fetch-Site":"same-origin"})
     native(400, "unknown")
+    lookup = dict(query="An Amber Window", live=False)
+    native(400, "externalSearch", fields=dict(lookup, choice="untrusted"))
+    native(400, "externalSearch", fields=dict(lookup, live=1))
+    assert native(200, "externalSearch", fields=lookup)["rows"][0]["format"] == "M4B"
+    assert native(200, "externalSearch", fields=dict(lookup, live=True)) == dict(state="external", rows=[])
+    print("PASS owner-only native shelf and live lookup")
     assert native(200,"cleanupList")["hours"]==24
     assert native(200,"cleanupHours",fields=dict(book=72))["hours"]==72
     native(400,"cleanupHours",fields=dict(book=False))
@@ -166,6 +183,7 @@ def main():
         assert native(200,action,fields=dict(ticket="7"*32,choice="8"*32))["state"]==action
     print("PASS signed recording choices and cleanup requests")
     server.bridge.name = "someone"
+    native(403, "externalSearch", fields=lookup)
     native(403)
     server.bridge.name = "reader"
     server.bridge.owner = "other"

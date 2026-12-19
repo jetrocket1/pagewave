@@ -946,16 +946,18 @@ sealed class Sources {
         var a=accounts[kind];
         if(a.friends&&(op.StartsWith("wiz")||op=="mappedStorage"||op=="storage"||op=="absReading"||op=="absEpub"))
             throw new InvalidOperationException("This feature is unavailable for shared titles.");
-        if(kind=="abs"&&op=="journey"){
+        bool external=op=="wizRelease"&&S(p,"action")=="externalSearch";
+        if(kind=="abs"&&(op=="journey"||external)){
             string host=DashboardHost(a.server);
             if((host==null&&!a.friends)||a.key!=S(p,"account"))throw new InvalidOperationException("Check your home Audiobookshelf connection.");
-            var content=new StringContent(S(p,"message"),Encoding.UTF8,"application/json");
+            var payload=external?json.Serialize(new {action="externalSearch",query=S(p,"query"),live=p.ContainsKey("live")&&true.Equals(p["live"])}):S(p,"message");
+            var content=new StringContent(payload,Encoding.UTF8,"application/json");
             content.Headers.ContentType.CharSet=null;
             using(var req=await Request(a,"api/me",content)){
-                req.RequestUri=new Uri(a.friends?a.server+"journey":"http://"+host+":46328/native-journey");
+                req.RequestUri=new Uri(a.friends?a.server+"journey":"http://"+host+":46328/"+(external?"native-missing":"native-journey"));
                 // Companion accepts a small, length-delimited POST without a 100-continue handshake.
                 req.Headers.ExpectContinue=false;
-                using(var stop=new CancellationTokenSource(TimeSpan.FromSeconds(9)))
+                using(var stop=new CancellationTokenSource(TimeSpan.FromSeconds(external?30:9)))
                 using(var res=await http.SendAsync(req,stop.Token)){
                     Success(res);
                     return json.Deserialize<Map>(await res.Content.ReadAsStringAsync());

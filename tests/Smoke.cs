@@ -1416,6 +1416,7 @@ sealed partial class Bookrest {
                 if(op!=='wizRelease')return beforeSingle(op,p);
                 if(p.action==='searchHealth')return {state:'searchHealth',manager:'online',latency:25,vpn:'healthy',rows:[]};
                 if(p.action==='allowance')return {state:'allowance',rows:[{source:'Test source',availability:window.pausedFixture?'paused':'ready',cooldown:120,status:'limited',hours:24,limit:24,left:16,nextIn:3662}]};
+                if(p.action==='externalSearch'&&p.query==='An Amber Window'&&!p.live)return {state:'external',rows:[{title:'Shared fixture',format:'M4B'}]};
                 if(p.action==='catalogue')window.searchCount=(window.searchCount||0)+1;
                 if(p.action==='catalogue'&&p.query==='Amber'&&!window.testSearchBusy){window.testSearchBusy=true;return {state:'busy'}}
                 if(p.action==='catalogue'&&p.query==='Amber')return {state:'catalogue',ticket:'catalog',rows:[
@@ -1447,6 +1448,11 @@ sealed partial class Bookrest {
             await Check("dialog.textContent.includes('Amber Coast · Book 2.5')&&dialog.textContent.includes('4.7')&&dialog.textContent.includes('Fantasy')&&dialog.textContent.includes('A novel')&&!dialog.querySelector('.rqEdition img')");
             await WaitJs("dialog.querySelector('.rqBudget')?.textContent.includes('16 of 24 downloads left')&&dialog.querySelector('[role=timer]').textContent.includes('Next slot')");
             await Shot("standalone");
+            await Js("dialog.querySelector('.rqEdition button+button').click()");
+            await WaitJs("dialog.textContent.includes('Shared fixture')");
+            await Check("!dialog.querySelector('[data-release]')&&!dialog.querySelector('.rqQuota').offsetHeight&&soloQueue===0");
+            await Js("dialog.querySelector('.rqBody button').click()");
+            await WaitJs("!!dialog.querySelector('.rqEdition')");
             await Js("dialog.close();$('libraryFind').click()");
             await WaitJs("dialog.open&&dialog.querySelector('.rqEdition')");
             await Check("searchCount===2&&dialog.querySelector('.rqSearch input').value==='Amber'&&dialog.querySelector('.rqRecent button').textContent==='Amber'");

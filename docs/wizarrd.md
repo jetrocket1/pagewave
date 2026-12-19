@@ -29,6 +29,16 @@ Open the [Pi Companion](../pi/README.md#missing-books) in Safari or from the Hom
 
 Use the filter to narrow existing gaps. **Upcoming** lists announcements. **Activity** updates while the panel is open. Pause, resume or cancel a supported transfer there. After **Review import → Approve import**, tap **Library** to reload your shelf. Refresh again if Audiobookshelf is still scanning.
 
+## Check another source
+
+In **Find a book**, choose **Check I Am Going To Read** beside an edition. You can do this before starting a recording search or after a timeout. **Back to results** returns to the original list. On Fire TV, use Back.
+
+- **Shared shelf** checks the public listings from [I Am Going To Read](https://iamgoingtoread.web.app/). The Pi keeps display metadata in memory for 15 minutes and matches the title locally. Ebook-only entries are excluded.
+- **Send title to live search** sends just that title to the site's search service. Live results may differ from the shelf. The Pi caches them for two minutes. Both requests go directly from the Pi, so the service can see its outbound IP address.
+- Check the edition carefully. A matching title, format or file size cannot confirm who narrated it or how long it runs. This source offers no download, import or approval controls. It does not use a Prowlarr download slot.
+
+This optional feature requires Pi Companion 12.2 or later and the home account authorised for Missing books. It is unavailable to Friends. If the source times out, go back and try later. A timeout leaves the result unknown.
+
 ## Search a whole series
 
 [Pagewave v7.20.0](https://github.com/jetrocket1/pagewave/releases/tag/v7.20.0) adds **Search series** on Windows, iPhone Companion, Android and Fire TV. Use the existing Wizarrd pairing and download permissions.

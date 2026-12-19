@@ -171,6 +171,11 @@ public final class BookRequestsTest {
         if(args.length==0)return;
         URL url=new URL("http://127.0.0.1:"+Integer.parseInt(args[0])+"/native-missing");
         BookRequests.Api api=msg->BookRequests.send((HttpURLConnection)url.openConnection(Proxy.NO_PROXY),"privateAccess",msg);
+        JSONObject lookup=new JSONObject().put("action","externalSearch").put("query","An Amber Window").put("live",false);
+        JSONObject shelfMatch=BookRequests.rows(api.ask(lookup)).get(0);
+        check(shelfMatch.getString("format").equals("M4B")&&!shelfMatch.has("choice")&&!shelfMatch.has("url"));
+        check(BookRequests.rows(api.ask(lookup.put("live",true))).isEmpty());
+        System.out.println("PASS Android and TV read-only shelf and live lookup");
         gaps=run(api,"gaps","0",null,null);
         check(BookRequests.rows(gaps).size()==1);
         check(run(api,"start","12",null,null).getString("state").equals("ready"));

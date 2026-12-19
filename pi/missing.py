@@ -1,4 +1,5 @@
 """Optional owner-only bridge to the local Pagewave Wizarrd integration."""
+import extra_source
 import base64
 import hashlib
 import hmac
@@ -106,6 +107,10 @@ class Bridge:
 
     def run(self, user, msg):
         op = msg["action"]
+        if op == "externalSearch":
+            if not self.allows(user) or set(msg) != {"action", "query", "live"}:
+                raise ValueError()
+            return extra_source.search(msg["query"], msg["live"])
         if op in ("seriesView","seriesSearch","seriesMonitor","seriesApply","seriesAuto"):
             return self.discovery(user,op,msg.get("ticket"))
         if op in ("saveRecording","resumeRecording","forgetRecording"):

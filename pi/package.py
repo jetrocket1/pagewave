@@ -13,7 +13,7 @@ out = root.parent / "build/release"
 out.mkdir(parents=True, exist_ok=True)
 package = out / f"Pagewave-{pagewave.VERSION}-Pi.tar.gz"
 with tarfile.open(package, "w:gz") as tar:
-    for name in ["pagewave.py", "circle.py", "circle.js", "circle.css", "missing.py", "missing.js", "companion.js", "companion.css", "login.html", "install.sh", "README.md",
+    for name in ["pagewave.py", "circle.py", "circle.js", "circle.css", "missing.py", "extra_source.py", "missing.js", "companion.js", "companion.css", "login.html", "install.sh", "README.md",
                  "app/tv.html", *("app/" + file for file in pagewave.FILES)]:
         path = root.parent / name if name.startswith("app/") else root / name
         data = path.read_bytes()

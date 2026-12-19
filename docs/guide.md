@@ -62,6 +62,16 @@ Drag files or a folder onto the library, or choose **Add books**. The folder pic
 - **Organise** with **Create a shelf** and **Edit shelf**. A book can belong to multiple shelves. Use **⋯ → Edit book** to edit its title, author, narrator, series and volume.
 - **Add cover art** before importing. Pagewave reads embedded art, a matching image such as `Book.jpg` alongside `Book.m4b`, or `cover.jpg` in a book’s folder.
 
+## Browse by genre
+
+- **Windows** · Open **My Library → All books → Genres**. You can still search, apply filters and group the results by series.
+- **iPhone Companion** · Open **Library → Genres**. Swipe the row sideways to see more genres.
+- **Android and Fire TV** · Open **Genres** in the library and select a genre by touch or with the remote.
+
+Each count shows how many books in your library have that genre. A book tagged both Fantasy and Adventure appears in both groups with the same progress, bookmarks and rating. **Uncategorised** collects books without a genre. Choose **All genres** to clear the selection.
+
+After updating, refresh your server library to bring in its genre tags. For local books on Windows, open **Edit book** and separate genres with semicolons, for example `Fantasy; Adventure`. If Audiobookshelf manages your metadata, edit the genres there and sync Pagewave.
+
 ## Listener profiles
 
 Select your avatar or name at the upper left, or choose **Settings → Personalisation → Profiles**. Your original library becomes the Owner profile. Before migrating an existing library, Pagewave keeps a copy in `%LOCALAPPDATA%\Bookrest\before-profiles.json`. Keep this file private.

@@ -132,14 +132,14 @@ systemctl --user status pagewave-vpn-watch.timer
 
 ## Upgrade an existing Pi
 
-The v12.4.0 installer supports the single-owner Pagewave 10.7.0 or 12.3.0 Wizarrd overlay on pinned AudioBook Wizarrd 0.15.31, Docker Compose, the existing read-only Python module mounts and a paired Companion 12.2.0 or 12.3.0 service. Wait for transfers and imports to finish and pause playback. Run the combined installer before upgrading Companion separately. It restarts only Wizarrd and Companion. Temporary sessions and searches can end.
+The v12.6.0 installer supports the single-owner Pagewave 10.7.0, 12.3.0 or 12.4.0 Wizarrd overlay on pinned AudioBook Wizarrd 0.15.31, Docker Compose, the existing read-only Python module mounts and a paired Companion 12.2.0 through 12.5.0 service. Wait for transfers and imports to finish and pause playback. Run the combined installer before upgrading Companion separately. It restarts only Wizarrd and Companion. Temporary sessions and searches can end.
 
-1. Download the [v12.4.0 Wizarrd archive and checksum](https://github.com/jetrocket1/pagewave/releases/tag/v12.4.0) to a new private directory on the Pi. It includes the matching Companion under `companion/`. The smaller standalone Pi archive only updates Companion.
+1. Download the [v12.6.0 Wizarrd archive and checksum](https://github.com/jetrocket1/pagewave/releases/tag/v12.6.0) to a new private directory on the Pi. It includes the matching Companion under `companion/`. The smaller standalone Pi archive only updates Companion.
 2. For optional [series discovery](wizarrd.md#discovered-series), append `--discover` to the last command. This enables catalogue lookups and lets signed-in owner apps fill missing series metadata for exact matches. Omit the flag to keep discovery disabled on a fresh upgrade. As the normal Pi user, verify and extract the archive. Replace `PI_ADDRESS` with your Pi’s private IPv4 address.
 
 ```sh
-sha256sum -c Pagewave-12.4.0-Wizarrd.tar.gz.sha256 &&
-tar -xzf Pagewave-12.4.0-Wizarrd.tar.gz &&
+sha256sum -c Pagewave-12.6.0-Wizarrd.tar.gz.sha256 &&
+tar -xzf Pagewave-12.6.0-Wizarrd.tar.gz &&
 python3 -B upgrade.py --companion companion --ip PI_ADDRESS
 ```
 

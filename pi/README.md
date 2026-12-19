@@ -6,15 +6,15 @@ Listen in Safari with Windows switched off. The Pi serves the Pagewave player an
 
 [All guides](https://github.com/jetrocket1/pagewave/blob/main/docs/README.md) · [Windows sharing](https://github.com/jetrocket1/pagewave/blob/main/docs/connect.md) · [Wizarrd](https://github.com/jetrocket1/pagewave/blob/main/docs/wizarrd.md) · [Sign-in help](#troubleshoot-sign-in)
 
-Open **Library → Genres** to browse your Audiobookshelf genres. If you already have the v12.4.0 Wizarrd integration, the standalone v12.5.0 Companion archive is all you need for this update.
+Open **Library → Genres** to browse your Audiobookshelf genres. The paired owner can use **Edit tags** to add personal genres. For one-off series approvals, use the [combined Pi installer](https://github.com/jetrocket1/pagewave/blob/main/docs/reliability.md#upgrade-an-existing-pi) before updating Companion separately.
 
 ## Pagewave Friends
 
-For invite-only listening, use the [Friends setup guide](https://github.com/jetrocket1/pagewave/blob/v12.5.0/docs/friends.md). The optional listener binds to loopback on port 46329. Keep the home service on port 46328 private.
+For invite-only listening, use the [Friends setup guide](https://github.com/jetrocket1/pagewave/blob/v12.6.0/docs/friends.md). The optional listener binds to loopback on port 46329. Keep the home service on port 46328 private.
 
 ## Search health
 
-If you run the Pagewave 10.7 or 12.3 Wizarrd integration with Companion 12.2 or 12.3, use the [combined Pi update](https://github.com/jetrocket1/pagewave/blob/main/docs/reliability.md#upgrade-an-existing-pi) first. It enables download readiness, verified recovery, history and archive retention. The standalone archive updates only Companion.
+If you run the Pagewave 10.7, 12.3 or 12.4 Wizarrd integration with Companion 12.2 through 12.5, use the [combined Pi update](https://github.com/jetrocket1/pagewave/blob/main/docs/reliability.md#upgrade-an-existing-pi) first. It enables download readiness, verified recovery, history and archive retention. The standalone archive updates only Companion.
 
 ## Optional audiobook lookup
 
@@ -30,12 +30,12 @@ Version 10 keeps up to seven daily snapshots of Pagewave listening history, rati
 
 Use a Raspberry Pi running Linux with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-12.5.0-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v12.5.0) and put them in a fresh directory on the Pi.
+1. Get the **Pagewave-12.6.0-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v12.6.0) and put them in a fresh directory on the Pi.
 2. In that directory run these commands as your normal user. Replace the example IP with the Pi's home network address.
 
 ```sh
-sha256sum -c Pagewave-12.5.0-Pi.tar.gz.sha256
-tar -xzf Pagewave-12.5.0-Pi.tar.gz
+sha256sum -c Pagewave-12.6.0-Pi.tar.gz.sha256
+tar -xzf Pagewave-12.6.0-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
@@ -68,7 +68,7 @@ The outer times show your position and the length of the book. The centre estima
 
 ## Update an existing Pi
 
-Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **12.5.0**. The Windows and Android installers are separate.
+Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **12.6.0**. The Windows and Android installers are separate.
 
 ## Open on iPhone
 

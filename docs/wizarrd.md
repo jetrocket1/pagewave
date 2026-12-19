@@ -31,7 +31,7 @@ Use the filter to narrow existing gaps. **Upcoming** lists announcements. **Acti
 
 ## Check another source
 
-In **Find a book**, choose **Check I Am Going To Read** beside an edition. You can do this before starting a recording search or after a timeout. **Back to results** returns to the original list. On Fire TV, use Back.
+In **Find a book**, expand **Other source** beside an edition and choose **Check I Am Going To Read**. On Android and Fire TV, use **Search only · I Am Going To Read**. You can do this before starting a recording search or after a timeout. **Back to results** returns to the original list. On Fire TV, use Back.
 
 - **Shared shelf** checks the public listings from [I Am Going To Read](https://iamgoingtoread.web.app/). The Pi keeps display metadata in memory for 15 minutes and matches the title locally. Ebook-only entries are excluded.
 - **Send title to live search** sends just that title to the site's search service. Live results may differ from the shelf. The Pi caches them for two minutes. Both requests go directly from the Pi, so the service can see its outbound IP address.
@@ -54,6 +54,17 @@ This optional feature requires Pi Companion 12.2 or later and the home account a
 4. Choose **Approve downloads** for the selected count. Each approval goes to Wizarrd separately. If a request cannot be confirmed, the remaining approvals stop. Leaving early stops further submissions. Already submitted requests can still finish. Check **Activity** before retrying. Search again if a choice has expired.
 5. Check **Activity** for progress and review each import separately. Searching a new series does not turn on monitoring.
 
+### Download a series once
+
+With the [v12.6 combined Pi update](reliability.md#upgrade-an-existing-pi), open **Search series** from **Missing books** or **Find a book**. Wait for the searches to finish. Leave the individual choices unselected to see **Download series once**.
+
+1. Set any format filters. Pagewave picks at most one recording per missing volume. It requires a strong title and author match, narrator evidence, known catalogue runtime and reported seeds. Tied top scores, partial searches and uncertain editions stay out. If no matches qualify, select recordings manually.
+2. Choose **Download series once**. Check the list, total size and skipped books. Only approve recordings you have permission to download and share. Torrents can upload while downloading.
+3. Choose **Approve once** and keep the screen open until you see the queue summary. Closing stops unsent requests. If a response is lost, check Activity before retrying. Your download limits and source checks still apply.
+4. Once queued, the Pi handles each approved recording even if you close Pagewave. It checks the transfer, edition, audio, storage and destination again. A runtime difference greater than 2% or one minute (whichever is greater), a warning or a conflict leaves the book for manual review. The Pi never overwrites an existing book.
+
+The import permission is tied to that transfer and expires after seven days. It does not carry across to replacements, future volumes, other series or anything already staged. Existing monitoring settings are unchanged. Manually chosen downloads still need a separate import approval.
+
 ## Recent searches
 
 **Find a book** remembers the last six searches for the signed-in account on this device. Select a term to run it again. Repeated terms move to the front. **Clear history** removes those terms and the saved results on this device. On phones, scroll sideways through recent searches.
@@ -70,13 +81,17 @@ Pagewave never retries an approval automatically. If an approval was interrupted
 
 ## Find a book or series
 
+**Search → Find recordings → Review download → Approve download** is the path for a single book. Search looks up editions. Find recordings checks your sources. Review shows the recording, any warnings and the final action. Only approval sends the download. Check **Activity** afterwards for progress and import review.
+
+Use **Sources & limits** for the download allowance, saved recordings and health checks. For a series on Android or Fire TV, choose **Find recordings now** to pick recordings here, or **Search in background on Pi** to review them later.
+
 With v7.15.0 and the [updated Wizarrd catalogue module](../pi/wizarrd/README.md#upgrade-from-713-or-714), you can look up a volume without owning any books in that series. For example, search for **The Stormlight Archive** and look for **The Way of Kings** with **Book 1**. Search the exact series name to put matching results in reading order. For a specific edition, try the book title or author. Results depend on the marketplace and may omit some volumes or numbers.
 
 On Windows, choose **My Library → Find a book** from any library tab in the owner profile. After approval Pagewave opens Activity. The same search is also available under **Missing books** on Windows, iPhone, Android and Fire TV. This needs the matching [7.11 server modules](../pi/wizarrd/README.md#upgrade-from-710). For artwork on all four apps, [upgrade the standalone module](../pi/wizarrd/README.md#upgrade-from-711-or-712) and Pi Companion to v7.13.0.
 
 1. Enter at least two characters of a title, author or series name and tap **Search**. Wizarrd sends the query to its configured Audible catalogue. Recognised bundles are excluded. Searching never starts monitoring or a download.
 2. Compare the cover, subtitle, author, narrator, language, runtime and date. Listener ratings and genres appear when supplied by the catalogue. Ratings are separate from your personal Pagewave stars. If artwork is unavailable you can still compare editions and choose a recording. **Already listed** flags a possible duplicate. For a volume already tracked by Wizarrd, check **Missing books**. **Upcoming** cannot be approved yet.
-3. Choose **Find recordings** for one edition. The configured sources may have no copies. Check the listing under **Review** and approve only a recording you have permission to download and share.
+3. Choose **Find recordings** for one edition. The configured sources may have no copies. Check the listing under **Review download** and approve only a recording you have permission to download and share.
 4. Check **Activity → Catalogue requests** on any linked device. When verification completes, [review the import](#review-and-import) separately. Closing a dialog after sending an approval does not cancel the server request.
 
 ## What you need
@@ -114,7 +129,7 @@ In the example, the listener owns book 1. To find book 2, choose **Search** besi
 
 1. Compare the title, author, volume, edition, language, narrator and format wherever the listing supplies them. Check whether you want an unabridged reading or a dramatisation.
 2. **Strong match** is an estimate. A result labelled “1 of 2” may be only half the audiobook. **Check edition** can reflect a spelling difference or a different book. If uncertain, leave it unapproved.
-3. Choose **Review**. Use **Back to results** to compare alternatives. Choose **Approve download** once for the specific recording you have permission to download and share. Torrents can upload while downloading.
+3. Choose **Review download**. Use **Back to results** (Back on Android and Fire TV) to compare alternatives. Choose **Approve download** once for the specific recording you have permission to download and share. Torrents can upload while downloading.
 4. Go to **Activity**. If the confirmation was interrupted, check the queue before trying again.
 
 Results expire after ten minutes. The integration shows single recordings up to 4 GiB with a known size. A catalogue listing does not guarantee an available recording. A partial search means at least one source failed to respond.
@@ -206,7 +221,7 @@ The Windows app does not install those services or configure automatic approval.
 
 ## Download allowance
 
-Open **Find a book** or **Search health** on Windows, iPhone Companion, Android or Fire TV. The same count appears when you review a recording or a series. Each source has its own allowance, shared across devices and anyone else using that Prowlarr indexer.
+Open **Find a book → Sources & limits** on Windows, iPhone Companion, Android or Fire TV. The same count appears when you review a recording or a series. Each source has its own allowance, shared across devices and anyone else using that Prowlarr indexer.
 
 ![Find a book on Windows showing 16 of 24 downloads available and the next slot](images/allowance.png)
 

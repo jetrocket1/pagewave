@@ -72,6 +72,16 @@ Each count shows how many books in your library have that genre. A book tagged b
 
 After updating, refresh your server library to bring in its genre tags. For local books on Windows, open **Edit book** and separate genres with semicolons, for example `Fantasy; Adventure`. If Audiobookshelf manages your metadata, edit the genres there and sync Pagewave.
 
+### Owner genre tags
+
+The configured Companion owner can add private genre tags to Audiobookshelf books. These appear alongside the original genres after a refresh. They stay in Pagewave on the Pi and do not change Audiobookshelf, shared library permissions or the audiobook files.
+
+- **Windows** · Sign in as the library owner, open a book’s **… → Genre tags** and connect to Pi Companion if prompted.
+- **iPhone Companion** · Open **Library → Genres → Edit tags** and choose the book.
+- **Android and Fire TV** · Sign in to the same Audiobookshelf account, allow the Pi Companion connection on your trusted network and refresh the library. Open **Genres → Edit tags** and choose a title.
+
+Enter up to 12 tags of 40 characters each, separated by semicolons, for example `LitRPG; Progression Fantasy`. Clear the field and save to remove your custom tags. **All genres** and **Uncategorised** are reserved. If someone edited the same tags on another device, refresh before saving again. Guest and Friends connections cannot edit owner tags.
+
 ## Listener profiles
 
 Select your avatar or name at the upper left, or choose **Settings → Personalisation → Profiles**. Your original library becomes the Owner profile. Before migrating an existing library, Pagewave keeps a copy in `%LOCALAPPDATA%\Bookrest\before-profiles.json`. Keep this file private.

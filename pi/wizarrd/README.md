@@ -171,7 +171,7 @@ The **Missing books** route requires a missing volume in a monitored edition wit
 
 The import service selects the completed download on the server. Approval uses a separate, single-use choice bound to that review, book and API user. The server compares verification data, the destination and file metadata again before invoking Wizarrd’s standard import with overwrite disabled. This metadata check does not hash the audio. The UI shows a relative destination. A successful import requests an Audiobookshelf scan, which can finish later.
 
-Run `test_approvals.py` and `test_imports.py` only in a network-disabled disposable instance with the mounted modules, a writable temporary /data, FFmpeg and a copy of a populated Wizarrd database containing a missing English volume. The first test uses a stub downloader. The second uses a generated M4B, temporary staging and library folders and a stub scan callback. Never run the tests on your live database.
+Run `test_series_once.py`, `test_approvals.py` and `test_imports.py` only in a network-disabled disposable instance with the mounted modules, a writable temporary /data, FFmpeg and a copy of a populated Wizarrd database containing a missing English volume. The first test uses a stub downloader. The second uses a generated M4B, temporary staging and library folders and a stub scan callback. Never run the tests on your live database.
 
 Before upgrading Wizarrd, disable automation, revoke the dedicated API key and review all overlays against the new server code. To roll back, restore the previous mounts and recreate the service. Rotate the pairing key and recreate the service to invalidate existing paired devices. Revoke the series key separately.
 

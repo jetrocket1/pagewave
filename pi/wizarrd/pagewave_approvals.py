@@ -363,7 +363,7 @@ def vpn_report():
             "restored":"Previous server restored", "manual":"Check VPN recovery on the Pi",
             "confirming":reason+" failed "+str(max(0,min(3,int(data.get("failures",0)))))+" of 3 checks"
         }[status]
-        out = dict(vpnDetail=" · ".join(filter(None,[server("server"),label,
+        out = dict(monitor=status,vpnDetail=" · ".join(filter(None,[server("server"),label,
                    "checked "+str(now-int(data["updated"]))+"s ago"])))
         if data.get("last") in ("switched","restored") and server("from"):
             action = "Switched from " if data["last"]=="switched" else "Restored "
@@ -893,6 +893,35 @@ def reopen(ticket,user):
     raise Changed()
 
 
+def attention(service, checks=(), issues=()):
+    """Give all clients the same next action without probing the source again."""
+    manager = service.get("manager")
+    vpn = service.get("vpn")
+    if vpn in ("unhealthy","offline","starting"):
+        if vpn=="starting":
+            return "VPN is connecting", "Wait for the tunnel to connect, then refresh."
+        return "VPN needs attention", "Check the VPN on the Pi before searching again."
+    if manager!="online":
+        return {
+            "auth": ("Prowlarr sign-in failed", "Check the Prowlarr credentials in Wizarrd."),
+            "limited": ("Prowlarr rate limit", "Wait for the limit to clear before searching again."),
+            "unconfigured": ("No sources configured", "Connect a source in Prowlarr and select it in Wizarrd."),
+        }.get(manager, ("Prowlarr unavailable", "Check Prowlarr on the Pi, then refresh."))
+    for check in checks:
+        name, text = check["name"],check["text"]
+        if text=="Cooldown":
+            return "A source is paused", "Open Search health to check the countdown."
+        if text.startswith(("Check ","Unavailable","Timed out","Rate limited","Status unavailable")):
+            return name+" needs attention", text
+    if vpn!="healthy":
+        return "VPN status unknown", "Check the tunnel on the Pi, then refresh."
+    if service.get("vpnDetail") and service.get("monitor") not in ("ok","restored"):
+        return "Check VPN monitoring", "Review the latest monitor report below before retrying."
+    if issues:
+        return "Library review needed", "Check the flagged records below before submitting another import."
+    return None
+
+
 def system_health(user):
     health.store.reconcile(db.conn())
     checks,issues=health.diagnostics(reason)
@@ -924,7 +953,7 @@ def system_health(user):
             valid=current and current["until"]>time.monotonic() and current["state"] in ("ready","catalogue","searching")
             backlog.append(dict(ticket=record["ticket"],query=job.get("query",""),state=current["state"] if valid else ("waiting" if record["state"]=="waiting" else "expired"),
                                 book={k:book.get(k) for k in ("title","author","narrator","lang","book","asin") if book.get(k)}))
-    return dict(state="reliability",checks=checks,issues=issues,history=health.store.history(user),pending=backlog)
+    return dict(state="reliability",attention=attention(service,checks,issues),checks=checks,issues=issues,history=health.store.history(user),pending=backlog)
 
 
 def schedule_series(msg,user):
@@ -1149,7 +1178,7 @@ def handle(msg, user):
                 info.update(kind="Catalogue" if "query" in job else "Recordings",
                             age=int(now-job["created"]))
                 recent.append(info)
-            return dict(state=op,rows=recent[:12],**service)
+            return dict(state=op,rows=recent[:12],attention=attention(service),**service)
     book_id = int(msg["book"])
     solo = op in ("catalogue", "recordings", "singleStatus", "approveSingle")
     if op in ("approve","approveSingle"):

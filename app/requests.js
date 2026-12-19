@@ -42,7 +42,7 @@ const BookRequests=(()=>{
     for(const s of info.sources||[]){
       const row=node('div',null,'rqSource');
       row.append(node('strong',s.name),node('small',join([stages[s.status]||'Checking',
-        s.attempt?'Attempt '+s.attempt:'',s.count?s.count+' candidates':'',s.ms?Math.round(s.ms/100)/10+'s':''])));
+        s.attempt?'Attempt '+s.attempt:'',s.count?s.count+(s.count===1?' candidate':' candidates'):'',s.ms?Math.round(s.ms/100)/10+'s':''])));
       line.append(row);
     }
     return line;
@@ -169,7 +169,7 @@ const BookRequests=(()=>{
   }
   // A rolling slot returns when its own grab expires. Refresh the signed count
   // at that boundary rather than assuming another device hasn't used it.
-  function allowance(dialog,root,head,request,showSaved){
+  function allowance(dialog,root,head,request,showSaved,onSources){
     const box=node('div',null,'rqQuota');
     head.after(box);
     box.hidden=true;
@@ -210,7 +210,7 @@ const BookRequests=(()=>{
       if(again){again=false;return refresh();}
       rows=[];box.replaceChildren();
       const entries=info?.state==='allowance'&&Array.isArray(info.rows)?info.rows:[];
-      sources=entries;check();
+      sources=entries;check();onSources?.(entries);
       if(showSaved&&info?.saved?.length){
         box.append(button('Saved recordings ('+info.saved.length+')',()=>showSaved(info.saved)));
       }
@@ -250,7 +250,7 @@ const BookRequests=(()=>{
     refresh();
     return refresh;
   }
-  function system(dialog,request,done,seriesAction,initial='Activity'){
+  function system(dialog,request,done,seriesAction,initial='Activity',back){
     const root=node('section',null,'rqSheet rqBrowse'),head=node('div',null,'rqHead'),body=node('div',null,'rqBody');
     head.append(node('h2','System health'),button('Close',()=>dialog.close()));
     const nav=node('div',null,'rqNav'),list=node('div');
@@ -341,11 +341,15 @@ const BookRequests=(()=>{
         }
         if(!data.pending.length)list.append(node('small','No searches to resume.'));
       }else{
-        for(const check of data.checks)line(list,check.name,join([check.text,check.ms!=null&&check.ms+' ms']));
+        const issue=data.attention||(data.issues.length?['Library review needed','Review the flagged records below.']:null);
+        list.append(issue?summary(...issue):summary('Checks complete','Review service responses and library checks below.',true));
+        const services=node('div',null,'rqChecks');
+        for(const check of data.checks)line(services,check.name,join([check.text,check.ms!=null&&check.ms+' ms']));
+        list.append(services);
         list.append(node('h3','Library checks'));
         for(const issue of data.issues)line(list,issue.name,issue.text);
         if(!data.issues.length)list.append(node('small','No discrepancies found in the checked records.'));
-        list.append(button('Search health',()=>health(dialog,request)));
+        list.append(button('Search health',()=>health(dialog,request,back,done,seriesAction)));
       }
     }
     for(const name of ['Activity','Searches','Checks','Cleanup'])nav.append(button(name,()=>{selected=name;if(!data&&name!=='Cleanup')refresh.click();else paint();body.scrollTop=0;}));
@@ -358,37 +362,74 @@ const BookRequests=(()=>{
       }catch{list.textContent='Cannot read the system report. Check pairing and the v10 Wizarrd integration.';}
       finally{refresh.disabled=false;}
     });
-    body.append(nav,list,refresh);root.append(head,body);dialog.replaceChildren(root);
+    body.append(nav,list,refresh);if(back)body.append(button('Back to search',back));root.append(head,body);dialog.replaceChildren(root);
     dialog.setAttribute('aria-label','System health');dialog.showModal();
     if(initial==='Cleanup')paint();else refresh.click();
   }
-  function health(dialog,request){
-    const root=node('section',null,'rqSheet'),head=node('div',null,'rqHead'),list=node('div');
+  function summary(title,hint,ok=false){
+    const lead=node('div',null,'rqSummary');
+    lead.setAttribute('role','status');
+    if(ok)lead.classList.add('rqClear');
+    lead.append(node('strong',title),node('small',hint));
+    return lead;
+  }
+  function searchSummary(data,slots){
+    if(data.attention)return summary(...data.attention);
+    if(data.manager!=='online')return summary('Check Prowlarr','Check the service and its sources on the Pi, then refresh.');
+    if(data.vpn!=='healthy')return summary('Check the VPN','Confirm that the tunnel is connected, then refresh.');
+    if(!slots)return summary('Checking sources…','Waiting for the download allowance.');
+    if(!slots.length)return summary('Sources unconfirmed','Refresh to check your configured sources.');
+    if(slots.some(r=>r.availability==='paused'))
+      return summary(slots.length===1?'Source paused':'Some sources are paused','Wait for the source countdown before retrying. Download slots are separate.');
+    if(slots.some(r=>r.availability!=='ready'||r.status==='unknown'))
+      return summary('Source status unclear','Refresh before approving a download.');
+    if(slots.some(r=>r.left===0))return summary('Download limit reached','You can search now. Wait for a new slot on that source to download.');
+    const last=data.rows[0];
+    if(last?.partial||last?.issue||['timeout','failed'].includes(last?.stage))
+      return summary('Last search incomplete','Services are online. Check the latest search below before retrying.');
+    return summary('Ready to search',last?'Prowlarr and the VPN are online.':'No recent searches. Try a title to check results.',true);
+  }
+  function health(dialog,request,back,done,seriesAction){
+    const root=node('section',null,'rqSheet rqBrowse rqHealth'),head=node('div',null,'rqHead'),body=node('div',null,'rqBody');
+    const lead=node('div'),list=node('div'),actions=node('div',null,'rqActions');
     head.append(node('h2','Search health'),button('Close',()=>dialog.close()));
-    let updateSlots;
+    let updateSlots,slots,data;
+    const show=()=>{if(data)lead.replaceChildren(searchSummary(data,slots));};
     const refresh=button('Refresh',async()=>{
-      refresh.disabled=true;list.textContent='Checking Wizarrd…';
+      refresh.disabled=true;data=null;slots=null;
+      lead.replaceChildren(summary('Checking services…','Contacting Wizarrd on the Pi.'));
+      list.replaceChildren();
       try{
         const pending=request({action:'searchHealth'});
         if(updateSlots)updateSlots();
-        else updateSlots=allowance(dialog,root,head,request);
-        const data=await pending;
-        if(!Array.isArray(data.rows))throw Error();
-        list.replaceChildren(node('p',data.rows.length?'Recent searches · last 10 minutes':'No recent searches. Search for a book to check your sources.'));
-        if(data.manager)list.prepend(node('p',join(['Prowlarr',stages[data.manager]||data.manager,data.latency+' ms',
-          data.vpn&&data.vpn!=='unknown'?'VPN '+data.vpn:'VPN status unavailable'])));
-        if(data.vpnDetail){
-          const monitor=node('div',null,'rqTrace');
-          monitor.setAttribute('role','status');
-          monitor.append(node('strong','VPN monitoring'),node('p',data.vpnDetail));
-          if(data.vpnHistory)monitor.append(node('small',data.vpnHistory));
-          list.prepend(monitor);
+        else updateSlots=allowance(dialog,root,actions,request,null,rows=>{slots=rows;show();});
+        const result=await pending;
+        if(!dialog.open||!dialog.contains(root))return;
+        if(!Array.isArray(result?.rows))throw Error();
+        data=result;show();
+        const services=node('div',null,'rqServices');
+        services.append(node('span',join(['Prowlarr',stages[data.manager]||'Unknown',data.latency!=null&&data.latency+' ms'])),
+          node('span','VPN '+(data.vpn||'unknown')));
+        list.append(services);
+        if(data.vpnDetail)list.append(node('small',data.vpnDetail));
+        if(data.vpnHistory)list.append(node('small',data.vpnHistory));
+        if(data.rows.length)list.append(node('h3','Recent searches'));
+        for(const row of data.rows){
+          const item=node('details',null,'rqSearchLog'),label=node('summary');
+          const age=row.age<60?'Just now':Math.floor(row.age/60)+' min ago';
+          const state=row.partial?'Partial results':stages[row.issue||row.stage]||'Checking';
+          label.append(node('strong',row.kind),node('small',join([state,age])));
+          item.append(label,describe(row));list.append(item);
         }
-        for(const row of data.rows)list.append(node('h3',row.kind+' · '+Math.floor(row.age/60)+' min ago'),describe(row));
-      }catch{list.textContent='Check the Wizarrd connection and install its Pagewave 8.1 update.';}
-      finally{refresh.disabled=false;}
+      }catch{
+        lead.replaceChildren(summary('Wizarrd unavailable','Check your connection to the Pi, then refresh.'));
+      }finally{refresh.disabled=false;}
     });
-    root.append(head,button('System health',()=>system(dialog,request)),refresh,list);dialog.replaceChildren(root);dialog.showModal();refresh.click();
+    actions.append(refresh,button('System health',()=>system(dialog,request,done,seriesAction,'Checks',back)));
+    body.append(lead,actions,list);
+    if(back)body.append(button('Back to search',back));
+    root.append(head,body);dialog.replaceChildren(root);
+    dialog.setAttribute('aria-label','Search health');dialog.showModal();refresh.click();
   }
   let session;
   function endSession(){session=null;for(const b of background)b.remove();background.clear();}
@@ -502,7 +543,14 @@ const BookRequests=(()=>{
         titles();panel.scrollTop=0;
       }),node('small','Search any series, even one you haven’t started. Wizarrd sends your query to the Audible catalogue.'));
       recent();
-      panel.append(button('Search health',()=>health(dialog,request)),button('System health',()=>system(dialog,request,done,seriesAction)));
+      const shortcuts=node('div',null,'rqActions rqShortcuts');
+      const back=()=>{
+        dialog.replaceChildren(root);dialog.setAttribute('aria-label',heading.textContent);
+        updateSlots?.();shortcuts.querySelector('button').focus();
+      };
+      shortcuts.append(button('Search health',()=>health(dialog,request,back,done,seriesAction)),
+        button('System health',()=>system(dialog,request,done,seriesAction,'Checks',back)));
+      panel.append(shortcuts);
       if(!catalogue){panel.querySelector('input').focus();return;}
       if(memory)memory.recording=null;
       if(!fresh())panel.append(status('Saved results. Search again to refresh the choices.'));

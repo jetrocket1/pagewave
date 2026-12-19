@@ -24,7 +24,12 @@ libraries.root = lambda book: dest
 scans = []
 abs_mod.scan = lambda lang, target: scans.append(target)
 notify.send = lambda *args: None
-bid = c.execute("""select b.id from book b join edition e on b.edition_id=e.id
+import os
+if os.environ.get("PAGEWAVE_TEST_SINGLE") == "1":
+    bid = c.execute("""INSERT INTO book(lang,asin,title,author,narrator,release_date,runtime_min)
+        VALUES('en','B0000000ZX','An Amber Window','Della Grove','Lee Moss','2020-07-07',630)""").lastrowid
+else:
+    bid = c.execute("""select b.id from book b join edition e on b.edition_id=e.id
  where b.owned=0 and b.lang='en' and b.ignored is null and b.release_date<date('now')
  and coalesce(e.monitored,1)=1 and exists(select 1 from book o where o.edition_id=e.id and o.owned=1)
  limit 1""").fetchone()[0]
@@ -39,16 +44,12 @@ did = c.execute("""insert into download(book_id,source,release_title,state,check
  values(?,'audiobookbay','Test recording','review',?,'sample',0,'test','test','test')""", (bid,checks)).lastrowid
 
 
-import os
 if os.environ.get("PAGEWAVE_TEST_SINGLE") == "1":
-    bid = c.execute("""INSERT INTO book(lang,asin,title,author,narrator,release_date,runtime_min)
-        VALUES('en','B0000000ZX','An Amber Window','Della Grove','Lee Moss','2020-07-07',630)""").lastrowid
     if hasattr(importer, "pagewave_grouped"):
         c.execute("UPDATE book SET title=?, series_all=? WHERE id=?",
-                  ("An Amber Window (2 of 2) (Dramatized Adaptation)",
+                  ("Amber: An Amber Window (2 of 2) (Dramatized Adaptation)",
                    json.dumps([["test", "Summer Library", "3"]]), bid))
-    c.execute("UPDATE download SET book_id=? WHERE id=?",(bid,did))
-    assert not adapter.activity()["rows"]
+    assert not adapter.activity(1)["rows"]
     c.execute("INSERT INTO setting(key,value) VALUES('pagewave_single_sample',?)",(str(bid),))
 
 
@@ -130,7 +131,7 @@ assert snapshot()["ready"] and not scans
 change("state","verified")
 change("auto",1)
 db.set_setting("auto_import","1")
-assert not adapter.activity()["rows"] if os.environ.get("PAGEWAVE_TEST_SINGLE") == "1" else not snapshot()["ready"]
+assert not adapter.activity(1)["rows"] if os.environ.get("PAGEWAVE_TEST_SINGLE") == "1" else not snapshot()["ready"]
 change("auto",0)
 change("state","review")
 print("PASS live progress, pause, offline fallback, verification, import eligibility and no writes")
@@ -169,6 +170,8 @@ assert wait(approval["ticket"])["state"]=="imported" and len(scans)==1
 assert (Path(scans[0])/audio.name).read_bytes()==audio.read_bytes()
 if os.environ.get("PAGEWAVE_TEST_SINGLE") == "1" and hasattr(importer, "pagewave_grouped"):
     saved = json.loads((Path(scans[0])/"metadata.json").read_text())
+    assert "Amber - An Amber Window" in Path(scans[0]).name
+    assert "Amber: An Amber Window" in saved["title"]
     assert saved["series"] == ["Summer Library (GraphicAudio) #3.2"]
     assert saved["asin"] == "B0000000ZX" and saved["authors"] == ["Della Grove"]
     print("PASS GraphicAudio import preview matches metadata before scan")

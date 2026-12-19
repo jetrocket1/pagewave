@@ -1,4 +1,4 @@
-"""Upgrade a pinned Pagewave 10.5 Wizarrd overlay and optionally Companion."""
+"""Upgrade a pinned Pagewave 10.6 Wizarrd overlay and optionally Companion."""
 import argparse
 import json
 import os
@@ -27,14 +27,29 @@ def run(*cmd, text=None, timeout=90):
     return p.stdout.strip()
 
 
+# Preview and execution share this planner. Leave metadata and existing folders intact.
+def portable_planner(source):
+    marker = "    series_dir, name = target_rel(book)\n"
+    check(source.count(marker)==1 and "# Pagewave portable folders" not in source
+          and "def execute(" in source, "Unrecognised import planner. No settings changed.")
+    return source.replace(marker, marker + r"""    # Pagewave portable folders
+    def portable(part):
+        return re.sub(r"\s*:\s*", " - ", part).strip()
+    if not (root / series_dir / name).exists():
+        if ":" in series_dir and not (root / series_dir).exists():
+            series_dir = "/".join(portable(part) for part in series_dir.split("/"))
+        name = portable(name) if ":" in name else name
+""")
+
+
 def overlay(source, folder):
     # Preserve other Compose configuration, including custom policy and volumes.
-    pattern=r"(?m)^([ \t]*)-[ \t]*[^\n]*?:/app/abw/(api|pagewave_(?:approvals|imports|singles|ledger|health|cleanup))\.py:ro[\"']?[ \t]*(?:#.*)?$"
+    pattern=r"(?m)^([ \t]*)-[ \t]*[^\n]*?:/app/abw/(api|importer|pagewave_(?:approvals|imports|singles|ledger|health|cleanup))\.py:ro[\"']?[ \t]*(?:#.*)?$"
     source=source.replace("\r\n","\n")
     found=re.findall(pattern,source)
-    expected={"api",*MODULES}
-    check({name for _,name in found}==expected and len(found)==7 and len({i for i,_ in found})==1,
-          "Expected the existing seven read-only Pagewave API mounts. No settings changed.")
+    expected={"api","importer",*MODULES}
+    check({name for _,name in found}==expected and len(found)==8 and len({i for i,_ in found})==1,
+          "Expected the existing eight read-only Pagewave API mounts. No settings changed.")
     def substitute(match):
         name=match[2]
         return f"{match[1]}- ./{folder}/{name}.py:/app/abw/{name}.py:ro"
@@ -64,7 +79,7 @@ def main(args):
     if args.companion:
         import ipaddress
         check(ipaddress.IPv4Address(args.ip).is_private,"Use the local Pi address.")
-        check(health(args.ip)=="10.5.0","Expected Companion 10.5.0 before the combined upgrade.")
+        check(health(args.ip)=="10.6.0","Expected Companion 10.6.0 before the combined upgrade.")
     info=json.loads(run("docker","inspect",NAME))[0]
     labels=info["Config"]["Labels"]
     service=labels["com.docker.compose.service"]
@@ -76,12 +91,14 @@ def main(args):
     command=["docker","compose","-p",labels["com.docker.compose.project"],"-f",str(path)]
     old=path.read_bytes()
     check(any(m.get("Destination","").endswith("/pagewave_cleanup.py") for m in info.get("Mounts",[])),
-          "Install the v10.5 integration first.")
+          "Install the v10.6 integration first.")
     work=Path(tempfile.mkdtemp(prefix="pagewave-v10-",dir=path.parent))
     api=run("docker","exec",NAME,"cat","/app/abw/api.py")
     check("pagewave_approvals.dispatch" in api and api.count("def pagewave_recover(")==1
           and '@app.on_event("startup")' in api,"Unrecognised API. Check the installed version.")
     (work/"api.py").write_text(api+"\n")
+    importer=run("docker","exec",NAME,"cat","/app/abw/importer.py")
+    (work/"importer.py").write_text(portable_planner(importer+"\n"))
     for module in MODULES:
         shutil.copyfile(HERE/(module+".py"),work/(module+".py"))
     for p in work.glob("*.py"):
@@ -91,7 +108,7 @@ def main(args):
     backup=work/"backup"
     backup.mkdir(mode=0o700)
     (backup/"compose.original").write_bytes(old)
-    for name in ("api",*MODULES):
+    for name in ("api","importer",*MODULES):
         (backup/(name+".py")).write_text(run("docker","exec",NAME,"cat","/app/abw/"+name+".py")+"\n")
     new=overlay(old.decode(),work.name).encode()
     candidate=work/"candidate.yml"
@@ -99,7 +116,7 @@ def main(args):
     preview=command[:-1]+[str(candidate),"--project-directory",str(path.parent)]
     rendered=json.loads(run(*preview,"config","--format","json"))
     mounts=rendered["services"][service]["volumes"]
-    for mod in ("api",*MODULES):
+    for mod in ("api","importer",*MODULES):
         check(any(v["target"]=="/app/abw/"+mod+".py" and v.get("read_only")
                   and Path(v["source"])==work/(mod+".py") for v in mounts),"Mount validation failed.")
     check(rendered["services"][service]["image"]==info["Config"]["Image"],"Wizarrd image has changed.")
@@ -186,7 +203,7 @@ assert a.handle(dict(op='ping'),-1)=={'state':'paired'}
         if args.companion:
             touched=True
             run("sh",str(Path(args.companion).resolve()/"install.sh"),args.ip)
-            check(health(args.ip)=="10.6.0","Companion health check failed.")
+            check(health(args.ip)=="10.6.1","Companion health check failed.")
     except BaseException:
         print("Update failed. Restoring previous service definitions.",flush=True)
         replace(path,old)

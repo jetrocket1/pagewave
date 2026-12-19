@@ -488,8 +488,10 @@ final class MissingBooks {
             search.run();return true;
         });
         showPending();
-        button(list,"System health",false,()->system(this::titles));
-        button(list,"Search health",false,()->health(this::titles));allowance();
+        LinearLayout checks=box(true);add(list,checks,10,false);
+        button(checks,"Search health",true,()->health(this::titles));
+        button(checks,"System health",true,()->system(this::titles,"Checks"));
+        allowance();
         recentSearches(field,search);
         if(catalogue==null){field.requestFocus();return;}
         BookRequests.History history=server.searches;
@@ -776,7 +778,12 @@ final class MissingBooks {
                     result->titles(),e->problem("Check saved recordings.",this::titles)));
         }
     }
-    private void allowance(){
+    private void allowance(){allowance(null,null,null);}
+    private void showSummary(JSONObject data,List<JSONObject> slots,TextView title,TextView next){
+        String[] summary=BookRequests.healthSummary(data,slots);
+        title.setText(summary[0]);next.setText(summary[1]);
+    }
+    private void allowance(JSONObject health,TextView title,TextView next){
         TextView value=label("Checking download allowance…",phone?14:16,GOLD);
         value.setBackground(tile(panel));value.setPadding(px(12),px(8),px(12),px(8));
         add(list,value,9,false);
@@ -802,12 +809,13 @@ final class MissingBooks {
                 if(due){
                     request(()->read("allowance"),info->{
                         checked=SystemClock.elapsedRealtime();entries=BookRequests.rows(info);
+                        if(health!=null)showSummary(health,entries,title,next);
                         if(approvalButton!=null){
                             approvalButton.setEnabled(BookRequests.canApprove(entries,selectedSources));
                             approvalButton.setAlpha(approvalButton.isEnabled()?1f:.45f);
                         }
                         JSONArray saved=info.optJSONArray("saved");
-                        savedButton.setVisibility(saved!=null&&saved.length()>0?View.VISIBLE:View.GONE);
+                        savedButton.setVisibility(health==null&&saved!=null&&saved.length()>0?View.VISIBLE:View.GONE);
                         if(saved!=null){
                             savedButton.setText("Saved recordings ("+saved.length()+")");
                             savedButton.setOnClickListener(v->{if(current(key))savedRecordings(saved);});
@@ -816,6 +824,7 @@ final class MissingBooks {
                     },ex->{
                         if(approvalButton!=null)approvalButton.setEnabled(false);
                         value.setText("Download allowance unavailable");
+                        if(health!=null)showSummary(health,new ArrayList<>(),title,next);
                         ui.postDelayed(this,60000);
                     });
                 }else{
@@ -827,27 +836,37 @@ final class MissingBooks {
         }
         new Clock().run();
     }
-    private void system(Runnable back){
+    private void system(Runnable back){system(back,"Activity");}
+    private void system(Runnable back,String selected){
         header("System health",back);content();note("Checking services…");
         request(()->ask(new JSONObject().put("action","reliability")),data->{
             if(!"reliability".equals(data.optString("state"))){problem("Check the v10 Wizarrd integration.",back);return;}
-            report(data,back,"Activity");
+            report(data,back,selected);
         },e->problem("Check pairing and the v10 Wizarrd integration.",back));
     }
     private void report(JSONObject data,Runnable back,String tab){
         header("System health",back);content();
-        for(String t:new String[]{"Activity","Searches","Checks","Cleanup"})
-            button(list,t,t.equals(tab),()->report(data,back,t));
+        LinearLayout tabs=null;
+        for(String t:new String[]{"Activity","Searches","Checks","Cleanup"}){
+            if(tabs==null||(phone&&t.equals("Checks"))){tabs=box(true);add(list,tabs,6,false);}
+            TextView tabButton=button(tabs,t,true,()->report(data,back,t));
+            tabButton.setSelected(t.equals(tab));
+            if(t.equals(tab))tabButton.setTextColor(GOLD);
+        }
         Runnable here=()->report(data,back,tab);
         if(tab.equals("Cleanup")){
             cleanup(()->report(data,back,"Checks"),"cleanupList",0,"");
             return;
         }
         if(tab.equals("Checks")){
-            for(String key:new String[]{"checks","issues"}){
+            String[] summary=BookRequests.healthSummary(data,null);
+            heading(summary[0]);note(summary[1]);
+            button(list,"Run diagnostics",false,()->system(back,tab));
+            for(String key:new String[]{"issues","checks"}){
                 JSONArray rows=data.optJSONArray(key);
                 if(rows==null)continue;
-                if(key.equals("issues"))heading("Library checks · "+rows.length());
+                if(key.equals("issues")&&rows.length()==0)continue;
+                heading(key.equals("issues")?"Library checks · "+rows.length():"Services");
                 for(int i=0;i<rows.length();i++){
                     JSONObject row=rows.optJSONObject(i);
                     detail(row.optString("name"),row.optString("text")+(row.has("ms")?" · "+row.optInt("ms")+" ms":""));
@@ -879,7 +898,7 @@ final class MissingBooks {
                 });
             }
         }
-        button(list,"Run diagnostics",false,()->system(back));
+        if(!tab.equals("Checks"))button(list,"Run diagnostics",false,()->system(back,tab));
     }
     private String delayName(int hours){
         return hours==0?"Immediately":hours==24?"24 hours":(hours/24)+" days";
@@ -948,17 +967,35 @@ final class MissingBooks {
         header("Search health",back);content();note("Checking Wizarrd…");
         request(()->read("searchHealth"),data->{
             list.removeAllViews();
-            button(list,"Refresh",false,()->health(back));allowance();
-            if(data.has("manager"))detail("Prowlarr · "+stateName(data.optString("manager"))+" · "+data.optInt("latency")+" ms",
-                    "VPN · "+stateName(data.optString("vpn","unknown")));
-            if(!data.optString("vpnDetail","").isEmpty()){
-                detail("VPN monitoring",data.optString("vpnDetail"));
-                if(!data.optString("vpnHistory","").isEmpty())note(data.optString("vpnHistory"));
+            TextView title=label("",phone?22:25,GOLD),next=label("",16,TEXT);
+            add(list,title,4,false);add(list,next,5,false);
+            showSummary(data,null,title,next);
+            LinearLayout actions=box(true);add(list,actions,12,false);
+            button(actions,"Refresh",true,()->health(back));
+            button(actions,"System health",true,()->system(back,"Checks"));
+            allowance(data,title,next);
+            String latency=data.has("latency")?" · "+data.optInt("latency")+" ms":"";
+            detail("Prowlarr · "+stateName(data.optString("manager","unknown"))+latency+
+                "     VPN · "+stateName(data.optString("vpn","unknown")),data.optString("vpnDetail"));
+            note(data.optString("vpnHistory"));
+            List<JSONObject> recent=BookRequests.rows(data);
+            if(!recent.isEmpty())heading("Recent searches");
+            for(JSONObject row:recent){
+                int age=row.optInt("age");
+                String when=age<60?"Just now":age/60+" min ago";
+                String result=row.optBoolean("partial")?"Partial results":stateName(row.optString("issue",row.optString("stage")));
+                TextView trace=label(describe(row),16,MUTED);
+                TextView toggle=button(list,row.optString("kind")+"  ·  "+result+"  ·  "+when,false,()->{
+                    trace.setVisibility(trace.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);
+                });
+                toggle.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+                trace.setVisibility(View.GONE);add(list,trace,6,false);
             }
-            if(BookRequests.rows(data).isEmpty())note("No recent searches. Find a book to check your sources.");
-            for(JSONObject row:BookRequests.rows(data))
-                detail(row.optString("kind")+"  ·  "+row.optInt("age")/60+" min ago",describe(row));
-        },e->problem("Check Wizarrd pairing and the Pagewave 8.1 integration.",back));
+        },e->{
+            list.removeAllViews();heading("Wizarrd unavailable");
+            note("Check your connection to the Pi, then refresh.");
+            button(list,"Refresh",false,()->health(back));
+        });
     }
     private void showPending(){
         for(BookRequests.Pending task:new ArrayList<>(server.searches.pending)){

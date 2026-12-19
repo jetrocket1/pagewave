@@ -23,7 +23,7 @@ class Setup(unittest.TestCase):
         self.root=Path(tmp.name)
         self.src=self.root/"compose.yml"
         self.src.write_text("services:\n  wizarrd:\n    volumes:\n"+"".join(
-            "      - ./old/"+m+".py:/app/abw/"+m+".py:ro\n" for m in ("api",*upgrade.MODULES)))
+            "      - ./old/"+m+".py:/app/abw/"+m+".py:ro\n" for m in ("api","importer",*upgrade.MODULES)))
         self.original=self.src.read_bytes()
 
     def test_profile_snapshots(self):
@@ -44,6 +44,20 @@ class Setup(unittest.TestCase):
         self.assertEqual(db.execute("SELECT text FROM notes").fetchone()[0],"sample")
         db.close()
 
+    def test_portable_planner(self):
+        import re
+        original = "def execute(root, book):\n    series_dir, name = target_rel(book)\n    return root / series_dir / name\n"
+        env = dict(re=re,target_rel=lambda b:(b["series"],b["title"]))
+        exec(upgrade.portable_planner(original),env)
+        book = dict(series="Shelf: One",title="Example: The Beginning")
+        expected = self.root/"Shelf - One"/"Example - The Beginning"
+        self.assertEqual(env["execute"](self.root,book),expected)
+        expected.mkdir(parents=True)
+        self.assertEqual(env["execute"](self.root,book),expected)
+        self.assertEqual(book["title"],"Example: The Beginning")
+        with self.assertRaises(RuntimeError):
+            upgrade.portable_planner("unknown")
+
     def test_unknown_configuration(self):
         with self.assertRaises(RuntimeError):
             upgrade.overlay(self.src.read_text().replace(":ro",":rw"),"test")
@@ -56,6 +70,8 @@ class Setup(unittest.TestCase):
         def fake(*cmd,text=None,timeout=None):
             if cmd[1]=="inspect":
                 return json.dumps([dict(Mounts=[dict(Destination="/app/abw/pagewave_cleanup.py")],Config=dict(Labels=labels,Image="local"),Image="sha")])
+            if cmd[-1]=="/app/abw/importer.py":
+                return 'def execute():\n    series_dir, name = target_rel(book)\n'
             if "cat" in cmd:
                 return '# pagewave_approvals.dispatch\n@app.on_event("startup")\ndef pagewave_recover(): pass'
             if "image" in cmd:
@@ -63,7 +79,7 @@ class Setup(unittest.TestCase):
             if "config" in cmd:
                 work=next(self.root.glob("pagewave-v10-*"))
                 mounts=[dict(source=str(work/(m+".py")),target="/app/abw/"+m+".py",read_only=True)
-                        for m in ("api",*upgrade.MODULES)]
+                        for m in ("api","importer",*upgrade.MODULES)]
                 return json.dumps(dict(services=dict(wizarrd=dict(volumes=mounts,image="local"))))
             if "up" in cmd:
                 restarts.append(self.src.read_bytes())

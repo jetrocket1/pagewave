@@ -51,7 +51,7 @@ class Fixture(BaseHTTPRequestHandler):
             return dict(state="cleanup",busy=True)
         if op == "allowance":
             return dict(state="allowance",rows=[dict(source="Test source",status="limited",
-                        left=16,limit=24,hours=24,nextIn=3662)])
+                        availability="ready",left=16,limit=24,hours=24,nextIn=3662)])
         if op == "gaps":
             return dict(state="gaps", rows=[
                 dict(anchors=["story"], series="The Glasshouse", books=[

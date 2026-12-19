@@ -185,6 +185,38 @@ final class BookRequests {
         }
         return true;
     }
+    static String[] healthSummary(JSONObject data,List<JSONObject> slots){
+        JSONArray advice=data.optJSONArray("attention");
+        if(advice!=null&&advice.length()==2)return new String[]{advice.optString(0),advice.optString(1)};
+        if("reliability".equals(data.optString("state"))){
+            JSONArray issues=data.optJSONArray("issues");
+            if(issues!=null&&issues.length()>0)return new String[]{"Library review needed","Review the flagged records below."};
+            return new String[]{"Checks complete","Review service responses and library checks below."};
+        }
+        if(!"online".equals(data.optString("manager")))return new String[]{"Check Prowlarr","Check the service and its sources on the Pi, then refresh."};
+        if(!"healthy".equals(data.optString("vpn")))return new String[]{"Check the VPN","Confirm that the tunnel is connected, then refresh."};
+        if(slots==null)return new String[]{"Checking sources…","Waiting for the download allowance."};
+        if(slots.isEmpty())return new String[]{"Sources unconfirmed","Refresh to check your configured sources."};
+        boolean unknown=false,empty=false;
+        for(JSONObject slot:slots){
+            String availability=slot.optString("availability");
+            if("paused".equals(availability))return new String[]{slots.size()==1?"Source paused":"Some sources are paused",
+                "Wait for the source countdown before retrying. Download slots are separate."};
+            unknown|=!"ready".equals(availability)||"unknown".equals(slot.optString("status"));
+            empty|=slot.optInt("left",-1)==0;
+        }
+        if(unknown)return new String[]{"Source status unclear","Refresh before approving a download."};
+        if(empty)return new String[]{"Download limit reached","You can search now. Wait for a new slot on that source to download."};
+        List<JSONObject> recent=rows(data);
+        if(!recent.isEmpty()){
+            JSONObject last=recent.get(0);
+            if(last.optBoolean("partial")||!last.optString("issue").isEmpty()||
+                    Arrays.asList("failed","timeout").contains(last.optString("stage")))
+                return new String[]{"Last search incomplete","Services are online. Check the latest search below before retrying."};
+        }
+        return new String[]{"Ready to search",recent.isEmpty()?"No recent searches. Try a title to check results.":"Prowlarr and the VPN are online."};
+    }
+
     static String allowance(JSONObject r,long elapsed){
         String prefix="";
         if("paused".equals(r.optString("availability"))){

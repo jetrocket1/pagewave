@@ -1394,7 +1394,8 @@ sealed partial class Bookrest {
               call=async(op,p)=>{
                 if(op==='wizStatus')return {linked:true,paired:true};
                 if(op!=='wizRelease')return beforeSingle(op,p);
-                if(p.action==='allowance')return {state:'allowance',rows:[{source:'Test source',status:'limited',hours:24,limit:24,left:16,nextIn:3662}]};
+                if(p.action==='searchHealth')return {state:'searchHealth',manager:'online',latency:25,vpn:'healthy',rows:[]};
+                if(p.action==='allowance')return {state:'allowance',rows:[{source:'Test source',availability:window.pausedFixture?'paused':'ready',cooldown:120,status:'limited',hours:24,limit:24,left:16,nextIn:3662}]};
                 if(p.action==='catalogue')window.searchCount=(window.searchCount||0)+1;
                 if(p.action==='catalogue'&&p.query==='Amber'&&!window.testSearchBusy){window.testSearchBusy=true;return {state:'busy'}}
                 if(p.action==='catalogue'&&p.query==='Amber')return {state:'catalogue',ticket:'catalog',rows:[
@@ -1406,6 +1407,14 @@ sealed partial class Bookrest {
               };
               document.querySelector('.gapBar [data-do=wizFind]').click();dialog.close();navigate('all');$('libraryFind').click()");
             await WaitJs("dialog.open&&dialog.querySelector('.rqSearch input')&&page==='all'");
+            await Js(@"dialog.querySelector('.rqSearch input').value='Sample';window.pausedFixture=true;
+                dialog.querySelector('.rqShortcuts button').click()");
+            await WaitJs("dialog.querySelector('.rqSummary strong')?.textContent==='Source paused'");
+            await Check("dialog.textContent.includes('16 of 24 downloads left') && dialog.querySelectorAll('[role=timer]').length===2");
+            await Js("window.pausedFixture=false;dialog.querySelector('.rqHealth .rqActions button').click()");
+            await WaitJs("dialog.querySelector('.rqClear strong')?.textContent==='Ready to search'");
+            await Js("dialog.querySelector('.rqHealth .rqBody>button').click()");
+            await Check("dialog.querySelector('.rqSearch input').value==='Sample'");
             await Js(@"window.testBackdrop=(panel,field)=>{
                 field.value='Amber';field.select();
                 const event=(node,type,x)=>node.dispatchEvent(new PointerEvent(type,{bubbles:true,isPrimary:true,clientX:x,clientY:1}));

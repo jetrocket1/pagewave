@@ -48,6 +48,18 @@ public final class BookRequestsTest {
         System.out.println("PASS native series eligibility, choices, approvals and interrupted batch");
     }
     public static void main(String[] args)throws Exception{
+        JSONObject health=new JSONObject("{manager:'online',vpn:'healthy',rows:[]}");
+        JSONObject slot=new JSONObject("{status:'limited',availability:'paused',left:15}");
+        List<JSONObject> slots=Collections.singletonList(slot);
+        check(BookRequests.healthSummary(health,slots)[0].equals("Source paused"));
+        slot.put("availability","ready").put("left",0);
+        check(BookRequests.healthSummary(health,slots)[0].equals("Download limit reached"));
+        slot.put("left",3);
+        check(BookRequests.healthSummary(health,slots)[0].equals("Ready to search"));
+        health.put("rows",new JSONArray("[{stage:'ready',partial:true}]"));
+        check(BookRequests.healthSummary(health,slots)[0].equals("Last search incomplete"));
+        health.put("attention",new JSONArray("['Check VPN','Wait']"));
+        check(BookRequests.healthSummary(health,slots)[1].equals("Wait"));
         JSONObject allowance=new JSONObject("{source:'Test',status:'limited',left:16,limit:24,hours:24,nextIn:3662}");
         check(BookRequests.allowance(allowance,1).equals("16 of 24 downloads left · Next slot in 01:01:01\nTest · Rolling 24h"));
         check(BookRequests.allowance(allowance.put("left",0),3662).contains("00:00:00"));

@@ -216,7 +216,12 @@ const assert = require('node:assert/strict');
       checks:[{name:'Storage',text:'21 GiB free'}],issues:[{name:'Coast',text:'Check parts'}],
       history:[{title:'Harbour',reference:'fixture',events:[{at:1700000000,message:'Awaiting verification'}]}],
       pending:[{query:'Studio',state:'expired',book:{},ticket:'a'.repeat(32)}]}}),{times:1});
+    await page.getByText('Last search incomplete',{exact:true}).waitFor();
+    await page.locator('.rqSearchLog summary').tap();
+    await capture('iphone-search-health');
     await press('System health');
+    await page.getByText('Library review needed').waitFor();
+    await page.locator('.rqNav button').first().tap();
     await page.locator('.rqReceipt summary').tap();
     await page.getByText('Reference fixture').waitFor();
     await page.locator('.rqNav button').nth(2).tap();

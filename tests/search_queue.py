@@ -377,5 +377,16 @@ class Searches(unittest.TestCase):
         self.assertEqual({j["state"] for j in a.JOBS.values()},{"cancelled","timeout"})
 
 
+class Guidance(unittest.TestCase):
+    def test_current_checks(self):
+        good=dict(manager="online",vpn="healthy",monitor="ok",vpnDetail="Status")
+        self.assertIsNone(a.attention(good))
+        self.assertIn("VPN",a.attention(dict(good,vpn="offline"))[0])
+        self.assertIn("monitor",a.attention(dict(good,monitor="hold"))[0])
+        self.assertIn("Prowlarr",a.attention(dict(good,manager="auth"))[0])
+        self.assertIn("paused",a.attention(good,[dict(name="test",text="Cooldown")])[0])
+        self.assertIn("Library",a.attention(good,issues=[{}])[0])
+
+
 if __name__=="__main__":
     unittest.main()

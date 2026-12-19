@@ -2,6 +2,10 @@
 
 Open **Find a book → System health** on Windows, Companion, Android or Fire TV. Use the paired owner account. These tools need the v10 Wizarrd integration on the Pi. Mobile and TV also need Companion v10. The usual playback and download controls still work with the previous server.
 
+In **Find a book → Search health**, read the summary first. A source can be paused even when you have download slots left. The source countdown tells you when Pagewave can check it again. The next slot timer tells you when a download can drop out of the rolling allowance. Refresh checks the services without starting a search. Open a recent search for its source responses.
+
+**System health** opens on **Checks** from Find a book. If an approval loses confirmation, look in **Activity** here before submitting another request. Check the destination in the import preview. The combined v10.6.1 update replaces colons in new folder names with a spaced hyphen so Windows-compatible drives accept them. Book metadata keeps the original title. This change leaves existing library folders in place.
+
 | View | What to look for |
 | --- | --- |
 | Activity | Open an approval to see its reference, recording and time-stamped events. This history starts with v10. Use the regular Missing books → Activity screen for live transfers and import review. |
@@ -102,14 +106,14 @@ systemctl --user status pagewave-vpn-watch.timer
 
 ## Upgrade an existing Pi
 
-This installer targets a single-owner Pagewave 10.5 Wizarrd overlay on pinned AudioBook Wizarrd 0.15.31, Docker Compose, the existing read-only Python module mounts and a paired Companion 10.5.0 service. It does not install a new download stack. Wait for transfers and imports to finish and pause playback. The combined update restarts only Wizarrd and Companion. Temporary sessions and searches can end.
+This installer targets a single-owner Pagewave 10.6.0 Wizarrd overlay on pinned AudioBook Wizarrd 0.15.31, Docker Compose, the existing read-only Python module mounts and a paired Companion 10.6.0 service. It does not install a new download stack. Wait for transfers and imports to finish and pause playback. The combined update restarts only Wizarrd and Companion. Temporary sessions and searches can end.
 
-1. Download the [v10 Wizarrd archive and checksum](https://github.com/jetrocket1/pagewave/releases/tag/v10.6.0) to a new private directory on the Pi. It includes the matching Companion under `companion/`. The smaller standalone Pi archive only updates Companion.
+1. Download the [v10 Wizarrd archive and checksum](https://github.com/jetrocket1/pagewave/releases/tag/v10.6.1) to a new private directory on the Pi. It includes the matching Companion under `companion/`. The smaller standalone Pi archive only updates Companion.
 2. As the normal Pi user, verify and extract the archive. Replace `PI_ADDRESS` with your Pi’s private IPv4 address.
 
 ```sh
-sha256sum -c Pagewave-10.6.0-Wizarrd.tar.gz.sha256 &&
-tar -xzf Pagewave-10.6.0-Wizarrd.tar.gz &&
+sha256sum -c Pagewave-10.6.1-Wizarrd.tar.gz.sha256 &&
+tar -xzf Pagewave-10.6.1-Wizarrd.tar.gz &&
 python3 -B upgrade.py --companion companion --ip PI_ADDRESS
 ```
 

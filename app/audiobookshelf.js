@@ -133,6 +133,7 @@ const AbsShelf=(()=>{
   async function read(config){
     const result=await call('absRead',{kind:'abs',account:config.account});
     if(config.user&&result.user!==config.user)throw Error('Sign in to the original Audiobookshelf account.');
+    if(config.friends)config.user=result.user;
     if(!Array.isArray(result.progress))throw Error('Audiobookshelf did not return progress.');
     const map=new Map(result.progress.filter(r=>r.libraryItemId&&!r.episodeId).map(r=>[r.libraryItemId,r]));
     return {map,user:result.user};
@@ -329,6 +330,7 @@ const AbsShelf=(()=>{
         if(offset>=data.total||data.results.length===0||(!data.total&&data.results.length<100))break;
       }
     }
+    if(!entries.size&&a.friends)return {items:[],ids:new Set(),skipped:[]};
     if(!entries.size)throw Error('No audiobooks returned. The current library has been kept.');
     const rows=[...entries.values()],items=[],skipped=[];
     let index=0,complete=0;
@@ -364,12 +366,13 @@ const AbsShelf=(()=>{
       b.tracks=item.tracks;b.duration=item.duration;b.remote=item.remote;b.offline=false;
     }
     Object.assign(b,{absEpub:item.epub||'',absId:item.id,absKey:config.account,provider:'abs',absStamp:item.stamp});
+    if(config.friends)b.friendBook=true;
     if(item.synopsis)b.synopsis=item.synopsis;
     b.narrator||=item.narrator;b.genre||=item.genre;
     return b;
   }
   function partition(books){
-    const visible=b=>!state.absSync.only||bound(b)&&(!b.absUnavailable||b.offline);
+    const visible=b=>b.friendBook?bound(b)&&!b.absUnavailable:!state.absSync.only||bound(b)&&(!b.absUnavailable||b.offline);
     state.books=books.filter(visible);state.absHidden=books.filter(b=>!visible(b));
     if(state.current&&!current())stopPlayer();
   }
@@ -461,12 +464,12 @@ const AbsShelf=(()=>{
       if(exiting)return;
       if(active()===config){SharedRatings.sync();SharedJournal.sync();}
       config.last=Date.now();
-      Edition.syncStatus(config);
+      if(!config.friends)Edition.syncStatus(config);
       if(manual)saved();
-      if(manual)toast('Audiobookshelf synced · '+added+' added · '+updated+' updated · '+(conflicts().length+dateConflicts().length)+' to review');
+      if(manual)toast((config.friends?'Pagewave Server':'Audiobookshelf')+' synced · '+added+' added · '+updated+' updated · '+(conflicts().length+dateConflicts().length)+' to review');
     }catch(e){
       lastError=e.message;
-      Edition.syncStatus(config,lastError);
+      if(!config.friends)Edition.syncStatus(config,lastError);
       if(manual)toast('Sync paused. '+lastError,7500);
     }finally{
       working=false;
@@ -478,7 +481,7 @@ const AbsShelf=(()=>{
   function controls(){
     const config=state.absSync;
     if(!config&&!accounts.some(a=>a.kind==='abs'))return '';
-    return '<section class="absSync"><strong>Audiobookshelf library</strong><p id="absStatus" role="status"></p>'+
+    return '<section class="absSync"><strong>'+(config?.friends?'Pagewave Server':'Audiobookshelf library')+'</strong><p id="absStatus" role="status"></p>'+
       (config?'<label><input type="checkbox" id="absOnly"> Audiobookshelf only</label>'+
       '<label class="absMetadata"><input type="checkbox" id="absMetadata" aria-describedby="absMetaHint"> Use Audiobookshelf metadata</label>'+
       '<small id="absMetaHint">Replace local book details and custom covers on sync. Ratings, notes and shelves stay yours.</small>'+
@@ -502,6 +505,13 @@ const AbsShelf=(()=>{
       config.last?'Last synced '+new Date(config.last).toLocaleString():'Waiting to sync')+
       ' · '+state.books.filter(bound).length+' linked · '+(state.absHidden?.length||0)+' hidden'+
       (config.skipped?.length?' · Check files on server: '+config.skipped.slice(0,5).join(', '):'');
+    if(config.friends){
+      $('absOnly').parentElement.hidden=true;
+      $('absMetadata').parentElement.hidden=true;
+      $('absMetaHint').hidden=true;
+      $('absRatings').parentElement.nextElementSibling.textContent='Personal sync uses your Pagewave Server over HTTPS.';
+      $('absUndo').hidden=true;
+    }
     $('absOnly').checked=config.only;
     $('absOnly').onchange=()=>{
       if(scanning||downloading.size){$('absOnly').checked=config.only;return toast('Finish the current import or download first.');}
@@ -726,6 +736,26 @@ const AbsShelf=(()=>{
     clearTimeout(pending);
     await refresh(false,false);
   }
-  return {beginClose,cancelClose,dateDecision,linked,dateEdited,playerState,saveState,resumeText,saveText,primaryEpub,controls,bind,preview,refresh,schedule,boot,flush,suggest,decide,server,importedCover};
+  async function joinFriends(a){
+    if(!ownerActive()||switchingListener||state.absSync&&state.absSync.account!==a.key)throw Error('Disconnect your current library before switching accounts.');
+    if(!state.absSync){
+      state.absSync={account:a.key,friends:true,serverMetadata:true,only:false};
+      state.ratingConnection=state.journalConnection=a.key;
+    }
+    nextCatalog=0;boot();saved();dialog.close();navigate('all');
+    await refresh(true);
+    if(!lastError&&!state.books.some(bound))toast('Connected. Your host hasn’t shared any books yet.');
+  }
+  function leaveFriends(){
+    if(!state.absSync?.friends)return;
+    if(current()?.friendBook)stopPlayer();
+    const local=all().filter(b=>!b.friendBook);
+    state.absHidden=all().filter(b=>b.friendBook);
+    state.books=local;
+    delete state.absSync;
+    state.ratingConnection=state.journalConnection=state.journeyConnection='';
+    saved();render();updatePlayer();
+  }
+  return {joinFriends,leaveFriends,beginClose,cancelClose,dateDecision,linked,dateEdited,playerState,saveState,resumeText,saveText,primaryEpub,controls,bind,preview,refresh,schedule,boot,flush,suggest,decide,server,importedCover};
 })();
 if(typeof module!=='undefined')module.exports=AbsShelf;

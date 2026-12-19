@@ -22,6 +22,32 @@ public class ProviderTest {
         };
     }
     public static void main(String[] args)throws Exception{
+        FireTest.check("https://listen.example.org/pw/v1/".equals(Provider.pagewaveUrl("Listen.example.org/")));
+        for(String invalid:new String[]{"http://listen.example.org","https://abc@listen.example.org","listen.example.org/path","listen.example.org#invite=123"}){
+            try{Provider.pagewaveUrl(invalid);throw new AssertionError();}catch(java.io.IOException expected){}
+        }
+        if(args.length==2&&args[0].equals("friends")){
+            String url="https://127.0.0.1:"+Integer.parseInt(args[1])+"/pw/v1/";
+            Provider.Places storage=new Provider.Places(){
+                final Map<String,String> items=new HashMap<>();
+                public String get(String k){return items.get(k);}
+                public void put(String k,String v){items.put(k,v);}
+            };
+            Provider first=new Provider(false,url,false,"alice","fixture","test",storage);
+            FireTest.check(first.friends()&&first.books().size()==1);
+            Connect.Book title=first.prepare(first.books().get(0));
+            FireTest.check(title.title.equals("The Orchard")&&title.pos==65000);
+            first.save(title,71000,false);
+            FireTest.check(first.journey(first.companionScope(),new JSONObject().put("action","status")).has("enabled"));
+            String[] saved={""};
+            first.remember(value->saved[0]=value);
+            Provider again=new Provider(saved[0],storage,value->{});
+            FireTest.check(again.friends()&&again.prepare(again.books().get(0)).pos==71000);
+            again.post("leave","");
+            try{first.books();throw new AssertionError();}catch(Connect.Failure e){FireTest.check(e.status==401);}
+            System.out.println("PASS native Pagewave HTTPS, scoped library, playback position, statistics, restore and logout");
+            return;
+        }
         if(args.length==1){
             String url="http://127.0.0.1:"+Integer.parseInt(args[0])+"/abs";
             Provider phone=client(false,url,new HashMap<>(),"test");

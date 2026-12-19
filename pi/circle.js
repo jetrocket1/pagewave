@@ -53,15 +53,41 @@ window.Friends=(()=>{
       data=result;paint();
       if(action!=='view')notice.textContent=action==='request'?'Request sent to your host.':'Saved';
     }catch{
-      if(seq===revision)notice.textContent=action==='search'?'Catalogue unavailable. Try again later or enter the title and author.':
+      if(seq===revision)notice.textContent=action==='create'?'Account creation couldn’t be confirmed. Check Audiobookshelf for this username before trying again.':
+        action==='pair'?'Check your password or wait a minute and try again.':
+        action==='search'?'Catalogue unavailable. Try again later or enter the title and author.':
         'Couldn’t confirm this action. Check your details and permissions, then reopen Friends.';
     }finally{if(seq===revision)loading=false;}
   }
   function manage(){
     section('Invite a listener');
     body.append(hint(data.host+' · Only titles tagged “Pagewave Friends” are shared.'),
-      hint('In Audiobookshelf create a User with access only to that tag. Turn off download, upload, update, delete and e-reader creation. Give each friend their own account.'));
+      hint('Choose a new username below or invite an existing restricted user. Each friend needs a separate account.'));
     const area=el('div');
+    const name=field('New username',32),options=memberOptions();
+    name.autocapitalize='none';name.autocomplete='off';
+    const create=card(el('strong','Create a listener'),name,...options.rows,
+      hint('Use 3–32 letters, numbers, dots, underscores or hyphens. This creates a restricted Audiobookshelf user. The password is shown once on this trusted network.'),
+      button('Create account & invite',()=>{
+        const value=name.value.trim();
+        if(!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{2,31}$/.test(value)){notice.textContent='Choose a username starting with a letter or digit.';name.focus();return;}
+        if(!confirm('Create the Audiobookshelf user “'+value+'” and issue an invitation?'))return;
+        send('create',{name:value,...options.read()},result=>{
+          const link=field('Invitation link',512),pass=field('Generated password');
+          link.value=result.link;pass.value=result.password;pass.type='password';
+          for(const box of [link,pass]){box.readOnly=true;box.autocomplete='off';box.onclick=()=>box.select();}
+          const reveal=button('Show password',()=>{
+            pass.type=pass.type==='password'?'text':'password';
+            reveal.textContent=pass.type==='text'?'Hide password':'Show password';
+          });
+          create.replaceChildren(el('strong','Username · '+result.name),
+            hint('Save this password now. Send it separately from the invitation. The link expires in 24 hours.'),
+            pass,reveal,link,button('Select link',()=>{link.focus();link.select();}),
+            button('Done',()=>send('view')));
+        });
+      },'primary'));
+    body.append(create);
+    section('Invite an existing user');
     body.append(button('Choose an account',()=>send('accounts',{},({accounts})=>{
       const available=accounts.filter(name=>!data.members.some(m=>m.name===name&&m.state==='active'));
       if(!available.length){area.replaceChildren(hint('No eligible accounts. Check tag permissions and account type.'));return;}
@@ -164,6 +190,20 @@ window.Friends=(()=>{
       posts(c.id);
     }
   }
+  function devices(){
+    section('Link a TV or phone');
+    const pass=field('Your password',512),result=el('div');
+    pass.type='password';pass.autocomplete='current-password';
+    body.append(hint('Open Pagewave Server on your device and enter '+data.host+'. Select the one-time code option. Enter your password here to get a code.'),
+      pass,button('Get pairing code',()=>{
+        const password=pass.value;pass.value='';result.replaceChildren();
+        send('pair',{password},({code})=>{
+          result.replaceChildren(el('h3',code.slice(0,4)+' '+code.slice(4)),hint('Use within five minutes. Only enter this code on your own device.'));
+          const heading=result.firstChild;
+          setTimeout(()=>{if(result.firstChild===heading)result.replaceChildren(hint('Code expired.'));},300000);
+        });
+      },'primary'),result);
+  }
   function challenge(){
     section('Monthly listening challenge');
     body.append(hint(data.month+' · '+data.goal+' minutes · resets monthly at midnight UTC'),
@@ -183,6 +223,7 @@ window.Friends=(()=>{
     const pages={};
     if(data.admin)pages.Listeners=manage;
     pages.Shelves=shelves;
+    if(!data.admin)pages.Devices=devices;
     if(data.requests||data.queue.length)pages.Requests=requests;
     if(data.social)Object.assign(pages,{Activity:feed,Clubs:clubs,Challenge:challenge});
     if(!pages[tab])tab=Object.keys(pages)[0];

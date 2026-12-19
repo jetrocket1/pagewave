@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+import ssl
 import tempfile
 import threading
 import time
@@ -24,7 +25,7 @@ levels = {"alice":20,"bob":100,"host":100}
 
 
 def account(name):
-    return dict(id=name, username=name, accessToken=name, type="root" if name=="host" else "user",
+    return dict(id=name, username=name, accessToken=name, refreshToken="fixture-"+name, type="root" if name=="host" else "user",
                 isActive=True, itemTagsSelected=[circle.TAG], permissions=permissions,
                 mediaProgress=[dict(libraryItemId="novel",currentTime=levels[name],
                                     isFinished=levels[name]==100, lastUpdate=1000)])
@@ -42,8 +43,18 @@ class Shelf(BaseHTTPRequestHandler):
         if self.path=="/login":
             data=json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             result=dict(user=account(data["username"]))
+        elif self.path=="/auth/refresh":
+            self.rfile.read(int(self.headers["Content-Length"]))
+            result=dict(user=account(self.headers["x-refresh-token"].split("-")[1]))
         elif self.path=="/api/users" and name=="host":
-            result=dict(users=[account(k) for k in levels])
+            if self.command=="POST":
+                spec=json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                assert spec["type"]=="user" and spec["itemTagsSelected"]==[circle.TAG] and spec["isActive"]
+                assert not any(spec["permissions"].values()) and len(spec["password"])>=24
+                levels[spec["username"]]=0
+                result=dict(user=account(spec["username"]))
+            else:
+                result=dict(users=[account(k) for k in levels])
         elif self.path=="/api/me":
             result=account(name)
         elif self.path=="/api/libraries":
@@ -55,6 +66,9 @@ class Shelf(BaseHTTPRequestHandler):
         elif self.path.startswith("/api/items/novel"):
             result=story
         elif self.path=="/api/me/progress/novel":
+            if self.command=="PATCH":
+                payload=json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                levels[name]=payload["currentTime"]
             result=account(name)["mediaProgress"][0]
         else:
             return self.send_error(404)
@@ -64,7 +78,7 @@ class Shelf(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    do_POST=do_GET
+    do_POST=do_PATCH=do_GET
 
 
 class Bridge:
@@ -175,20 +189,92 @@ with tempfile.TemporaryDirectory() as temp:
     alice.call("/profiles",status=403)
     token=invite("alice")
     Client(remote).login("alice",token)
-    alice.call("/profiles",status=403)
+    alice.call("/profiles",status=401)
     pagewave.backup_profile(home.storage)
     assert list(home.circle.root.glob("backups/circle-*.sqlite3"))
     print("PASS invite scope, sessions, permissions, requests, private shelves, spoiler gates, challenges, media removal and revocation")
-    if "--ui" in sys.argv:
+    issued=owner.send("create",name="reader3",requests=False,social=False)
+    assert issued["name"]=="reader3" and len(issued["password"])>=24
+    assert issued["password"] not in str(owner.send("view"))
+    owner.send("create",403,name="host",requests=True,social=True)
+    bob.send("create",403,name="reader4",requests=True,social=True)
+    def device(path,body=None,token=None,status=200):
+        conn=http.client.HTTPConnection(*remote.server_address, timeout=8)
+        headers={"Host":remote.authority}
+        if token:
+            headers["Authorization"]="Bearer "+token
+        conn.request("GET" if body is None else "POST","/pw/v1/"+path,None if body is None else json.dumps(body),headers)
+        r=conn.getresponse()
+        raw=r.read()
+        assert r.status==status,(path,r.status,status)
+        assert not r.getheader("Set-Cookie")
+        conn.close()
+        return raw if raw==b"audio" else json.loads(raw)
+    device("login",dict(username="reader3",password=issued["password"]),status=403)
+    device("login",dict(username="host",password="fixture"),status=403)
+    device("api/me",token=bob.cookie.split("=")[1],status=401)
+    expired_code=bob.send("pair",password="fixture")["code"]
+    entry=remote.codes["bob"]
+    remote.codes["bob"]=(entry[0],time.monotonic()-1,entry[2])
+    device("login",dict(code=expired_code),status=403)
+    code=bob.send("pair",password="fixture")["code"]
+    grant=device("login",dict(code=code))["user"]
+    device("login",dict(code=code),status=403)
+    bearer=grant["accessToken"]
+    assert "refreshToken" not in grant and bearer!="bob"
+    listing=device("api/libraries/friends/items?limit=100&page=0",token=bearer)
+    assert listing["total"]==1 and "Private" not in str(listing) and "novel" not in str(listing)
+    alias=listing["results"][0]["id"]
+    assert device("api/items/"+alias+"/file/0",token=bearer)==b"audio"
+    device("api/users",token=bearer,status=404)
+    device("api/items/"+alias+"/file/0/download",token=bearer,status=404)
+    device("api/me/progress/"+alias,dict(revision=0),bearer,409)
+    device("api/me/progress/"+alias,dict(revision=1000,admin=True),bearer,403)
+    shared=False
+    device("api/items/"+alias+"/file/0",token=bearer,status=403)
+    shared=True
+    assert device("journey",dict(action="status"),bearer)["enabled"] is False
+    remote.sessions.clear()
+    remote.restore(remote.storage)
+    assert device("api/me",token=bearer)["id"]==grant["id"]
+    owner.send("revoke",name="bob")
+    device("api/me",token=bearer,status=403)
+    print("PASS device restore after restart and immediate revocation")
+    print("PASS owner-only restricted user creation, invite requirement, pairing, token isolation and scoped device API")
+    if "--windows" in sys.argv:
+        old=remote.authority
+        remote.authority="127.0.0.1:"+str(remote.server_port)
+        exe=ROOT/"build/preview/Pagewave.exe"
+        subprocess.run([str(exe),"friends","abs"],env={**os.environ,"PAGEWAVE_FRIENDS_FIXTURE":str(remote.server_port)},
+                       check=True,timeout=65)
+        assert levels["alice"]==70
+        levels["alice"]=65
+        remote.authority=old
+        print("PASS Windows Pagewave Server UI, scoped library and progress")
+    if "--ui" in sys.argv or "--android" in sys.argv:
         owner.send("revoke",name="bob")
         invitation=invite("bob")
         key, cert = str(Path(temp)/"key.pem"), str(Path(temp)/"cert.pem")
         git_ssl = Path(r"C:\Program Files\Git\usr\bin\openssl.exe")
         subprocess.run([str(git_ssl) if git_ssl.exists() else "openssl", "req", "-x509", "-newkey", "rsa:2048",
-                        "-nodes", "-keyout", key, "-out", cert, "-days", "1", "-subj", "/CN=127.0.0.1"],
+                        "-nodes", "-keyout", key, "-out", cert, "-days", "1", "-subj", "/CN=127.0.0.1","-addext","subjectAltName=IP:127.0.0.1"],
                        check=True, stderr=subprocess.DEVNULL)
+    if "--ui" in sys.argv:
         subprocess.run(["node",str(ROOT/"tests/friends.cjs"),str(home.server_port),
                         str(remote.server_port),key,cert],check=True,env={**os.environ,"FIXTURE_INVITE":invitation})
+    if "--android" in sys.argv:
+        remote.shutdown()
+        ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.load_cert_chain(cert,key)
+        remote.socket=ctx.wrap_socket(remote.socket,server_side=True)
+        remote.authority="127.0.0.1:"+str(remote.server_port)
+        threading.Thread(target=remote.serve_forever,daemon=True).start()
+        trust=Path(temp)/"fixture.jks"
+        subprocess.run(["keytool","-importcert","-noprompt","-keystore",str(trust),"-file",cert,
+                        "-storepass","fixture"],check=True)
+        cp=os.pathsep.join(map(str,[ROOT/"build/android/test",ROOT/"build/android/json.jar"]))
+        subprocess.run(["java","-Djavax.net.ssl.trustStore="+str(trust),"-Djavax.net.ssl.trustStorePassword=fixture",
+                        "-cp",cp,"app.pagewave.tv.ProviderTest","friends",str(remote.server_port)],check=True,timeout=30)
     for s in (server,home,remote):
         s.shutdown()
         s.server_close()

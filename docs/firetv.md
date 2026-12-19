@@ -4,7 +4,7 @@ In v8.0.0 open **Statistics** on Home or in the Fire TV navigation bar. Use **Th
 
 Choose **Search series** in Missing books or Find a book. On Fire TV use the centre button to choose a recording, then move down to **Review** to check the selection and combined size. [Series and download guide](wizarrd.md#search-a-whole-series)
 
-[Overview](../README.md) · [Latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v12.0.0) · [Pair with Windows](connect.md) · [Direct sign-in](#listen)
+[Overview](../README.md) · [Latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v12.1.0) · [Pair with Windows](connect.md) · [Direct sign-in](#listen)
 
 The same APK runs on phones and Android-based Fire TV devices. Phones use a touch layout with offline downloads. Fire TV uses a landscape player with remote controls. The screenshots below show a sample book in the Android emulator.
 
@@ -58,7 +58,7 @@ When you open Downloads from a connected listener’s shelf, the phone filters t
 
 ## Install on a phone
 
-On Android 7.1 or later, open the [latest release](https://github.com/jetrocket1/pagewave/releases/tag/v12.0.0) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again. Install new releases over the existing app to keep your downloads.
+On Android 7.1 or later, open the [latest release](https://github.com/jetrocket1/pagewave/releases/tag/v12.1.0) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again. Install new releases over the existing app to keep your downloads.
 
 Choose your PC, Jellyfin or Audiobookshelf. The **Listen** section below covers pairing and direct sign-in. Tap a cover to play. Tap the timeline to seek, use **Library** to stop, or leave the player open to listen with the screen locked.
 
@@ -102,6 +102,10 @@ Amazon's instructions are at https://developer.amazon.com/docs/fire-tv/connectin
 On Android and Fire TV, a tick beside Pagewave confirms the last successful position save. A cloud means Audiobookshelf, a monitor means the paired PC and a circle means this device. If a save fails, the tick disappears and the player shows what to do next. The next chapter button dims at the last chapter.
 
 Open a book to see a softly lit background based on its cover. Cycle Ambience for rain, surf, a hearth or forest. Your choice sticks to the book. Voice boosts the narration frequencies on devices with an equaliser. Bedtime fades the picture to black, starts a 30-minute timer if needed and fades the volume during the last minute. Press a remote key to see the controls again. Cancel the timer to leave bedtime mode.
+
+## Pagewave Server
+
+Open your invitation link on a phone and sign in once. Choose **Pagewave Server** on the device’s source screen and enter the invitation domain. Use your username and password or open **Friends → Devices** on your phone to generate an eight-digit code. The code works once for five minutes. See [native server connections](friends.md#connect-in-the-app).
 
 ## Listen
 

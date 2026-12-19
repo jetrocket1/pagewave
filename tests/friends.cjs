@@ -26,6 +26,19 @@ const http=require('node:http');
     if(!guest)await page.locator('label.consent input').first().check();
     await click('Sign in');await click(guest?'Friends':'Manage friends');
     assert(!page.url().includes('invite='));
+    if(guest){
+      await click('Devices');
+      await page.fill('[placeholder="Your password"]','fixture');
+      await click('Get pairing code');
+      await page.getByText(/^[0-9]{4} [0-9]{4}$/).waitFor();
+    }else{
+      page.once('dialog',dialog=>dialog.accept());
+      await page.fill('[placeholder="New username"]','fixtureguest');
+      await click('Create account & invite');
+      await page.getByText('Username · fixtureguest').waitFor();
+      assert.equal(await page.locator('[aria-label="Generated password"]').getAttribute('type'),'password');
+      await click('Done');await page.getByText('fixtureguest · invited').waitFor();
+    }
     await click('Requests');
     if(guest){
       await page.fill('[placeholder="Title or author"]','Sunrise');await click('Search catalogue');

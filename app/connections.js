@@ -53,11 +53,12 @@ async function connections(){
   if(n!==session)return;
   panel('Connections',Object.entries(providers).map(([kind,title])=>{
     const account=accounts.find(a=>a.kind===kind);
+    if(account?.friends)return '<div class="account">'+icon('shelf')+'<div><strong>Pagewave Server</strong><small>'+esc(account.server)+'</small></div>'+actionBtn('friends','Sign in',null)+actionBtn('forget','Disconnect',null,'abs')+'</div>';
     const browse=state.absSync&&(state.absSync.only||kind==='abs')?'':actionBtn('browse','Browse',null,kind);
     return '<div class="account">'+icon(kind==='drive'?'cloud':kind==='abs'?'shelf':'phones')+'<div><strong>'+title+'</strong><small>'+esc(account?.server||'Not connected')+'</small></div>'+
       (account?browse+actionBtn('forget','Disconnect',null,kind):actionBtn('configure','Connect','plus',kind))+'</div>';
   }).join('')+AbsShelf.controls()+'<p class="hint">Only Audiobookshelf syncs progress with a server. Other connections keep your place on this PC.</p>');
-  dialog.querySelector('.services').insertAdjacentHTML('beforeend',actionBtn('storage','View storage','storage')+actionBtn('friends','Pagewave Friends','shelf')+
+  dialog.querySelector('.services').insertAdjacentHTML('beforeend',actionBtn('storage','View storage','storage')+actionBtn('friends','Pagewave Server','shelf')+
     (accounts.some(a=>a.dashboard)?actionBtn('serverDashboard','Server dashboard','cloud'):''));
   AbsShelf.bind();
 }
@@ -88,7 +89,8 @@ async function connect(kind,fields,file){
   try{
     accounts=await call('connect',{kind,...fields},file);
     if(n===session&&dialog.open){
-      if(state.absSync?.only||kind==='abs'&&state.absSync)await connections();
+      if(fields?.friends==='yes')await AbsShelf.joinFriends(accounts.find(a=>a.friends));
+      else if(state.absSync?.only||kind==='abs'&&state.absSync)await connections();
       else await browse(kind);
     }
     else toast(providers[kind]+' connected.');
@@ -279,13 +281,24 @@ async function addRemote(rows,download){
 function connectionAction(action,el,b){
   const id=el.dataset.id;
   switch(action){
-    case 'friends':
-      panel('Pagewave Friends','<button class="back" data-do="connections">'+icon('prev')+'All connections</button>'+
-        (accounts.some(a=>a.dashboard)?'<p>Manage invitations, clubs and requests on your home network.</p>'+actionBtn('friendsManage','Manage on Companion','cloud'):'')+
-        '<p>Received an invitation? Accept it first, then open the shared library in your browser.</p>'+
-        '<label class="field">Host domain<input id="friendsDomain" placeholder="listen.example.org" autocomplete="off"></label>'+
-        actionBtn('friendsOpen','Open shared library','shelf'));
+    case 'friends':{
+      const account=accounts.find(a=>a.kind==='abs');
+      const locked=account&&!account.friends||state.absSync&&!state.absSync.friends;
+      panel('Pagewave Server','<button class="back" data-do="connections">'+icon('prev')+'All connections</button>'+
+        (account?.dashboard?'<p>Manage invitations, clubs and requests on your home network.</p>'+actionBtn('friendsManage','Manage on Companion','cloud'):'')+
+        (locked?'<p>Your Audiobookshelf connection is active. Pagewave uses one synced server at a time. You can still open a friend’s library in your browser.</p>':
+        '<p>Accept your invitation first. Sign in to stream your shared library and sync progress, ratings and bookmarks over HTTPS.</p>')+
+        '<form id="friendsForm"><label class="field">Server domain<input id="friendsDomain" required value="'+esc(account?.friends?account.server:'')+'" placeholder="listen.example.org" autocomplete="off"></label>'+
+        (locked?'':'<label class="field">Username<input name="user" required autocomplete="username"></label><label class="field">Password<input type="password" name="pass" required autocomplete="current-password"></label><button class="primary">Connect to Pagewave Server</button>')+
+        '</form>'+actionBtn('friendsOpen','Open Friends in browser','shelf'));
+      $('friendsForm').onsubmit=e=>{
+        e.preventDefault();if(locked||busy)return;
+        const form=e.currentTarget,fields=Object.fromEntries(new FormData(form));
+        form.elements.pass.value='';
+        connect('abs',{...fields,friends:'yes',server:$('friendsDomain').value});
+      };
       break;
+    }
     case 'friendsManage':case 'friendsOpen':{
       const host=action==='friendsManage'?'':$('friendsDomain').value.trim().toLowerCase().replace(/^https:\/\//,'').replace(/\/$/,'');
       if(!host&&action==='friendsOpen'){notice('Enter the host domain.');break;}
@@ -297,7 +310,7 @@ function connectionAction(action,el,b){
     case 'google':$('google').click();break;
     case 'forget':
       modal('Disconnect '+providers[id]+'?','<p>This removes the saved sign-in from this PC. Downloaded books remain playable.</p>','Disconnect',()=>{
-        call('disconnect',{kind:id}).then(connections).catch(err=>toast(err.message));
+        call('disconnect',{kind:id}).then(()=>{if(id==='abs')AbsShelf.leaveFriends();return connections();}).catch(err=>toast(err.message));
       });break;
     case 'browse':browse(id);break;
     case 'up':if(trail.length>1){trail.pop();browse();}else connections();break;

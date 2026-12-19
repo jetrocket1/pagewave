@@ -22,6 +22,7 @@ sealed class Sources {
     public class Account {
         public string kind, server, token, user, client, secret, refresh, key, device;
         public DateTime expires;
+        public bool friends;
     }
     readonly string root;
     readonly Covers covers;
@@ -293,7 +294,7 @@ sealed class Sources {
         }
     }
     public object Summary(){
-        return accounts.Values.Select(a=>new {a.kind,a.key,dashboard=a.kind=="abs"&&DashboardHost(a.server)!=null,server=a.kind=="drive"?"Google Drive":a.server}).ToArray();
+        return accounts.Values.Select(a=>new {a.kind,a.key,a.friends,dashboard=a.kind=="abs"&&DashboardHost(a.server)!=null,server=a.kind=="drive"?"Google Drive":a.friends?new Uri(a.server).Host:a.server}).ToArray();
     }
 #if TEST
     public void DemoDrive(string url) {
@@ -342,7 +343,9 @@ sealed class Sources {
         req.Headers.Add("x-return-tokens","true");
         if(credentials==null)req.Headers.Add("x-refresh-token",a.refresh);
         else req.Content=new StringContent(json.Serialize(new{username=S(credentials,"user"),password=S(credentials,"pass")}),Encoding.UTF8,"application/json");
-        var user=Obj(await Json(req),"user");
+        var response=await Json(req);
+        if(a.friends&&S(response,"pagewave")=="")throw new InvalidDataException("Expected Pagewave Server. Check your invitation.");
+        var user=Obj(response,"user");
         var token=S(user,"accessToken");
         if(token=="")token=S(user,"token");
         if(token=="")throw new InvalidDataException("No login token returned. Check the server and your sign-in method.");
@@ -413,7 +416,23 @@ sealed class Sources {
 
     async Task Connect(string kind,Map p,string file) {
         var a=new Account{kind=kind,device=Guid.NewGuid().ToString("N")};
-        if(kind=="drive"){
+        if(kind=="abs"&&S(p,"friends")=="yes"){
+            string host=Regex.Replace(S(p,"server").Trim().ToLowerInvariant(),"^https://","").TrimEnd('/');
+            if(host.Length>253||!Regex.IsMatch(host,@"^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\z"))
+                throw new InvalidOperationException("Use the HTTPS domain from your invitation.");
+            a.server="https://"+host+"/pw/v1/";
+#if TEST
+            ushort port;
+            if(host=="listen.example.test"&&UInt16.TryParse(Environment.GetEnvironmentVariable("PAGEWAVE_FRIENDS_FIXTURE"),out port))
+                a.server="http://127.0.0.1:"+port+"/pw/v1/";
+#endif
+            a.friends=true;
+            Account existing;
+            if(accounts.TryGetValue(kind,out existing)&&(!existing.friends||existing.server!=a.server))
+                throw new InvalidOperationException("Disconnect the current server before switching.");
+            await AbsLogin(a,p);
+            if(existing!=null&&existing.user!=a.user)throw new InvalidOperationException("Disconnect the current listener before switching.");
+        }else if(kind=="drive"){
             await Google(a,file);
             var info=await Json(await Request(a,"about?fields=user(permissionId)"));
             a.user=Segment(S(Obj(info,"user"),"permissionId"));
@@ -467,6 +486,7 @@ sealed class Sources {
         if(parts.Length!=4)throw new InvalidDataException();
         var a=accounts.Values.FirstOrDefault(x=>x.key==parts[0]);
         if(a==null)throw new InvalidOperationException("Reconnect the original account in Connections.");
+        if(download&&a.friends)throw new InvalidOperationException("Shared titles are streaming only.");
         string id=Segment(parts[1]), ext=parts[3];
         if(!types.ContainsKey(ext))throw new InvalidDataException("Unsupported audio format.");
         var path=a.kind=="abs"?"api/items/"+id+"/file/"+Segment(parts[2])+(download?"/download":""):
@@ -478,7 +498,7 @@ sealed class Sources {
     // and upstream headers stay on the PC, even on errors and redirects.
     public async Task<HttpResponseMessage> OpenSharedAudio(string address,RangeHeaderValue range){
         var media=Lookup(address,false);
-        if(media.account.kind!="abs")throw new InvalidDataException();
+        if(media.account.kind!="abs"||media.account.friends)throw new InvalidDataException();
         using(var req=await Request(media.account,media.path)){
             req.Headers.Range=range;
             var response=await http.SendAsync(req,HttpCompletionOption.ResponseHeadersRead);
@@ -733,8 +753,8 @@ sealed class Sources {
                 long current=row.ContainsKey("finishedAt")?Convert.ToInt64(row["finishedAt"]):0;
                 if(current==stamp)return true;
                 if(attempt!=0||current!=expected||S(row,"lastUpdate")==""||S(row,"lastUpdate")!=S(p,"revision"))return false;
-                using(var req=await Request(a,path,new StringContent(json.Serialize(new {finishedAt=stamp}),Encoding.UTF8,"application/json"))){
-                    req.Method=new HttpMethod("PATCH");
+                using(var req=await Request(a,path,new StringContent(json.Serialize(a.friends?(object)new {finishedAt=stamp,revision=Convert.ToInt64(p["revision"])}:new {finishedAt=stamp}),Encoding.UTF8,"application/json"))){
+                    if(!a.friends)req.Method=new HttpMethod("PATCH");
                     using(var res=await http.SendAsync(req))Success(res);
                 }
             }
@@ -759,7 +779,7 @@ sealed class Sources {
                 if(attempt>0||Math.Abs(current-expected)>1)return false;
                 var page=new {ebookProgress=value/1000000.0};
                 using(var req=await Request(a,path,new StringContent(json.Serialize(page),Encoding.UTF8,"application/json"))){
-                    req.Method=new HttpMethod("PATCH");
+                    if(!a.friends)req.Method=new HttpMethod("PATCH");
                     using(var res=await http.SendAsync(req))Success(res);
                 }
             }
@@ -779,9 +799,11 @@ sealed class Sources {
                 if(S(row,"lastUpdate")==""||S(row,"lastUpdate")!=S(p,"revision"))return false;
             }
         }
-        var payload=new {duration,currentTime,isFinished,progress=isFinished?1:currentTime/duration};
+        object payload=new {duration,currentTime,isFinished,progress=isFinished?1:currentTime/duration};
+        if(a.friends)payload=new {duration,currentTime,isFinished,progress=isFinished?1:currentTime/duration,
+            revision=S(p,"revision")==""?0L:Convert.ToInt64(p["revision"])};
         using(var req=await Request(a,path,new StringContent(json.Serialize(payload),Encoding.UTF8,"application/json"))){
-            req.Method=new HttpMethod("PATCH");
+            if(!a.friends)req.Method=new HttpMethod("PATCH");
             using(var res=await http.SendAsync(req))Success(res);
         }
         return true;
@@ -906,6 +928,15 @@ sealed class Sources {
             return Summary();
         }
         if(op=="disconnect"){
+            Account prior;
+            if(accounts.TryGetValue(kind,out prior)&&prior.friends){
+                try{
+                    using(var cancel=new CancellationTokenSource(TimeSpan.FromSeconds(4)))
+                    using(var req=await Request(prior,"logout",new StringContent("{}",Encoding.UTF8,"application/json")))
+                    using(var res=await http.SendAsync(req,cancel.Token)){}
+                }catch(HttpRequestException){}catch(OperationCanceledException){}
+                if(!accounts.ContainsKey(kind)||accounts[kind]!=prior)return Summary();
+            }
             File.Delete(Path.Combine(root,kind+".bin"));
             if(kind=="abs"){File.Delete(ApprovalPath);File.Delete(Path.Combine(root,"wizarrd.key"));}
             accounts.Remove(kind);
@@ -913,13 +944,15 @@ sealed class Sources {
         }
         if(!accounts.ContainsKey(kind))throw new InvalidOperationException("Reconnect this service first.");
         var a=accounts[kind];
+        if(a.friends&&(op.StartsWith("wiz")||op=="mappedStorage"||op=="storage"||op=="absReading"||op=="absEpub"))
+            throw new InvalidOperationException("This feature is unavailable for shared titles.");
         if(kind=="abs"&&op=="journey"){
             string host=DashboardHost(a.server);
-            if(host==null||a.key!=S(p,"account"))throw new InvalidOperationException("Check your home Audiobookshelf connection.");
+            if((host==null&&!a.friends)||a.key!=S(p,"account"))throw new InvalidOperationException("Check your home Audiobookshelf connection.");
             var content=new StringContent(S(p,"message"),Encoding.UTF8,"application/json");
             content.Headers.ContentType.CharSet=null;
             using(var req=await Request(a,"api/me",content)){
-                req.RequestUri=new Uri("http://"+host+":46328/native-journey");
+                req.RequestUri=new Uri(a.friends?a.server+"journey":"http://"+host+":46328/native-journey");
                 // Companion accepts a small, length-delimited POST without a 100-continue handshake.
                 req.Headers.ExpectContinue=false;
                 using(var stop=new CancellationTokenSource(TimeSpan.FromSeconds(9)))

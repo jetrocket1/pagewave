@@ -21,6 +21,15 @@ class Provider extends Connect {
     private final Map<String,String> ids=new ConcurrentHashMap<>(), urls=new ConcurrentHashMap<>();
     private final Map<String,JSONObject> rows=new HashMap<>();
 
+    static String pagewaveUrl(String raw)throws IOException{
+        String name=raw.trim().toLowerCase(Locale.ROOT).replaceFirst("^https://","").replaceFirst("/$","");
+        if(name.length()>253||!name.matches("(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}"))
+            throw new IOException("Use the domain from the invitation");
+        return "https://"+name+"/pw/v1/";
+    }
+    boolean friends(){return !jelly&&base.startsWith("https://")&&base.endsWith("/pw/v1/");}
+    private final ThreadLocal<Long> revision=new ThreadLocal<>();
+    String friendName="";
     static String serverUrl(String raw,boolean insecure)throws IOException{
         URL u=new URL(raw.trim());
         if(u.getHost().isEmpty()||u.getUserInfo()!=null||u.getQuery()!=null||u.getRef()!=null||
@@ -36,11 +45,21 @@ class Provider extends Connect {
     Provider(boolean jelly,String raw,boolean insecure,String name,String pass,String device,Places places)throws Exception{
         super(serverUrl(raw,insecure));this.jelly=jelly;this.places=places;this.device=segment(device);
         JSONObject credentials=new JSONObject().put(jelly?"Username":"username",name).put(jelly?"Pw":"password",pass);
+        if(friends()&&name.isEmpty()){
+            if(!pass.matches("[0-9]{8}"))throw new IOException("Enter an eight-digit code");
+            credentials=new JSONObject().put("code",pass);
+        }
         JSONObject result=json(jelly?"Users/AuthenticateByName":"login",credentials);
         if(jelly){
             user=segment(result.getJSONObject("User").getString("Id"));
             auth=segment(result.getString("AccessToken"));
-        }else absTokens(result);
+        }else{
+            if(friends()){
+                if(!result.has("pagewave"))throw new IOException("Expected Pagewave Server");
+                friendName=result.getJSONObject("user").getString("username");
+            }
+            absTokens(result);
+        }
     }
     Provider(String saved,Places places,SessionWriter writer)throws Exception{
         this(new JSONObject(saved),places,writer);
@@ -54,13 +73,14 @@ class Provider extends Connect {
         refresh=state.getString("refresh");
         if(!refresh.isEmpty())validToken(refresh);
         if(jelly)segment(auth);
+        if(friends())friendName=state.optString("friendName","");
     }
     synchronized void remember(SessionWriter sink)throws IOException{
         writer=sink;
         try{
             writer.save(new JSONObject().put("base",base).put("trustedHttp",base.startsWith("http://"))
                 .put("jelly",jelly).put("device",device).put("user",user).put("issued",issued)
-                .put("access",auth).put("refresh",refresh).toString());
+                .put("friendName",friendName).put("access",auth).put("refresh",refresh).toString());
         }catch(JSONException ex){throw new IOException(ex);}
     }
     private static String validToken(String value)throws Failure{
@@ -79,13 +99,19 @@ class Provider extends Connect {
         if(writer!=null)remember(writer);
     }
     String companionScope(){
-        return jelly||ServerHealth.host(base)==null?null:base+"#"+user;
+        return jelly||!friends()&&ServerHealth.host(base)==null?null:base+"#"+user;
     }
     JSONObject missing(String consent,JSONObject message)throws Exception{
+        if(friends())throw new Failure(403);
         return companion(consent,message,"native-missing");
     }
     String ratingId(Book b){return jelly?null:ids.get(b.id);}
     JSONObject journey(String consent,JSONObject message)throws Exception{
+        if(friends()){
+            if(!companionScope().equals(consent))throw new Failure(403);
+            if("record".equals(message.optString("action")))message.put("book",segment(ids.get(message.getString("book"))));
+            return json("journey",message);
+        }
         return companion(consent,message,"native-journey");
     }
     private JSONObject companion(String consent,JSONObject message,String route)throws Exception{
@@ -153,7 +179,7 @@ class Provider extends Connect {
         return new JSONObject(new String(request(path,body),StandardCharsets.UTF_8));
     }
     @Override String personalKey(){return stable("personal");}
-    String defaultName(String user){return jelly?"":user;}
+    String defaultName(String user){return friends()?friendName:jelly?"":user;}
     private String stable(String id){
         return UUID.nameUUIDFromBytes((base+"|"+jelly+"|"+user+"|"+id).getBytes(StandardCharsets.UTF_8)).toString();
     }
@@ -195,8 +221,11 @@ class Provider extends Connect {
         return new Spot(done?b.duration:Math.min(b.duration,Math.round(time*1000)),done);
     }
     private Spot latest(Book b)throws Exception{
-        try{return spot(b,json("api/me/progress/"+segment(ids.get(b.id)),null));}
-        catch(Failure error){if(error.status==404)return new Spot(0,false);throw error;}
+        try{
+            JSONObject row=json("api/me/progress/"+segment(ids.get(b.id)),null);
+            revision.set(row.optLong("lastUpdate",0));
+            return spot(b,row);
+        }catch(Failure error){if(error.status==404){revision.set(0L);return new Spot(0,false);}throw error;}
     }
     // Use a date-only PATCH so an edit cannot rewind audio or move an EPUB.
     boolean saveFinish(Book b,long expected,long revision,long stamp)throws Exception{
@@ -206,6 +235,7 @@ class Provider extends Connect {
         JSONObject before=json(path,null);
         if(!before.optBoolean("isFinished")||before.optLong("finishedAt")!=expected||
                 before.getLong("lastUpdate")!=revision)return false;
+        this.revision.set(revision);
         patch(path,new JSONObject().put("finishedAt",stamp));
         JSONObject after=json(path,null);
         return after.optBoolean("isFinished")&&after.optLong("finishedAt")==stamp;
@@ -228,6 +258,13 @@ class Provider extends Connect {
         return Math.abs(readingPlace(b)-value)<=1;
     }
     void patch(String path,JSONObject data)throws IOException{
+        if(friends()){
+            try{
+                if(revision.get()==null)throw new IOException("Refresh your position");
+                request(path,data.put("revision",revision.get()));
+                return;
+            }catch(JSONException e){throw new IOException(e);}
+        }
         HttpURLConnection c=connection(base+path);
         try{
             c.setRequestMethod("PATCH");c.setDoOutput(true);
@@ -418,7 +455,10 @@ class Provider extends Connect {
         if(id==null)throw new IOException("Unknown book");
         return request(jelly?"Items/"+id+"/Images/Primary?maxWidth=600":"api/items/"+id+"/cover?width=800&format=jpeg",null);
     }
-    @Override String post(String path,String data){return "{}";}
+    @Override String post(String path,String data){
+        if(friends()&&path.equals("leave"))try{request("logout",new JSONObject());}catch(IOException ignored){}
+        return "{}";
+    }
     @Override void save(Book b,long pos,boolean done)throws IOException{
         if(jelly){
             b.pos=pos;b.done=done;places.put(b.id,pos+","+done+","+System.currentTimeMillis());return;

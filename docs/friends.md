@@ -1,10 +1,10 @@
 # Pagewave Friends
 
-Invite a few people to listen to titles you have permission to share. The Windows, Android and Fire TV apps open this part of Pagewave in the system browser. Safari can add it to the iPhone Home Screen. A listener uses the same individual Audiobookshelf account across browsers. Your PC can stay off.
+Invite a few people to listen to titles you have permission to share. Windows, Android and Fire TV stream the shared library directly in their native players. The Friends website handles invitations, requests, shared shelves, social activity and clubs. Safari can add it to the iPhone Home Screen. A listener uses the same individual Audiobookshelf account across browsers. Your PC can stay off.
 
 ## Prepare on the Pi
 
-1. Install [Pi Companion v12](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
+1. Install [Pi Companion v12.1](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
 2. Pick a dedicated hostname such as `listen.example.org`. Keep the home Companion address and all administration services private.
 3. As the same Pi user who runs Companion, create the optional host file. Replace the example with just your lower-case domain. Wait for playback to finish before restarting.
 
@@ -16,16 +16,16 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 12.0.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 12.1.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
 
 ## Connect HTTPS
 
-Use a dedicated HTTPS virtual host on a reverse proxy on the Pi. Preserve Host, Origin, cookies and Range. Disable request body and credential logging. Apply connection and request limits at the edge. Never forward the home Companion port, Audiobookshelf, Wizarrd, SSH or download services to friends. The example below assumes a new, independently configured [Caddy site](https://caddyserver.com/docs/automatic-https). Check existing virtual hosts, bindings, firewall and certificate validation before enabling it.
+Use a dedicated HTTPS virtual host on a reverse proxy on the Pi. Preserve Host, Origin, Authorization, cookies and Range. Allow the native `/pw/v1/` path, including POST bodies up to 16 KiB. Disable request body and credential logging. Apply connection and request limits at the edge. Never forward the home Companion port, Audiobookshelf, Wizarrd, SSH or download services to friends. The example below assumes a new, independently configured [Caddy site](https://caddyserver.com/docs/automatic-https). Check existing virtual hosts, bindings, firewall and certificate validation before enabling it.
 
 ```caddyfile
 listen.example.org {
     request_body {
-        max_size 4KB
+        max_size 16KB
     }
     reverse_proxy 127.0.0.1:46329
 }
@@ -38,10 +38,19 @@ Before inviting anyone, test from a different network. Verify a valid certificat
 ## Choose books and invite listeners
 
 1. In Audiobookshelf edit a book and add the exact tag **Pagewave Friends**. Titles without this tag stay outside the shared library. Only tag editions you can share. Audio streamed to another device can be retained by that device.
-2. Create a separate active **User** in Audiobookshelf with a unique username and password. Limit library access as appropriate. Turn off access to all tags. Allow **only** Pagewave Friends, with the exclude-selected-tags option off. Disable download, update, delete, upload and e-reader creation. Check explicit content settings too.
-3. Sign in to the home Companion as the configured owner. Choose **Home → Manage friends → Choose an account**. Windows offers **Settings → Connections → Pagewave Friends → Manage on Companion**. If someone is missing, check their role and tag permissions.
-4. Choose that account. Enable catalogue requests and social features separately if wanted. Both start off. Create the one-time link and send it privately. Share credentials separately. The link expires after 24 hours. Generating a replacement invalidates the previous link.
-5. The friend opens the link and signs in to accept. They can sign in again at the same domain after activation. Use **Connections → Pagewave Friends** in Windows or **Pagewave Friends** on the Android or Fire TV source screen. Enter the domain without the invitation fragment. A browser is required. Friends sessions end on a Companion restart, on sign-out or when the session expires.
+2. Sign in to the home Companion as the configured owner. Choose **Home → Manage friends**. Windows offers **Settings → Connections → Pagewave Server → Manage on Companion**.
+3. Enter a new username, choose whether to allow catalogue requests and group sharing, then select **Create account & invite**. Confirm the username. Pagewave creates an active Audiobookshelf User restricted to the sharing tag, with downloads, uploads, edits, deletions, e-reader creation and explicit content disabled. You can also select **Choose an account** for an existing restricted user.
+4. Save the generated password before closing the panel. This is the only time Pagewave displays it. Use your trusted home network for this step because home Companion uses unencrypted HTTP. Send the password privately and separately from the link. If creation is interrupted, check the account in Audiobookshelf before trying again. Reset a lost password there.
+5. The one-time link expires after 24 hours. Generating a replacement invalidates the previous link. The listener opens it in a browser and signs in to accept. They then use that account on their other devices. Browser sessions end on a Companion restart, on sign-out or when the session expires.
+
+## Connect in the app
+
+Use the same domain as your invitation. The native clients require working HTTPS with a trusted certificate. No public access is enabled by installing this update alone.
+
+- **Windows** · In Settings → Connections choose **Pagewave Server**, enter the domain, username and password, then connect. Windows uses one synced server at a time. An existing Audiobookshelf connection stays in place. The browser option remains available for a second library. Only the main Windows profile syncs.
+- **Android and Fire TV** · Choose **Pagewave Server** on the source screen. Enter the domain. Sign in with your username and password or tick **Use a one-time code from my phone**. In your phone browser, open the Friends website, sign in and select **Friends → Devices → Get pairing code**. Enter your password there. Type the eight digits into the app within five minutes. Generating a new code cancels the previous one. Never send the code to someone else.
+- **iPhone** · Continue using Safari or the Home Screen app. Use the same listener account for a shared position.
+- **Playback and sync** · Stream tagged titles, use chapters and sync positions, ratings and notes. Statistics are optional. Shared audio is streaming only. Offline downloads and re-sharing through Pagewave Connect are disabled. Use the Friends website for private website shelves, book requests and clubs.
 
 ## Listening together
 
@@ -53,10 +62,10 @@ Before inviting anyone, test from a different network. Verify a valid certificat
 
 ## Manage access and data
 
-Change permissions or revoke a listener under **Manage friends**. Revocation blocks further Friends requests and stops ongoing media delivery at the next periodic check. Already buffered audio may still play. Remove the tag to withdraw a book. Disable the separate Audiobookshelf account there too if it is no longer needed. Revocation retains previous posts, club membership and profile data for that account.
+Change permissions or revoke a listener under **Manage friends**. Revocation blocks further browser and native Friends requests and stops ongoing media delivery at the next periodic check. Already buffered audio may still play. Remove the tag to withdraw a book. Disable the separate Audiobookshelf account there too if it is no longer needed. Revocation retains previous posts, club membership and profile data for that account.
 
-The Pi stores membership, invitation digests, shelves, requests, posts and challenges in `circle.sqlite3` beside Companion's profile databases. Daily snapshots keep seven copies and exclude raw invitation links, login credentials and audio. Protect these files as private. To disable remote listening, withdraw the HTTPS route, rename the host file and restart Companion.
+Native device sessions last up to 30 days. The Pi keeps device session digests and Audiobookshelf refresh grants separate from browser sessions and profile backups. The Pi stores membership, invitation digests, shelves, requests, posts and challenges in `circle.sqlite3` beside Companion's profile databases. Daily snapshots keep seven copies and exclude raw invitation links, login credentials and audio. Protect these files as private. To disable remote listening, withdraw the HTTPS route, rename the host file and restart Companion.
 
 ## Verify changes locally
 
-Run `python -B tests/friends.py`. Add `--ui` with Node, Playwright WebKit and OpenSSL installed to exercise both the owner and invited browser using a temporary local TLS server.
+Run `python -B tests/friends.py`. Add `--ui` with Node, Playwright WebKit and OpenSSL installed to exercise both the owner and invited browser using a temporary local TLS server. Add `--android` after running `firetv/build.ps1 -Test` with the JDK on PATH. On Windows, add `--windows` after `build.ps1 -Test`. These checks use local test accounts.

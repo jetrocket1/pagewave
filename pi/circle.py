@@ -1,4 +1,5 @@
 """Invite-only Companion. Persist membership and social data separately from login secrets."""
+import math
 import hashlib
 import re
 import secrets
@@ -45,6 +46,44 @@ def flag(data, key):
 
 def profile_id(key):
     return digest("member:" + key)[:24]
+
+
+def position(row, alias):
+    allowed = ("currentTime","isFinished","lastUpdate","finishedAt","progress","duration")
+    return dict({k:row[k] for k in allowed if k in row}, libraryItemId=alias)
+
+
+def progress_update(data, before, duration):
+    if set(data)=={"revision","finishedAt"}:
+        stamp = data["finishedAt"]
+        require(type(stamp) is int and 0<stamp<253402300800000 and before["done"])
+        require(stamp%86400000==43200000 and stamp<=(time.time()+38*3600)*1000)
+        return dict(finishedAt=stamp)
+    require(set(data)=={"duration","currentTime","progress","isFinished","revision"})
+    at, done = data["currentTime"],data["isFinished"]
+    require(type(at) in (int,float) and math.isfinite(at) and 0<=at<=duration+2 and type(done) is bool)
+    at = duration if done else min(at,duration)
+    return dict(duration=duration,currentTime=at,progress=at/duration,isFinished=done)
+
+
+def title_data(book, files=None):
+    # Never include ABS paths, upstream IDs, tokens, unshared siblings or other users.
+    series = book["series"]
+    volume = book.get("volume")
+    meta = dict(title=book["title"],authorName=book["author"],narratorName=book["narrator"],
+                seriesName=series+(" #%g"%volume if volume is not None else ""),
+                series=[dict(name=series,sequence=volume)] if series else [])
+    media = dict(metadata=meta,duration=book["duration"])
+    if files:
+        media["chapters"] = [dict(title=c["title"],start=c["at"]) for c in book["chapters"]]
+        media["audioFiles"] = []
+        for i,(_, name) in enumerate(files):
+            ext = name.rpartition(".")[2]
+            if ext not in ("mp3","m4b","m4a","mp4","opus","flac","ogg","oga","wav","aac"):
+                ext = "mp4"
+            media["audioFiles"].append(dict(index=i,ino=str(i),duration=book["tracks"][i],
+                                           filename=f"Track {i+1}.{ext}"))
+    return dict(id=book["id"],media=media)
 
 
 class Circle:
@@ -125,6 +164,35 @@ class Circle:
         return dict(results=[{k: str(r.get(k) or "")[:120] for k in ("title", "author", "narrator")}
                              for r in result.get("rows", [])[:25]])
 
+    def create(self, user, msg, read):
+        require(self.bridge.allows(user))
+        name = field(msg,"name",32)
+        require(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{2,31}",name))
+        flag(msg,"social")
+        flag(msg,"requests")
+        users = user.get("api/users")["users"]
+        require(not any(r["username"].casefold()==name.casefold() for r in users))
+        password = secrets.token_urlsafe(18)
+        flags = dict.fromkeys(("download","upload","update","delete","createEreader","accessAllTags",
+                               "selectedTagsNotAccessible","accessExplicitContent"),False)
+        new = dict(username=name,password=password,type="user",isActive=True,
+                   permissions=flags,itemTagsSelected=[TAG])
+        created = read(user.request("api/users","POST",new))["user"]
+        require(restricted(created) and created["username"]==name and created["id"]!=user.user)
+        return {**self.issue(created,msg), "password":password, "name":name}
+
+    def issue(self, account, msg):
+        target, name = account["id"],account["username"]
+        token = secrets.token_urlsafe(32)
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            require(not db.execute("SELECT 1 FROM members WHERE (id=? AND state='active') OR (name=? AND id<>?)",
+                                   (target,name,target)).fetchone())
+            db.execute("INSERT OR REPLACE INTO members VALUES (?,?, 'invited',?,?,?,?,?)",
+                       (target,name,digest(token),int(time.time())+86400,flag(msg,"requests"),
+                        flag(msg,"social"),secrets.token_hex(16)))
+        return dict(link="https://" + self.host + "/#invite=" + token)
+
     def handle(self, user, msg, admin, me):
         action = field(msg, "action", 24)
         uid = user.user
@@ -141,15 +209,7 @@ class Circle:
             name = field(msg, "name", 100)
             match = [u for u in user.get("api/users")["users"] if u["username"] == name and restricted(u)]
             require(len(match) == 1 and match[0]["id"] != uid)
-            target = match[0]["id"]
-            token = secrets.token_urlsafe(32)
-            with closing(self.connect()) as db, db:
-                db.execute("BEGIN IMMEDIATE")
-                require(not db.execute("SELECT 1 FROM members WHERE id=? AND state='active'", (target,)).fetchone())
-                db.execute("INSERT OR REPLACE INTO members VALUES (?,?, 'invited',?,?,?,?,?)",
-                           (target, name, digest(token), int(time.time())+86400, flag(msg,"requests"),
-                            flag(msg,"social"), secrets.token_hex(16)))
-            return dict(link="https://" + self.host + "/#invite=" + token)
+            return self.issue(match[0],msg)
         # Only current tagged titles can appear in shared views, including old reviews.
         books = {key: book for key, book in user.library_items().values() if key in user.shared}
         ids = {b["id"]: k for k,b in books.items()}

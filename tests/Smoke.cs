@@ -1252,6 +1252,26 @@ sealed partial class Bookrest {
         Close();
     }
     async Task RunTests() {
+        if(Environment.GetCommandLineArgs().Contains("friends")){
+            await Task.Delay(450);
+            await Js("window.errors=[];window.onerror=m=>errors.push(m);connections()");
+            await WaitJs("dialog.querySelector('[data-do=friends]')");
+            await Js("dialog.querySelector('[data-do=friends]').click()");
+            await WaitJs("$('friendsForm')");
+            await Js("$('friendsDomain').value='listen.example.test';$('friendsForm').elements.user.value='alice';$('friendsForm').elements.pass.value='fixture';$('friendsForm').requestSubmit()");
+            await WaitJs("state.absSync?.last&&state.books.some(b=>b.friendBook&&b.absBase)");
+            await Js("window.story=state.books.find(b=>b.friendBook)");
+            await Check("story.title==='The Orchard'&&story.pos===65&&!relayBook(story)&&story.tracks[0].seconds===100");
+            await Js("story.pos=70;AbsShelf.flush().then(()=>connections())");
+            await WaitJs("$('absNow')");
+            await Js("[$('absStatus').textContent,story.pos,story.absBase,story.absConflict]");
+            await WaitJs("story.absBase?.pos===70");
+            await Js("connections()");
+            await WaitJs("$('absNow')");
+            await Check("!errors.length&&$('absUndo').hidden&&$('absJournal').checked");
+            File.AppendAllText(Path.Combine(home,"results.txt"),"FRIENDS PASS\n");
+            Close();return;
+        }
         if(Environment.GetCommandLineArgs().Contains("perf")){await PerformanceTest();return;}
         if(Environment.GetCommandLineArgs().Contains("shutdown")){await ShutdownTest();return;}
         if(Environment.GetCommandLineArgs().Contains("pi")){

@@ -38,7 +38,7 @@ const JourneySync=(()=>{
           const b=state.books.find(x=>x.absKey===user&&x.absId===row.book);
           return b?'<button class="ixBook" data-do="details" data-id="'+esc(b.id)+'">'+cover(b)+'<span>'+esc(b.title)+'<br><small>'+listeningTime(row.elapsed/1000)+'</small></span></button>':'';
         }).join('')+'</section></div>'+
-        scroll+'<p class="jrNote">The Pi records book IDs, device type, session times and speed. Windows uploads only while tracking is on. Home HTTP is unencrypted.</p>';
+        scroll+'<p class="jrNote">The Pi records book IDs, device type, session times and speed. Windows uploads only while tracking is on. '+(state.absSync?.friends?'Pagewave Server uses HTTPS.':'Home HTTP is unencrypted.')+'</p>';
     }catch{
       if(ticket===sequence)pane.innerHTML='<p>Couldn’t reach shared statistics. Check Companion v8 and your authorised account.</p>'+button('report','Try again');
     }
@@ -68,6 +68,7 @@ const JourneySync=(()=>{
     if(op==='pair'||op==='clear'){
       const pair=op==='pair';
       modal(pair?'Connect shared statistics?':'Erase shared statistics?',pair?
+        state.absSync?.friends?'<p>Send listening times, book IDs, device type and playback speed to your Pagewave Server over HTTPS?</p>':
         '<p>Use the Companion on your Audiobookshelf host, port 46328. This shares your access token, book IDs, session times, device and playback rate over unencrypted home HTTP. Enable only on a trusted network.</p>':
         '<p>Permanently delete the sessions on your Pi for this account and turn off sharing. Local history and listening positions stay intact.</p>',
         pair?'Connect':'Erase Pi history',()=>{dialog.close();refresh(pair?'enable':'erase');return false;});
@@ -193,6 +194,7 @@ const SharedJournal=(()=>{
       saved();bind();
     };
     $('journalHint').textContent=failed&&scope()?'Waiting for Pi Companion · automatic retry':
+      state.absSync?.friends?'Bookmarks, notes and DNF sync over HTTPS. EPUB passages stay on this PC.':
       'Shares your account token, audio bookmarks, notes and DNF over home HTTP. EPUB passages stay on this PC.';
   }
   function change(b,op,mark){

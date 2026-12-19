@@ -721,28 +721,8 @@ public final class Main extends Activity {
         }
         if(!phone&&initial!=null)initial.requestFocus();
     }
-    private void friends(){
-        EditText field=new EditText(this);
-        field.setSingleLine(true);
-        field.setHint("listen.example.org");
-        field.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI);
-        field.setText(getSharedPreferences("friends",0).getString("host",""));
-        dialogBuilder().setTitle("Pagewave Friends").setMessage("Accept your invitation on your phone first. Enter your host’s domain to listen in the browser.")
-            .setView(field).setNegativeButton("Cancel",null).setPositiveButton("Open website",(d,w)->{
-                String host=field.getText().toString().trim().toLowerCase(java.util.Locale.ROOT)
-                    .replaceFirst("^https://","").replaceFirst("/$","");
-                if(host.length()>253||!host.matches("(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}")){
-                    Toast.makeText(this,"Enter the domain from your invitation.",Toast.LENGTH_LONG).show();return;
-                }
-                try{
-                    startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
-                        android.net.Uri.parse("https://"+host+"/")).addCategory(android.content.Intent.CATEGORY_BROWSABLE));
-                    getSharedPreferences("friends",0).edit().putString("host",host).apply();
-                }catch(android.content.ActivityNotFoundException e){
-                    Toast.makeText(this,"Install a browser to open Pagewave Friends.",Toast.LENGTH_LONG).show();
-                }
-            }).show();
-    }
+    private void friends(){login(false,true);}
+    private boolean friendServer(){return pc instanceof Provider&&((Provider)pc).friends();}
     private void tvSources(){
         begin(Screen.SOURCES,"");
         stage.setBackground(new TVArt.Backdrop(0xff845735,727,true));
@@ -753,7 +733,7 @@ public final class Main extends Activity {
         TextView jelly=button("Jellyfin",552,211,326,64,()->login(true));
         TextView pair=button("Pair with PC",552,292,326,64,this::pcAddress);
         TextView downloads=button("Open downloads",552,373,326,64,this::downloads);
-        TextView club=button("Pagewave Friends",52,322,305,52,this::friends);
+        TextView club=button("Pagewave Server",52,322,305,52,this::friends);
         for(TextView option:new TextView[]{abs,jelly,pair,downloads,club}){
             tvFocus(option,12,TVArt.PANEL);
             option.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(19));
@@ -797,7 +777,7 @@ public final class Main extends Activity {
             button("Jellyfin",20,591,87,48,()->login(true));
             button("Audiobookshelf",114,591,137,48,()->login(false));
             button("Downloads",258,591,111,48,this::downloads);
-            if(!pin)button("Pagewave Friends",20,647,349,48,this::friends);
+            if(!pin)button("Pagewave Server",20,647,349,48,this::friends);
             displayEntry();return;
         }
         button("All sources",760,22,151,40,this::tvSources);
@@ -868,17 +848,30 @@ public final class Main extends Activity {
             }
         });
     }
-    private void login(boolean jelly){
+    private void login(boolean jelly){login(jelly,false);}
+    private void login(boolean jelly,boolean friends){
         LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);
         form.setPadding(px(22),0,px(22),0);
         EditText url=new EditText(this),name=new EditText(this),password=new EditText(this);
         url.setHint("https://server.example.org");name.setHint("Username");password.setHint("Password");
-        url.setText(prefs.getString("server"+jelly,""));
-        if(!jelly)name.setText(prefs.getString("absUser",""));
+        url.setText(prefs.getString(friends?"friendsHost":"server"+jelly,""));
+        if(friends)url.setHint("listen.example.org");
+        if(!jelly&&!friends)name.setText(prefs.getString("absUser",""));
         for(EditText field:new EditText[]{url,name,password}){field.setSingleLine();form.addView(field);}
         password.setInputType(129);password.setSaveEnabled(false);
         CheckBox insecure=new CheckBox(this);insecure.setText("Allow unencrypted HTTP on a trusted home IP");
-        form.addView(insecure);
+        if(!friends)form.addView(insecure);
+        if(friends){
+            CheckBox pair=new CheckBox(this);
+            pair.setText("Use a one-time code from my phone");
+            pair.setOnCheckedChangeListener((v,on)->{
+                name.setVisibility(on?View.GONE:View.VISIBLE);
+                name.setText("");password.setText("");
+                password.setHint(on?"8-digit code":"Password");
+                password.setInputType(on?18:129);
+            });
+            form.addView(pair);pair.setChecked(!phone);
+        }
         CheckBox remember=new CheckBox(this);
         remember.setText(phone?"Keep me signed in on this phone":"Keep me signed in on this TV");
         remember.setChecked(true);
@@ -893,13 +886,13 @@ public final class Main extends Activity {
         }
         if(!jelly){
             TextView syncInfo=new TextView(this);
-            syncInfo.setText("Listening positions and finished books sync with this account. If both positions changed, you can choose which to keep.");
+            syncInfo.setText(friends?"Accept your invitation first. For a code, open Friends → Devices in your phone browser. Progress, bookmarks and ratings sync to this server.":"Listening positions and finished books sync with this account. If both positions changed, you can choose which to keep.");
             form.addView(syncInfo);
         }
         ScrollView scroll=new ScrollView(this);scroll.addView(form);
-        dialogBuilder().setTitle(jelly?"Jellyfin":"Audiobookshelf")
+        dialogBuilder().setTitle(friends?"Pagewave Server":jelly?"Jellyfin":"Audiobookshelf")
             .setView(scroll).setNegativeButton("Cancel",null).setPositiveButton("Sign in",(dialog,button)->{
-                String raw=url.getText().toString().trim(),user=name.getText().toString(),secret=password.getText().toString();
+                String raw=url.getText().toString().trim(),user=name.getText().toString().trim(),secret=password.getText().toString();
                 boolean allow=insecure.isChecked(),keep=remember.isChecked();
                 password.setText("");
                 String device=prefs.getString("device",UUID.randomUUID().toString());
@@ -908,11 +901,15 @@ public final class Main extends Activity {
                 int g=generation;
                 jobs.execute(()->{
                     try{
-                        Provider direct=new Provider(jelly,raw,allow,user,secret,device,places);
+                        Provider direct=new Provider(jelly,friends?Provider.pagewaveUrl(raw):raw,allow,user,secret,device,places);
                         ui.post(()->{
                             if(g!=generation)return;
-                            SharedPreferences.Editor edit=prefs.edit().putString("server"+jelly,raw).putBoolean("preferAbs",!jelly);
-                            if(!jelly)edit.putString("absUser",user);
+                            SharedPreferences.Editor edit=prefs.edit();
+                            if(friends)edit.putString("friendsHost",raw).remove("preferAbs");
+                            else{
+                                edit.putString("server"+jelly,raw).putBoolean("preferAbs",!jelly);
+                                if(!jelly)edit.putString("absUser",user);
+                            }
                             edit.apply();
                             SavedSession.forget(prefs);
                             if(keep){
@@ -924,7 +921,7 @@ public final class Main extends Activity {
                             }
                             pc=direct;load();
                         });
-                    }catch(Exception e){ui.post(()->{if(g==generation){address();hint.setText("Check the server address, connection and sign-in details.");}});}
+                    }catch(Exception e){ui.post(()->{if(g==generation){address();hint.setText(friends?"Check the domain, invitation and sign-in or request a new code.":"Check the server address, connection and sign-in details.");}});}
                 });
             }).show();
     }
@@ -1041,7 +1038,7 @@ public final class Main extends Activity {
         if(pc instanceof Provider){
             Provider provider=(Provider)pc;
             if(error instanceof Connect.Failure&&((Connect.Failure)error).status==401){
-                forget();address();login(provider.jelly);
+                forget();address();login(provider.jelly,provider.friends());
                 Toast.makeText(this,"Your session ended. Please sign in again.",Toast.LENGTH_LONG).show();
                 return;
             }
@@ -1219,6 +1216,7 @@ public final class Main extends Activity {
         return String.format(Locale.ROOT,"%.1f MB",bytes/1e6);
     }
     private void transfer(Book b){
+        if(friendServer())return;
         player.pause();
         if(pc!=offline&&offline.has(b.id)){
             closeBook(false);downloads();return;
@@ -1347,7 +1345,7 @@ public final class Main extends Activity {
     private boolean postingVisit;
     private volatile boolean sharedActive;
     private void shareTime(Book b,long ms){
-        if(!(pc instanceof Provider)||dashboardHost()==null||ms<=0)return;
+        if(!(pc instanceof Provider)||!friendServer()&&dashboardHost()==null||ms<=0)return;
         Provider client=(Provider)pc;
         String scope=client.companionScope();
         if(scope==null||!scope.equals(prefs.getString("journeyConsent","")))return;
@@ -1376,13 +1374,13 @@ public final class Main extends Activity {
         });
     }
     private void journey(String action){
-        if(!(pc instanceof Provider)||dashboardHost()==null){passport();return;}
+        if(!(pc instanceof Provider)||!friendServer()&&dashboardHost()==null){passport();return;}
         Provider client=(Provider)pc;
         String scope=client.companionScope();
         if(scope==null)return;
         if(!scope.equals(prefs.getString("journeyConsent",""))){
             dialogBuilder().setTitle("Shared statistics")
-                .setMessage("Connect to Companion on "+ServerHealth.host(client.base)+":46328? Your Audiobookshelf access token, book IDs, listening times, speed and device type travel over unencrypted home HTTP. Only connect on a trusted network.")
+                .setMessage(client.friends()?"Share book IDs, listening times, speed and device type with your Pagewave Server over HTTPS?": "Connect to Companion on "+ServerHealth.host(client.base)+":46328? Your Audiobookshelf access token, book IDs, listening times, speed and device type travel over unencrypted home HTTP. Only connect on a trusted network.")
                 .setPositiveButton("Connect",(d,i)->{
                     if(client!=pc)return;
                     prefs.edit().putString("journeyConsent",scope).apply();
@@ -1862,7 +1860,7 @@ public final class Main extends Activity {
             button("Bedtime",282,536,88,46,bedtime);
             mix=button("Ambience",20,590,119,46,()->{});
             eqButton=button("Voice",146,590,93,46,()->{});
-            button(pc==offline?"Remove":offline.has(b.id)?"Downloads":"Download",246,590,124,46,()->transfer(b));
+            if(!friendServer())button(pc==offline?"Remove":offline.has(b.id)?"Downloads":"Download",246,590,124,46,()->transfer(b));
             button("Library",20,646,96,46,this::backToBooks);
             boolean paired=pc!=offline&&!(pc instanceof Provider);
             boolean readable=b.source.optBoolean("hasEpub");
@@ -1872,7 +1870,7 @@ public final class Main extends Activity {
         }else{
             button("Clock",410,22,94,40,()->ambient(true));
             if(pc==offline||pc instanceof Provider)
-                button(pc==offline?"Remove":offline.has(b.id)?"Downloads":"Download",514,22,137,40,()->transfer(b));
+                if(!friendServer())button(pc==offline?"Remove":offline.has(b.id)?"Downloads":"Download",514,22,137,40,()->transfer(b));
             else button("Book tools",514,22,137,40,this::tools);
             button("Bedtime",661,22,118,40,bedtime);
             button("Library",789,22,123,40,this::backToBooks);
@@ -2072,7 +2070,7 @@ public final class Main extends Activity {
     private boolean ratingBusy,ratingAgain,ratingOffline;
     private long nextRatings;
     private boolean ratingAllowed(String scope){
-        return scope!=null&&(scope.equals(prefs.getString("ratingConsent",""))||
+        return scope!=null&&(friendServer()&&scope.equals(journalScope())||scope.equals(prefs.getString("ratingConsent",""))||
             scope.equals(prefs.getString("journeyConsent",""))||
             scope.equals(prefs.getString("companionConsent","")));
     }

@@ -23,7 +23,7 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "12.0.0"
+VERSION = "12.1.0"
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "app" if (ROOT / "app").is_dir() else ROOT.parent / "app"
 FILES = {"journal.js": "text/javascript", "rating-sync.js": "text/javascript", "fox.js": "text/javascript", "fox.css": "text/css", "series-picker.js": "text/javascript", "requests.js": "text/javascript", "requests.css": "text/css", "tv.js": "text/javascript", "welcome.js": "text/javascript", "portraits.js": "text/javascript",
@@ -112,7 +112,7 @@ class Listener:
         self.persist = None
         if login:
             self.tokens(login)
-        self.remote = False
+        self.remote = self.device = False
         self.shared = set()
         self.books = {}
         self.files = {}
@@ -569,6 +569,10 @@ class Companion(BaseHTTPRequestHandler):
                 length -= len(data)
 
     def cookie_key(self):
+        if self.device:
+            auth = self.headers.get_all("Authorization") or []
+            match = re.fullmatch(r"Bearer ([A-Za-z0-9_-]{43})",auth[0]) if len(auth)==1 else None
+            return session_key(match[1]) if match else None
         jar = SimpleCookie(self.headers.get("Cookie", ""))
         token = jar[self.server.cookie].value if self.server.cookie in jar else ""
         return session_key(token) if re.fullmatch(r"[A-Za-z0-9_-]{43}", token) else None
@@ -577,6 +581,8 @@ class Companion(BaseHTTPRequestHandler):
         key = self.cookie_key()
         with GUARD:
             user = self.server.sessions.get(key)
+            if user and self.device != user.device:
+                raise Problem(401)
             if not user or user.expires <= time.monotonic() or user.until <= time.time():
                 self.server.forget(key)
                 raise Problem(401)
@@ -590,7 +596,12 @@ class Companion(BaseHTTPRequestHandler):
         if user.expires <= time.monotonic():
             raise Problem(401)
         if self.server.remote:
-            self.server.circle.member(user)
+            try:
+                self.server.circle.member(user)
+            except circle.Denied:
+                with GUARD:
+                    self.server.forget(key)
+                raise
             me = user.get("api/me")
             circle.require(circle.restricted(me) and me["id"] == user.user and me["username"] == user.name)
             self.me = me
@@ -606,15 +617,7 @@ class Companion(BaseHTTPRequestHandler):
             lifetime += "; Secure"
         return {"Set-Cookie": f"{self.server.cookie}={token}{lifetime}; HttpOnly; SameSite=Strict; Path=/"}
 
-    def login(self, data):
-        credentials = json.loads(data)
-        name, password = credentials["username"], credentials["password"]
-        if not isinstance(name, str) or not isinstance(password, str) or not name or not password:
-            raise Problem(400)
-        remember = credentials.get("remember", False)
-        if not isinstance(remember, bool):
-            raise Problem(400)
-        old = self.cookie_key()
+    def throttle(self, old=None):
         ip, now = self.client_address[0], time.monotonic()
         with GUARD:
             self.server.prune()
@@ -622,9 +625,14 @@ class Companion(BaseHTTPRequestHandler):
             if len(tries) >= 6 or (len(self.server.sessions) >= 32 and old not in self.server.sessions):
                 raise Problem(429)
             self.server.attempts[ip] = tries + [now]
+
+    def authenticate(self, credentials):
+        name, password = credentials["username"], credentials["password"]
+        if not isinstance(name, str) or not isinstance(password, str) or not name or not password:
+            raise Problem(400)
         if self.server.remote:
             invite = credentials.get("invite", "")
-            circle.require(not remember and isinstance(invite, str))
+            circle.require(isinstance(invite, str))
             self.server.circle.candidate(name, invite)
         auth = read_json(upstream(self.server.port, "login", "POST", {"username": name, "password": password},
                                   {"x-return-tokens": "true"}))
@@ -632,10 +640,23 @@ class Companion(BaseHTTPRequestHandler):
         if self.server.remote:
             user.remote = True
             user.generation = self.server.circle.candidate(name, invite, auth["user"])
+        return user
+
+    def login(self, data):
+        credentials = json.loads(data)
+        remember = credentials.get("remember", False)
+        if not isinstance(remember, bool) or (remember and self.server.remote):
+            raise Problem(400)
+        old = self.cookie_key()
+        self.throttle(old)
+        user = self.authenticate(credentials)
+        self.grant(user, remember, old)
+
+    def grant(self, user, remember, old=None):
         token = secrets.token_urlsafe(32)
         key = session_key(token)
         with GUARD:
-            self.server.attempts.pop(ip, None)
+            self.server.attempts.pop(self.client_address[0], None)
             if len(self.server.sessions) >= 32 and old not in self.server.sessions:
                 raise Problem(429)
             if remember and (not user.refresh or not self.server.storage):
@@ -644,7 +665,123 @@ class Companion(BaseHTTPRequestHandler):
             if remember:
                 self.server.remember(key, user)
             self.server.sessions[key] = user
+        if self.device:
+            return self.reply(dict(user=dict(id=circle.profile_id(user.user), accessToken=token,
+                                             username=user.name), pagewave=VERSION))
         self.reply({}, fields=self.set_cookie(token, TTL if remember else None))
+
+    def pair_code(self, browser, msg):
+        self.throttle()
+        # A separate login keeps phone and device refresh-token rotation independent.
+        user = self.authenticate(dict(username=browser.name, password=msg.get("password")))
+        circle.require(user.user == browser.user and user.generation == browser.generation)
+        with GUARD:
+            self.server.prune()
+            code = "%08d" % secrets.randbelow(100000000)
+            self.server.codes[user.user] = (session_key(code), time.monotonic()+300, user)
+        self.reply(dict(code=code))
+
+    def device_route(self):
+        """Allowlisted, tag-filtered projection for the existing native playback engines."""
+        if any(k in self.headers for k in ("Cookie","Origin","Sec-Fetch-Site")):
+            raise Problem(403)
+        post = self.command == "POST"
+        data = {}
+        if post:
+            size = int(self.headers.get("Content-Length", "-1"))
+            if not 0 < size <= 16384:
+                raise Problem(400)
+            data = json.loads(self.rfile.read(size))
+            if not isinstance(data, dict):
+                raise Problem(400)
+        path = self.path[len("/pw/v1/"):]
+        if post and path == "login":
+            self.throttle()
+            if "code" in data:
+                code = data["code"]
+                circle.require(isinstance(code,str) and re.fullmatch(r"[0-9]{8}",code))
+                with GUARD:
+                    found = next((k for k,v in self.server.codes.items()
+                                  if secrets.compare_digest(v[0],session_key(code)) and v[1]>time.monotonic()), None)
+                    circle.require(found is not None)
+                    user = self.server.codes.pop(found)[2]
+                self.server.circle.member(user)
+            else:
+                user = self.authenticate(dict(username=data["username"],password=data["password"]))
+            user.device = True
+            return self.grant(user, bool(user.refresh))
+        user = self.session()
+        if post and path == "logout":
+            with GUARD:
+                self.server.forget(self.cookie_key())
+            return self.reply({})
+        if not post and path == "api/libraries":
+            return self.reply(dict(libraries=[dict(id="friends",name="Shared library",mediaType="book")]))
+        if not post and re.fullmatch(r"api/libraries/friends/items\?(?:[A-Za-z0-9.=&]+)",path):
+            page = re.search(r"[?&]page=(\d{1,5})(?:&|$)",path)
+            start = int(page[1])*100 if page else 0
+            rows = user.library_items()
+            user.books = rows
+            return self.reply(dict(total=len(rows),results=[circle.title_data(book)
+                              for _, book in list(rows.values())[start:start+100]]))
+        if not post and path == "api/me":
+            user.books = user.library_items()
+            reverse = {key:alias for alias,(key,_) in user.books.items()}
+            return self.reply(dict(id=circle.profile_id(user.user), mediaProgress=[
+                circle.position(r,reverse[r["libraryItemId"]]) for r in self.me["mediaProgress"]
+                if r.get("libraryItemId") in reverse and not r.get("episodeId")]))
+        if post and path == "journey":
+            if not user.books:
+                user.books = user.library_items()
+            if data.get("action") == "record":
+                alias = data.get("book")
+                circle.require(alias in user.books)
+                data["book"] = user.books[alias][0]
+            result = journey(self.server.profiles, user.user, data, user.books)
+            reverse = {key:alias for alias,(key,_) in user.books.items()}
+            for row in result.get("top",[]):
+                row["book"] = reverse.get(row["book"],"")
+            return self.reply(result)
+        match = re.fullmatch(r"api/(items|me/progress)/([a-f0-9]{32})(\?expanded=1|/file/[0-9]{1,6}|/cover\?width=800&format=jpeg)?",path)
+        if not match:
+            raise Problem(404)
+        kind, alias, suffix = match.groups()
+        if alias not in user.books:
+            user.books = user.library_items()
+        if alias not in user.books:
+            raise Problem(404)
+        key, book = user.books[alias]
+        self.check_title(user,key)
+        if kind == "me/progress" and suffix is None:
+            if post:
+                with WRITES[hash((user.user,key)) % len(WRITES)]:
+                    before = user.current(key,book["duration"])
+                    if data.get("revision") != before["played"]:
+                        raise Problem(409)
+                    payload = circle.progress_update(data,before,book["duration"])
+                    with user.request("api/me/progress/"+key,"PATCH",payload) as response:
+                        if not 200 <= response.status < 300:
+                            raise Problem(502)
+                return self.reply({})
+            row = user.get("api/me/progress/"+key)
+            circle.require(row.get("libraryItemId",key)==key and not row.get("episodeId"))
+            return self.reply(circle.position(row,alias))
+        if post or kind != "items":
+            raise Problem(404)
+        if suffix == "?expanded=1":
+            info = user.prepare(key,book)
+            return self.reply(circle.title_data(info,user.files[key][0]))
+        if suffix and suffix.startswith("/cover?"):
+            return self.stream(user,"api/items/"+key+suffix,True)
+        if suffix and suffix.startswith("/file/"):
+            if key not in user.files:
+                user.prepare(key,book)
+            files = user.files[key][0]
+            i = int(suffix.split("/")[-1])
+            if 0 <= i < len(files):
+                ino, filename = files[i]
+                return self.stream(user,f"api/items/{key}/file/{ino}",False,filename)
+        raise Problem(404)
 
     def native_missing(self):
         # Native requests never use a browser session. Verify the short-lived
@@ -688,6 +825,9 @@ class Companion(BaseHTTPRequestHandler):
         if (self.headers.get_all("Host") != [self.server.authority] or self.headers.get("Transfer-Encoding")
                 or self.headers.get("Sec-Fetch-Site") == "cross-site" and self.path != "/"):
             return self.reply({"error": "origin"}, 403)
+        self.device = self.server.remote and self.path.startswith("/pw/v1/")
+        if self.device:
+            return self.device_route()
         if post and self.path in ("/native-missing", "/native-journey"):
             if self.server.remote:
                 raise Problem(404)
@@ -747,6 +887,10 @@ class Companion(BaseHTTPRequestHandler):
             circle.require(me["id"] == user.user and me["username"] == user.name and me.get("isActive"))
             msg = json.loads(body)
             circle.require(isinstance(msg, dict))
+            if self.server.remote and msg.get("action")=="pair":
+                return self.pair_code(user,msg)
+            if not self.server.remote and msg.get("action")=="create":
+                return self.reply(self.server.circle.create(user,msg,read_json))
             return self.reply(self.server.circle.handle(user, msg, not self.server.remote, me))
         if post and self.path in ("/missing", "/journey"):
             if not (self.server.remote and self.path == "/journey") and (not bridge or not bridge.allows(user)):
@@ -765,7 +909,7 @@ class Companion(BaseHTTPRequestHandler):
                         if alias not in user.books:
                             raise Problem(404)
                         msg.update(book=user.books[alias][0], device="Companion")
-                    result = journey(self.server.storage, user.user, msg, user.books)
+                    result = journey(self.server.profiles, user.user, msg, user.books)
                     titles = {key: book.get("title", "") for key, book in user.books.values()}
                     for item in result.get("top", []):
                         item["title"] = titles.get(item.pop("book"), "Unavailable book")
@@ -837,6 +981,8 @@ class HomeServer(ThreadingHTTPServer):
         self.next_prune = 0
         if session_dir:
             self.restore(session_dir)
+        self.codes = {}
+        self.profiles = self.storage
         self.attempts = {}
         self.slots = threading.BoundedSemaphore(24)
         super().__init__(address, Companion)
@@ -871,6 +1017,11 @@ class HomeServer(ThreadingHTTPServer):
                 if not valid_refresh(record["refresh"]) or len(self.sessions) >= 32:
                     continue
                 user = Listener(self.port)
+                if self.remote:
+                    if not re.fullmatch("[0-9a-f]{32}",record.get("generation","")):
+                        continue
+                    user.remote = user.device = True
+                    user.generation = record["generation"]
                 user.user = segment(record["user"])
                 user.refresh = record["refresh"]
                 user.until = until
@@ -887,7 +1038,10 @@ class HomeServer(ThreadingHTTPServer):
             temp = tempfile.NamedTemporaryFile(dir=self.storage, delete=False)
             try:
                 with temp:
-                    temp.write(encode(dict(user=user.user, refresh=user.refresh, until=user.until)))
+                    record = dict(user=user.user, refresh=user.refresh, until=user.until)
+                    if user.device:
+                        record["generation"] = user.generation
+                    temp.write(encode(record))
                 os.replace(temp.name, path)
             finally:
                 Path(temp.name).unlink(missing_ok=True)
@@ -918,6 +1072,7 @@ class HomeServer(ThreadingHTTPServer):
             del self.sessions[key]
 
     def prune(self):
+        self.codes = {k:v for k,v in self.codes.items() if v[1]>time.monotonic()}
         for key, user in list(self.sessions.items()):
             if user.expires <= time.monotonic() or user.until <= time.time():
                 self.forget(key)
@@ -993,7 +1148,8 @@ def friends_server(home, host, port=46329):
     remote.remote = True
     remote.bridge = None
     remote.authority = host
-    remote.storage = home.storage
+    remote.profiles = home.storage
+    remote.restore(home.storage.parent/("devices-"+home.storage.name+"-"+circle.digest(host)[:16]))
     remote.circle = home.circle = space
     return remote
 

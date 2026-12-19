@@ -43,7 +43,7 @@ function localAudio(b){
     t.seconds>0&&/^file:\/\/\/[a-z]:\/[^?#]+\.(mp3|m4a|m4b|mp4|aac|wav|flac|oga|ogg|opus)$/i.test(t.src));
 }
 function relayBook(b){
-  return b.provider==='abs'&&!b.offline&&!b.absUnavailable&&b.absId&&b.absKey===state.absSync?.account&&
+  return !b.friendBook&&b.provider==='abs'&&!b.offline&&!b.absUnavailable&&b.absId&&b.absKey===state.absSync?.account&&
     b.duration>0&&b.tracks.length&&b.tracks.every(t=>t.seconds>0&&t.src.startsWith(mediaRoot+b.absKey+'/'+b.absId+'/'));
 }
 function sharedBook(b){

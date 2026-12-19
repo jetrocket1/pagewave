@@ -16,7 +16,7 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 13.0.1. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 13.1.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
 
 ## Dynamic home IP with Porkbun
 
@@ -50,14 +50,26 @@ Before inviting anyone, test from a different network. Verify a valid certificat
 2. Sign in to the home Companion as the configured owner. Choose **Home → Manage friends**. Windows offers **Settings → Connections → Pagewave Server → Manage on Companion**.
 3. Enter a new username, choose whether to allow catalogue requests and group sharing, then select **Create account & invite**. Confirm the username. Pagewave creates an active Audiobookshelf User restricted to the sharing tag, with downloads, uploads, edits, deletions, e-reader creation and explicit content disabled. You can also select **Choose an account** for an existing restricted user.
 4. Save the generated password before closing the panel. This is the only time Pagewave displays it. Use your trusted home network for this step because home Companion uses unencrypted HTTP. Send the password privately and separately from the link. If creation is interrupted, check the account in Audiobookshelf before trying again. Reset a lost password there.
-5. The one-time link expires after 24 hours. Generating a replacement invalidates the previous link. The listener opens it in a browser and signs in to accept. They then use that account on their other devices. Browser sessions end on a Companion restart, on sign-out or when the session expires.
+5. The one-time link expires after 24 hours. Generating a replacement invalidates the previous link. The listener opens it in a browser and signs in to accept. They then use that account on their other devices. Friend browser sessions end on a Companion restart, on sign-out or when the session expires.
+
+## Listen as the owner away from home
+
+Use the private **home** Companion as the configured owner. A public username and password alone cannot open the owner's library. Keep the public route on the dedicated Friends listener.
+
+1. On trusted home Wi-Fi open **Home → Manage friends → My devices → Create my device link**. Keep the link private. It works once for ten minutes. A new link cancels the unused one. A Companion restart cancels pending links.
+2. Choose **Open on this device** or open the entire link in the browser you plan to use. Confirm your HTTPS hostname and sign in with your own Audiobookshelf account. Choose **Keep me signed in** only on a private browser for up to 30 days. If using the iPhone Home Screen app, copy a fresh link, choose **Have an owner device link?** on its sign-in screen and paste it there. After signing out, clearing cookies or expiring, create a fresh link at home.
+3. To link a native app, choose **Home → Link a device** in that remote browser. Enter your password there, then choose **Get pairing code**. In the Windows, Android or Fire TV **Pagewave Server** screen enter the same domain, choose **Use a one-time device code** and enter the eight digits within five minutes. Each code works once. Older Android builds call it **Use a one-time code from my phone**.
+4. Remote playback uses your own Audiobookshelf library and progress. The remote interface keeps administration, invitations, Wizarrd and imports at home. Linking a device changes no shared tags or friend permissions.
+5. Lost a device? In the home **My devices** screen choose **Revoke my remote access** and confirm. All your remote sessions and outstanding codes stop working. Friends and local sessions stay connected. Buffered audio may still play.
+
+Windows uses one synced source per main profile. Leave an existing direct Audiobookshelf connection in place and use your linked browser if you need both on the same PC.
 
 ## Connect in the app
 
 Use the same domain as your invitation. The native clients require working HTTPS with a trusted certificate. No public access is enabled by installing this update alone.
 
 - **Windows** · In Settings → Connections choose **Pagewave Server**, enter the domain, username and password, then connect. Windows uses one synced server at a time. An existing Audiobookshelf connection stays in place. The browser option remains available for a second library. Only the main Windows profile syncs.
-- **Android and Fire TV** · Choose **Pagewave Server** on the source screen. Enter the domain. Sign in with your username and password or tick **Use a one-time code from my phone**. In your phone browser, open the Friends website, sign in and select **Friends → Devices → Get pairing code**. Enter your password there. Type the eight digits into the app within five minutes. Generating a new code cancels the previous one. Never send the code to someone else.
+- **Android and Fire TV** · Choose **Pagewave Server** on the source screen. Enter the domain. Sign in with your username and password or tick **Use a one-time device code**. In your phone browser, open the Friends website, sign in and select **Friends → Devices → Get pairing code**. Enter your password there. Type the eight digits into the app within five minutes. Generating a new code cancels the previous one. Never send the code to someone else.
 - **iPhone** · Continue using Safari or the Home Screen app. Use the same listener account for a shared position.
 - **Playback and sync** · Stream tagged titles, use chapters and sync positions, ratings and notes. Statistics are optional. Shared audio is streaming only. Offline downloads and re-sharing through Pagewave Connect are disabled. Use the Friends website for private website shelves, book requests and clubs.
 

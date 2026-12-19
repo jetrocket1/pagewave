@@ -31,7 +31,7 @@ Use the filter to narrow existing gaps. **Upcoming** lists announcements. **Acti
 
 ## Check another source
 
-Use the [combined Pi upgrade](reliability.md#upgrade-an-existing-pi) for v13.0.1. Update your apps and reopen Companion.
+Use the [combined Pi upgrade](reliability.md#upgrade-an-existing-pi) for v13.1.0. Update your apps and reopen Companion.
 
 ## Series health
 
@@ -43,7 +43,7 @@ This feature uses the owner account on a paired home Pi with series discovery en
 
 | Device | Open the dashboard |
 | --- | --- |
-| Windows | My Library → Series → My series → Series health |
+| Windows | My Library → Series → Series health (available in both views) |
 | iPhone Companion | Library → Series |
 | Android | Library → Browse → Series health |
 | Fire TV | Library → Genres / Series → Series health |

@@ -31,7 +31,29 @@ Use the filter to narrow existing gaps. **Upcoming** lists announcements. **Acti
 
 ## Check another source
 
-Use the [combined Pi upgrade](reliability.md#upgrade-an-existing-pi) for v12.9.0. This release includes the source controls and search improvements together. Update your apps and reopen Companion.
+Use the [combined Pi upgrade](reliability.md#upgrade-an-existing-pi) for v13.0.0. Update your apps and reopen Companion.
+
+## Series health
+
+This feature uses the owner account on a paired home Pi with series discovery enabled. The Windows and Android apps use the same trusted Companion connection as shared statistics and genre tags. Keep the home service private. Guest and Friends sessions cannot use this dashboard.
+
+| Device | Open the dashboard |
+| --- | --- |
+| Windows | My Library → Series → My series → Series health |
+| iPhone Companion | Library → Series |
+| Android | Library → Browse → Series health |
+| Fire TV | Library → Genres / Series → Series health |
+
+Choose a series to see the whole reading order, even when a genre filter hides a volume. In Windows, All books stacks each book once using its primary series. The Series view also includes parent series. A volume can be #1 in one order and #4 in another. Both open the same book and keep the same listening position.
+
+The Pi checks newly indexed books and changed Wizarrd records every minute and refreshes all records after the date changes. It compares Audiobookshelf with locally cached catalogue data. The separate discovery service can still perform catalogue queries when enabled. The new audit writes grouping decisions to the Pagewave database. It leaves Audiobookshelf files, metadata, progress, monitoring and download approvals alone.
+
+- **Scan library** requests a fresh local review. Use **Refresh** to see the latest result. **Apply verified fixes** accepts eligible exact matches from a manual scan. Automatic checks use the same identity, language, author and volume safeguards.
+- **Review suggestions** shows uncertain matches, conflicting numbers and unassigned books. Unassigned can mean a genuine standalone. Missing numbers describe gaps in your library and may include volumes that do not exist. No purchases or downloads start here.
+- Choose **Use suggestion & lock** after checking the edition, or **Lock series** to keep the current grouping. Mark a confirmed standalone to exclude it. Locks apply to that book on all devices for the owner. If the suggestion is wrong, correct the source metadata in Audiobookshelf, unlock the book and scan again after Wizarrd refreshes.
+- **Change history** lists up to 30 changes per book. **Undo** reverses the last grouping decision. Reverting to the original library grouping locks it to prevent the next scan from reapplying the correction. Refresh the other devices to pick up changes.
+
+The index handles numbered subseries, punctuation variants, selected catalogue aliases, fractional numbers and multipart editions. It cannot infer every alias or missing book from a title. Conflicting, unnumbered and special editions can need review. Existing Windows-only overrides may take precedence on that PC.
 
 ### Choose sources
 

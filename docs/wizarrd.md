@@ -247,7 +247,7 @@ Search and retry never approve a recording or import. Check Activity before repe
 
 ## Discovered series
 
-Use **Missing books → Discovered series → View series** on Windows, iPhone Companion, Android or Fire TV. The shortcut appears when there are suggestions for books in the signed-in library. Give Audiobookshelf and Wizarrd time to index new imports, then refresh Missing books.
+Use **Missing books → Missing → Review series → View series** on Windows, iPhone Companion, Android or Fire TV. The Discovered series section appears only on the Missing tab when there are suggestions for books in the signed-in library. Clear the filter on Windows or iPhone to see it. Upcoming lists future releases. Activity shows downloads and imports, grouped by their own series where available. Give Audiobookshelf and Wizarrd time to index new imports, then refresh Missing books.
 
 - The Pi checks ungrouped titles against the configured Audible catalogue, including books already on the shelf. It can send edition IDs or title and author. The check runs in the background and caches matches for seven days. Catalogue coverage varies.
 - When an owner app checks Activity, it can fill missing series fields using that listener’s Audiobookshelf permissions. An automatic match requires a matching edition ID, title, author, language and a single numbered series confirmed by its volume list. Locked fields and existing conflicting series are left alone. Wizarrd’s Audiobookshelf account can stay read-only.

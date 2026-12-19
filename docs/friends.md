@@ -16,7 +16,16 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 12.6.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 12.6.1. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+
+## Dynamic home IP with Porkbun
+
+A changing public address works with [Porkbun dynamic DNS](https://kb.porkbun.com/article/271-how-to-set-up-dynamic-dns-ddns-on-your-domain). Use a dedicated subdomain such as `listen.example.org` so the main website and email keep their existing DNS records.
+
+1. Compare the router's WAN IPv4 with the public IPv4 reported on the home connection with VPNs off. A private WAN address, a shared address in `100.64.0.0` through `100.127.255.255`, or different addresses can indicate [double NAT or carrier-grade NAT](https://help.ui.com/hc/en-us/articles/235723207-UniFi-Gateway-Port-Forwarding). Check the upstream router or ask your ISP for a public IPv4 that accepts incoming connections. A dynamic one is fine. DNS alone cannot make an unreachable address accessible.
+2. Reserve the Pi's LAN address in the router. If Porkbun hosts your DNS, enable [API access](https://kb.porkbun.com/article/190-getting-started-with-the-porkbun-api) for that domain and create a dedicated key limited to the domain and the necessary DNS permissions. Store both credentials privately on the Pi.
+3. Run [ddns-updater with the Porkbun provider](https://github.com/qdm12/ddns-updater/blob/master/docs/porkbun.md) on the always-on Pi outside any download VPN. Set `domain` to the full listening hostname and `ip_version` to `ipv4`. Verify that only its A record points to the current public home IPv4. Check for conflicting CNAME or stale AAAA records on this hostname before proceeding.
+4. When ready for public access, follow the HTTPS instructions below. Forward TCP 443 to the Pi's HTTPS proxy only. [Caddy can use TLS-ALPN validation on port 443](https://caddyserver.com/docs/automatic-https#tls-alpn-challenge). Keep the Friends listener on loopback. Test over mobile data and check DNS again after an IP change. Cached records can take time to expire.
 
 ## Connect HTTPS
 

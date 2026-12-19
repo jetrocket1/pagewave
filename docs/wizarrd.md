@@ -31,7 +31,7 @@ Use the filter to narrow existing gaps. **Upcoming** lists announcements. **Acti
 
 ## Check another source
 
-Use the [combined Pi upgrade](reliability.md#upgrade-an-existing-pi) for v13.1.0. Update your apps and reopen Companion.
+Use the [combined Pi upgrade](reliability.md#upgrade-an-existing-pi) for v13.3.0. Update your apps and reopen Companion.
 
 ## Series health
 
@@ -212,6 +212,12 @@ Leave **Import alerts** on for a completion or problem notice. When Pagewave is 
 **Imported · Awaiting sync** means the server has placed the files. Allow Audiobookshelf to scan, then choose **Settings → Connections → Sync now** on Windows. Check **My Library → All books** for a single playable copy. On Android, Fire TV and [iPhone Companion](../pi/README.md#open-on-iphone), refresh the library using the same Audiobookshelf account.
 
 ## EPUB discovery
+
+On Windows, Pi Companion, Android or Fire TV, open **Find a book → EPUBs** as the owner at home. Use **Find EPUB** on a catalogue result or in a Windows book’s menu to fill in the title. Shorten a long title or try the author if editions use different subtitles. Friends and remote owner connections can read permitted attachments but cannot search or manage EPUBs.
+
+Use the [combined Pi upgrade](reliability.md#upgrade-an-existing-pi) with the EPUB search task below. Search reads saved library matches from your enabled sources and the Pi’s cached Project Gutenberg and Standard Ebooks feeds. Some feeds cover only recent releases. Unlinked free editions have a source link. They cannot be attached automatically.
+
+For a linked match, choose **Review download**, verify the edition and rights, then approve. Return to **EPUBs → Ready to import** and refresh. Choose **Preview EPUB**, check the text, language and audiobook, then approve the import separately. An existing EPUB is never replaced. Refresh your library after the scan. If a response is interrupted, check the status before pressing approve again.
 
 On Windows open **My Library → Series → Missing books → EPUBs**. This requires pairing and the [optional server task](../pi/wizarrd/README.md#epub-search-task). It checks existing audiobooks once and picks up new downloads, including individual series volumes. It skips books with an attached EPUB. **Refresh** reloads the last report without submitting more searches.
 

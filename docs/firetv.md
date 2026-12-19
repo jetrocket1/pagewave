@@ -4,7 +4,7 @@ In v8.0.0 open **Statistics** on Home or in the Fire TV navigation bar. Use **Th
 
 Choose **Search series** in Missing books or Find a book. On Fire TV use the centre button to choose a recording, then move down to **Review** to check the selection and combined size. [Series and download guide](wizarrd.md#search-a-whole-series)
 
-[Overview](../README.md) · [Latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v13.1.0) · [Pair with Windows](connect.md) · [Direct sign-in](#listen)
+[Overview](../README.md) · [Latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v13.3.0) · [Pair with Windows](connect.md) · [Direct sign-in](#listen)
 
 The same APK runs on phones and Android-based Fire TV devices. Phones use a touch layout with offline downloads. Fire TV uses a landscape player with remote controls. The screenshots below show a sample book in the Android emulator.
 
@@ -58,7 +58,7 @@ When you open Downloads from a connected listener’s shelf, the phone filters t
 
 ## Install on a phone
 
-On Android 7.1 or later, open the [latest release](https://github.com/jetrocket1/pagewave/releases/tag/v13.1.0) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again. Install new releases over the existing app to keep your downloads.
+On Android 7.1 or later, open the [latest release](https://github.com/jetrocket1/pagewave/releases/tag/v13.3.0) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again. Install new releases over the existing app to keep your downloads.
 
 Choose your PC, Jellyfin or Audiobookshelf. The **Listen** section below covers pairing and direct sign-in. Tap a cover to play. Tap the timeline to seek, use **Library** to stop, or leave the player open to listen with the screen locked.
 
@@ -108,6 +108,8 @@ Open a book to see a softly lit background based on its cover. Cycle Ambience fo
 Open your invitation link on a phone and sign in once. Choose **Pagewave Server** on the device’s source screen and enter the invitation domain. Use your username and password or open **Friends → Devices** on your phone to generate an eight-digit code. The code works once for five minutes. See [native server connections](friends.md#connect-in-the-app).
 
 ## Listen
+
+For an owner connection away from home, [link your device once](friends.md#listen-as-the-owner-away-from-home). Enter the same server, username and password to renew an expired session. To search for free EPUBs, use the home Audiobookshelf connection and choose **Find a book → EPUBs**.
 
 For standalone streaming, choose **Jellyfin** or **Audiobookshelf** on the TV welcome screen or the phone pairing screen. Enter your server URL, username and password. Use HTTPS where available. HTTP sends credentials in clear text and is restricted to private IPv4 addresses with explicit confirmation. Use an account that supports password sign-in. Jellyfin positions stay on this device. Audiobookshelf positions and finished status sync with the signed-in account. Servers must support byte ranges and a compatible audio codec.
 

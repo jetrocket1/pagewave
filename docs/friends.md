@@ -16,7 +16,7 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 13.2.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 13.3.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
 
 ## Dynamic home IP with Porkbun
 
@@ -57,10 +57,10 @@ Before inviting anyone, test from a different network. Verify a valid certificat
 Use the private **home** Companion as the configured owner. A public username and password alone cannot open the owner's library. Keep the public route on the dedicated Friends listener.
 
 1. On trusted home Wi-Fi open **Home → Manage friends → My devices → Create my device link**. Keep the link private. It works once for ten minutes. A new link cancels the unused one. A Companion restart cancels pending links.
-2. Choose **Open on this device** or open the entire link in the browser you plan to use. Confirm your HTTPS hostname and sign in with your own Audiobookshelf account. Choose **Keep me signed in** only on a private browser for up to 30 days. If using the iPhone Home Screen app, copy a fresh link, choose **Have an owner device link?** on its sign-in screen and paste it there. After signing out, clearing cookies or expiring, create a fresh link at home.
-3. To link a native app, choose **Home → Link a device** in that remote browser. Enter your password there, then choose **Get pairing code**. In the Windows, Android or Fire TV **Pagewave Server** screen enter the same domain, choose **Use a one-time device code** and enter the eight digits within five minutes. Each code works once. Older Android builds call it **Use a one-time code from my phone**.
+2. Choose **Open on this device** or open the entire link in the browser you plan to use. Confirm your HTTPS hostname and sign in with your own Audiobookshelf account. Choose **Keep me signed in** only on a private browser for up to 30 days. If using the iPhone Home Screen app, copy a fresh link, choose **Have an owner device link?** on its sign-in screen and paste it there. In v13.3.0, **Keep me signed in** also trusts this browser. After the 30-day session ends, use your username and password from anywhere. Signing out ends the session and leaves the device trusted. The separate browser cookie renews on remembered sign-in and can last up to 400 days. Clearing browser data, using another browser or losing that cookie requires a fresh link at home.
+3. To link a native app, choose **Home → Link a device** in that remote browser. Enter your password there, then choose **Get pairing code**. In the Windows, Android or Fire TV **Pagewave Server** screen enter the same domain, choose **Use a one-time device code** and enter the eight digits within five minutes. Each code works once. Link each app once on v13.3.0, then enter your normal username and password on that server when its session expires. Disconnecting the server or clearing app data removes the saved device proof. Older app installations may need one final pairing. Older Android builds call it **Use a one-time code from my phone**.
 4. Remote playback uses your own Audiobookshelf library and progress. The remote interface keeps administration, invitations, Wizarrd and imports at home. Linking a device changes no shared tags or friend permissions.
-5. Lost a device? In the home **My devices** screen choose **Revoke my remote access** and confirm. All your remote sessions and outstanding codes stop working. Friends and local sessions stay connected. Buffered audio may still play.
+5. Lost a device? In the home **My devices** screen choose **Revoke my remote access** and confirm. All your trusted devices, remote sessions and outstanding codes stop working. Friends and local sessions stay connected. Buffered audio may still play.
 
 Windows uses one synced source per main profile. Leave an existing direct Audiobookshelf connection in place and use your linked browser if you need both on the same PC.
 

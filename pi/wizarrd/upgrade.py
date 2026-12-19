@@ -1,4 +1,4 @@
-"""Upgrade a pinned Pagewave 10.4 Wizarrd overlay and optionally Companion."""
+"""Upgrade a pinned Pagewave 10.5 Wizarrd overlay and optionally Companion."""
 import argparse
 import json
 import os
@@ -64,7 +64,7 @@ def main(args):
     if args.companion:
         import ipaddress
         check(ipaddress.IPv4Address(args.ip).is_private,"Use the local Pi address.")
-        check(health(args.ip)=="10.4.0","Expected Companion 10.4.0 before the combined upgrade.")
+        check(health(args.ip)=="10.5.0","Expected Companion 10.5.0 before the combined upgrade.")
     info=json.loads(run("docker","inspect",NAME))[0]
     labels=info["Config"]["Labels"]
     service=labels["com.docker.compose.service"]
@@ -76,7 +76,7 @@ def main(args):
     command=["docker","compose","-p",labels["com.docker.compose.project"],"-f",str(path)]
     old=path.read_bytes()
     check(any(m.get("Destination","").endswith("/pagewave_cleanup.py") for m in info.get("Mounts",[])),
-          "Install the v10.4 integration first.")
+          "Install the v10.5 integration first.")
     work=Path(tempfile.mkdtemp(prefix="pagewave-v10-",dir=path.parent))
     api=run("docker","exec",NAME,"cat","/app/abw/api.py")
     check("pagewave_approvals.dispatch" in api and api.count("def pagewave_recover(")==1
@@ -186,7 +186,7 @@ assert a.handle(dict(op='ping'),-1)=={'state':'paired'}
         if args.companion:
             touched=True
             run("sh",str(Path(args.companion).resolve()/"install.sh"),args.ip)
-            check(health(args.ip)=="10.5.0","Companion health check failed.")
+            check(health(args.ip)=="10.6.0","Companion health check failed.")
     except BaseException:
         print("Update failed. Restoring previous service definitions.",flush=True)
         replace(path,old)

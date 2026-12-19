@@ -78,16 +78,38 @@ With two or more eligible downloads, **Review all** shows the number and combine
 
 Choose **Review** for one title, check the size, then choose **Keep files** or **Remove duplicate**. The latter permanently removes the stopped qBittorrent entry and its staged files. Pagewave repeats the file checks, including SHA-256 for every file, before removal. The imported files and listening history stay in place. Refresh if a review expires or a response is interrupted. If the entry was removed but a file changed, inspect the remaining folder manually.
 
+## VPN monitoring and failover
+
+On a paired owner account, open **Find a book → Search health** and select **Refresh**. Windows, iPhone Companion, Android and Fire TV show the current Proton server, the age of the check and the most recent switch or rollback. **System health → Checks** includes the same report. If the reading is more than 210 seconds old, check the timer on the Pi.
+
+### Enable the optional monitor
+
+This is for an existing Pagewave Pi with a private, single-peer Proton WireGuard profile at `~/.local/share/pagewave-downloads/proton/wireguard/wg0.conf`. It expects the pinned Gluetun container `pagewave-vpn`, an enabled firewall, the standard Pagewave VPN network for Jackett, Prowlarr and qBittorrent, and a separate `pagewave-wizarrd`. The host user needs Docker access, Python 3.10 or newer and a systemd user session that runs after logout. Keep the existing health reporter in place. The monitor runs locally on the Pi and requires no PC or permanent SSH key.
+
+After the [combined upgrade](#upgrade-an-existing-pi), run these commands from the extracted Wizarrd directory as the normal Pi user. Adding `--site` enables checks against the configured AudioBook Bay homepage through Jackett’s VPN route. Omit it from both commands to monitor the tunnel alone.
+
+```sh
+python3 -B vpn_watch.py --check --site &&
+python3 -B vpn_watch.py --install --site
+systemctl --user status pagewave-vpn-watch.timer
+```
+
+- The timer checks the VPN about once a minute. Site checks run every ten minutes while healthy and more frequently to confirm a fault. They send no book details or credentials. The monitor makes no searches, downloads or imports.
+- Three consecutive unhealthy VPN readings or three site connection failures with a working HTTPS control are required. HTTP errors, certificate problems, rate limits and Prowlarr pauses never count as site failures. The monitor leaves manually stopped containers alone.
+- Active transfers, seeding, pending imports and uncertain activity block a switch. At most one attempt per hour and two per rolling day are allowed. The monitor uses a different UK or Netherlands Proton P2P server from Gluetun’s installed catalogue. It preserves the private key and changes only the peer endpoint and public key.
+- The monitor stops the three dependent services during a switch. It verifies Gluetun health, firewall policies, the tunnel route and HTTPS before starting the download client. A failed check triggers rollback. If the original tunnel also fails verification, clients stay stopped. Review the Pi before restarting them.
+- To stop future checks, run `systemctl --user disable --now pagewave-vpn-watch.timer`. Let any switch in progress finish. Check the last run with `systemctl --user status pagewave-vpn-watch.service`. The last pre-switch profile in `~/.local/share/pagewave-vpn-watch/previous.conf` contains a private key. Keep it private.
+
 ## Upgrade an existing Pi
 
-This installer targets a single-owner Pagewave 10.4 Wizarrd overlay on pinned AudioBook Wizarrd 0.15.31, Docker Compose, the existing read-only Python module mounts and a paired Companion 10.4.0 service. It does not install a new download stack. Wait for transfers and imports to finish and pause playback. The combined update restarts only Wizarrd and Companion. Temporary sessions and searches can end.
+This installer targets a single-owner Pagewave 10.5 Wizarrd overlay on pinned AudioBook Wizarrd 0.15.31, Docker Compose, the existing read-only Python module mounts and a paired Companion 10.5.0 service. It does not install a new download stack. Wait for transfers and imports to finish and pause playback. The combined update restarts only Wizarrd and Companion. Temporary sessions and searches can end.
 
-1. Download the [v10 Wizarrd archive and checksum](https://github.com/jetrocket1/pagewave/releases/tag/v10.5.0) to a new private directory on the Pi. It includes the matching Companion under `companion/`. The smaller standalone Pi archive only updates Companion.
+1. Download the [v10 Wizarrd archive and checksum](https://github.com/jetrocket1/pagewave/releases/tag/v10.6.0) to a new private directory on the Pi. It includes the matching Companion under `companion/`. The smaller standalone Pi archive only updates Companion.
 2. As the normal Pi user, verify and extract the archive. Replace `PI_ADDRESS` with your Pi’s private IPv4 address.
 
 ```sh
-sha256sum -c Pagewave-10.5.0-Wizarrd.tar.gz.sha256 &&
-tar -xzf Pagewave-10.5.0-Wizarrd.tar.gz &&
+sha256sum -c Pagewave-10.6.0-Wizarrd.tar.gz.sha256 &&
+tar -xzf Pagewave-10.6.0-Wizarrd.tar.gz &&
 python3 -B upgrade.py --companion companion --ip PI_ADDRESS
 ```
 

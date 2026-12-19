@@ -377,6 +377,13 @@ const BookRequests=(()=>{
         list.replaceChildren(node('p',data.rows.length?'Recent searches · last 10 minutes':'No recent searches. Search for a book to check your sources.'));
         if(data.manager)list.prepend(node('p',join(['Prowlarr',stages[data.manager]||data.manager,data.latency+' ms',
           data.vpn&&data.vpn!=='unknown'?'VPN '+data.vpn:'VPN status unavailable'])));
+        if(data.vpnDetail){
+          const monitor=node('div',null,'rqTrace');
+          monitor.setAttribute('role','status');
+          monitor.append(node('strong','VPN monitoring'),node('p',data.vpnDetail));
+          if(data.vpnHistory)monitor.append(node('small',data.vpnHistory));
+          list.prepend(monitor);
+        }
         for(const row of data.rows)list.append(node('h3',row.kind+' · '+Math.floor(row.age/60)+' min ago'),describe(row));
       }catch{list.textContent='Check the Wizarrd connection and install its Pagewave 8.1 update.';}
       finally{refresh.disabled=false;}

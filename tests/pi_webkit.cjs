@@ -206,9 +206,11 @@ const assert = require('node:assert/strict');
     assert.equal(await page.locator('.rqEdition').count(),1);
     assert.equal(requests.length,2);
     await page.route('**/missing',route=>route.fulfill({json:{state:'searchHealth',manager:'online',
-      latency:42,vpn:'healthy',rows:[{kind:'Recordings',stage:'timeout',seconds:90,age:95}]}}),{times:1});
+      latency:42,vpn:'healthy',vpnDetail:'UK#12 · Monitoring',vpnHistory:'Switched from UK#7',rows:[{kind:'Recordings',stage:'timeout',seconds:90,age:95}]}}),{times:1});
     await press('Search health');
     await page.getByText(/VPN healthy/).waitFor();
+    await page.getByText('UK#12 · Monitoring',{exact:true}).waitFor();
+    await page.getByText('Switched from UK#7',{exact:true}).waitFor();
     await page.getByText('16 of 24 downloads left',{exact:true}).waitFor();
     await page.route('**/missing',route=>route.fulfill({json:{state:'reliability',
       checks:[{name:'Storage',text:'21 GiB free'}],issues:[{name:'Coast',text:'Check parts'}],

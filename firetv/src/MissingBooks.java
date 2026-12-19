@@ -951,6 +951,10 @@ final class MissingBooks {
             button(list,"Refresh",false,()->health(back));allowance();
             if(data.has("manager"))detail("Prowlarr · "+stateName(data.optString("manager"))+" · "+data.optInt("latency")+" ms",
                     "VPN · "+stateName(data.optString("vpn","unknown")));
+            if(!data.optString("vpnDetail","").isEmpty()){
+                detail("VPN monitoring",data.optString("vpnDetail"));
+                if(!data.optString("vpnHistory","").isEmpty())note(data.optString("vpnHistory"));
+            }
             if(BookRequests.rows(data).isEmpty())note("No recent searches. Find a book to check your sources.");
             for(JSONObject row:BookRequests.rows(data))
                 detail(row.optString("kind")+"  ·  "+row.optInt("age")/60+" min ago",describe(row));

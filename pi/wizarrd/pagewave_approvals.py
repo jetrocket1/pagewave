@@ -327,7 +327,53 @@ def service_check():
         state = "online" if config.TORRENT_INDEXER_IDS else "unconfigured"
     except Exception as exc:
         state = reason(exc)
-    return dict(manager=state, latency=int(1000*(time.monotonic()-started)), vpn=vpn_status())
+    result = dict(manager=state, latency=int(1000*(time.monotonic()-started)), vpn=vpn_status())
+    result.update(vpn_report())
+    return result
+
+
+MONITOR = Path("/data/pagewave-search/monitor.json")
+
+
+def vpn_report():
+    """Only fixed labels, server identifiers and times cross the owner bridge."""
+    import re
+    try:
+        if not MONITOR.exists():
+            return {}
+        data = json.loads(MONITOR.read_bytes()[:2048])
+        now = int(time.time())
+        if not 0 <= now-int(data["updated"]) <= 210:
+            return dict(vpnDetail="Monitor overdue · check the Pi timer")
+        def server(key):
+            name = data.get(key, "")
+            return name if re.fullmatch(r"[A-Z]{2}(?:-[A-Z0-9]{1,6})?#[0-9]{1,6}",name) else ""
+        status = data["status"]
+        mode = "Tunnel and source monitoring" if data.get("site") else "Tunnel monitoring"
+        reason = "Source connection" if data.get("kind")=="site" else "VPN tunnel"
+        label = {
+            "ok":mode, "switching":"Switching server · downloads held",
+            "starting":"VPN starting", "offline":"VPN stopped · check the Pi",
+            "route":"Tunnel route could not be verified",
+            "unknown":"Check Pi monitor configuration",
+            "paused":"Source checks paused · monitoring the tunnel",
+            "inconclusive":"Source check inconclusive · no switch",
+            "busy":"Waiting for transfers or imports to finish",
+            "hold":"Switch limit reached · monitoring continues",
+            "restored":"Previous server restored", "manual":"Check VPN recovery on the Pi",
+            "confirming":reason+" failed "+str(max(0,min(3,int(data.get("failures",0)))))+" of 3 checks"
+        }[status]
+        out = dict(vpnDetail=" · ".join(filter(None,[server("server"),label,
+                   "checked "+str(now-int(data["updated"]))+"s ago"])))
+        if data.get("last") in ("switched","restored") and server("from"):
+            action = "Switched from " if data["last"]=="switched" else "Restored "
+            at = time.strftime("%d %b %H:%M UTC",time.gmtime(int(data["at"])))
+            out["vpnHistory"] = action+server("from")+" · "+at
+        if status in ("switching","manual","route"):
+            out["vpn"] = "starting" if status=="switching" else "unhealthy"
+        return out
+    except (ValueError,OSError,KeyError,TypeError,AttributeError,OverflowError):
+        return dict(vpnDetail="VPN monitor unavailable")
 
 
 def vpn_status():
@@ -853,6 +899,9 @@ def system_health(user):
     service=service_check()
     checks=checks+[dict(name="Prowlarr",text=service["manager"],ms=service["latency"]),
                    dict(name="VPN",text=service["vpn"])]
+    if service.get("vpnDetail"):
+        checks.append(dict(name="VPN monitoring",text=" · ".join(filter(None,[
+            service["vpnDetail"],service.get("vpnHistory")]))))
     try:
         locked=torrent.locks()
         for ident in torrent.config.TORRENT_INDEXER_IDS:
@@ -1138,7 +1187,8 @@ def handle(msg, user):
                     raise Changed()
                 job["single"] = single
             for key, prior in JOBS.items():
-                if prior["user"]==user and prior["state"]=="ready" and prior.get("single",{}).get("asin")==single["asin"]:
+                if (prior["user"]==user and prior["state"]=="ready" and not prior.get("partial")
+                        and prior.get("single",{}).get("asin")==single["asin"]):
                     return dict(snapshot(prior),ticket=key)
             return start_search(job, ("recordings", single["asin"]), msg["ticket"])
         if op == "start":
@@ -1147,7 +1197,7 @@ def handle(msg, user):
                 raise Changed()
             for key, job in JOBS.items():
                 if (job["user"] == user and job["book"] == book_id and job["identity"] == identity(book)
-                        and job["state"] == "ready" and job["rows"]):
+                        and job["state"] == "ready" and job["rows"] and not job.get("partial")):
                     return dict(snapshot(job),ticket=key)
             for key, job in JOBS.items():
                 if job["state"] == "sending" and job["book"] == book_id:
@@ -1200,7 +1250,7 @@ def handle(msg, user):
                 raw=torrent._releases.get(selected["guid"])
                 if not raw or raw[1].get("indexerId")!=ident:
                     raise Changed()
-            if vpn_status() in ("unhealthy","starting","offline"):
+            if vpn_report().get("vpn",vpn_status()) in ("unhealthy","starting","offline"):
                 return dict(state="blocked",message="The VPN is not ready. Check System health before approving. Nothing was sent.")
             if not health.space(torrent.config.TORRENT_COMPLETE_ROOT,selected["size"]):
                 return dict(state="blocked",message="Check storage. Not enough staging space or the folder is unavailable.")

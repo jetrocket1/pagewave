@@ -9,13 +9,13 @@ sys.dont_write_bytecode=True
 from upgrade import MODULES
 root=Path(__file__).resolve().parent
 out=root.parents[1]/"build"/"release"
-version="10.5.0"
+version="10.6.0"
 companion=out/f"Pagewave-{version}-Pi.tar.gz"
 target=out/f"Pagewave-{version}-Wizarrd.tar.gz"
 if Path(str(companion)+".sha256").read_text().split()[0]!=hashlib.sha256(companion.read_bytes()).hexdigest():
     raise ValueError("Check the packaged Pi release")
 with tarfile.open(target,"w:gz") as bundle:
-    for module in (*MODULES,"upgrade","README"):
+    for module in (*MODULES,"upgrade","vpn_watch","README"):
         name=module+(".md" if module=="README" else ".py")
         data=(root/name).read_bytes().replace(b"\r\n",b"\n")
         if name.endswith(".py"):

@@ -150,6 +150,28 @@ class Searches(unittest.TestCase):
         a.search.rejected_reasons.return_value=[]
         a.singles.catalogue = Mock(return_value=dict(state="catalogue", choices={}, rows=[]))
 
+    def test_partial_recording_search_can_recover(self):
+        single=dict(asin="fixture")
+        a.JOBS["old"]=dict(state="ready",partial=True,rows=[],single=single,user=1,until=time.monotonic()+100)
+        a.JOBS["cat"]=dict(state="catalogue",choices={"pick":single},user=1,until=time.monotonic()+100)
+        with patch.object(a.singles,"duplicate",return_value=False),patch.object(a,"start_search",return_value={"state":"searching"}) as start:
+            self.assertEqual(a.handle(dict(op="recordings",ticket="cat",choice="pick",book=0),1)["state"],"searching")
+            start.assert_called_once()
+
+    def test_monitor_privacy_and_expiry(self):
+        import json
+        monitor=Mock()
+        monitor.read_bytes.return_value=json.dumps(dict(status="busy",updated=1000,server="UK#7",site=True,
+            last="switched",at=900,**{"from":"private-url","credential":"secret"})).encode()
+        with patch.object(a,"MONITOR",monitor),patch.object(a.time,"time",return_value=1010) as now:
+            result=a.vpn_report()
+            self.assertIn("UK#7",result["vpnDetail"])
+            self.assertIn("Waiting",result["vpnDetail"])
+            self.assertNotIn("secret",str(result))
+            self.assertNotIn("private-url",str(result))
+            now.return_value=1300
+            self.assertIn("overdue",a.vpn_report()["vpnDetail"])
+
     def test_reopened_search_and_independent_queries(self):
         started, release = threading.Event(), threading.Event()
         def slow(query):

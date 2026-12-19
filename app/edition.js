@@ -237,7 +237,7 @@ if(typeof document!=='undefined')window.Edition=(()=>{
     let data;
     try{data=await call('wizRelease',{kind:'abs',account,action:'searchHealth'});}catch{}
     if(!current()||!ownerActive()||state.absSync?.account!==account)return;
-    row.textContent=data?.manager?'Prowlarr · '+data.manager+' · '+data.latency+' ms   /   VPN · '+(data.vpn||'unknown'):
+    row.textContent=data?.manager?'Prowlarr · '+data.manager+' · '+data.latency+' ms   /   VPN · '+(data.vpn||'unknown')+(data.vpnDetail?' · '+data.vpnDetail:''):
       'Prowlarr and VPN status unavailable. Check the Wizarrd pairing.';
   }
   document.addEventListener('click',e=>{

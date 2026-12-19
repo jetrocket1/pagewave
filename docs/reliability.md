@@ -132,7 +132,7 @@ systemctl --user status pagewave-vpn-watch.timer
 
 ## Upgrade an existing Pi
 
-If Wizarrd is already on v12.6.0, use the [Companion-only update](../pi/README.md#install) for v12.6.1. The tab changes do not require a Wizarrd restart.
+If Wizarrd is already on v12.6.0, use the [Companion-only update](../pi/README.md#install) for v12.7.0. Combined searches and source preferences run in Companion. Wizarrd can keep running. See [Search sources](wizarrd.md#check-another-source) for the privacy options.
 
 The v12.6.0 installer supports the single-owner Pagewave 10.7.0, 12.3.0 or 12.4.0 Wizarrd overlay on pinned AudioBook Wizarrd 0.15.31, Docker Compose, the existing read-only Python module mounts and a paired Companion 12.2.0 through 12.5.0 service. Wait for transfers and imports to finish and pause playback. Run the combined installer before upgrading Companion separately. It restarts only Wizarrd and Companion. Temporary sessions and searches can end.
 

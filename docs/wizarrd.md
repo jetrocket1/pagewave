@@ -31,13 +31,29 @@ Use the filter to narrow existing gaps. **Upcoming** lists announcements. **Acti
 
 ## Check another source
 
+With **Pi Companion 12.7.0** and the matching apps, open **Find a book → Sources & limits → Search sources**. Choose a mode and select **Save sources** on Windows or iPhone. On Android and Fire TV, choosing a mode saves it immediately. The setting follows the authorised Missing books account on that Pi. Friends cannot use it.
+
+| Mode | What happens when you look for recordings |
+| --- | --- |
+| Wizarrd only (default) | Only your existing sources run automatically. |
+| Both · Wizarrd first | Show selectable recordings first. On Windows and iPhone, use the comparison shortcut to jump to the extra listings. |
+| Both · I Am Going To Read first | Put comparison listings above Wizarrd recordings. |
+| Wizarrd + shared shelf only | Compare against the shared shelf without sending a title to live search. |
+| I Am Going To Read only | Skip the Wizarrd recording search. The book catalogue still comes from Wizarrd. |
+
+Start a **new** search after changing modes. Both mixed modes with live search and the I Am Going To Read only mode send the selected title to the external service. In a series search, this includes the titles of eligible volumes. The Pi spaces out live searches, so later volumes can still be waiting when the first recordings are ready. Open a volume to compare. Closing the series stops further submissions. A search moved to Wizarrd for background processing uses its own sources.
+
+The shared shelf and live search report their own status. If one times out, check the others before retrying. A possible duplicate has a similar title and the same reported size. Pagewave groups matching shelf and live listings while keeping Wizarrd's download choices separate. Only Wizarrd recordings can be selected, saved or approved, including **Download series once**.
+
+### One-off checks
+
 In **Find a book**, expand **Other source** beside an edition and choose **Check I Am Going To Read**. On Android and Fire TV, use **Search only · I Am Going To Read**. You can do this before starting a recording search or after a timeout. **Back to results** returns to the original list. On Fire TV, use Back.
 
 - **Shared shelf** checks the public listings from [I Am Going To Read](https://iamgoingtoread.web.app/). The Pi keeps display metadata in memory for 15 minutes and matches the title locally. Ebook-only entries are excluded.
 - **Send title to live search** sends just that title to the site's search service. Live results may differ from the shelf. The Pi caches them for two minutes. Both requests go directly from the Pi, so the service can see its outbound IP address.
 - Check the edition carefully. A matching title, format or file size cannot confirm who narrated it or how long it runs. This source offers no download, import or approval controls. It does not use a Prowlarr download slot.
 
-This optional feature requires Pi Companion 12.2 or later and the home account authorised for Missing books. It is unavailable to Friends. If the source times out, go back and try later. A timeout leaves the result unknown.
+One-off checks require Pi Companion 12.2 or later and the home account authorised for Missing books. It is unavailable to Friends. If the source times out, go back and try later. A timeout leaves the result unknown.
 
 ## Search a whole series
 

@@ -2,6 +2,8 @@
 
 [Back to Pagewave](../README.md) · [Release history](https://github.com/jetrocket1/pagewave/releases) · [Build and test](development.md)
 
+[Invite friends, manage requests and run a private book club](friends.md)
+
 ## Choose where to listen
 
 | Device | Start here | What stays on |

@@ -57,7 +57,7 @@ async function connections(){
     return '<div class="account">'+icon(kind==='drive'?'cloud':kind==='abs'?'shelf':'phones')+'<div><strong>'+title+'</strong><small>'+esc(account?.server||'Not connected')+'</small></div>'+
       (account?browse+actionBtn('forget','Disconnect',null,kind):actionBtn('configure','Connect','plus',kind))+'</div>';
   }).join('')+AbsShelf.controls()+'<p class="hint">Only Audiobookshelf syncs progress with a server. Other connections keep your place on this PC.</p>');
-  dialog.querySelector('.services').insertAdjacentHTML('beforeend',actionBtn('storage','View storage','storage')+
+  dialog.querySelector('.services').insertAdjacentHTML('beforeend',actionBtn('storage','View storage','storage')+actionBtn('friends','Pagewave Friends','shelf')+
     (accounts.some(a=>a.dashboard)?actionBtn('serverDashboard','Server dashboard','cloud'):''));
   AbsShelf.bind();
 }
@@ -279,6 +279,18 @@ async function addRemote(rows,download){
 function connectionAction(action,el,b){
   const id=el.dataset.id;
   switch(action){
+    case 'friends':
+      panel('Pagewave Friends','<button class="back" data-do="connections">'+icon('prev')+'All connections</button>'+
+        (accounts.some(a=>a.dashboard)?'<p>Manage invitations, clubs and requests on your home network.</p>'+actionBtn('friendsManage','Manage on Companion','cloud'):'')+
+        '<p>Received an invitation? Accept it first, then open the shared library in your browser.</p>'+
+        '<label class="field">Host domain<input id="friendsDomain" placeholder="listen.example.org" autocomplete="off"></label>'+
+        actionBtn('friendsOpen','Open shared library','shelf'));
+      break;
+    case 'friendsManage':case 'friendsOpen':{
+      const host=action==='friendsManage'?'':$('friendsDomain').value.trim().toLowerCase().replace(/^https:\/\//,'').replace(/\/$/,'');
+      if(!host&&action==='friendsOpen'){notice('Enter the host domain.');break;}
+      call('friends',{host}).catch(e=>notice(e.message));break;
+    }
     case 'serverDashboard':serverDashboard();break;
     case 'connections':connections().catch(e=>toast(e.message));break;
     case 'configure':configure(id);break;

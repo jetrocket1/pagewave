@@ -6,7 +6,8 @@ body.docked{--dock:calc(68px + env(safe-area-inset-bottom));padding-bottom:calc(
 body.docked.withMini{--dock:calc(144px + env(safe-area-inset-bottom))}
 body.docked #notice:not(:empty){bottom:calc(var(--dock) + 12px)}
 body.pocket .msActions,body.pocket .msTop:nth-child(2) button{display:none}
-.homeShortcuts{display:flex;gap:10px;margin:18px 0 8px}
+.homeShortcuts{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 8px}
+.homeShortcuts button{min-width:132px}
 .homeShortcuts button,.pocketStats button{font-size:.9rem;min-height:46px;padding:10px 16px;flex:1}
 .pocketStats{width:min(92vw,470px);padding:22px;max-height:86dvh;color:var(--ink);background:var(--night);border:1px solid var(--hair);border-radius:20px}
 .pocketStats::backdrop{background:#0009}

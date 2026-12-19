@@ -616,6 +616,11 @@ compact.addEventListener?.('change',()=>{if(screen==='library')list();});
 if(direct){
   document.body.classList.add('direct');
   $('leave').textContent='Sign out';
+  let invitation=/^#invite=([A-Za-z0-9_-]{43})$/.exec(location.hash)?.[1]||'';
+  if(invitation){
+    history.replaceState(null,'','/');
+    $('loginError').textContent='Invitation received. Sign in to accept it.';
+  }
   direct.onsubmit=async event=>{
     event.preventDefault();
     if(busy)return;
@@ -623,7 +628,7 @@ if(direct){
     busy=button.disabled=true;
     notice('');$('loginError').textContent='';button.textContent='Opening your shelf…';
     try{
-      const res=await request('/login',JSON.stringify({username:$('user').value.trim(),password:$('pass').value,remember:$('rememberDevice').checked}));
+      const res=await request('/login',JSON.stringify({username:$('user').value.trim(),password:$('pass').value,remember:$('rememberDevice').checked,invite:invitation}));
       if(!res.ok){
         const blocked=res.status===403&&(await res.json().catch(()=>null))?.error==='origin';
         $('loginError').textContent=blocked?'Pagewave blocked this request. Reopen the Pi address directly in Safari and reload the page.':
@@ -632,7 +637,7 @@ if(direct){
           [400,401,403].includes(res.status)?'Check your Audiobookshelf username and password.':'Audiobookshelf is unavailable. Try again.';
         return;
       }
-      direct.reset();await library(null,null);
+      invitation='';direct.reset();await library(null,null);
     }catch{$('loginError').textContent='Check your Wi-Fi and try again.';}
     finally{$('pass').value='';button.textContent='Sign in';button.disabled=busy=false;}
   };

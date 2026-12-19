@@ -6,6 +6,7 @@ from contextlib import closing
 import sqlite3
 from datetime import date, datetime, timezone, timedelta
 import missing
+import circle
 import hashlib
 import http.client
 import ipaddress
@@ -22,7 +23,7 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "10.7.0"
+VERSION = "12.0.0"
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "app" if (ROOT / "app").is_dir() else ROOT.parent / "app"
 FILES = {"journal.js": "text/javascript", "rating-sync.js": "text/javascript", "fox.js": "text/javascript", "fox.css": "text/css", "series-picker.js": "text/javascript", "requests.js": "text/javascript", "requests.css": "text/css", "tv.js": "text/javascript", "welcome.js": "text/javascript", "portraits.js": "text/javascript",
@@ -111,6 +112,8 @@ class Listener:
         self.persist = None
         if login:
             self.tokens(login)
+        self.remote = False
+        self.shared = set()
         self.books = {}
         self.files = {}
 
@@ -168,7 +171,7 @@ class Listener:
         return read_json(self.request(path))
 
     def library_items(self):
-        items = {}
+        items, shared = {}, set()
         for lib in self.get("api/libraries")["libraries"]:
             if lib.get("mediaType", "book") != "book":
                 continue
@@ -183,6 +186,10 @@ class Listener:
                     if item.get("isMissing") or item.get("isInvalid") or not 0 < duration < 1e9:
                         continue
                     key = segment(item["id"])
+                    if circle.TAG in (media.get("tags") or []):
+                        shared.add(key)
+                    elif self.remote:
+                        continue
                     meta = media.get("metadata") or {}
                     # Aliases are scoped to this account and never accepted as upstream IDs.
                     alias = hashlib.sha256((self.user + ":" + key).encode()).hexdigest()[:32]
@@ -199,6 +206,7 @@ class Listener:
                 count += len(rows)
                 if not rows or count >= response.get("total", count):
                     break
+        self.shared = shared
         return items
 
     def catalogue(self):
@@ -546,7 +554,14 @@ class Companion(BaseHTTPRequestHandler):
             self.begin(response.status, mime, length, fields)
             if self.command == "HEAD":
                 return
+            recheck = time.monotonic()+10
             while length and time.monotonic() < user.expires:
+                if user.remote and time.monotonic() >= recheck:
+                    self.server.circle.member(user)
+                    me = user.get("api/me")
+                    circle.require(circle.restricted(me) and me["id"] == user.user and me["username"] == user.name)
+                    self.check_title(user, path.split("/")[2])
+                    recheck = time.monotonic()+10
                 data = response.read(min(65536, length))
                 if not data:
                     break
@@ -574,10 +589,21 @@ class Companion(BaseHTTPRequestHandler):
                 user.renew()
         if user.expires <= time.monotonic():
             raise Problem(401)
+        if self.server.remote:
+            self.server.circle.member(user)
+            me = user.get("api/me")
+            circle.require(circle.restricted(me) and me["id"] == user.user and me["username"] == user.name)
+            self.me = me
         return user
+
+    def check_title(self, user, key):
+        item = user.get("api/items/" + key)
+        circle.require(item["id"] == key and circle.TAG in (item["media"].get("tags") or []))
 
     def set_cookie(self, token, age=None):
         lifetime = "" if age is None else f"; Max-Age={age}"
+        if self.server.remote:
+            lifetime += "; Secure"
         return {"Set-Cookie": f"{self.server.cookie}={token}{lifetime}; HttpOnly; SameSite=Strict; Path=/"}
 
     def login(self, data):
@@ -596,9 +622,16 @@ class Companion(BaseHTTPRequestHandler):
             if len(tries) >= 6 or (len(self.server.sessions) >= 32 and old not in self.server.sessions):
                 raise Problem(429)
             self.server.attempts[ip] = tries + [now]
+        if self.server.remote:
+            invite = credentials.get("invite", "")
+            circle.require(not remember and isinstance(invite, str))
+            self.server.circle.candidate(name, invite)
         auth = read_json(upstream(self.server.port, "login", "POST", {"username": name, "password": password},
                                   {"x-return-tokens": "true"}))
         user = Listener(self.server.port, auth)
+        if self.server.remote:
+            user.remote = True
+            user.generation = self.server.circle.candidate(name, invite, auth["user"])
         token = secrets.token_urlsafe(32)
         key = session_key(token)
         with GUARD:
@@ -656,11 +689,13 @@ class Companion(BaseHTTPRequestHandler):
                 or self.headers.get("Sec-Fetch-Site") == "cross-site" and self.path != "/"):
             return self.reply({"error": "origin"}, 403)
         if post and self.path in ("/native-missing", "/native-journey"):
+            if self.server.remote:
+                raise Problem(404)
             return self.native_missing()
         if post:
             # WebKit sends Origin: null on same-origin POSTs under no-referrer.
             # Keep requiring the exact origin on every write, including login.
-            if self.headers.get_all("Origin") != ["http://" + self.server.authority]:
+            if self.headers.get_all("Origin") != [("https://" if self.server.remote else "http://") + self.server.authority]:
                 return self.reply({"error": "origin"}, 403)
             size = int(self.headers.get("Content-Length", "-1"))
             if not 0 <= size <= 4096:
@@ -675,7 +710,16 @@ class Companion(BaseHTTPRequestHandler):
         elif self.path == "/":
             html = (ASSETS / "tv.html").read_text("utf-8")
             marker = '<section id="pairing" hidden>'
-            html = html.replace(marker, marker + (ROOT / "login.html").read_text("utf-8"))
+            form = (ROOT / "login.html").read_text("utf-8")
+            if self.server.remote:
+                form = re.sub(r'<label class="consent">.*?</label>', '', form)
+                form = form.replace("Welcome back", "Your private library").replace(
+                    "Sign in to Audiobookshelf to pick up where you left off on your PC or TV.",
+                    'Use your invited Audiobookshelf account.<input type="hidden" id="rememberDevice">')
+            html = html.replace(marker, marker + form)
+            if self.server.circle:
+                html = html.replace("</head>", '<link rel="stylesheet" href="/circle.css">'
+                                    '<script defer src="/circle.js"></script></head>')
             if self.server.bridge:
                 html = html.replace("</head>", '<link rel="stylesheet" href="/requests.css">'
                                     '<script defer src="/requests.js"></script>'
@@ -684,7 +728,7 @@ class Companion(BaseHTTPRequestHandler):
             html = html.replace("</head>", '<link rel="stylesheet" href="/companion.css">'
                                 '<script defer src="/rating-sync.js"></script><script defer src="/journal.js"></script><script defer src="/companion.js"></script></head>')
             return self.reply(html.encode(), mime="text/html; charset=utf-8")
-        elif self.path in ("/companion.js", "/companion.css"):
+        elif self.path in ("/companion.js", "/companion.css", "/circle.js", "/circle.css"):
             mime = "text/css" if self.path.endswith(".css") else "text/javascript"
             return self.asset(ROOT / self.path[1:], mime)
         elif self.path[1:] in FILES and self.path.startswith("/"):
@@ -696,8 +740,16 @@ class Companion(BaseHTTPRequestHandler):
             return self.reply({"pagewave": VERSION})
         user = self.session()
         bridge = self.server.bridge
+        if post and self.path == "/circle" and self.server.circle:
+            if not self.server.remote and not (bridge and bridge.allows(user)):
+                raise Problem(403)
+            me = self.me if self.server.remote else user.get("api/me")
+            circle.require(me["id"] == user.user and me["username"] == user.name and me.get("isActive"))
+            msg = json.loads(body)
+            circle.require(isinstance(msg, dict))
+            return self.reply(self.server.circle.handle(user, msg, not self.server.remote, me))
         if post and self.path in ("/missing", "/journey"):
-            if not bridge or not bridge.allows(user):
+            if not (self.server.remote and self.path == "/journey") and (not bridge or not bridge.allows(user)):
                 raise Problem(403)
             try:
                 msg = json.loads(body)
@@ -725,7 +777,8 @@ class Companion(BaseHTTPRequestHandler):
             if self.path == "/profiles":
                 return self.reply([dict(id="owner", name=user.name, avatar="library", tone="Cosy", room="day",
                                         searchScope=hashlib.sha256(('search:' + user.user).encode()).hexdigest()[:24],
-                                        missing=bool(bridge and bridge.allows(user)))])
+                                        circle=bool(self.server.circle and (self.server.remote or bridge and bridge.allows(user))),
+                                        guest=self.server.remote, missing=bool(bridge and bridge.allows(user)))])
             if self.path == "/session":
                 return self.reply({})
             if self.path == "/books/owner":
@@ -735,6 +788,8 @@ class Companion(BaseHTTPRequestHandler):
             raise Problem(404)
         action, alias, index = match.groups()
         key, book = user.books[alias]
+        if self.server.remote:
+            self.check_title(user, key)
         if post:
             if action == "finish" and not index:
                 return self.reply(user.edit_finish(key, book["duration"], body))
@@ -757,6 +812,9 @@ class Companion(BaseHTTPRequestHandler):
         self.sent = False
         try:
             self.route()
+        except circle.Denied:
+            if not self.sent:
+                self.reply({}, 403)
         except Exception as error:
             if not self.sent:
                 try:
@@ -771,6 +829,8 @@ class HomeServer(ThreadingHTTPServer):
     def __init__(self, address, port, network, session_dir=None):
         self.port = port
         self.network = network
+        self.remote = False
+        self.circle = None
         self.bridge = missing.configured()
         self.sessions = {}
         self.storage = None
@@ -886,13 +946,13 @@ class HomeServer(ThreadingHTTPServer):
 
     @property
     def cookie(self):
-        return "pwpi" + str(self.server_port)
+        return "__Host-pwfriend" if self.remote else "pwpi" + str(self.server_port)
 
 
 def backup_profile(directory):
-    """Copy only listening data, personal ratings and journal, never session tokens or media."""
+    """Back up profiles and Friends data, excluding sessions, raw invitations and media."""
     source=directory.parent/("statistics-"+directory.name)
-    files=[source/(name+".sqlite3") for name in ("listening","ratings","journal")]
+    files=[source/(name+".sqlite3") for name in ("listening","ratings","journal","circle")]
     if not any(p.is_file() for p in files):
         return
     root=source/"backups"
@@ -926,6 +986,18 @@ def snapshot_loop(directory):
         time.sleep(3600)
 
 
+def friends_server(home, host, port=46329):
+    circle.require(home.storage and home.bridge)
+    space = circle.Circle(home.storage, host, home.bridge)
+    remote = HomeServer(("127.0.0.1", port), home.port, ipaddress.ip_network("127.0.0.1/32"))
+    remote.remote = True
+    remote.bridge = None
+    remote.authority = host
+    remote.storage = home.storage
+    remote.circle = home.circle = space
+    return remote
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--bind", required=True, type=ipaddress.IPv4Interface, help="Pi IPv4 with subnet prefix")
@@ -937,5 +1009,9 @@ if __name__ == "__main__":
         parser.error("Choose the private home network interface")
     directory = Path.home() / ".local/share/pagewave-companion" / f"sessions-{opts.port}-{opts.abs_port}"
     with HomeServer((str(opts.bind.ip), opts.port), opts.abs_port, opts.bind.network, directory) as server:
+        config = Path.home()/".config/pagewave-companion/friends-host"
+        if config.is_file():
+            remote = friends_server(server, config.read_text("ascii").strip())
+            threading.Thread(target=remote.serve_forever, daemon=True).start()
         threading.Thread(target=snapshot_loop,args=(directory,),daemon=True).start()
         server.serve_forever()

@@ -721,17 +721,40 @@ public final class Main extends Activity {
         }
         if(!phone&&initial!=null)initial.requestFocus();
     }
+    private void friends(){
+        EditText field=new EditText(this);
+        field.setSingleLine(true);
+        field.setHint("listen.example.org");
+        field.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        field.setText(getSharedPreferences("friends",0).getString("host",""));
+        dialogBuilder().setTitle("Pagewave Friends").setMessage("Accept your invitation on your phone first. Enter your host’s domain to listen in the browser.")
+            .setView(field).setNegativeButton("Cancel",null).setPositiveButton("Open website",(d,w)->{
+                String host=field.getText().toString().trim().toLowerCase(java.util.Locale.ROOT)
+                    .replaceFirst("^https://","").replaceFirst("/$","");
+                if(host.length()>253||!host.matches("(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}")){
+                    Toast.makeText(this,"Enter the domain from your invitation.",Toast.LENGTH_LONG).show();return;
+                }
+                try{
+                    startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse("https://"+host+"/")).addCategory(android.content.Intent.CATEGORY_BROWSABLE));
+                    getSharedPreferences("friends",0).edit().putString("host",host).apply();
+                }catch(android.content.ActivityNotFoundException e){
+                    Toast.makeText(this,"Install a browser to open Pagewave Friends.",Toast.LENGTH_LONG).show();
+                }
+            }).show();
+    }
     private void tvSources(){
         begin(Screen.SOURCES,"");
         stage.setBackground(new TVArt.Backdrop(0xff845735,727,true));
         title("Where are your books?",36,50,146,482,96).setMaxLines(2);
         text("Sign in to your server or pair this TV with Pagewave on your PC.",19,TVArt.MUTED,52,250,398,90).setMaxLines(3);
-        hint=text("",16,TVArt.GOLD,52,360,414,92);hint.setMaxLines(3);
+        hint=text("",16,TVArt.GOLD,52,382,414,92);hint.setMaxLines(3);
         TextView abs=button("Audiobookshelf",552,130,326,64,()->login(false));
         TextView jelly=button("Jellyfin",552,211,326,64,()->login(true));
         TextView pair=button("Pair with PC",552,292,326,64,this::pcAddress);
         TextView downloads=button("Open downloads",552,373,326,64,this::downloads);
-        for(TextView option:new TextView[]{abs,jelly,pair,downloads}){
+        TextView club=button("Pagewave Friends",52,322,305,52,this::friends);
+        for(TextView option:new TextView[]{abs,jelly,pair,downloads,club}){
             tvFocus(option,12,TVArt.PANEL);
             option.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(19));
         }
@@ -771,9 +794,10 @@ public final class Main extends Activity {
             }
             button(pin?"Change PC":"Clear",20,527,111,51,()->{if(pin)address();else{entry="";displayEntry();}});
             button(pin?"Pair":"Continue",139,527,230,51,this::submit).setTag("submit");
-            button("Jellyfin",20,624,87,50,()->login(true));
-            button("Audiobookshelf",114,624,137,50,()->login(false));
-            button("Downloads",258,624,111,50,this::downloads);
+            button("Jellyfin",20,591,87,48,()->login(true));
+            button("Audiobookshelf",114,591,137,48,()->login(false));
+            button("Downloads",258,591,111,48,this::downloads);
+            if(!pin)button("Pagewave Friends",20,647,349,48,this::friends);
             displayEntry();return;
         }
         button("All sources",760,22,151,40,this::tvSources);

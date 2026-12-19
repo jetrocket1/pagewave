@@ -1,0 +1,19 @@
+.circle{background:var(--night);color:var(--ink);margin:auto;border:1px solid var(--hair);border-radius:22px;width:min(94vw,660px);max-height:88vh;max-height:88dvh;padding:clamp(16px,4vw,28px);overflow:auto;overscroll-behavior:contain;box-shadow:0 24px 90px #0007}
+.circle::backdrop{background:#030d10bb}
+.circleTop,.circle nav,.circle article,.circle label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.circleTop{justify-content:space-between}
+.circle h2,.circle h3{font:normal 1.7rem Georgia,serif;margin:0}
+.circle h3{font-size:1.34rem;margin:22px 0 10px;color:var(--gold)}
+.circle p,.circle label{font-size:1rem;line-height:1.5;color:var(--muted);margin:10px 0;overflow-wrap:anywhere}
+.circle p:empty{display:none}
+.circle nav{margin:18px 0 6px;border-bottom:1px solid var(--hair);padding-bottom:14px}
+.circle button,.circle select,.circle input:not([type=checkbox]){background:transparent;color:inherit;border:1px solid var(--hair);border-radius:12px;min-height:46px;padding:10px 14px;font:inherit;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.circle button{font-size:.94rem;font-weight:600}
+.circle button.primary,.circle [aria-pressed=true]{background:var(--gold);color:#102525}
+.circle :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.circle input:not([type=checkbox]),.circle select{width:100%;display:block;margin:10px 0;background:var(--night);font-size:16px}
+.circle input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold)}
+.circle article{margin:14px 0;border-top:1px solid var(--hair);padding-top:16px;overflow-wrap:anywhere}
+.circle article>:is(strong,p,div,label,progress){flex-basis:100%;min-width:0;margin:2px 0;line-height:1.45}
+.circle progress{accent-color:var(--gold)}
+@media(max-width:420px){.circle h2{font-size:1.35rem}.circle button{padding:9px 11px}}

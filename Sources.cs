@@ -877,6 +877,22 @@ sealed class Sources {
         string op=S(p,"op"),kind=S(p,"kind");
         if(op=="summary")return Summary();
         if(op=="serverDashboard")return await Dashboard();
+        if(op=="friends"){
+            string name=S(p,"host")??"";
+            string address;
+            if(name==""){
+                Account account;
+                string host=accounts.TryGetValue("abs",out account)?DashboardHost(account.server):null;
+                if(host==null)throw new InvalidOperationException("Connect to your home Audiobookshelf first.");
+                address="http://"+host+":46328/#friends";
+            }else{
+                if(name.Length>253||!Regex.IsMatch(name,@"^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\z"))
+                    throw new InvalidOperationException("Enter just the domain from your invitation.");
+                address="https://"+name+"/";
+            }
+            Process.Start(new ProcessStartInfo(address){UseShellExecute=true});
+            return true;
+        }
         if(op=="localStorage"){
             var tracks=json.ConvertToType<string[]>(p["tracks"]);
             return await Task.Run(()=>LocalStorage(tracks));

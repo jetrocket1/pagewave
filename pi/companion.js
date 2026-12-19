@@ -27,7 +27,7 @@ window.Pocket=(()=>{
   item('Find','Find','M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6',()=>CompanionShelf.catalogue(),'Find a book');
   item('Missing','Missing','M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',()=>CompanionShelf.enter('missing'),'Missing books');
   item('Activity','Activity','M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',()=>CompanionShelf.enter('activity'));
-  let jacket=null,scroll=0,allowed=false;
+  let jacket=null,scroll=0,allowed=false,syncAllowed=false;
   let previous=null,visit=null,lastPush=0,owner='',tracking=false;
   async function journey(action,values={}){
     const scope=owner;
@@ -41,10 +41,10 @@ window.Pocket=(()=>{
     return data;
   }
   function measure(final=false){
-    if(!tracking&&allowed&&owner&&selected&&!audio.paused&&Date.now()-lastPush>60000){
+    if(!tracking&&syncAllowed&&owner&&selected&&!audio.paused&&Date.now()-lastPush>60000){
       lastPush=Date.now();journey('status').catch(()=>{});
     }
-    if(!tracking||!selected||!allowed||profile?.searchScope!==owner||audio.seeking){previous=null;return;}
+    if(!tracking||!selected||!syncAllowed||profile?.searchScope!==owner||audio.seeking){previous=null;return;}
     const now=Date.now(),pos=audio.currentTime,rate=audio.playbackRate;
     if(previous&&previous.b===selected&&previous.part===part){
       const wall=now-previous.time,elapsed=(pos-previous.pos)*1000/previous.rate;
@@ -106,9 +106,10 @@ window.Pocket=(()=>{
     allowed=!!canManage&&!!window.CompanionShelf;
     for(const id of ['Find','Missing','Activity'])buttons[id].hidden=!allowed;
     buttons.Progress.hidden=allowed;
-    if(!allowed||owner!==profile?.searchScope){
+    syncAllowed=allowed||!!profile?.guest;
+    if(!syncAllowed||owner!==profile?.searchScope){
       document.querySelector('.pocketStats')?.close();
-      tracking=false;visit=previous=null;owner=allowed?profile?.searchScope:'';
+      tracking=false;visit=previous=null;owner=syncAllowed?profile?.searchScope:'';
       if(owner)journey('status').catch(()=>{});
     }
   }
@@ -225,8 +226,17 @@ window.Pocket=(()=>{
     }
     rail('Keep listening',listening.filter(b=>b!==hero).slice(0,10).map(book=>({book,reason:remaining(book)})));
     const shortcuts=text('div','','homeShortcuts');
-    if(allowed){
+    if(profile?.circle&&window.Friends){
+      const club=text('button',profile.guest?'Friends':'Manage friends');
+      club.onclick=()=>Friends.open();shortcuts.append(club);
+      if(location.hash==='#friends'){
+        history.replaceState(null,'','/');Friends.open();
+      }
+    }
+    if(syncAllowed){
       const stats=text('button','Statistics');stats.onclick=showStats;shortcuts.append(stats);
+    }
+    if(allowed){
       const health=text('button','Search health');health.onclick=()=>CompanionShelf.health();shortcuts.append(health);
     }
     const progressButton=text('button','In progress · '+listening.length);
@@ -237,7 +247,7 @@ window.Pocket=(()=>{
     const others=more.filter(p=>!p.last);
     rail(others.some(p=>p.rank)?'Picked for you':'From your shelf',others);
     rail('Recently finished',recent.filter(b=>b.done).slice(0,10).map(book=>({book,reason:book.author||'Finished'})));
-    if(!books.length)home.append(text('p','Your shelf is empty. Add books in Audiobookshelf, then refresh.'));
+    if(!books.length)home.append(text('p',profile?.guest?'Your host hasn’t shared any books yet.':'Your shelf is empty. Add books in Audiobookshelf, then refresh.'));
     const refresh=text('button','Refresh library','refreshHome');
     refresh.onclick=()=>library(null,null);home.append(refresh);
     home.querySelectorAll('.bookRail').forEach((s,i)=>s.scrollLeft=offsets[i]||0);
@@ -380,7 +390,7 @@ window.Pocket=(()=>{
   audio.addEventListener('playing',()=>{
     if(selected?.dnf&&!audio.paused&&starScope())journalChange(selected,'dnf',false);
   });
-  const starScope=()=>allowed&&profile?.searchScope===owner&&owner;
+  const starScope=()=>syncAllowed&&profile?.searchScope===owner&&owner;
   function starRecord(b){
     const raw=localStorage.getItem(ratingKey(b));
     const record=raw?JSON.parse(raw):0;

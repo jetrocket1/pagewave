@@ -12,7 +12,7 @@
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v13.1.0/Pagewave-13.1.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v13.1.0/Pagewave-13.1.0-Pi.tar.gz">Companion for Pi</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v13.2.0/Pagewave-13.2.0-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -56,6 +56,8 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**[v13.2.0 · Flip the cover to read](pi/README.md#read-while-listening)** · In Pi Companion, tap a cover marked **Read EPUB** to open the text while the audiobook plays. Browse sections, adjust the type and return to your last reading position on this device. Friends can read the attached EPUBs of tagged books.
 
 **[v13.1.0 · Listen away from home](docs/friends.md#listen-as-the-owner-away-from-home)** · Link a private browser from home, then pair your own apps for access to your library. Friends still see only shared titles. Windows puts Pagewave Server first in Connections and brings Series health and a quick series jump to both library views.
 

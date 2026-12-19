@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v12.3.0/Pagewave-12.3.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v12.4.0/Pagewave-12.4.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v12.3.0/Pagewave-12.3.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v12.4.0/Pagewave-12.4.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v12.3.0/Pagewave-12.3.0-Pi.tar.gz">Companion for Pi</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v12.4.0/Pagewave-12.4.0-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -43,7 +43,7 @@
 
 **Fire TV** · Install the same APK on an Android-based Fire TV running Fire OS 6 or later. Use the remote to browse, skip chapters and set a sleep timer. For Vega OS or a TV without Android, try the [browser player](docs/connect.md#pair-your-phone-or-tv) on your home network. [Fire TV installation](docs/firetv.md#fire-tv).
 
-Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v12.3.0) over the existing app to keep your downloads.
+Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v12.4.0) over the existing app to keep your downloads.
 
 ## Find a missing book
 
@@ -57,7 +57,9 @@ This optional workflow needs a configured Wizarrd server. Search and approval re
 
 ## What’s new in Pagewave
 
-**[v12.3.0 · Search reliability](docs/reliability.md#connection-history)** · See recent source checks, retry delays and transfers holding up VPN recovery. Recovery alerts now require a live response. Wizarrd users should install the [combined Pi update](docs/reliability.md#upgrade-an-existing-pi) for the server changes.
+**[v12.4.0 · Download readiness](docs/reliability.md#download-readiness)** · Review a recording or a whole series to see whether the Pi can take the download. Expand the status for details and a manual recheck. Install the [combined Pi update](docs/reliability.md#upgrade-an-existing-pi) for full checks.
+
+**[v12.3.0 · Search reliability](docs/reliability.md#connection-history)** · See recent source checks, retry delays and transfers holding up VPN recovery. Recovery alerts require a live response.
 
 **[v12.2.0 · A second place to look](docs/wizarrd.md#check-another-source)** · From an edition in Find a book, check the public audiobook shelf at I Am Going To Read or search its live listings. The optional lookup works independently of your usual recording sources and has no download controls.
 

@@ -82,6 +82,23 @@ With two or more eligible downloads, **Review all** shows the number and combine
 
 Choose **Review** for one title, check the size, then choose **Keep files** or **Remove duplicate**. The latter permanently removes the stopped qBittorrent entry and its staged files. Pagewave repeats the file checks, including SHA-256 for every file, before removal. The imported files and listening history stay in place. Refresh if a review expires or a response is interrupted. If the entry was removed but a file changed, inspect the remaining folder manually.
 
+## Download readiness
+
+In **Find a book** or **Missing books**, select a recording and choose **Review**. For a series, review your selection together. Open the status above the approval button to see more detail or choose **Recheck**. You can also select the indicator with a Fire TV remote.
+
+| Indicator | What to do |
+| --- | --- |
+| Grey · Checking | Wait for the Pi. Approval is disabled during the check. |
+| Green · Ready | Review the edition and approve when ready. The source has responded recently. |
+| Amber · Caution | Review the warning before deciding. The source may need a live check, the VPN reading may be unknown, or few slots may remain. Older Pi integrations provide limited checks. |
+| Red · Unavailable | Wait for a pause or a slot countdown, look in Activity for an existing request, or check the VPN, download client or free space. Approval stays disabled. |
+
+The **match score** describes the listing’s fit to the requested book. Check the narrator, format and edition separately. Green cannot guarantee the recording is complete or has active seeders.
+
+The Pi checks the download client, VPN reading, Prowlarr state, available slots, staging space and duplicate requests. A series needs space for the sum of the advertised sizes and enough slots on each source. Extraction and importing can require extra space. Approval checks run again on the Pi, one recording at a time. Other activity can change the result.
+
+During review, the apps refresh about every 20 seconds and at countdown boundaries. The Pi shares brief cached checks across devices. **Recheck** reads local status without submitting a new book search. A recovery notice in the open review or a verified source alert never sends a download automatically. Returning to green still requires approval.
+
 ## Connection history
 
 Open **Find a book → Search health → Connection history** on Windows, Android, Fire TV or iPhone Companion. The Pi keeps up to 80 recording outcomes from the last day in memory. The newest ten appear with UTC times. Restarting Wizarrd clears these events. The monitor separately keeps the last ten status changes on the Pi and shows up to six from the last day. Neither history includes queries, tracker links or credentials.
@@ -115,14 +132,14 @@ systemctl --user status pagewave-vpn-watch.timer
 
 ## Upgrade an existing Pi
 
-The v12.3.0 installer targets the single-owner Pagewave 10.7.0 Wizarrd overlay on pinned AudioBook Wizarrd 0.15.31, Docker Compose, the existing read-only Python module mounts and a paired Companion 12.2.0 service. It does not install a new download stack. Wait for transfers and imports to finish and pause playback. The combined update restarts only Wizarrd and Companion. Temporary sessions and searches can end.
+The v12.4.0 installer supports the single-owner Pagewave 10.7.0 or 12.3.0 Wizarrd overlay on pinned AudioBook Wizarrd 0.15.31, Docker Compose, the existing read-only Python module mounts and a paired Companion 12.2.0 or 12.3.0 service. Wait for transfers and imports to finish and pause playback. Run the combined installer before upgrading Companion separately. It restarts only Wizarrd and Companion. Temporary sessions and searches can end.
 
-1. Download the [v12.3.0 Wizarrd archive and checksum](https://github.com/jetrocket1/pagewave/releases/tag/v12.3.0) to a new private directory on the Pi. It includes the matching Companion under `companion/`. The smaller standalone Pi archive only updates Companion.
+1. Download the [v12.4.0 Wizarrd archive and checksum](https://github.com/jetrocket1/pagewave/releases/tag/v12.4.0) to a new private directory on the Pi. It includes the matching Companion under `companion/`. The smaller standalone Pi archive only updates Companion.
 2. For optional [series discovery](wizarrd.md#discovered-series), append `--discover` to the last command. This enables catalogue lookups and lets signed-in owner apps fill missing series metadata for exact matches. Omit the flag to keep discovery disabled on a fresh upgrade. As the normal Pi user, verify and extract the archive. Replace `PI_ADDRESS` with your Pi’s private IPv4 address.
 
 ```sh
-sha256sum -c Pagewave-12.3.0-Wizarrd.tar.gz.sha256 &&
-tar -xzf Pagewave-12.3.0-Wizarrd.tar.gz &&
+sha256sum -c Pagewave-12.4.0-Wizarrd.tar.gz.sha256 &&
+tar -xzf Pagewave-12.4.0-Wizarrd.tar.gz &&
 python3 -B upgrade.py --companion companion --ip PI_ADDRESS
 ```
 

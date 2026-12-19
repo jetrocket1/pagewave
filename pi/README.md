@@ -10,7 +10,7 @@ Open **Library → Genres** to browse your Audiobookshelf genres. The paired own
 
 ## Pagewave Friends
 
-For invite-only listening, use the [Friends setup guide](https://github.com/jetrocket1/pagewave/blob/v13.0.0/docs/friends.md). The optional listener binds to loopback on port 46329. Keep the home service on port 46328 private.
+For invite-only listening, use the [Friends setup guide](https://github.com/jetrocket1/pagewave/blob/v13.0.1/docs/friends.md). The optional listener binds to loopback on port 46329. Keep the home service on port 46328 private.
 
 ## Search health
 
@@ -30,12 +30,12 @@ Version 10 keeps up to seven daily snapshots of Pagewave listening history, rati
 
 Use a Raspberry Pi running Linux with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-13.0.0-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v13.0.0) and put them in a fresh directory on the Pi.
+1. Get the **Pagewave-13.0.1-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v13.0.1) and put them in a fresh directory on the Pi.
 2. In that directory run these commands as your normal user. Replace the example IP with the Pi's home network address.
 
 ```sh
-sha256sum -c Pagewave-13.0.0-Pi.tar.gz.sha256
-tar -xzf Pagewave-13.0.0-Pi.tar.gz
+sha256sum -c Pagewave-13.0.1-Pi.tar.gz.sha256
+tar -xzf Pagewave-13.0.1-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
@@ -68,7 +68,7 @@ The outer times show your position and the length of the book. The centre estima
 
 ## Update an existing Pi
 
-Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **13.0.0**. The Windows and Android installers are separate.
+Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **13.0.1**. The Windows and Android installers are separate.
 
 ## Open on iPhone
 

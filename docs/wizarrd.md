@@ -31,9 +31,13 @@ Use the filter to narrow existing gaps. **Upcoming** lists announcements. **Acti
 
 ## Check another source
 
-Use the [combined Pi upgrade](reliability.md#upgrade-an-existing-pi) for v13.0.0. Update your apps and reopen Companion.
+Use the [combined Pi upgrade](reliability.md#upgrade-an-existing-pi) for v13.0.1. Update your apps and reopen Companion.
 
 ## Series health
+
+Open **Missing books** on a paired owner device. Choose **Refresh** after changing a series or importing a book. The list combines monitored titles with known catalogue entries for your saved series. A number gap alone cannot identify an edition. If the catalogue has no matching title yet, the gap stays in Series health. Future releases appear under **Upcoming**.
+
+For a series labelled **Not monitored**, use **Search** beside a title to review recordings. Opening the list leaves monitoring, download approvals and imports unchanged. When two reading orders share an edition, search by either series name to find the same result. Update both the app and the [combined Pi integration](reliability.md#upgrade-an-existing-pi) to use this view.
 
 This feature uses the owner account on a paired home Pi with series discovery enabled. The Windows and Android apps use the same trusted Companion connection as shared statistics and genre tags. Keep the home service private. Guest and Friends sessions cannot use this dashboard.
 

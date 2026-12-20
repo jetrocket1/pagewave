@@ -297,7 +297,10 @@ On a configured home network, copy files to the private **Pagewave Inbox** share
 3. At home, open **Find a book → Smart Inbox** as the owner. On Windows and Companion you can also use the owner settings shortcut. Select **Refresh** for the latest state. The apps show in-app updates while active.
 4. **Review match** lets you edit the title, author, narrator, series and number before choosing **Approve import**. Split or dramatised editions need review. Use a distinct title for each part and decimal volumes such as 3.1 and 3.2. Approval creates a shared copy after the final checks.
 5. **Check files** means the item is held. Inspect the tracks, possible duplicates, permissions or available space, then select **Recheck**. **Dismiss** hides an entry and keeps its files. A changed copy must pass the checks again.
-6. **Imported** means a copy was placed in the library. Allow Audiobookshelf to scan, then refresh Pagewave. If necessary, run an Audiobookshelf scan. The Inbox retains the originals, which use additional disk space. After verifying playback and backups you can remove your copies from the Inbox.
+6. **Imported** means a copy was placed in the library. Allow Audiobookshelf to scan, then refresh Pagewave. If necessary, run an Audiobookshelf scan. The originals stay in the Inbox.
+7. As soon as Audiobookshelf lists the expected files and the Pi verifies both copies against the import record, **Review cleanup** appears. There is no waiting period for Inbox originals. The download cleanup delay still applies to downloads.
+8. Select **Review cleanup** beside one import, or use the button at the top for up to 20 ready imports. Check the destination, file count and size. Expand the file list on Windows or Companion. Choose **Keep originals** to cancel, or **Remove originals** to permanently delete the listed files. Check your backups first.
+9. The Pi rechecks each approved import before removal. Refresh to see the result. Unrelated files, folders and library copies stay in place. If an import changes or a check fails, review the status before taking further action. An interrupted batch can finish only partly. Check any remaining originals and private staging files. Never assume every item was removed.
 
 New audio goes under **Author / Series / Number - Title** or **Author / Title**. Automatic matching requires embedded title information, a matching author, a unique matching edition by narrator or edition ID, and close duration. A filename alone needs review. Description, genre and cover availability varies by catalogue. Matching can send titles, authors and edition IDs to the configured catalogue and request cover art. It does not request audio downloads or turn on series monitoring.
 
@@ -306,6 +309,8 @@ Drop an unencrypted EPUB with a matching title and single author for an existing
 ### Enable the optional worker
 
 Use the [combined upgrade](reliability.md#upgrade-an-existing-pi) first. Install on the same Linux host as the paired single-owner integration. Use the service account with access to the local Audiobookshelf database, library files and Wizarrd data. Install FFmpeg and FFprobe. Start with an empty private directory outside the scanned library on the same volume. Only expose the Inbox to the owner on the LAN. Keep the staging directory, settings and databases private.
+
+Upgrading from v14.9.0? After the combined upgrade, rerun the worker installer below with your existing paths. Keep the same queue and share. Earlier imports can qualify if the worker still has their records and both copies are intact.
 
 From the extracted combined package, substitute the actual host paths. The prefix is the path inside the Audiobookshelf container.
 

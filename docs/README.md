@@ -2,7 +2,7 @@
 
 [Back to Pagewave](../README.md) · [Release history](https://github.com/jetrocket1/pagewave/releases) · [Report a problem](https://github.com/jetrocket1/pagewave/issues)
 
-[Invite friends, manage requests and run a private book club](friends.md)
+[Invite friends](friends.md#choose-books-and-invite-listeners) · [Share tagged books or a whole library](friends.md#library-sharing) · [Manage listener access](friends.md#manage-a-listener) · [Requests and clubs](friends.md#listen-with-friends)
 
 ## Choose where to listen
 
@@ -13,6 +13,8 @@
 | Android phone | [Install the APK](firetv.md#install-on-a-phone) · [Sign in](firetv.md#listen) · [Save an offline copy](firetv.md#offline-listening-on-a-phone) | Your server when streaming directly. Offline copies can play disconnected. |
 | Fire TV | [Install on Fire TV](firetv.md#fire-tv) · [Remote navigation](firetv.md#fire-tv-navigation) · [Cinema and bedtime](firetv.md#cinema-and-bedtime) | Your server when streaming directly |
 | Browser or phone paired to Windows | [Pair a device](connect.md#pair-your-phone-or-tv) · [Manage listeners](connect.md#choose-listeners) · [Fix pairing](connect.md#if-it-wont-connect) | Windows with Pagewave Connect sharing |
+
+**Listening with friends?** Use your own invitation and sign in to **Pagewave Server** with the host’s domain. Each account has independent playback, even when two people listen to the same book. [Connect in the app](friends.md#connect-in-the-app).
 
 **Which login?** A six-digit code pairs a device to a running Windows library. The Pi Companion asks for your Audiobookshelf account. For cross-device progress, use the same Audiobookshelf account everywhere, pause and let the first device save before switching.
 

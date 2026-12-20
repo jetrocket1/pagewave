@@ -39,11 +39,16 @@ Open an audiobook in the full player. If Audiobookshelf lists an EPUB as the boo
 - For a correction, navigate to the page you hear and tap **Follow audio → Sync this page** when the narration reaches its first line. Use **Following → Reset correction** to remove the alignment, or **Following → Read manually** to stop automatic turns.
 - Use **A−** and **A+** to adjust the type. Tap **Cover** to flip back. The browser saves your manual place, text size, following preference and latest correction locally per account and edition. An older saved scrolling place opens in manual mode.
 - If the control is missing, check the attachment in Audiobookshelf and reopen the book. Companion reads unencrypted text EPUBs up to 32 MiB with additional limits on expanded text and section size. It skips illustrations, scripts and publisher styling. An unsupported file leaves playback available.
-- Friends can read the text of attached EPUBs on books tagged **Pagewave Friends**. Only tag books whose audio and text you intend to share. Removing a tag stops new section requests. Previously delivered text may remain on the device.
+- By default, friends can read attached EPUBs on books tagged **Pagewave Friends**. Removing the tag stops new section requests in this mode. Previously delivered text may remain on the device.
+- If **Manage friends** shows whole-library sharing, invited listeners get all current and future audiobooks in the selected Audiobookshelf library, including explicit titles and attached EPUBs. Removing a tag has no effect on access in this mode. New accounts start with separate listening history and stream limits. Each listener should sign in with their own username.
 
 ## Pagewave Friends
 
-For invite-only listening, use the [Friends setup guide](https://github.com/jetrocket1/pagewave/blob/v14.7.0/docs/friends.md). The optional listener binds to loopback on port 46329. Keep the home service on port 46328 private.
+**Upgrading keeps your current sharing mode.** Open **Settings → Manage friends** at home. The message above the invitation form tells you whether you share tagged books or one whole audiobook library. In whole-library mode, new books appear after Audiobookshelf scans them. Refresh the library on each device. Each listener should use a separate account, even when playing the same title.
+
+See [library sharing and setup](https://github.com/jetrocket1/pagewave/blob/v14.7.1/docs/friends.md#library-sharing) before changing access. A host must configure both Companion and Audiobookshelf. Upgrading the Pi alone does not expand anyone’s access.
+
+For invite-only listening, use the [Friends setup guide](https://github.com/jetrocket1/pagewave/blob/v14.7.1/docs/friends.md). The optional listener binds to loopback on port 46329. Keep the home service on port 46328 private.
 
 ## Owner settings
 
@@ -75,12 +80,12 @@ Version 10 keeps up to seven daily snapshots of Pagewave listening history, rati
 
 Use a Raspberry Pi running Linux with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-14.7.0-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v14.7.0) and put them in a fresh directory on the Pi.
+1. Get the **Pagewave-14.7.1-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v14.7.1) and put them in a fresh directory on the Pi.
 2. In that directory run these commands as your normal user. Replace the example IP with the Pi's home network address.
 
 ```sh
-sha256sum -c Pagewave-14.7.0-Pi.tar.gz.sha256
-tar -xzf Pagewave-14.7.0-Pi.tar.gz
+sha256sum -c Pagewave-14.7.1-Pi.tar.gz.sha256
+tar -xzf Pagewave-14.7.1-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
@@ -113,7 +118,7 @@ The outer times show your position and the length of the book. The centre estima
 
 ## Update an existing Pi
 
-Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **14.7.0**. The Windows and Android installers are separate.
+Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **14.7.1**. The Windows and Android installers are separate.
 
 ## Open on iPhone
 

@@ -2,9 +2,11 @@
 
 Invite a few people to listen to titles you have permission to share. Windows, Android and Fire TV stream the shared library directly in their native players. The Friends website handles invitations, requests, shared shelves, social activity and clubs. Safari can add it to the iPhone Home Screen. A listener uses the same individual Audiobookshelf account across browsers. Your PC can stay off.
 
+[Library sharing](#library-sharing) · [Send an invitation](#choose-books-and-invite-listeners) · [Connect a device](#connect-in-the-app) · [Manage a listener](#manage-a-listener)
+
 ## Prepare on the Pi
 
-1. Install [Pi Companion v12.1](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
+1. Install [Pi Companion v14.7.1](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
 2. Pick a dedicated hostname such as `listen.example.org`. Keep the home Companion address and all administration services private.
 3. As the same Pi user who runs Companion, create the optional host file. Replace the example with just your lower-case domain. Wait for playback to finish before restarting.
 
@@ -16,7 +18,7 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 14.6.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 14.7.1. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
 
 ## Dynamic home IP with Porkbun
 
@@ -44,6 +46,54 @@ For a direct route, point only the listen DNS record at your reachable address. 
 
 Before inviting anyone, test from a different network. Verify a valid certificate, the private library sign-in screen, a denied unsigned request to `/profiles`, and an inaccessible owner dashboard. Test with a restricted listener and a sample book first. If you see a home-network trust checkbox, stop and correct the proxy target.
 
+## Library sharing
+
+Open **Settings → Manage friends** on home Companion. Read the message above the invitation form to check the sharing mode. Both modes require an invitation. Installing v14.7.1 preserves the current mode.
+
+| What happens | Tagged books (default) | Whole library (opt-in) |
+| --- | --- | --- |
+| Which books appear? | Books with the exact **Pagewave Friends** tag that the listener can access | All playable audiobooks in one selected Audiobookshelf library, including explicit titles |
+| What happens after a scan? | Add the tag to share a new book | New books appear automatically. Refresh the library to see them. |
+| Can friends read attached EPUBs? | Yes, if the listener has EPUB access | Yes by default on new invitations, including Guest. The host can change this per listener. |
+| How do I withdraw a book? | Remove its sharing tag | Removing the tag has no effect. Move it out of the shared library and rescan, or limit individual listeners to an allowed selection. |
+
+**Share only audio and text you can distribute to your listeners.** Check the full catalogue before opting in. Future imports to that library also become visible. Personal shelves, listening positions and stream limits stay separate. Friends do not gain offline downloads, editing or server administration.
+
+### Set up whole-library sharing
+
+This is a server configuration in v14.7.1. **Manage friends** displays the mode and lets you edit individual access. There is no switch in the invitation form.
+
+1. Back up the Companion settings and profile databases and record existing Audiobookshelf user permissions. Pause playback and finish pending requests. On the Pi, stop Companion with `systemctl --user stop pagewave-companion.service`.
+2. Identify the selected audiobook library’s ID in Audiobookshelf. For each participating friend, keep the same **User** account. Allow only that library, all tags and explicit content. Clear selected tags and tag exclusions. Leave downloads, uploads, updates, deletion and e-reader creation disabled. Never grant administrator rights. Direct Audiobookshelf access observes its own permissions, so keep that service private.
+3. As the Pi user who installed Companion, run the following in the installed Companion directory. Replace `LIBRARY_ID` with the selected library ID. This records the owner and library for the standard installation. It does not edit user accounts or change existing listener filters.
+
+```sh
+cd "$(systemctl --user show -p WorkingDirectory --value pagewave-companion.service)" &&
+python3 -B - 'LIBRARY_ID' <<'PY'
+from pathlib import Path
+import sqlite3, sys
+import circle, missing
+library = sys.argv[1]
+bridge = missing.configured()
+if library == 'LIBRARY_ID' or not bridge:
+    raise SystemExit('Check the library ID and owner integration.')
+circle.library_access(library)
+path = Path.home() / '.local/share/pagewave-companion/statistics-sessions-46328-13378/circle.sqlite3'
+with sqlite3.connect(path.as_uri() + '?mode=rw', uri=True) as db:
+    db.execute("INSERT INTO controls(key,val) VALUES('friendsLibrary',?)", (bridge.owner + ':' + library,))
+db.close()
+PY
+```
+
+4. Start Companion with `systemctl --user start pagewave-companion.service`. Check the version and the message in **Manage friends**. Under **Listeners**, review each account’s filters and **Read attached EPUBs** setting. To give a listener the whole collection, turn off their book filter and enable EPUBs. Keep suspended and revoked accounts closed.
+5. Use a separate listener account to check an untagged book, an attached EPUB and a newly scanned title. Existing listeners can refresh or sign back in with the same account. If sign-in fails, check that the Audiobookshelf permissions match the configured mode and that the invitation is active.
+
+The setup command expects an initialized Friends server in tagged mode. It refuses to replace an existing selection. To revert, stop Companion, restore the prior Audiobookshelf permissions, remove only the `friendsLibrary` setting from the `controls` table and restart Companion. Review any invitations issued in whole-library mode before restoring access.
+
+### Listen to the same book together
+
+Use a different login for each person. Each account has its own audio stream and saved position. If one person seeks or pauses, the other keeps listening. The **Friend** limit of one stream applies to a single account. If a device asks to take over playback, check whether both devices are signed in as the same person.
+
 ## Friends in v14
 
 Upgrade **Pi Companion first**, then reopen the website and update the Windows and Android / Fire TV apps. Use the home Companion on a trusted network to manage the server. Keep both the home interface and Audiobookshelf private.
@@ -58,7 +108,7 @@ Open **Settings → Manage friends → Listeners**. Existing accounts start with
 | Friend | 3 | 1 | Yes | 5 | None |
 | Guest | 1 | 1 | No | 0 | 7 days |
 
-- The **Pagewave Friends** tag remains mandatory. A restricted listener sees tagged books matching any of their allowed books, series, authors or genres. An empty restricted list shares nothing. Collections organise books within those permissions.
+- In either [sharing mode](#library-sharing), a restricted listener sees only shared books matching an allowed book, series, author or genre. An empty restricted list shares nothing. Collections organise books within those permissions. The Guest preset starts with EPUBs enabled in whole-library mode.
 - A browser and an installed app can each use a session on the same device. At the stream limit the listener can choose to transfer playback. Two listeners with separate logins can play the same title independently.
 - **Settings → Server dashboard** shows connected listener sessions, recent sign-in events, active titles, playback progress and estimated outgoing audio traffic. Buffering can count as a stream. After a lost connection an entry can take about 45 seconds to clear. Previously buffered audio may still play.
 - Disconnect a single session or suspend an account to block further access. Emergency lockdown closes remote sessions. Use the home dashboard to reopen access.
@@ -71,13 +121,17 @@ Use **Requests** to suggest a book or vote for an existing suggestion. Matching 
 
 ## Choose books and invite listeners
 
-1. In Audiobookshelf edit a book and add the exact tag **Pagewave Friends**. Titles without this tag stay outside the shared library. Only tag editions whose audio and attached EPUB text you can share. Starting with Pi Companion v13.2.0, friends can tap **Read EPUB** on the cover in the web player. See [Read while listening](../pi/README.md#read-while-listening) for automatic page turns and manual sync. For a shared EPUB on Windows, Android or Fire TV, start the same book first, then choose **Read EPUB → Follow audio**. This follows completed [CavaAlign timings](../pi/README.md#local-narration-timing). The server checks the tag again for every section. Removing the tag stops new requests, but listeners can retain previously delivered audio and text.
+1. Check your [sharing mode](#library-sharing). In tagged mode, edit a book in Audiobookshelf and add the exact tag **Pagewave Friends**. In whole-library mode, scan the selected library and check the titles before inviting anyone.
 2. Sign in to the home Companion as the configured owner. Choose **Settings → Manage friends** using the cog at the top right. Windows offers **Settings → Connections → Home services → Manage friends**. On Android or Fire TV choose **Settings → Home services → Manage friends**. These links open your local Companion without sending your password or session in the link.
-3. Enter a new username, choose whether to allow catalogue requests and group sharing, then select **Create account & invite**. Confirm the username. Pagewave creates an active Audiobookshelf User restricted to the sharing tag, with downloads, uploads, edits, deletions, e-reader creation and explicit content disabled. You can also select **Choose an account** for an existing restricted user.
+3. Enter a new username, choose whether to allow catalogue requests and group sharing, then select **Create account & invite**. Confirm the username. Pagewave creates an Audiobookshelf User with the configured sharing scope. New accounts have explicit content disabled in tagged mode and enabled in whole-library mode. Downloads, uploads, edits, deletions and e-reader creation stay disabled. You can also select **Choose an account** for an existing restricted user.
 4. For new accounts, send the private link only. It gives whoever opens it the ability to set the password once within 24 hours. Copy it on your trusted home network because home Companion uses unencrypted HTTP. If a link is lost, choose **New password setup link** on the pending listener. The previous link stops working.
 5. On the HTTPS Friends site, the username is already filled in. The listener chooses and confirms a password (at least 12 characters, up to 72 UTF-8 bytes), then selects **Accept invitation**. The host never sees the chosen password in Pagewave. On a private browser, choose **Keep me signed in** for up to 30 days. Temporary browser sessions end when Companion restarts.
 
 Invitations sent before v14.4.0 and invitations for existing Audiobookshelf accounts still use the existing username and password. If a new account creation is interrupted, check **Listeners** and Audiobookshelf before retrying.
+
+### Read a shared EPUB
+
+With EPUB permission, tap **Read EPUB** on the cover in the web player. See [Read while listening](../pi/README.md#read-while-listening) for automatic page turns and manual sync. On Windows, Android or Fire TV, start the same book first, then choose **Read EPUB → Follow audio**. This follows completed [CavaAlign timings](../pi/README.md#local-narration-timing). Companion checks access on each section request. Previously delivered audio and text can remain on the device.
 
 ## Manage a listener
 
@@ -110,7 +164,7 @@ Use the same domain as your invitation. The native clients require working HTTPS
 - **Windows** · In Settings → Connections choose **Pagewave Server**, enter the domain, username and password, then connect. Windows uses one synced server at a time. An existing Audiobookshelf connection stays in place. The browser option remains available for a second library. Only the main Windows profile syncs.
 - **Android and Fire TV** · Choose **Pagewave Server** on the source screen. Enter the domain. Sign in with your username and password or tick **Use a one-time device code**. In your phone browser, open the Friends website, sign in and select **Friends → More → Devices → Get pairing code**. Enter your password there. Type the eight digits into the app within five minutes. Generating a new code cancels the previous one. Never send the code to someone else.
 - **iPhone** · Continue using Safari or the Home Screen app. Use the same listener account for a shared position.
-- **Playback and sync** · Stream tagged titles, use chapters and sync positions, ratings and notes. Statistics are optional. Shared audio is streaming only. Offline downloads and re-sharing through Pagewave Connect are disabled. Open Friends in the app for shelves, requests and clubs.
+- **Playback and sync** · Stream shared titles, use chapters and sync positions, ratings and notes. Statistics are optional. Shared audio is streaming only. Offline downloads and re-sharing through Pagewave Connect are disabled. Open Friends in the app for shelves, requests and clubs.
 
 ## My profile
 
@@ -131,30 +185,30 @@ Tap **Listen** to open the current player. If you closed it, Listen opens your m
 - **Shelves** are private. Select a shared title and enter a shelf name to save it. Choose Listen to open its player. Home uses that listener's own progress and recommendations. Ratings, bookmarks and notes use the listener's profile.
 - **Requests** accepts a title and author. Optional searches send your query to the Audible catalogue via Wizarrd. Friends can request a book or vote for it. Only the host can approve it.
 - **Activity** shows deliberately posted recommendations, reviews and updates to members with sharing enabled. Keep these spoiler-free. Use Remove to retract a post.
-- **Clubs** are created by the host for named members and one tagged title. Choose a minimum progress percentage for each message. The server withholds it until the reader reaches that point in Audiobookshelf. Seeking forward or marking a book complete can reveal later messages.
+- **Clubs** are created by the host for named members and one shared title. Choose a minimum progress percentage for each message. The server withholds it until the reader reaches that point in Audiobookshelf. Seeking forward or marking a book complete can reveal later messages.
 - **Challenge** is voluntary. Enable personal statistics on Home and join to share a display name and total listening minutes for the current UTC month, including previously recorded time that month. The goal defaults to 600 minutes. Leaving hides your score. Membership resets monthly.
 
 ## Fulfilling a request
 
-Hosts with Wizarrd should install the [combined v14.6.0 Pi update](reliability.md#upgrade-an-existing-pi) first. Sign in to home Companion with the owner account. That account needs permission to edit book tags in Audiobookshelf. Existing requests stay manual until you choose an action.
+Hosts with Wizarrd should install the [combined v14.6.0 Pi update](reliability.md#upgrade-an-existing-pi) first. Sign in to home Companion with the owner account. In tagged mode that account needs permission to edit book tags in Audiobookshelf. Existing requests stay manual until you choose an action.
 
 1. Tap the **bell** in home Companion or open **Manage friends → Requests**. Windows owners with a connected home Companion account can open a request from the notification centre. This opens the private home page, which may ask you to sign in.
 2. Choose **Approve & fulfil** only for recordings you can download and share. Torrents can upload while downloading. Confirm once for this request. The Pi searches the catalogue and your enabled recording sources. A single exact title and author match must have narrator and runtime information. The recording must have narrator evidence, a strong score of at least 85, a seeder and no edition warnings.
-3. The Pi tracks that transfer, verifies the recording before import and waits for Audiobookshelf to index it. It checks the edition and requester’s permissions, keeps existing tags and adds **Pagewave Friends**. This makes the book available to **all eligible friends**. Each listener’s restrictions still apply.
+3. The Pi tracks that transfer, verifies the recording before import and waits for Audiobookshelf to index it. It checks the edition and requester’s permissions. Tagged mode adds **Pagewave Friends** alongside existing tags. Whole-library mode checks that the import landed in the selected library and leaves tags alone. This makes the book available to **all eligible friends**. Each listener’s restrictions still apply.
 4. Requesters and voters with access can open the **bell → Inbox** in Companion to listen. These are in-app alerts. Keep the app open or return to it to check for updates.
 
 Use **Refresh requests** for the latest status. If asked, sign in again at home to finish sharing. A partial search, duplicate, uncertain edition or missing receipt can leave a request in **Needs review**. Check **Activity** and Audiobookshelf before starting another transfer. Pagewave never repeats an uncertain submission automatically.
 
-For full manual control, choose **Approve manually**. Find the recording, review the download and import, and add the share tag yourself. Select the shared copy and choose **Mark available** when it is ready.
+For full manual control, choose **Approve manually**. Find the recording, review the download and import, and add the share tag only in tagged mode. Select the shared copy and choose **Mark available** when it is ready.
 
 ## Manage access and data
 
-Change permissions or revoke a listener under **Manage friends**. Revocation blocks further browser and native Friends requests and stops ongoing media delivery at the next periodic check. Already buffered audio may still play. Remove the tag to withdraw a book. Disable the separate Audiobookshelf account there too if it is no longer needed. Revocation retains previous posts, club membership and profile data for that account.
+Change permissions or revoke a listener under **Manage friends**. Revocation blocks further browser and native Friends requests and stops ongoing media delivery at the next periodic check. Already buffered audio may still play. To withdraw a book, follow the instructions for your [sharing mode](#library-sharing). Disable the separate Audiobookshelf account there too if it is no longer needed. Revocation retains previous posts, club membership and profile data for that account.
 
 Native device sessions last up to 30 days. The Pi keeps device session digests and Audiobookshelf refresh grants separate from browser sessions and profile backups. The Pi stores membership, invitation digests, shelves, requests, posts and challenges in `circle.sqlite3` beside Companion's profile databases. Daily snapshots keep seven copies and exclude raw invitation links, login credentials and audio. Protect these files as private. To disable remote listening, withdraw the HTTPS route, rename the host file and restart Companion.
 
 ## Verify changes locally
 
-Run `python -B tests/friends.py`. Add `--ui` with Node, Playwright WebKit, Edge (Chromium outside Windows) and OpenSSL installed to exercise both the owner and invited browser using a temporary local TLS server. Add `--android` after running `firetv/build.ps1 -Test` with the JDK on PATH. On Windows, add `--windows` after `build.ps1 -Test`. These checks use local test accounts.
+In a development checkout, run `python -B tests/friends.py` for tagged sharing and `python -B tests/friends.py --whole-library` for simultaneous streams, independent positions, EPUB access and future additions. Add `--ui` with Node, Playwright WebKit, Edge (Chromium outside Windows) and OpenSSL installed to exercise both the owner and invited browser using a temporary local TLS server. Add `--android` after running `firetv/build.ps1 -Test` with the JDK on PATH. On Windows, add `--windows` after `build.ps1 -Test`. These checks use local test accounts.
 
 The Windows WebKit media process can reject the temporary test certificate before requesting audio. The test reports that specific TLS limitation separately. It also checks authenticated audio ranges and signed-out rejection. Edge exercises the full Friends stream, and `python -B tests/pi_test.py --webkit` exercises playback and read-along in WebKit over loopback HTTP. For a device check, use Safari with the real HTTPS address, play and skip in both directions, pause, then reopen Listen.

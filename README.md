@@ -12,7 +12,7 @@
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v14.7.0/Pagewave-14.7.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v14.7.0/Pagewave-14.7.0-Pi.tar.gz">Companion for Pi</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v14.7.1/Pagewave-14.7.1-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -57,6 +57,8 @@ This optional workflow needs a configured Wizarrd server. Search and approval re
 
 ## What’s new in Pagewave
 
+**[v14.7.1 · Share a whole audiobook library](docs/friends.md#library-sharing)** · Hosts can opt in to sharing one Audiobookshelf library with invited friends. New audiobooks appear after a scan, including explicit titles and attached EPUBs. Two friends can stream the same book and keep their own places. This update is for Pi Companion only. Existing servers keep tag-based sharing unless the host changes it.
+
 **[v14.7.0 · Background searches](docs/wizarrd.md#background-searches)** · If an individual search takes more than 20 seconds, keep browsing. Open **Find a book → Background searches** to see early matches and return to the results when they’re ready. Available on Windows, iPhone Companion, Android and Fire TV.
 
 **[v14.6.0 · Friends requests](docs/friends.md#fulfilling-a-request)** · See pending requests in the Windows notification centre or tap the bell in home Companion. Choose **Approve & fulfil** for a verified match or handle it manually. Eligible requesters get an inbox alert when the book is ready. Hosts using Wizarrd need the [combined Pi upgrade](docs/reliability.md#upgrade-an-existing-pi).
@@ -83,7 +85,7 @@ This optional workflow needs a configured Wizarrd server. Search and approval re
 
 **[v13.3.0 · Find an EPUB](docs/wizarrd.md#epub-discovery)** · On your home network, open **Find a book → EPUBs** to search by title or author, review matches and preview the text before import. [Trusted owner devices](docs/friends.md#listen-as-the-owner-away-from-home) can sign back in with a password after a session expires.
 
-**[v13.2.0 · Flip the cover to read](pi/README.md#read-while-listening)** · In Pi Companion, tap a cover marked **Read EPUB** to open the text while the audiobook plays. Browse sections, adjust the type and return to your last reading position on this device. Friends can read the attached EPUBs of tagged books.
+**[v13.2.0 · Flip the cover to read](pi/README.md#read-while-listening)** · In Pi Companion, tap a cover marked **Read EPUB** to open the text while the audiobook plays. Browse sections, adjust the type and return to your last reading position on this device. Friends with EPUB access can read attachments on shared books.
 
 **[v13.1.0 · Listen away from home](docs/friends.md#listen-as-the-owner-away-from-home)** · Link a private browser from home, then pair your own apps for access to your library. Friends still see only shared titles. Windows puts Pagewave Server first in Connections and brings Series health and a quick series jump to both library views.
 
@@ -109,7 +111,7 @@ This optional workflow needs a configured Wizarrd server. Search and approval re
 
 **[v12.1.0 · Native Pagewave Server](docs/friends.md#connect-in-the-app)** · Accept an invitation once, then stream directly in Windows, Android or Fire TV. Hosts can choose a username while inviting someone. Sign in with a password or use a five-minute pairing code on Android and Fire TV.
 
-**[v12.0.0 · Pagewave Friends](docs/friends.md)** · Invite a small group to a tagged library via a private HTTPS site. Each listener gets personal progress and shelves. Review requests, recommend books, chat in progress-gated clubs and join a monthly listening challenge. The optional Friends service starts disabled. Use the browser for group activity, requests and host administration.
+**[v12.0.0 · Pagewave Friends](docs/friends.md)** · Invite a small group to a shared library via a private HTTPS site. Each listener gets personal progress and shelves. Review requests, recommend books, chat in progress-gated clubs and join a monthly listening challenge. The optional Friends service starts disabled. Use the browser for group activity, requests and host administration.
 
 **[v10.7.0 · Series discovery](docs/wizarrd.md#discovered-series)** · See which volumes you own, search the missing ones and choose whether to monitor future releases. The optional Pi check covers existing books and new arrivals.
 

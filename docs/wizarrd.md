@@ -288,6 +288,39 @@ If Prowlarr blocks a request before it reaches the download client, Pagewave say
 
 Update the [Wizarrd integration](../pi/wizarrd/README.md#download-allowance-upgrade) and your apps to v9.4.0. Existing approval permissions still apply.
 
+## Smart Inbox
+
+On a configured home network, copy files to the private **Pagewave Inbox** share. Only add books you want to put in the library. Its existing sharing rules apply, including access for invited listeners on whole-library servers.
+
+1. Drop a complete MP3, M4B, M4A, WAV, FLAC, Ogg or Opus recording at the share root. For a multi-track book, copy one folder per recording with track numbers starting at 1. Keep separate parts and editions in separate folders. Extract archives first.
+2. Leave at least two minutes after the copy finishes. The Pi checks one item at a time, decodes the recording and compares metadata and runtime. The first book in a large batch may take several minutes. The PC can be off.
+3. At home, open **Find a book → Smart Inbox** as the owner. On Windows and Companion you can also use the owner settings shortcut. Select **Refresh** for the latest state. The apps show in-app updates while active.
+4. **Review match** lets you edit the title, author, narrator, series and number before choosing **Approve import**. Split or dramatised editions need review. Use a distinct title for each part and decimal volumes such as 3.1 and 3.2. Approval creates a shared copy after the final checks.
+5. **Check files** means the item is held. Inspect the tracks, possible duplicates, permissions or available space, then select **Recheck**. **Dismiss** hides an entry and keeps its files. A changed copy must pass the checks again.
+6. **Imported** means a copy was placed in the library. Allow Audiobookshelf to scan, then refresh Pagewave. If necessary, run an Audiobookshelf scan. The Inbox retains the originals, which use additional disk space. After verifying playback and backups you can remove your copies from the Inbox.
+
+New audio goes under **Author / Series / Number - Title** or **Author / Title**. Automatic matching requires embedded title information, a matching author, a unique matching edition by narrator or edition ID, and close duration. A filename alone needs review. Description, genre and cover availability varies by catalogue. Matching can send titles, authors and edition IDs to the configured catalogue and request cover art. It does not request audio downloads or turn on series monitoring.
+
+Drop an unencrypted EPUB with a matching title and single author for an existing audiobook in its own folder. The worker requires one unambiguous match and no existing ebook. If the audio was just imported, wait for the library scan and recheck the EPUB. The optional alignment service picks up eligible pairs on its normal schedule.
+
+### Enable the optional worker
+
+Use the [combined upgrade](reliability.md#upgrade-an-existing-pi) first. Install on the same Linux host as the paired single-owner integration. Use the service account with access to the local Audiobookshelf database, library files and Wizarrd data. Install FFmpeg and FFprobe. Start with an empty private directory outside the scanned library on the same volume. Only expose the Inbox to the owner on the LAN. Keep the staging directory, settings and databases private.
+
+From the extracted combined package, substitute the actual host paths. The prefix is the path inside the Audiobookshelf container.
+
+```sh
+python3 -B install_inbox.py \
+  --inbox "/srv/media/Pagewave Inbox" \
+  --library /srv/media/audiobooks \
+  --prefix /audiobooks \
+  --database /srv/abs/config/absdatabase.sqlite \
+  --data /srv/wizarrd/data
+```
+
+Check with `systemctl --user status pagewave-inbox.service`. To pause the worker after it finishes an item, use `systemctl --user disable --now pagewave-inbox.service`. A restart sends interrupted work to review. Back up the private `pagewave-inbox` directory under Wizarrd data as well as the media. The worker does not create a network share.
+
+
 ## Source recovery
 
 A source can be paused with downloads left. The allowance counts downloads in a rolling window. Prowlarr separately pauses failing sources so they have time to recover. A three-hour pause alone does not tell you why the connection failed.

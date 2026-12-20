@@ -16,7 +16,7 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 14.5.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 14.6.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
 
 ## Dynamic home IP with Porkbun
 
@@ -129,10 +129,23 @@ Tap **Listen** to open the current player. If you closed it, Listen opens your m
 ## Listening together
 
 - **Shelves** are private. Select a shared title and enter a shelf name to save it. Choose Listen to open its player. Home uses that listener's own progress and recommendations. Ratings, bookmarks and notes use the listener's profile.
-- **Requests** supports title and author entry. Optional searches send a query to the Audible catalogue via Wizarrd. The host reviews requests and can open Find a book with the title. Approval records the decision only. Downloads, imports and adding the share tag are separate owner actions. Mark the request available once the listener can play it.
+- **Requests** accepts a title and author. Optional searches send your query to the Audible catalogue via Wizarrd. Friends can request a book or vote for it. Only the host can approve it.
 - **Activity** shows deliberately posted recommendations, reviews and updates to members with sharing enabled. Keep these spoiler-free. Use Remove to retract a post.
 - **Clubs** are created by the host for named members and one tagged title. Choose a minimum progress percentage for each message. The server withholds it until the reader reaches that point in Audiobookshelf. Seeking forward or marking a book complete can reveal later messages.
 - **Challenge** is voluntary. Enable personal statistics on Home and join to share a display name and total listening minutes for the current UTC month, including previously recorded time that month. The goal defaults to 600 minutes. Leaving hides your score. Membership resets monthly.
+
+## Fulfilling a request
+
+Hosts with Wizarrd should install the [combined v14.6.0 Pi update](reliability.md#upgrade-an-existing-pi) first. Sign in to home Companion with the owner account. That account needs permission to edit book tags in Audiobookshelf. Existing requests stay manual until you choose an action.
+
+1. Tap the **bell** in home Companion or open **Manage friends → Requests**. Windows owners with a connected home Companion account can open a request from the notification centre. This opens the private home page, which may ask you to sign in.
+2. Choose **Approve & fulfil** only for recordings you can download and share. Torrents can upload while downloading. Confirm once for this request. The Pi searches the catalogue and your enabled recording sources. A single exact title and author match must have narrator and runtime information. The recording must have narrator evidence, a strong score of at least 85, a seeder and no edition warnings.
+3. The Pi tracks that transfer, verifies the recording before import and waits for Audiobookshelf to index it. It checks the edition and requester’s permissions, keeps existing tags and adds **Pagewave Friends**. This makes the book available to **all eligible friends**. Each listener’s restrictions still apply.
+4. Requesters and voters with access can open the **bell → Inbox** in Companion to listen. These are in-app alerts. Keep the app open or return to it to check for updates.
+
+Use **Refresh requests** for the latest status. If asked, sign in again at home to finish sharing. A partial search, duplicate, uncertain edition or missing receipt can leave a request in **Needs review**. Check **Activity** and Audiobookshelf before starting another transfer. Pagewave never repeats an uncertain submission automatically.
+
+For full manual control, choose **Approve manually**. Find the recording, review the download and import, and add the share tag yourself. Select the shared copy and choose **Mark available** when it is ready.
 
 ## Manage access and data
 

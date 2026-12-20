@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v14.5.0/Pagewave-14.5.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v14.6.0/Pagewave-14.6.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v14.5.0/Pagewave-14.5.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v14.5.0/Pagewave-14.5.0-Pi.tar.gz">Companion for Pi</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v14.6.0/Pagewave-14.6.0-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -56,6 +56,8 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**[v14.6.0 · Friends requests](docs/friends.md#fulfilling-a-request)** · See pending requests in the Windows notification centre or tap the bell in home Companion. Choose **Approve & fulfil** for a verified match or handle it manually. Eligible requesters get an inbox alert when the book is ready. Hosts using Wizarrd need the [combined Pi upgrade](docs/reliability.md#upgrade-an-existing-pi).
 
 **[v14.5.0 · My profile](docs/friends.md#my-profile)** · Friends can change their own password, sign out other devices and edit their listening profile in Companion, Windows, Android and Fire TV.
 

@@ -288,13 +288,23 @@ If Prowlarr blocks a request before it reaches the download client, Pagewave say
 
 Update the [Wizarrd integration](../pi/wizarrd/README.md#download-allowance-upgrade) and your apps to v9.4.0. Existing approval permissions still apply.
 
+## Background searches
+
+In **Find a book**, a catalogue or recording search gets 20 seconds in the foreground. Faster searches open their results as usual. A slower search moves to **Background searches**, so you can look up another title or return to playback. A recording search launched from Missing books is also available from Find a book. Choose **Run in background** to move a search sooner.
+
+- Open **Find a book → Background searches**. Select a title to see the current source checks, or open the finished results. On Windows and iPhone you can also use the in-app alert. A late result leaves your current search alone.
+- Early matches are previews. Once the server finishes scoring, select **Review download** to review an eligible recording. Searching never approves a download.
+- Open a running search and choose **Cancel search** to stop following that job on the Pi. Cancellation affects other views of the same search. It leaves existing downloads alone.
+
+Keep Pagewave running. If iOS suspends Companion, it checks again when you return. The 20-second handoff keeps the original search ticket and respects the Pi's existing 90-second search limit, source pauses and quotas. Whole-series searches have their own queue and approval screen.
+
 ## Search health
 
 Use **Settings → Connections → Search health** on Windows, **Home → Search health** on iPhone, or **Settings → Search health** on Android and Fire TV. You can also open it inside **Find a book**. Install the [8.1 Wizarrd integration](../pi/wizarrd/README.md#search-health-upgrade) and Pi Companion first.
 
 - **Searching Audible** checks book editions. After you choose a title, Pagewave queries recording indexers via Prowlarr. Candidate counts can include duplicates and unsuitable editions. Review becomes available after scoring and filtering finish.
 - **Waiting in queue** shows earlier jobs in that queue. Two recording searches can run together. The 90-second limit includes queue time. An upstream request already sent may finish later. Cancel closes the search for everyone following that ticket. It cannot cancel a download.
-- **Run in background** keeps an individual search available while you browse or listen. On Windows and iPhone, tap the in-app alert to return. On Android and Fire TV, reopen **Find a book** after the notification. Keep Pagewave running. If iOS suspends the page, it checks again when you return. Whole-series searches show progress one book at a time and stay on their selection screen.
+- **Run in background** moves an individual search into [Background searches](#background-searches) immediately.
 - **Retry failed sources** retains previous matches, skips successful indexers and respects cooldowns. For a failed catalogue lookup it retries that lookup. Completed results normally expire after ten minutes and can be removed earlier under load.
 - **Search health** shows the response time of Prowlarr’s local status check and recent searches for the paired account. Source times include pacing and repeated queries. A paused source or rate limit needs time to recover. A connection failure alone does not identify the cause. Check the optional VPN health reading and Prowlarr before retrying.
 

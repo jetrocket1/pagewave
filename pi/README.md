@@ -80,12 +80,12 @@ Version 10 keeps up to seven daily snapshots of Pagewave listening history, rati
 
 Use a Raspberry Pi running Linux with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-14.9.2-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v14.9.2) and put them in a fresh directory on the Pi.
+1. Get the **Pagewave-14.9.3-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v14.9.3) and put them in a fresh directory on the Pi.
 2. In that directory run these commands as your normal user. Replace the example IP with the Pi's home network address.
 
 ```sh
-sha256sum -c Pagewave-14.9.2-Pi.tar.gz.sha256
-tar -xzf Pagewave-14.9.2-Pi.tar.gz
+sha256sum -c Pagewave-14.9.3-Pi.tar.gz.sha256
+tar -xzf Pagewave-14.9.3-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
@@ -118,7 +118,7 @@ The outer times show your position and the length of the book. The centre estima
 
 ## Update an existing Pi
 
-Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **14.9.2**. The Windows and Android installers are separate.
+Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **14.9.3**. The Windows and Android installers are separate.
 
 ## Open on iPhone
 
@@ -130,6 +130,12 @@ The listening fox appears in the header and on new Home Screen icons. If an exis
 
 In the player, tap **☆ Rate** by the cover. Slide along the six stars or tap a quarter of a star, check the number and tap **Save**. Six stars means exceptional. To remove a score, tap **Clear** and **Save**. For the authorised Companion account, ratings sync with Windows, Android and Fire TV through the Pi, even when shared statistics are paused. Other accounts keep browser-local scores. If you see **★ Review**, choose **Keep here** or **Use Pi**. Clearing browser data removes unsent edits. Keep the Pi's ratings.sqlite3 file with your private Companion backups.
 4. Pick a book and tap Play if Safari asks. Pause and wait for **Saved to Audiobookshelf** before switching. Refresh the other app's library, then open the book. Windows needs Audiobookshelf sync enabled. Use direct Audiobookshelf sign-in on Fire TV or Android.
+
+### Lock-screen playback
+
+After upgrading, close Companion from the app switcher and reopen it from the same Home Screen icon. Start a book, lock the iPhone, pause from the Lock Screen, wait a few seconds and tap Play there. The installed app uses the iPhone's audio controls directly and keeps the current stream loaded. The skip buttons and intervals on the Lock Screen can differ from the in-app controls. Open Companion to use your chosen skip interval or change chapters.
+
+If playback still stalls, compare the same book in a regular Safari tab. Note whether playback starts by itself when you unlock, whether you need to tap Play again and how long you paused. Include your iOS version when reporting the issue. Keep passwords, invites and device links private.
 
 ### Keep me signed in
 

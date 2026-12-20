@@ -12,7 +12,7 @@
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v14.9.2/Pagewave-14.9.2-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v14.9.2/Pagewave-14.9.2-Pi.tar.gz">Companion for Pi</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v14.9.3/Pagewave-14.9.3-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -56,6 +56,8 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**[v14.9.3 · iPhone lock-screen playback](pi/README.md#open-on-iphone)** · The Home Screen version of Companion lets iOS pause and resume the current audio directly. Only the Pi package changes.
 
 **[v14.9.2 · Owner shortcuts](docs/wizarrd.md#smart-inbox)** · Find Smart Inbox beside Audiobooks and EPUBs on your home network. Only the verified owner can review the Inbox.
 

@@ -16,7 +16,7 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 14.3.1. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 14.4.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
 
 ## Dynamic home IP with Porkbun
 
@@ -74,8 +74,18 @@ Use **Requests** to suggest a book or vote for an existing suggestion. Matching 
 1. In Audiobookshelf edit a book and add the exact tag **Pagewave Friends**. Titles without this tag stay outside the shared library. Only tag editions whose audio and attached EPUB text you can share. Starting with Pi Companion v13.2.0, friends can tap **Read EPUB** on the cover in the web player. See [Read while listening](../pi/README.md#read-while-listening) for automatic page turns and manual sync. For a shared EPUB on Windows, Android or Fire TV, start the same book first, then choose **Read EPUB → Follow audio**. This follows completed [CavaAlign timings](../pi/README.md#local-narration-timing). The server checks the tag again for every section. Removing the tag stops new requests, but listeners can retain previously delivered audio and text.
 2. Sign in to the home Companion as the configured owner. Choose **Settings → Manage friends** using the cog at the top right. Windows offers **Settings → Connections → Home services → Manage friends**. On Android or Fire TV choose **Settings → Home services → Manage friends**. These links open your local Companion without sending your password or session in the link.
 3. Enter a new username, choose whether to allow catalogue requests and group sharing, then select **Create account & invite**. Confirm the username. Pagewave creates an active Audiobookshelf User restricted to the sharing tag, with downloads, uploads, edits, deletions, e-reader creation and explicit content disabled. You can also select **Choose an account** for an existing restricted user.
-4. Save the generated password before closing the panel. This is the only time Pagewave displays it. Use your trusted home network for this step because home Companion uses unencrypted HTTP. Send the password privately and separately from the link. If creation is interrupted, check the account in Audiobookshelf before trying again. Reset a lost password there.
-5. The one-time link expires after 24 hours. Generating a replacement invalidates the previous link. The listener opens it in a browser, enters the supplied username and password, then chooses **Accept invitation**. They then use that account on their other devices. On a private browser, choose **Keep me signed in** for up to 30 days. Temporary browser sessions end when Companion restarts.
+4. For new accounts, send the private link only. It gives whoever opens it the ability to set the password once within 24 hours. Copy it on your trusted home network because home Companion uses unencrypted HTTP. If a link is lost, choose **New password setup link** on the pending listener. The previous link stops working.
+5. On the HTTPS Friends site, the username is already filled in. The listener chooses and confirms a password (at least 12 characters, up to 72 UTF-8 bytes), then selects **Accept invitation**. The host never sees the chosen password in Pagewave. On a private browser, choose **Keep me signed in** for up to 30 days. Temporary browser sessions end when Companion restarts.
+
+Invitations sent before v14.4.0 and invitations for existing Audiobookshelf accounts still use the existing username and password. If a new account creation is interrupted, check **Listeners** and Audiobookshelf before retrying.
+
+## Manage a listener
+
+Open **Settings → Manage friends → Listeners** on home Companion and expand a name. The owner needs permission to edit the restricted account in Audiobookshelf. These actions are unavailable through the public listener, even on linked owner devices.
+
+- **Rename** changes the Audiobookshelf username and signs that listener out of Pagewave. Their password, reading progress, shelves and access settings stay with the same account. If they have a pending password setup, send the replacement link.
+- **Reset password by link** immediately replaces the current password, signs the listener out and cancels earlier setup links. Send the new link privately. They choose the new password on the Friends website before signing in on other devices. Resetting also changes their Audiobookshelf password.
+- **Suspend** stops Friends access until you choose **Restore**. Use **Save access** for book filters, permissions, device limits and expiry. **Revoke** ends Friends membership. Suspending or revoking Friends access does not disable a separate direct Audiobookshelf login.
 
 ## Listen as the owner away from home
 

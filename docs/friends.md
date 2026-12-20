@@ -16,7 +16,7 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 13.3.2. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 14.0.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
 
 ## Dynamic home IP with Porkbun
 
@@ -44,13 +44,38 @@ For a direct route, point only the listen DNS record at your reachable address. 
 
 Before inviting anyone, test from a different network. Verify a valid certificate, the private library sign-in screen, a denied unsigned request to `/profiles`, and an inaccessible owner dashboard. Test with a restricted listener and a sample book first. If you see a home-network trust checkbox, stop and correct the proxy target.
 
+## Friends in v14
+
+Upgrade **Pi Companion first**, then reopen the website and update the Windows and Android / Fire TV apps. Use the home Companion on a trusted network to manage the server. Keep both the home interface and Audiobookshelf private.
+
+### Manage access from home
+
+Open **Settings → Manage friends → Listeners**. Existing accounts start with the Friend limits and retain their previous request and social sharing permissions. Choose a preset for a new invitation or edit an account to customise the limits.
+
+| Preset | Signed-in sessions | Concurrent streams | EPUBs | Requests or votes per rolling 24 hours | Default expiry |
+| --- | ---: | ---: | --- | ---: | --- |
+| Family | 5 | 2 | Yes | 5 | None |
+| Friend | 3 | 1 | Yes | 5 | None |
+| Guest | 1 | 1 | No | 0 | 7 days |
+
+- The **Pagewave Friends** tag remains mandatory. A restricted listener sees tagged books matching any of their allowed books, series, authors or genres. An empty restricted list shares nothing. Collections organise books within those permissions.
+- A browser and an installed app can each use a session on the same device. At the stream limit the listener can choose to transfer playback. Two listeners with separate logins can play the same title independently.
+- **Settings → Server dashboard** shows connected listener sessions, recent sign-in events, active titles, playback progress and estimated outgoing audio traffic. Buffering can count as a stream. After a lost connection an entry can take about 45 seconds to clear. Previously buffered audio may still play.
+- Disconnect a single session or suspend an account to block further access. Emergency lockdown closes remote sessions. Use the home dashboard to reopen access.
+
+### Listen with friends
+
+Open **Friends** from a shared account. **Discover** brings together shared collections, recent additions, recommendations, series, samples and a surprise pick. Choose books for your own queue, wish list or shelves. In **Profile** set your avatar and playback preferences. The host sees the current title and progress during playback. Popularity contributions are optional and a title needs at least two contributors to appear.
+
+Use **Requests** to suggest a book or vote for an existing suggestion. Matching open requests for the same title and author are combined. Other eligible listeners can see new requested titles and vote totals without seeing who voted. The host updates the status manually. A request or vote never starts a download or import. Open **Inbox** for announcements and updates in the app. Club activity and challenges depend on the account's social settings.
+
 ## Choose books and invite listeners
 
 1. In Audiobookshelf edit a book and add the exact tag **Pagewave Friends**. Titles without this tag stay outside the shared library. Only tag editions whose audio and attached EPUB text you can share. Starting with Pi Companion v13.2.0, friends can tap **Read EPUB** on the cover in the web player. The server checks the tag again for every section. Removing the tag stops new requests, but listeners can retain previously delivered audio and text.
 2. Sign in to the home Companion as the configured owner. Choose **Settings → Manage friends** using the cog at the top right. Windows offers **Settings → Connections → Home services → Manage friends**. On Android or Fire TV choose **Settings → Home services → Manage friends**. These links open your local Companion without sending your password or session in the link.
 3. Enter a new username, choose whether to allow catalogue requests and group sharing, then select **Create account & invite**. Confirm the username. Pagewave creates an active Audiobookshelf User restricted to the sharing tag, with downloads, uploads, edits, deletions, e-reader creation and explicit content disabled. You can also select **Choose an account** for an existing restricted user.
 4. Save the generated password before closing the panel. This is the only time Pagewave displays it. Use your trusted home network for this step because home Companion uses unencrypted HTTP. Send the password privately and separately from the link. If creation is interrupted, check the account in Audiobookshelf before trying again. Reset a lost password there.
-5. The one-time link expires after 24 hours. Generating a replacement invalidates the previous link. The listener opens it in a browser and signs in to accept. They then use that account on their other devices. Friend browser sessions end on a Companion restart, on sign-out or when the session expires.
+5. The one-time link expires after 24 hours. Generating a replacement invalidates the previous link. The listener opens it in a browser and signs in to accept. They then use that account on their other devices. On a private browser, choose **Keep me signed in** for up to 30 days. Temporary browser sessions end when Companion restarts.
 
 ## Listen as the owner away from home
 
@@ -71,7 +96,7 @@ Use the same domain as your invitation. The native clients require working HTTPS
 - **Windows** · In Settings → Connections choose **Pagewave Server**, enter the domain, username and password, then connect. Windows uses one synced server at a time. An existing Audiobookshelf connection stays in place. The browser option remains available for a second library. Only the main Windows profile syncs.
 - **Android and Fire TV** · Choose **Pagewave Server** on the source screen. Enter the domain. Sign in with your username and password or tick **Use a one-time device code**. In your phone browser, open the Friends website, sign in and select **Friends → Devices → Get pairing code**. Enter your password there. Type the eight digits into the app within five minutes. Generating a new code cancels the previous one. Never send the code to someone else.
 - **iPhone** · Continue using Safari or the Home Screen app. Use the same listener account for a shared position.
-- **Playback and sync** · Stream tagged titles, use chapters and sync positions, ratings and notes. Statistics are optional. Shared audio is streaming only. Offline downloads and re-sharing through Pagewave Connect are disabled. Use the Friends website for private website shelves, book requests and clubs.
+- **Playback and sync** · Stream tagged titles, use chapters and sync positions, ratings and notes. Statistics are optional. Shared audio is streaming only. Offline downloads and re-sharing through Pagewave Connect are disabled. Open Friends in the app for shelves, requests and clubs.
 
 ## Resume in Companion
 

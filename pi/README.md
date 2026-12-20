@@ -19,11 +19,23 @@ Open an audiobook in the full player. If Audiobookshelf lists an EPUB as the boo
 
 ## Pagewave Friends
 
-For invite-only listening, use the [Friends setup guide](https://github.com/jetrocket1/pagewave/blob/v13.3.0/docs/friends.md). The optional listener binds to loopback on port 46329. Keep the home service on port 46328 private.
+For invite-only listening, use the [Friends setup guide](https://github.com/jetrocket1/pagewave/blob/v13.3.1/docs/friends.md). The optional listener binds to loopback on port 46329. Keep the home service on port 46328 private.
+
+## Owner settings
+
+On your home Wi-Fi, open the local Companion address and sign in with the Audiobookshelf account paired with Wizarrd. Tap the **Settings** cog at the top right of Home, Library, Missing books or Activity. Minimise the player to reach the cog while listening. Closing a panel returns you to Settings.
+
+- **Services** includes Service health for connections, daily backup and storage checks, Search health for VPN and indexer issues, Search sources for provider preferences, and Download cleanup for review and retention.
+- **Access** appears when Friends is configured. Open **Manage friends** for invitations, permissions and requests, or **My devices** to link your own browser or revoke remote access.
+- **Library** contains Series health, Genre tags and Listening statistics. Use **Sign out** at the bottom of Settings to end the session.
+
+On Windows go to **Settings → Connections → Home services**. On Android and Fire TV choose **Settings → Home services**. Use a direct home Audiobookshelf connection, then confirm the Companion connection only on a trusted network. HTTP sends your session unencrypted. The server verifies your owner account before showing the controls. On Windows, the existing Wizarrd pairing is required for signed service checks and download cleanup. Manage friends and My devices open the local Companion in a browser. Sign in there separately if prompted.
+
+The owner menu stays private to the home service. Friends and remote owners keep their existing Home shortcuts. Using the public HTTPS domain at home still opens the remote interface.
 
 ## Search health
 
-If you run a supported Pagewave Wizarrd integration with Companion 12.2 through 13.2, use the [combined Pi update](https://github.com/jetrocket1/pagewave/blob/main/docs/reliability.md#upgrade-an-existing-pi) first. It updates the search service and Companion together. On your home network, open **Find → EPUBs** as the owner or tap **Find EPUB** on a player without attached text. See the [EPUB setup and review guide](https://github.com/jetrocket1/pagewave/blob/main/docs/wizarrd.md#epub-discovery). The standalone archive updates only Companion.
+If you run a supported Pagewave Wizarrd integration with Companion 12.2 through 13.3.0, use the [combined Pi update](https://github.com/jetrocket1/pagewave/blob/main/docs/reliability.md#upgrade-an-existing-pi) first. It updates the search service and Companion together. On your home network, open **Find → EPUBs** as the owner or tap **Find EPUB** on a player without attached text. See the [EPUB setup and review guide](https://github.com/jetrocket1/pagewave/blob/main/docs/wizarrd.md#epub-discovery). The standalone archive updates only Companion.
 
 ## Optional audiobook lookup
 
@@ -39,12 +51,12 @@ Version 10 keeps up to seven daily snapshots of Pagewave listening history, rati
 
 Use a Raspberry Pi running Linux with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-13.3.0-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v13.3.0) and put them in a fresh directory on the Pi.
+1. Get the **Pagewave-13.3.1-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v13.3.1) and put them in a fresh directory on the Pi.
 2. In that directory run these commands as your normal user. Replace the example IP with the Pi's home network address.
 
 ```sh
-sha256sum -c Pagewave-13.3.0-Pi.tar.gz.sha256
-tar -xzf Pagewave-13.3.0-Pi.tar.gz
+sha256sum -c Pagewave-13.3.1-Pi.tar.gz.sha256
+tar -xzf Pagewave-13.3.1-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
@@ -77,7 +89,7 @@ The outer times show your position and the length of the book. The centre estima
 
 ## Update an existing Pi
 
-Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **13.3.0**. The Windows and Android installers are separate.
+Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **13.3.1**. The Windows and Android installers are separate.
 
 ## Open on iPhone
 

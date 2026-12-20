@@ -1,6 +1,6 @@
 # Optional Wizarrd approval service
 
-Version 13.3.0 adds the signed EPUB search action. Install the [combined update](https://github.com/jetrocket1/pagewave/blob/v13.3.0/docs/reliability.md#upgrade-an-existing-pi) before using Find a book → EPUBs. The EPUB search task and review service below are optional. Search reads the local feeds and filtered matches, without starting a transfer or an import.
+Version 13.3.0 adds the signed EPUB search action. Install the [combined update](https://github.com/jetrocket1/pagewave/blob/v13.3.1/docs/reliability.md#upgrade-an-existing-pi) before using Find a book → EPUBs. The EPUB search task and review service below are optional. Search reads the local feeds and filtered matches, without starting a transfer or an import.
 
 The optional [VPN monitor](https://github.com/jetrocket1/pagewave/blob/v10.6.0/docs/reliability.md#vpn-monitoring-and-failover) runs on the Docker host. Once the combined upgrade passes, run `python3 -B vpn_watch.py --check --site` and then `python3 -B vpn_watch.py --install --site` on a supported Pi. Omit `--site` for tunnel checks only. The monitor installs a user timer. Disable it with `systemctl --user disable --now pagewave-vpn-watch.timer`.
 

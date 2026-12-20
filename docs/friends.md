@@ -16,7 +16,7 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 13.3.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 13.3.1. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
 
 ## Dynamic home IP with Porkbun
 
@@ -47,7 +47,7 @@ Before inviting anyone, test from a different network. Verify a valid certificat
 ## Choose books and invite listeners
 
 1. In Audiobookshelf edit a book and add the exact tag **Pagewave Friends**. Titles without this tag stay outside the shared library. Only tag editions whose audio and attached EPUB text you can share. Starting with Pi Companion v13.2.0, friends can tap **Read EPUB** on the cover in the web player. The server checks the tag again for every section. Removing the tag stops new requests, but listeners can retain previously delivered audio and text.
-2. Sign in to the home Companion as the configured owner. Choose **Home → Manage friends**. Windows offers **Settings → Connections → Pagewave Server → Manage on Companion**.
+2. Sign in to the home Companion as the configured owner. Choose **Settings → Manage friends** using the cog at the top right. Windows offers **Settings → Connections → Home services → Manage friends**. On Android or Fire TV choose **Settings → Home services → Manage friends**. These links open your local Companion without sending your password or session in the link.
 3. Enter a new username, choose whether to allow catalogue requests and group sharing, then select **Create account & invite**. Confirm the username. Pagewave creates an active Audiobookshelf User restricted to the sharing tag, with downloads, uploads, edits, deletions, e-reader creation and explicit content disabled. You can also select **Choose an account** for an existing restricted user.
 4. Save the generated password before closing the panel. This is the only time Pagewave displays it. Use your trusted home network for this step because home Companion uses unencrypted HTTP. Send the password privately and separately from the link. If creation is interrupted, check the account in Audiobookshelf before trying again. Reset a lost password there.
 5. The one-time link expires after 24 hours. Generating a replacement invalidates the previous link. The listener opens it in a browser and signs in to accept. They then use that account on their other devices. Friend browser sessions end on a Companion restart, on sign-out or when the session expires.
@@ -56,7 +56,7 @@ Before inviting anyone, test from a different network. Verify a valid certificat
 
 Use the private **home** Companion as the configured owner. A public username and password alone cannot open the owner's library. Keep the public route on the dedicated Friends listener.
 
-1. On trusted home Wi-Fi open **Home → Manage friends → My devices → Create my device link**. Keep the link private. It works once for ten minutes. A new link cancels the unused one. A Companion restart cancels pending links.
+1. On trusted home Wi-Fi open **Settings → My devices → Create my device link**. Keep the link private. It works once for ten minutes. A new link cancels the unused one. A Companion restart cancels pending links.
 2. Choose **Open on this device** or open the entire link in the browser you plan to use. Confirm your HTTPS hostname and sign in with your own Audiobookshelf account. Choose **Keep me signed in** only on a private browser for up to 30 days. If using the iPhone Home Screen app, copy a fresh link, choose **Have an owner device link?** on its sign-in screen and paste it there. In v13.3.0, **Keep me signed in** also trusts this browser. After the 30-day session ends, use your username and password from anywhere. Signing out ends the session and leaves the device trusted. The separate browser cookie renews on remembered sign-in and can last up to 400 days. Clearing browser data, using another browser or losing that cookie requires a fresh link at home.
 3. To link a native app, choose **Home → Link a device** in that remote browser. Enter your password there, then choose **Get pairing code**. In the Windows, Android or Fire TV **Pagewave Server** screen enter the same domain, choose **Use a one-time device code** and enter the eight digits within five minutes. Each code works once. Link each app once on v13.3.0, then enter your normal username and password on that server when its session expires. Disconnecting the server or clearing app data removes the saved device proof. Older app installations may need one final pairing. Older Android builds call it **Use a one-time code from my phone**.
 4. Remote playback uses your own Audiobookshelf library and progress. The remote interface keeps administration, invitations, Wizarrd and imports at home. Linking a device changes no shared tags or friend permissions.

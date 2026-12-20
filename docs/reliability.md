@@ -134,16 +134,18 @@ systemctl --user status pagewave-vpn-watch.timer
 
 For [Friends request fulfilment](friends.md#fulfilling-a-request) or the [source manager and intelligent search](wizarrd.md#check-another-source), use the **combined Wizarrd package**. It updates both the search adapter and Pi Companion. If you only use Audiobookshelf without Wizarrd, use the [Companion-only update](../pi/README.md#install).
 
-The v14.9.1 installer supports the single-owner Pagewave 10.7.0, 12.3.0, 12.4.0, 12.6.0, 12.9.0, 13.0.0, 13.0.1, 13.3.x, 14.6.0, 14.8.0 and 14.9.0 Wizarrd overlays on pinned AudioBook Wizarrd 0.15.31, Docker Compose, the existing read-only Python module mounts and a paired Companion 12.2.0 through 14.9.0 service. Wait for transfers and imports to finish and pause playback. Use the combined installer once. It includes Companion and restarts only Wizarrd and Companion. Temporary sessions and searches can end.
+The v14.9.2 installer supports the single-owner Pagewave 10.7.0, 12.3.0, 12.4.0, 12.6.0, 12.9.0, 13.0.0, 13.0.1, 13.3.x, 14.6.0, 14.8.0 and 14.9.0 Wizarrd overlays on pinned AudioBook Wizarrd 0.15.31, Docker Compose, the existing read-only Python module mounts and a paired Companion 12.2.0 through 14.9.1 service. Wait for transfers and imports to finish and pause playback. Use the combined installer once. It includes Companion and restarts only Wizarrd and Companion. Temporary sessions and searches can end.
 
-For Smart Inbox, wait until the worker is idle and back up its private queue. After the combined upgrade, [reinstall the worker](wizarrd.md#enable-the-optional-worker) from the same archive with the existing paths. This includes the catalogue description fix and enables optional cleanup.
+Already on v14.9.1 with Smart Inbox running? Use the [standalone Companion installer](../pi/README.md#install) for v14.9.2. The worker and Wizarrd service can stay running.
 
-1. Download the [v14.9.1 Wizarrd archive and checksum](https://github.com/jetrocket1/pagewave/releases/tag/v14.9.1) to a new private directory on the Pi. It includes the matching Companion under `companion/`. The smaller standalone Pi archive only updates Companion.
+For a combined upgrade with Smart Inbox, wait until the worker is idle and back up its private queue. After the combined upgrade, [reinstall the worker](wizarrd.md#enable-the-optional-worker) from the same archive with the existing paths. This includes the catalogue description fix and enables optional cleanup.
+
+1. Download the [v14.9.2 Wizarrd archive and checksum](https://github.com/jetrocket1/pagewave/releases/tag/v14.9.2) to a new private directory on the Pi. It includes the matching Companion under `companion/`. The smaller standalone Pi archive only updates Companion.
 2. For optional [series discovery](wizarrd.md#discovered-series), append `--discover` to the last command. This enables catalogue lookups and lets signed-in owner apps fill missing series metadata for exact matches. Omit the flag to keep discovery disabled on a fresh upgrade. As the normal Pi user, verify and extract the archive. Replace `PI_ADDRESS` with your Pi’s private IPv4 address.
 
 ```sh
-sha256sum -c Pagewave-14.9.1-Wizarrd.tar.gz.sha256 &&
-tar -xzf Pagewave-14.9.1-Wizarrd.tar.gz &&
+sha256sum -c Pagewave-14.9.2-Wizarrd.tar.gz.sha256 &&
+tar -xzf Pagewave-14.9.2-Wizarrd.tar.gz &&
 python3 -B upgrade.py --companion companion --ip PI_ADDRESS
 ```
 

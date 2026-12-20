@@ -16,7 +16,7 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 14.0.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 14.0.1. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
 
 ## Dynamic home IP with Porkbun
 
@@ -65,7 +65,7 @@ Open **Settings → Manage friends → Listeners**. Existing accounts start with
 
 ### Listen with friends
 
-Open **Friends** from a shared account. **Discover** brings together shared collections, recent additions, recommendations, series, samples and a surprise pick. Choose books for your own queue, wish list or shelves. In **Profile** set your avatar and playback preferences. The host sees the current title and progress during playback. Popularity contributions are optional and a title needs at least two contributors to appear.
+Open **Friends** from a shared account. On Companion and Windows use **Discover**, **Shelves** or **Requests**. **More** holds profile, inbox and group features. The menu adapts to your permissions. On Android and Fire TV use Back to return to the previous menu. **Discover** brings together shared collections, recent additions, recommendations, series, samples and a surprise pick. Choose books for your own queue, wish list or shelves. Set your avatar and playback preferences under **More → Profile** or **Listening profile** on Android and Fire TV. The host sees the current title and progress during playback. Popularity contributions are optional and a title needs at least two contributors to appear.
 
 Use **Requests** to suggest a book or vote for an existing suggestion. Matching open requests for the same title and author are combined. Other eligible listeners can see new requested titles and vote totals without seeing who voted. The host updates the status manually. A request or vote never starts a download or import. Open **Inbox** for announcements and updates in the app. Club activity and challenges depend on the account's social settings.
 
@@ -75,7 +75,7 @@ Use **Requests** to suggest a book or vote for an existing suggestion. Matching 
 2. Sign in to the home Companion as the configured owner. Choose **Settings → Manage friends** using the cog at the top right. Windows offers **Settings → Connections → Home services → Manage friends**. On Android or Fire TV choose **Settings → Home services → Manage friends**. These links open your local Companion without sending your password or session in the link.
 3. Enter a new username, choose whether to allow catalogue requests and group sharing, then select **Create account & invite**. Confirm the username. Pagewave creates an active Audiobookshelf User restricted to the sharing tag, with downloads, uploads, edits, deletions, e-reader creation and explicit content disabled. You can also select **Choose an account** for an existing restricted user.
 4. Save the generated password before closing the panel. This is the only time Pagewave displays it. Use your trusted home network for this step because home Companion uses unencrypted HTTP. Send the password privately and separately from the link. If creation is interrupted, check the account in Audiobookshelf before trying again. Reset a lost password there.
-5. The one-time link expires after 24 hours. Generating a replacement invalidates the previous link. The listener opens it in a browser and signs in to accept. They then use that account on their other devices. On a private browser, choose **Keep me signed in** for up to 30 days. Temporary browser sessions end when Companion restarts.
+5. The one-time link expires after 24 hours. Generating a replacement invalidates the previous link. The listener opens it in a browser, enters the supplied username and password, then chooses **Accept invitation**. They then use that account on their other devices. On a private browser, choose **Keep me signed in** for up to 30 days. Temporary browser sessions end when Companion restarts.
 
 ## Listen as the owner away from home
 

@@ -16,7 +16,7 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 14.3.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 14.3.1. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
 
 ## Dynamic home IP with Porkbun
 
@@ -91,10 +91,14 @@ Windows uses one synced source per main profile. Leave an existing direct Audiob
 
 ## Connect in the app
 
+Accept the invitation in your browser once. The welcome page shows your username and a **Copy** button for the server domain. Choose **Explore library** to start listening in the browser, or expand your device for a download and connection instructions. On iPhone or iPad, use Safari’s **Share → Add to Home Screen**.
+
+Already accepted? Open the Friends website, sign in and choose **Friends → More → Devices → Apps & setup**. You can use the same account and password on other devices without requesting a new invitation.
+
 Use the same domain as your invitation. The native clients require working HTTPS with a trusted certificate. No public access is enabled by installing this update alone.
 
 - **Windows** · In Settings → Connections choose **Pagewave Server**, enter the domain, username and password, then connect. Windows uses one synced server at a time. An existing Audiobookshelf connection stays in place. The browser option remains available for a second library. Only the main Windows profile syncs.
-- **Android and Fire TV** · Choose **Pagewave Server** on the source screen. Enter the domain. Sign in with your username and password or tick **Use a one-time device code**. In your phone browser, open the Friends website, sign in and select **Friends → Devices → Get pairing code**. Enter your password there. Type the eight digits into the app within five minutes. Generating a new code cancels the previous one. Never send the code to someone else.
+- **Android and Fire TV** · Choose **Pagewave Server** on the source screen. Enter the domain. Sign in with your username and password or tick **Use a one-time device code**. In your phone browser, open the Friends website, sign in and select **Friends → More → Devices → Get pairing code**. Enter your password there. Type the eight digits into the app within five minutes. Generating a new code cancels the previous one. Never send the code to someone else.
 - **iPhone** · Continue using Safari or the Home Screen app. Use the same listener account for a shared position.
 - **Playback and sync** · Stream tagged titles, use chapters and sync positions, ratings and notes. Statistics are optional. Shared audio is streaming only. Offline downloads and re-sharing through Pagewave Connect are disabled. Open Friends in the app for shelves, requests and clubs.
 

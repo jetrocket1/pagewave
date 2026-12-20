@@ -330,6 +330,18 @@ Check with `systemctl --user status pagewave-inbox.service`. To pause the worker
 
 On a supported Pi, the [combined upgrade](reliability.md#upgrade-an-existing-pi) offers an optional direct route for AudioBook Bay via Jackett. The host chooses the route on the Pi. The apps never need Jackett credentials. **Find a book → Search health** shows the route, search and download budgets, recent connection events and pending retries. A local health check does not search an external site.
 
+In v15.2.0, check the status before retrying on Windows, Companion, Android or Fire TV.
+
+| Search health | What to do |
+| --- | --- |
+| Connection retry | Wait for the countdown. A confirmed Prowlarr connection failure has a 90-second wait from the failure on the configured direct route. Jackett’s own connection failures back off from 90 seconds up to 10 minutes. |
+| Ready for a direct search | Prowlarr may still show its own connection pause. Try a normal search once the VPN and source checks are ready. A successful live search confirms recovery. |
+| Rate limit | Wait for the source restriction to expire even if local slots remain. |
+| Access restricted | Check the source account and permissions. A direct refusal needs host review. |
+| Pause unconfirmed | Pagewave could not establish a connection-only cause. It keeps the full pause. |
+
+The Pi checks local failure records for the same indexer and incident. Refreshing the screen does not restart the timer. Prowlarr’s settings and timers stay unchanged.
+
 - Pagewave sends recording searches and approved requests to Jackett on the private Docker network. Prowlarr remains available for other sources. In shared mode it supplies the existing restrictions and history. If those cannot be verified, the operation stops. Pagewave never repeats the same request through a fallback route.
 - The direct route counts attempts across devices, with ceilings of 120 searches and 24 recording requests per rolling day or lower configured limits. A failed request can consume a slot. Authentication failures require host review. Source delays and rate limits take priority over local retry timing.
 - Recent candidates are reused for up to 15 minutes and confirmed empty results for two minutes. The Pi checks edition scores, duplicates and permissions again. A cached result is not proof that a source is online.

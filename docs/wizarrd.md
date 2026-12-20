@@ -288,6 +288,18 @@ If Prowlarr blocks a request before it reaches the download client, Pagewave say
 
 Update the [Wizarrd integration](../pi/wizarrd/README.md#download-allowance-upgrade) and your apps to v9.4.0. Existing approval permissions still apply.
 
+## Source recovery
+
+A source can be paused with downloads left. The allowance counts downloads in a rolling window. Prowlarr separately pauses failing sources so they have time to recover. A three-hour pause alone does not tell you why the connection failed.
+
+1. In **Find a book**, open **Search health**. Check the VPN, Prowlarr and the individual source. Pagewave can show a reason such as a secure connection reset when the timing and source match a local diagnostic record. A reset does not establish who closed the connection.
+2. If a recording search returns no matches because a source failed temporarily, choose **Retry when available**. You can close the app. The Pi remembers up to 12 distinct searches per account for 24 hours.
+3. Open **System health → Searches** on any connected device using that account. Choose **Cancel retry** while waiting or open the results after the search runs. If recording choices have expired, search again before approving a download.
+
+The Pi checks the queue about once a minute. It waits at least two minutes and respects source pauses, connection checks and download limits. Once the required sources are ready it runs one queued search at a time against the affected sources. If that attempt fails, check the source before trying again. A sign-in refusal or rate limit needs review. A recovery alert requires a confirmed source response. The end of a countdown alone cannot confirm recovery.
+
+This action only repeats a search. It never replays a download or import approval. Install the [combined Pi update](reliability.md#upgrade-an-existing-pi) for the queue and diagnostics.
+
 ## Background searches
 
 In **Find a book**, a catalogue or recording search gets 20 seconds in the foreground. Faster searches open their results as usual. A slower search moves to **Background searches**, so you can look up another title or return to playback. A recording search launched from Missing books is also available from Find a book. Choose **Run in background** to move a search sooner.

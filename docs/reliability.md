@@ -136,12 +136,14 @@ For [Friends request fulfilment](friends.md#fulfilling-a-request) or the [source
 
 The v14.9.0 installer supports the single-owner Pagewave 10.7.0, 12.3.0, 12.4.0, 12.6.0, 12.9.0, 13.0.0, 13.0.1, 13.3.x, 14.6.0 and 14.8.0 Wizarrd overlays on pinned AudioBook Wizarrd 0.15.31, Docker Compose, the existing read-only Python module mounts and a paired Companion 12.2.0 through 14.8.0 service. Wait for transfers and imports to finish and pause playback. Use the combined installer once. It includes Companion and restarts only Wizarrd and Companion. Temporary sessions and searches can end.
 
+Already using the v14.9.0 combined integration? The **r2** archive adds catalogue descriptions for Smart Inbox. Verify and extract it into a fresh directory as below. For that specific upgrade, run `python3 -B upgrade.py` without the Companion arguments when idle. It restarts only Wizarrd.
+
 1. Download the [v14.9.0 Wizarrd archive and checksum](https://github.com/jetrocket1/pagewave/releases/tag/v14.9.0) to a new private directory on the Pi. It includes the matching Companion under `companion/`. The smaller standalone Pi archive only updates Companion.
 2. For optional [series discovery](wizarrd.md#discovered-series), append `--discover` to the last command. This enables catalogue lookups and lets signed-in owner apps fill missing series metadata for exact matches. Omit the flag to keep discovery disabled on a fresh upgrade. As the normal Pi user, verify and extract the archive. Replace `PI_ADDRESS` with your Pi’s private IPv4 address.
 
 ```sh
-sha256sum -c Pagewave-14.9.0-Wizarrd.tar.gz.sha256 &&
-tar -xzf Pagewave-14.9.0-Wizarrd.tar.gz &&
+sha256sum -c Pagewave-14.9.0-Wizarrd-r2.tar.gz.sha256 &&
+tar -xzf Pagewave-14.9.0-Wizarrd-r2.tar.gz &&
 python3 -B upgrade.py --companion companion --ip PI_ADDRESS
 ```
 

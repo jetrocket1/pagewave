@@ -326,6 +326,30 @@ python3 -B install_inbox.py \
 Check with `systemctl --user status pagewave-inbox.service`. To pause the worker after it finishes an item, use `systemctl --user disable --now pagewave-inbox.service`. A restart sends interrupted work to review. Back up the private `pagewave-inbox` directory under Wizarrd data as well as the media. The worker does not create a network share.
 
 
+## Download queue
+
+Open **Missing books → Activity**. A job waiting for a download slot has not started yet. Retrieving metadata means qBittorrent is requesting the file list. Finding peers means it needs another participant to send data. A warning about missing peer discovery means the client reports no tracker or other discovery method. Refresh after changing settings.
+
+### Optional Pi setup
+
+Use a dedicated Pagewave qBittorrent client bound to the VPN on `tun0` with SSRF mitigation enabled. Only use public recordings you are authorised to download and share. Trackers and peers can see the VPN address and recording identifier. Transfers may upload. The setup tool changes queue preferences for this client. It leaves DHT, peer exchange and local discovery unchanged.
+
+After the [combined upgrade](reliability.md#upgrade-an-existing-pi), run the preview in the verified package directory. It needs at least two completed, stopped, public Pagewave transfers with common tracker addresses, or a previously configured private discovery list.
+
+```sh
+docker exec -i -e PAGEWAVE_MAINTENANCE=0 pagewave-wizarrd python -B - < queue_setup.py
+```
+
+Review the trackers on the completed jobs in your local client. The tool uses only shared UDP announce addresses without credentials or query parameters. It stores them on the Pi. If you trust those endpoints, apply the settings.
+
+```sh
+docker exec -i -e PAGEWAVE_MAINTENANCE=0 pagewave-wizarrd python -B - --apply < queue_setup.py
+```
+
+The tool backs up the affected settings under the printed directory. It sets three active downloads and tells the client to stop counting slow transfers after 60 seconds under its configured speed thresholds. More than three jobs may be visible. New direct magnets use the approved list when the source provides no matching tracker. No remote tracker is automatically trusted.
+
+To repair existing jobs, pause the selected empty transfers first. Append `--repair BOOK_ID ...` after the Python dash in both commands using the numeric Wizarrd book IDs. Preview first, apply, then resume the selected transfers in Activity. The tool refuses active, automated, nonempty or already tracked jobs. It never cancels, deletes or imports a job. For rollback, restore the previous preferences in qBittorrent and the previous private discovery list if present. Already added trackers remain attached to their individual jobs.
+
 ## Direct Jackett
 
 On a supported Pi, the [combined upgrade](reliability.md#upgrade-an-existing-pi) offers an optional direct route for AudioBook Bay via Jackett. The host chooses the route on the Pi. The apps never need Jackett credentials. **Find a book → Search health** shows the route, search and download budgets, recent connection events and pending retries. A local health check does not search an external site.

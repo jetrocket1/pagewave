@@ -57,6 +57,8 @@ This optional workflow needs a configured Wizarrd server. Search and approval re
 
 ## What’s new in Pagewave
 
+**[v15.2.1 · Jackett search results](docs/reliability.md#upgrade-an-existing-pi)** · The Pi integration now recognises Jackett links with or without a final slash. Hosts can update Wizarrd alone. All client downloads remain at v15.2.0.
+
 **[v15.2.0 · Search recovery](docs/wizarrd.md#direct-jackett)** · Search health distinguishes connection failures from rate limits and access refusals. A confirmed Prowlarr connection failure no longer ties up the direct Jackett route for hours. Hosts should use the [combined Pi upgrade](docs/reliability.md#upgrade-an-existing-pi).
 
 **[v15.1.0 · Listening now](docs/friends.md)** · See what friends are streaming, their devices and playback progress in the owner dashboard at home. Recently active sessions appear separately for 15 minutes. Update Pi Companion and Windows. The Android and Fire TV package remains on v15.0.0.

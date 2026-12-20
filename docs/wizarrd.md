@@ -330,7 +330,9 @@ Check with `systemctl --user status pagewave-inbox.service`. To pause the worker
 
 On a supported Pi, the [combined upgrade](reliability.md#upgrade-an-existing-pi) offers an optional direct route for AudioBook Bay via Jackett. The host chooses the route on the Pi. The apps never need Jackett credentials. **Find a book → Search health** shows the route, search and download budgets, recent connection events and pending retries. A local health check does not search an external site.
 
-In v15.2.0, check the status before retrying on Windows, Companion, Android or Fire TV.
+If Jackett reports releases but Pagewave shows **Invalid source response**, check the Pi integration version. The [v15.2.1 patch](reliability.md#upgrade-an-existing-pi) accepts both forms of Jackett’s local recording link, with or without the final slash. The same source, credential and recording checks apply. Other invalid replies can still trigger this warning.
+
+In v15.2.0 and later, check the status before retrying on Windows, Companion, Android or Fire TV.
 
 | Search health | What to do |
 | --- | --- |

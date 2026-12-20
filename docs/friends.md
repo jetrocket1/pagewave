@@ -16,7 +16,7 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 14.4.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 14.5.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
 
 ## Dynamic home IP with Porkbun
 
@@ -111,6 +111,16 @@ Use the same domain as your invitation. The native clients require working HTTPS
 - **Android and Fire TV** · Choose **Pagewave Server** on the source screen. Enter the domain. Sign in with your username and password or tick **Use a one-time device code**. In your phone browser, open the Friends website, sign in and select **Friends → More → Devices → Get pairing code**. Enter your password there. Type the eight digits into the app within five minutes. Generating a new code cancels the previous one. Never send the code to someone else.
 - **iPhone** · Continue using Safari or the Home Screen app. Use the same listener account for a shared position.
 - **Playback and sync** · Stream tagged titles, use chapters and sync positions, ratings and notes. Statistics are optional. Shared audio is streaming only. Offline downloads and re-sharing through Pagewave Connect are disabled. Open Friends in the app for shelves, requests and clubs.
+
+## My profile
+
+Sign in to **Pagewave Server** as an invited listener. Open **Friends → My profile** in Companion, Windows, Android or Fire TV. Password and device controls need Companion v14.5.0 on the host and an up-to-date app.
+
+- **Personalise listening.** Choose a display name, avatar, accent, speed, skip interval and sleep timer. Decide whether your plays count towards anonymous popularity. Select **Save preferences** in Companion or Windows. Android and Fire TV save each choice as you make it. Your host manages your sign-in username, access and permissions.
+- **Change password.** Enter your current password, then enter the new one twice. Use at least 12 characters and at most 72 UTF-8 bytes. Select **Update password**. This changes the password for the same Audiobookshelf account and signs out your other devices. If this device needs to reconnect, use the new password. Your shelves and listening history stay with the account.
+- **Sign out other devices.** Confirm to end your other Pagewave Friends sessions without changing your password. This device stays signed in. Both security actions cancel unused pairing codes.
+
+Forgot your password? Ask your host for a [private reset link](#manage-a-listener). Keep the link and your password private.
 
 ## Resume in Companion
 

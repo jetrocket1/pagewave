@@ -1,6 +1,6 @@
 # Pagewave Companion for Raspberry Pi
 
-For [Smart Inbox](https://github.com/jetrocket1/pagewave/blob/v14.9.2/docs/wizarrd.md#smart-inbox), search recovery, System health and approval history on an existing supported Wizarrd setup, use the [combined Pi upgrade](https://github.com/jetrocket1/pagewave/blob/v14.9.2/docs/reliability.md#upgrade-an-existing-pi). It includes Companion.
+For [Smart Inbox](https://github.com/jetrocket1/pagewave/blob/v15.0.0/docs/wizarrd.md#smart-inbox), search recovery, System health and approval history on an existing supported Wizarrd setup, use the [combined Pi upgrade](https://github.com/jetrocket1/pagewave/blob/v15.0.0/docs/reliability.md#upgrade-an-existing-pi). It includes Companion.
 
 Listen in Safari with Windows switched off. The Pi serves the Pagewave player and connects to Audiobookshelf on the same Pi. A cloud with a tick beside Pagewave confirms that Audiobookshelf saved your place. If a save fails, the player shows a retry message. Install the Pi archive separately to update the version served to Safari.
 
@@ -46,9 +46,9 @@ Open an audiobook in the full player. If Audiobookshelf lists an EPUB as the boo
 
 **Upgrading keeps your current sharing mode.** Open **Settings → Manage friends** at home. The message above the invitation form tells you whether you share tagged books or one whole audiobook library. In whole-library mode, new books appear after Audiobookshelf scans them. Refresh the library on each device. Each listener should use a separate account, even when playing the same title.
 
-See [library sharing and setup](https://github.com/jetrocket1/pagewave/blob/v14.9.2/docs/friends.md#library-sharing) before changing access. A host must configure both Companion and Audiobookshelf. Upgrading the Pi alone does not expand anyone’s access.
+See [library sharing and setup](https://github.com/jetrocket1/pagewave/blob/v15.0.0/docs/friends.md#library-sharing) before changing access. A host must configure both Companion and Audiobookshelf. Upgrading the Pi alone does not expand anyone’s access.
 
-For invite-only listening, use the [Friends setup guide](https://github.com/jetrocket1/pagewave/blob/v14.9.2/docs/friends.md). The optional listener binds to loopback on port 46329. Keep the home service on port 46328 private.
+For invite-only listening, use the [Friends setup guide](https://github.com/jetrocket1/pagewave/blob/v15.0.0/docs/friends.md). The optional listener binds to loopback on port 46329. Keep the home service on port 46328 private.
 
 ## Owner settings
 
@@ -74,18 +74,24 @@ The Missing books owner can choose **Find a book → Sources & limits → Search
 
 Companion 8 adds **Statistics** on Home for the account authorised by the Missing books integration. You can use it with the PC off. Sharing requires a trusted local network and starts only when enabled. Sessions are stored separately from sign-in files in a private SQLite database under `~/.local/share/pagewave-companion/statistics-sessions-46328-13378/` with the default ports. Pausing keeps previous history. Use **Statistics → Devices → Erase Pi history** on Windows to clear that account's shared records. This leaves listening positions and local statistics intact.
 
+## Completion and In progress
+
+Open Library and tap **Mark finished** under the book. Choose the date and confirm. This moves your position to the end for your account. Tap the saved date to correct it later. On Android and Fire TV, select a book in the Audiobookshelf or Pagewave Server library and choose **Mark finished** or **Edit finish date**. Refresh if another device changed your progress. If a connection drops between completion and saving the date, check the book and correct the date if needed.
+
+**Remove from In progress** hides the title without changing its listening position. With journal sync enabled on the same account, the change follows you across devices. Look in the book menu on Windows or the bookmarks panel in Companion. Play the title from the full library to bring it back. On upgrade, Windows sends existing hidden choices once. Existing visibility choices on the Pi take precedence.
+
 ## Install
 
 Version 10 keeps up to seven daily snapshots of Pagewave listening history, ratings and journal databases under the statistics directory on the Pi. These copies survive changes or erasure of the live databases until they rotate. They contain personal notes. Session credentials, audiobooks, EPUBs and covers are excluded.
 
 Use a Raspberry Pi running Linux with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-14.9.3-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v14.9.3) and put them in a fresh directory on the Pi.
+1. Get the **Pagewave-15.0.0-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v15.0.0) and put them in a fresh directory on the Pi.
 2. In that directory run these commands as your normal user. Replace the example IP with the Pi's home network address.
 
 ```sh
-sha256sum -c Pagewave-14.9.3-Pi.tar.gz.sha256
-tar -xzf Pagewave-14.9.3-Pi.tar.gz
+sha256sum -c Pagewave-15.0.0-Pi.tar.gz.sha256
+tar -xzf Pagewave-15.0.0-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
@@ -118,7 +124,7 @@ The outer times show your position and the length of the book. The centre estima
 
 ## Update an existing Pi
 
-Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **14.9.3**. The Windows and Android installers are separate.
+Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **15.0.0**. The Windows and Android installers are separate.
 
 ## Open on iPhone
 

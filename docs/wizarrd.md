@@ -326,6 +326,15 @@ python3 -B install_inbox.py \
 Check with `systemctl --user status pagewave-inbox.service`. To pause the worker after it finishes an item, use `systemctl --user disable --now pagewave-inbox.service`. A restart sends interrupted work to review. Back up the private `pagewave-inbox` directory under Wizarrd data as well as the media. The worker does not create a network share.
 
 
+## Direct Jackett
+
+On a supported Pi, the [combined upgrade](reliability.md#upgrade-an-existing-pi) offers an optional direct route for AudioBook Bay via Jackett. The host chooses the route on the Pi. The apps never need Jackett credentials. **Find a book → Search health** shows the route, search and download budgets, recent connection events and pending retries. A local health check does not search an external site.
+
+- Pagewave sends recording searches and approved requests to Jackett on the private Docker network. Prowlarr remains available for other sources. In shared mode it supplies the existing restrictions and history. If those cannot be verified, the operation stops. Pagewave never repeats the same request through a fallback route.
+- The direct route counts attempts across devices, with ceilings of 120 searches and 24 recording requests per rolling day or lower configured limits. A failed request can consume a slot. Authentication failures require host review. Source delays and rate limits take priority over local retry timing.
+- Recent candidates are reused for up to 15 minutes and confirmed empty results for two minutes. The Pi checks edition scores, duplicates and permissions again. A cached result is not proof that a source is online.
+- **Retry when available** queues a single background search. It does not submit an approval. The VPN monitor waits for active transfers and imports. It can ignore an idle missing-files entry only after matching the completed import and checking its separate library files against Audiobookshelf. Ambiguous entries still hold recovery for review. Nothing is deleted automatically.
+
 ## Source recovery
 
 A source can be paused with downloads left. The allowance counts downloads in a rolling window. Prowlarr separately pauses failing sources so they have time to recover. A three-hour pause alone does not tell you why the connection failed.

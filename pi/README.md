@@ -12,14 +12,16 @@ Open **Library → Genres** to browse your Audiobookshelf genres. The paired own
 
 Open an audiobook in the full player. If Audiobookshelf lists an EPUB as the book’s companion file, the cover says **Read EPUB**. Tap anywhere on the cover to flip it over. Playback, seeking and speed controls still work while you read.
 
-- Scroll through the text. Use the arrows for the previous or next section, or tap the section count to choose from the contents.
-- Use **A−** and **A+** to adjust the type. Tap **Cover** to flip back. This browser remembers your section, approximate scroll position and text size for that account and edition when local storage is available. Reading moves independently of the audio.
+- New books open with **Following** on. Companion shows one page at a time, using the current playback position. It matches unique chapter headings and estimates the rest from text length. Introductions, abridgements and edition differences can cause drift.
+- Swipe sideways or tap an arrow to browse without changing playback. This pauses automatic turns. Tap the chapter name to open the contents. To rejoin the narration, tap **Follow audio → Return to audio**.
+- For a correction, navigate to the page you hear and tap **Follow audio → Sync this page** when the narration reaches its first line. Use **Following → Reset correction** to remove the alignment, or **Following → Read manually** to stop automatic turns.
+- Use **A−** and **A+** to adjust the type. Tap **Cover** to flip back. The browser saves your manual place, text size, following preference and latest correction locally per account and edition. An older saved scrolling place opens in manual mode.
 - If the control is missing, check the attachment in Audiobookshelf and reopen the book. Companion reads unencrypted text EPUBs up to 32 MiB with additional limits on expanded text and section size. It skips illustrations, scripts and publisher styling. An unsupported file leaves playback available.
 - Friends can read the text of attached EPUBs on books tagged **Pagewave Friends**. Only tag books whose audio and text you intend to share. Removing a tag stops new section requests. Previously delivered text may remain on the device.
 
 ## Pagewave Friends
 
-For invite-only listening, use the [Friends setup guide](https://github.com/jetrocket1/pagewave/blob/v14.0.1/docs/friends.md). The optional listener binds to loopback on port 46329. Keep the home service on port 46328 private.
+For invite-only listening, use the [Friends setup guide](https://github.com/jetrocket1/pagewave/blob/v14.1.0/docs/friends.md). The optional listener binds to loopback on port 46329. Keep the home service on port 46328 private.
 
 ## Owner settings
 
@@ -51,12 +53,12 @@ Version 10 keeps up to seven daily snapshots of Pagewave listening history, rati
 
 Use a Raspberry Pi running Linux with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-14.0.1-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v14.0.1) and put them in a fresh directory on the Pi.
+1. Get the **Pagewave-14.1.0-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v14.1.0) and put them in a fresh directory on the Pi.
 2. In that directory run these commands as your normal user. Replace the example IP with the Pi's home network address.
 
 ```sh
-sha256sum -c Pagewave-14.0.1-Pi.tar.gz.sha256
-tar -xzf Pagewave-14.0.1-Pi.tar.gz
+sha256sum -c Pagewave-14.1.0-Pi.tar.gz.sha256
+tar -xzf Pagewave-14.1.0-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
@@ -89,7 +91,7 @@ The outer times show your position and the length of the book. The centre estima
 
 ## Update an existing Pi
 
-Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **14.0.1**. The Windows and Android installers are separate.
+Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **14.1.0**. The Windows and Android installers are separate.
 
 ## Open on iPhone
 

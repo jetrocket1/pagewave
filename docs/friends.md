@@ -16,7 +16,7 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 14.0.1. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 14.1.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
 
 ## Dynamic home IP with Porkbun
 
@@ -71,7 +71,7 @@ Use **Requests** to suggest a book or vote for an existing suggestion. Matching 
 
 ## Choose books and invite listeners
 
-1. In Audiobookshelf edit a book and add the exact tag **Pagewave Friends**. Titles without this tag stay outside the shared library. Only tag editions whose audio and attached EPUB text you can share. Starting with Pi Companion v13.2.0, friends can tap **Read EPUB** on the cover in the web player. The server checks the tag again for every section. Removing the tag stops new requests, but listeners can retain previously delivered audio and text.
+1. In Audiobookshelf edit a book and add the exact tag **Pagewave Friends**. Titles without this tag stay outside the shared library. Only tag editions whose audio and attached EPUB text you can share. Starting with Pi Companion v13.2.0, friends can tap **Read EPUB** on the cover in the web player. See [Read while listening](../pi/README.md#read-while-listening) for automatic page turns and manual sync. The server checks the tag again for every section. Removing the tag stops new requests, but listeners can retain previously delivered audio and text.
 2. Sign in to the home Companion as the configured owner. Choose **Settings → Manage friends** using the cog at the top right. Windows offers **Settings → Connections → Home services → Manage friends**. On Android or Fire TV choose **Settings → Home services → Manage friends**. These links open your local Companion without sending your password or session in the link.
 3. Enter a new username, choose whether to allow catalogue requests and group sharing, then select **Create account & invite**. Confirm the username. Pagewave creates an active Audiobookshelf User restricted to the sharing tag, with downloads, uploads, edits, deletions, e-reader creation and explicit content disabled. You can also select **Choose an account** for an existing restricted user.
 4. Save the generated password before closing the panel. This is the only time Pagewave displays it. Use your trusted home network for this step because home Companion uses unencrypted HTTP. Send the password privately and separately from the link. If creation is interrupted, check the account in Audiobookshelf before trying again. Reset a lost password there.
@@ -118,4 +118,6 @@ Native device sessions last up to 30 days. The Pi keeps device session digests a
 
 ## Verify changes locally
 
-Run `python -B tests/friends.py`. Add `--ui` with Node, Playwright WebKit and OpenSSL installed to exercise both the owner and invited browser using a temporary local TLS server. Add `--android` after running `firetv/build.ps1 -Test` with the JDK on PATH. On Windows, add `--windows` after `build.ps1 -Test`. These checks use local test accounts.
+Run `python -B tests/friends.py`. Add `--ui` with Node, Playwright WebKit, Edge (Chromium outside Windows) and OpenSSL installed to exercise both the owner and invited browser using a temporary local TLS server. Add `--android` after running `firetv/build.ps1 -Test` with the JDK on PATH. On Windows, add `--windows` after `build.ps1 -Test`. These checks use local test accounts.
+
+The Windows WebKit media process can reject the temporary test certificate before requesting audio. The test reports that specific TLS limitation separately. It also checks authenticated audio ranges and signed-out rejection. Edge exercises the full Friends stream, and `python -B tests/pi_test.py --webkit` exercises playback and read-along in WebKit over loopback HTTP. For a device check, use Safari with the real HTTPS address, play and skip in both directions, pause, then reopen Listen.

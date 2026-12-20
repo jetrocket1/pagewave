@@ -12,7 +12,7 @@
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v14.0.1/Pagewave-14.0.1-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v14.0.1/Pagewave-14.0.1-Pi.tar.gz">Companion for Pi</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v14.1.0/Pagewave-14.1.0-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -56,6 +56,8 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**[v14.1.0 · Companion read-along](pi/README.md#read-while-listening)** · Read a page at a time, follow narration automatically or swipe to browse. Tap Sync this page to correct drift.
 
 **[v14.0.1 · Friends navigation](docs/friends.md#listen-with-friends)** · Start from a shorter menu, stop samples directly and keep your place in open lists when you add a book to the queue.
 

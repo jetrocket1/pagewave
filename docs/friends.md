@@ -16,7 +16,7 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 13.3.1. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 13.3.2. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
 
 ## Dynamic home IP with Porkbun
 
@@ -72,6 +72,10 @@ Use the same domain as your invitation. The native clients require working HTTPS
 - **Android and Fire TV** · Choose **Pagewave Server** on the source screen. Enter the domain. Sign in with your username and password or tick **Use a one-time device code**. In your phone browser, open the Friends website, sign in and select **Friends → Devices → Get pairing code**. Enter your password there. Type the eight digits into the app within five minutes. Generating a new code cancels the previous one. Never send the code to someone else.
 - **iPhone** · Continue using Safari or the Home Screen app. Use the same listener account for a shared position.
 - **Playback and sync** · Stream tagged titles, use chapters and sync positions, ratings and notes. Statistics are optional. Shared audio is streaming only. Offline downloads and re-sharing through Pagewave Connect are disabled. Use the Friends website for private website shelves, book requests and clubs.
+
+## Resume in Companion
+
+Tap **Listen** to open the current player. If you closed it, Listen opens your most recently played shared book at its saved position, paused. A finished book opens at the beginning for a replay. Books marked DNF are skipped. On your first visit, choose a book in **Library**. To browse unfinished books, open **Home → In progress**.
 
 ## Listening together
 

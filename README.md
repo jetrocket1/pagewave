@@ -12,7 +12,7 @@
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v13.3.1/Pagewave-13.3.1-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v13.3.1/Pagewave-13.3.1-Pi.tar.gz">Companion for Pi</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v13.3.2/Pagewave-13.3.2-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -56,6 +56,8 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**[v13.3.2 · Friends Companion](docs/friends.md#resume-in-companion)** · Tap Listen to return to the player or reopen your last shared audiobook at your saved place.
 
 **[v13.3.1 · Home services](pi/README.md#owner-settings)** · Use the Companion cog or Home services in the app settings to check your Pi, manage friends, link devices and review downloads. Owner tools are available on the home network.
 

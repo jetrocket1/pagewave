@@ -6,7 +6,7 @@ Invite a few people to listen to titles you have permission to share. Windows, A
 
 ## Prepare on the Pi
 
-1. Install [Pi Companion v16.2.0](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
+1. Install [Pi Companion v16.2.1](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
 2. Pick a dedicated hostname such as `listen.example.org`. Keep the home Companion address and all administration services private.
 3. As the same Pi user who runs Companion, create the optional host file. Replace the example with just your lower-case domain. Wait for playback to finish before restarting.
 
@@ -18,7 +18,7 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 16.2.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 16.2.1. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
 
 ## Dynamic home IP with Porkbun
 
@@ -185,6 +185,10 @@ Forgot your password? Ask your host for a [private reset link](#manage-a-listene
 Tap **Listen** to open the current player. If you closed it, Listen opens your most recently played shared book at its saved position, paused. A finished book opens at the beginning for a replay. Books marked DNF are skipped. On your first visit, choose a book in **Library**. To browse unfinished books, open **Home → In progress**.
 
 ## Friends ratings
+
+In Library, a gold star on a cover shows the Friends average out of six. Books with no shared votes have no badge. Open the rating controls for the vote count. For series stacks the badge belongs to the book on top.
+
+Choose **Friends · highest rated** in the library sort menu. On Fire TV, open **Filters & sort → Sort by**. Higher averages come first. Ties favour more votes, then alphabetical order. Unrated books appear last. A stack sorts by its front book, and opening it keeps the books in reading order. Windows also offers **My highest rated** for personal scores.
 
 Each account, including the host, can contribute one rating per shared audiobook. Friends need **Clubs & sharing** and access to the book. The host needs [rating sync](guide.md#ratings-across-devices) enabled.
 

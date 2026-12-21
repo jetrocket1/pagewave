@@ -6,7 +6,7 @@ Invite a few people to listen to titles you have permission to share. Windows, A
 
 ## Prepare on the Pi
 
-1. Install [Pi Companion v17.5.1](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
+1. Install [Pi Companion v17.6.0](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
 2. Pick a dedicated hostname such as `listen.example.org`. Keep the home Companion address and all administration services private.
 3. As the same Pi user who runs Companion, create the optional host file. Replace the example with just your lower-case domain. Wait for playback to finish before restarting.
 
@@ -18,7 +18,7 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 17.5.1. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 17.6.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
 
 ## Dynamic home IP with Porkbun
 
@@ -175,6 +175,7 @@ Use the same domain as your invitation. The native clients require working HTTPS
 
 Sign in to **Pagewave Server** as an invited listener. Open **Friends → My profile** in Companion, Windows, Android or Fire TV. Password and device controls need Companion v14.5.0 on the host and an up-to-date app.
 
+- **Sync audiobook speed.** Choose a speed in the player while connected. The Pi saves it for your account. Open a book with the same account on Companion, Windows, Android or Fire TV to use it there. Podcasts and Listen Party have separate speeds.
 - **Personalise listening.** Choose a display name, avatar, accent, speed, skip interval and sleep timer. Decide whether your plays count towards anonymous popularity. Select **Save preferences** in Companion or Windows. Android and Fire TV save each choice as you make it. Your host manages your sign-in username, access and permissions.
 - **Change password.** Enter your current password, then enter the new one twice. Use at least 12 characters and at most 72 UTF-8 bytes. Select **Update password**. This changes the password for the same Audiobookshelf account and signs out your other devices. If this device needs to reconnect, use the new password. Your shelves and listening history stay with the account.
 - **Sign out other devices.** Confirm to end your other Pagewave Friends sessions without changing your password. This device stays signed in. Both security actions cancel unused pairing codes.

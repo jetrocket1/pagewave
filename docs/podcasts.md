@@ -1,4 +1,4 @@
-# Private podcasts in Pagewave 16
+# Private podcasts in Pagewave
 
 **Library → Podcasts** opens a private shelf for the configured Audiobookshelf owner on Windows, Android, Fire TV and Pi Companion. Friends keep their audiobook and EPUB access. They cannot browse podcasts or see your podcast activity in Listening now.
 
@@ -26,7 +26,21 @@ For Windows, connect the owner profile to the same Audiobookshelf account and en
 - **Save** marks an episode as a favourite. **Save offline** stores a copy on a directly connected Windows or Android device. Reconnect to sync. Companion and remote server connections stream. Removing a device copy leaves the Pi copy alone.
 - **Note** records a private note at the current position. Find it under episode options. Podcast minutes stay separate from book goals.
 - **Daily Mix** picks an unplayed episode from each eligible show. Choose your time budget, change the order and skip suggestions. The remaining time can go to your current audiobook. Stop or pause playback whenever you wish.
-- **Insights** or **Listening & storage** shows listening time, server usage and estimated dates for regular shows. Review server files in Audiobookshelf before removing anything. Pagewave never automatically deletes podcast audio.
+- **Insights** or **Listening & storage** shows listening time, server usage and estimated dates for regular shows.
+
+## Keep the newest seven
+
+This optional host setting permanently removes older downloads from each Pagewave-managed show in **Pagewave Podcasts**. The seven newest downloaded episodes are kept by publication date, regardless of age. Where a date is missing, Pagewave uses the date added. Saved, queued and unfinished episodes have no exemption. This does not enable automatic downloads, grant friends access, or remove offline copies on other devices.
+
+To enable it, check your podcast folder and back up anything you want to keep. With v17.6.0 or later installed, run the following as the Companion service user on a Pi already configured for podcast storage.
+
+```sh
+printf '7\n' > ~/.config/pagewave-companion/podcast-keep-latest
+```
+
+Keep the home owner signed in. Companion checks every five minutes and sets the Audiobookshelf limit for managed shows. Active downloads can delay cleanup. Once the shelf is full, the download picker hides episodes older than the seventh newest. The limit applies to existing and new shows.
+
+To stop automatic removal, first remove the `podcast-keep-latest` file. Then clear the retention limit in Audiobookshelf on each affected show. This cannot bring deleted downloads back.
 
 ## If the shelf is missing
 

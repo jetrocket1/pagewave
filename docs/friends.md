@@ -6,7 +6,7 @@ Invite a few people to listen to titles you have permission to share. Windows, A
 
 ## Prepare on the Pi
 
-1. Install [Pi Companion v15.3.0](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
+1. Install [Pi Companion v15.4.0](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
 2. Pick a dedicated hostname such as `listen.example.org`. Keep the home Companion address and all administration services private.
 3. As the same Pi user who runs Companion, create the optional host file. Replace the example with just your lower-case domain. Wait for playback to finish before restarting.
 
@@ -18,7 +18,7 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 15.3.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 15.4.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
 
 ## Dynamic home IP with Porkbun
 
@@ -181,6 +181,19 @@ Forgot your password? Ask your host for a [private reset link](#manage-a-listene
 ## Resume in Companion
 
 Tap **Listen** to open the current player. If you closed it, Listen opens your most recently played shared book at its saved position, paused. A finished book opens at the beginning for a replay. Books marked DNF are skipped. On your first visit, choose a book in **Library**. To browse unfinished books, open **Home → In progress**.
+
+## Listening now
+
+When a friend chooses to share a book you can play, a **Listening now** row appears on Home. Select their card to listen from your own saved place. Your playback stays independent. If nobody is sharing an available title, the row disappears.
+
+Sharing starts **off** for every account. Friends with **Clubs & sharing** can see the row without sharing their own listening.
+
+- **Companion and Windows** — Open **Friends → My profile**, tick **Share what I’m playing in Listening now** and select **Save preferences**.
+- **Android and Fire TV** — Open **Friends → My profile → Listening now** and choose **Share**. Select the same setting again to switch it off.
+
+Your choice applies across your Pagewave Friends devices. Other friends see your avatar, display name (or “A friend” if blank) and the current book. They do not see your position, device or history. The row refreshes while Home is open. After a pause or opt-out, allow a refresh for your card to disappear. If a device disconnects, its play signal expires after 45 seconds.
+
+This choice is separate from anonymous popularity counts and the host's home dashboard. Install Companion v15.4.0 or later on the server and update the apps to use this feature.
 
 ## Listening together
 

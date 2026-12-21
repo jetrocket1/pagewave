@@ -6,7 +6,7 @@ Invite a few people to listen to titles you have permission to share. Windows, A
 
 ## Prepare on the Pi
 
-1. Install [Pi Companion v16.4.0](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
+1. Install [Pi Companion v16.5.0](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
 2. Pick a dedicated hostname such as `listen.example.org`. Keep the home Companion address and all administration services private.
 3. As the same Pi user who runs Companion, create the optional host file. Replace the example with just your lower-case domain. Wait for playback to finish before restarting.
 
@@ -18,7 +18,7 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 16.4.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 16.5.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
 
 ## Dynamic home IP with Porkbun
 
@@ -112,13 +112,13 @@ Open **Settings → Manage friends → Listeners**. Existing accounts start with
 - A browser and an installed app can each use a session on the same device. At the stream limit the listener can choose to transfer playback. Two listeners with separate logins can play the same title independently.
 - On your home network, use **Settings → Server dashboard** in Companion or **Settings → Home services → Listening now** in Windows. The Windows view is read-only. To sign out a device or lock remote access, open Companion.
 - The dashboard refreshes every 10 seconds while visible. It shows Pagewave Friends streams, including the title, author, device and last reported position. Buffering can count as a stream. Previously buffered audio may still play after disconnection. Direct Audiobookshelf sessions and linked owner sessions are outside this view.
-- **Last streamed** shows one title and the last reported play time per friend, newest first. Times use the device viewing the dashboard. This starts with v16.4.0 playback reports. Opening a book or buffering audio alone does not count. The entry survives sign-out and Companion restarts. Playing a different book replaces it. Revoking access removes it from the dashboard and the active database. Older backups may still contain previous entries.
+- **Last streamed** shows each friend’s last book, cover when available, elapsed time, duration and percentage, newest first. The time is local to the device viewing the dashboard. Progress reflects the last position reported by the player. Older entries show “Progress unavailable” until playback resumes. Opening a book or buffering audio alone does not count. The entry survives sign-out and Companion restarts. Playing a different book replaces it. Revoking access removes it from the dashboard and the active database. Older backups may still contain previous entries.
 - **Recently active** separates paused, switched and disconnected devices from active streams. The server can take 45 seconds to detect a lost connection. It keeps the last reported book per inactive session in memory for up to 15 minutes from pause or last contact. Sign-out or a Companion restart clears the entry. Signed-in devices, sign-in history and bandwidth are separate.
 - Disconnect a single session or suspend an account to block further access. Emergency lockdown closes remote sessions. Use the home dashboard to reopen access.
 
 ### Listen with friends
 
-Open **Friends** from a shared account. On Companion and Windows use **Discover**, **Shelves** or **Requests**. **More** holds profile, inbox and group features. The menu adapts to your permissions. On Android and Fire TV use Back to return to the previous menu. **Discover** brings together shared collections, recent additions, recommendations, series, samples and a surprise pick. Choose books for your own queue, wish list or shelves. Set your avatar and playback preferences under **More → Profile** or **Listening profile** on Android and Fire TV. The host sees your device, current title and progress during playback and can see recent progress for up to 15 minutes afterwards. The host also keeps the last title and play time until you stream a different book. This is separate from opting in to share with other friends. Popularity contributions are optional and a title needs at least two contributors to appear.
+Open **Friends** from a shared account. On Companion and Windows use **Discover**, **Shelves** or **Requests**. **More** holds profile, inbox and group features. The menu adapts to your permissions. On Android and Fire TV use Back to return to the previous menu. **Discover** brings together shared collections, recent additions, recommendations, series, samples and a surprise pick. Choose books for your own queue, wish list or shelves. Set your avatar and playback preferences under **More → Profile** or **Listening profile** on Android and Fire TV. The host sees your device, current title and progress during playback and can see recent progress for up to 15 minutes afterwards. The host also keeps the last title, position and play time until you stream a different book. This is separate from opting in to share with other friends. Popularity contributions are optional and a title needs at least two contributors to appear.
 
 Use **Requests** to suggest a book or vote for an existing suggestion. Matching open requests for the same title and author are combined. Other eligible listeners can see new requested titles and vote totals without seeing who voted. The host updates the status manually. A request or vote never starts a download or import. Open **Inbox** for announcements and updates in the app. Club activity and challenges depend on the account's social settings.
 

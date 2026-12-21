@@ -6,7 +6,7 @@ Invite a few people to listen to titles you have permission to share. Windows, A
 
 ## Prepare on the Pi
 
-1. Install [Pi Companion v16.5.0](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
+1. Install [Pi Companion v17.0.0](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
 2. Pick a dedicated hostname such as `listen.example.org`. Keep the home Companion address and all administration services private.
 3. As the same Pi user who runs Companion, create the optional host file. Replace the example with just your lower-case domain. Wait for playback to finish before restarting.
 
@@ -18,7 +18,7 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 16.5.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 17.0.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
 
 ## Dynamic home IP with Porkbun
 
@@ -237,6 +237,30 @@ With Companion and the apps on v15.4.1 or later, open **My sharing** on any one 
 Tick **Share what I’m playing with friends**, enter an optional display name and avatar emoji, then select **Save sharing**. Blank fields default to 🦊 Host. The choice starts off and applies to the owner account across devices. To switch it off, clear the checkbox and save.
 
 Only a current Pagewave play signal for an Audiobookshelf book can show a card. The app needs a connection to Companion. Friends need **Clubs & sharing** and access to that book. A private title stays hidden. Listeners see your chosen name, avatar and book, with no login, position, device or listening history. Your choice leaves the host dashboard and everyone else's permissions unchanged.
+
+## Listen Party
+
+Update Pi Companion and each participating app to **v17.0.0**. Everyone signs in to the same Pagewave server with their own account. Friends need **Clubs & sharing** and access to the same shared recording. An invite code alone cannot grant book access.
+
+| Device | Open Listen Party |
+| --- | --- |
+| iPhone or browser | **Home → Listen Party** |
+| Windows friend | **Friends → Discover → Listen Party** |
+| Windows owner at home | **Settings → Home services → Listen Party** |
+| Android or Fire TV friend | **Friends → Listen Party** |
+| Android or Fire TV owner at home | **Home services → Listen Party** |
+
+Linked owners can also use **My server**. On Android or Fire TV close the regular player before opening a room.
+
+1. Choose a shared audiobook and **Create party**. The host starts at their saved position or at the beginning of a finished book. To avoid spoilers, check the time before pressing Play.
+2. Send the 12-character code privately. Anyone with the code, a permitted account and the same edition can join. Avoid posting it publicly.
+3. Friends enter the code and select **Join party**. Everyone selects **Ready to listen**. The host can see how many are ready and can start when the group agrees.
+4. The host controls play, pause, jumps and speed. Each person uses their own volume. Reactions appear briefly to the room. If a browser blocks playback, tap **Enable audio**. If you fall behind, use **Catch up**.
+5. Choose **Leave** or **End party**. Keep your original place or explicitly **Save party position**. Closing the app without saving leaves your personal place alone. Bookmarks stay personal.
+
+**Keep the room open while listening.** The server coordinates playback and each device streams its own audio. Normal stream limits apply. Expect a short delay before everyone follows a command. Players adjust for drift. If the host stops checking in, the room pauses after about 12 seconds. Rejoin with the same code within 90 seconds. After that the host can start a new party. Rooms are limited to 12 accounts, one device per account in a room, and 12 hours. Restarting Companion ends rooms.
+
+The room keeps its code, membership, playback clock and brief reactions in memory. It shows counts and reactions without a public roster. Normal host playback reporting still applies. Your **Listening now** sharing preference stays unchanged.
 
 ## Listening together
 

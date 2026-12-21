@@ -560,6 +560,8 @@ Notes and audio timestamps are stored on the Pi. The native clients send the acc
 
 ### Ratings across devices
 
+To add your score to a shared book’s average, see [Friends ratings](friends.md#friends-ratings). Syncing your personal scores alone keeps them private.
+
 Use the same Audiobookshelf account with the authorised Pi Companion v9.6 or later. In Windows **Settings → Connections**, check **Sync ratings via Pi Companion**. A Windows owner with shared statistics connected starts with ratings sync enabled. Uncheck it to stop syncing on this PC. This feature shares the session token with Companion over local HTTP, so use only a trusted network.
 
 Scores follow the Audiobookshelf book ID. Your first sync keeps existing ratings. If a different score already exists, open **Review ratings** in Connections or the book details to choose **This PC** or **Pi**. Clearing a rating syncs too. Leave the apps open for a refresh or choose **Sync now**. Guest and additional Windows profiles and books outside Audiobookshelf stay local.

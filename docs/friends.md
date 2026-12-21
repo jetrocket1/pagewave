@@ -6,7 +6,7 @@ Invite a few people to listen to titles you have permission to share. Windows, A
 
 ## Prepare on the Pi
 
-1. Install [Pi Companion v16.1.1](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
+1. Install [Pi Companion v16.2.0](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
 2. Pick a dedicated hostname such as `listen.example.org`. Keep the home Companion address and all administration services private.
 3. As the same Pi user who runs Companion, create the optional host file. Replace the example with just your lower-case domain. Wait for playback to finish before restarting.
 
@@ -18,7 +18,7 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 16.1.1. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 16.2.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
 
 ## Dynamic home IP with Porkbun
 
@@ -183,6 +183,20 @@ Forgot your password? Ask your host for a [private reset link](#manage-a-listene
 ## Resume in Companion
 
 Tap **Listen** to open the current player. If you closed it, Listen opens your most recently played shared book at its saved position, paused. A finished book opens at the beginning for a replay. Books marked DNF are skipped. On your first visit, choose a book in **Library**. To browse unfinished books, open **Home → In progress**.
+
+## Friends ratings
+
+Each account, including the host, can contribute one rating per shared audiobook. Friends need **Clubs & sharing** and access to the book. The host needs [rating sync](guide.md#ratings-across-devices) enabled.
+
+| Device | How to include a score |
+| --- | --- |
+| Windows | Open **Book details**, select your stars and choose **Include my rating** once the score syncs. |
+| iPhone Companion | Tap **☆ Rate** or your stars on the player cover. Choose your score, tick **Include my rating for this book** and tap **Save**. |
+| Android and Fire TV | Open **Rate book** in the player or **Book tools**, pick a score, tick **Include my rating for this book** and choose **Save**. On TV use the left and right arrows for quarter stars. |
+
+Scores start private, including ratings saved before v16.2.0. Friends see the average out of six and the count from the first vote. A single rating shows that exact score. Pagewave does not list who voted, though friends in a small group may be able to infer your score.
+
+Editing a shared score updates the average. To withdraw your vote and keep your personal score, select **Remove my rating from average** on Windows or untick the box and save. Clearing a score resets sharing for that book. If the server is offline, wait for sync before changing sharing. Separate audiobook editions have separate averages.
 
 ## Listening now
 

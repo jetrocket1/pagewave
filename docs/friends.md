@@ -6,7 +6,7 @@ Invite a few people to listen to titles you have permission to share. Windows, A
 
 ## Prepare on the Pi
 
-1. Install [Pi Companion v15.4.0](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
+1. Install [Pi Companion v15.4.1](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
 2. Pick a dedicated hostname such as `listen.example.org`. Keep the home Companion address and all administration services private.
 3. As the same Pi user who runs Companion, create the optional host file. Replace the example with just your lower-case domain. Wait for playback to finish before restarting.
 
@@ -18,7 +18,7 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 15.4.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 15.4.1. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
 
 ## Dynamic home IP with Porkbun
 
@@ -149,7 +149,7 @@ Use the private **home** Companion as the configured owner. A public username an
 
 1. On trusted home Wi-Fi open **Settings → My devices → Create my device link**. Keep the link private. It works once for ten minutes. A new link cancels the unused one. A Companion restart cancels pending links.
 2. Choose **Open on this device** or open the entire link in the browser you plan to use. Confirm your HTTPS hostname and sign in with your own Audiobookshelf account. Choose **Keep me signed in** only on a private browser for up to 30 days. If using the iPhone Home Screen app, copy a fresh link, choose **Have an owner device link?** on its sign-in screen and paste it there. In v13.3.0, **Keep me signed in** also trusts this browser. After the 30-day session ends, use your username and password from anywhere. Signing out ends the session and leaves the device trusted. The separate browser cookie renews on remembered sign-in and can last up to 400 days. Clearing browser data, using another browser or losing that cookie requires a fresh link at home.
-3. To link a native app, choose **Home → Link a device** in that remote browser. Enter your password there, then choose **Get pairing code**. In the Windows, Android or Fire TV **Pagewave Server** screen enter the same domain, choose **Use a one-time device code** and enter the eight digits within five minutes. Each code works once. Link each app once on v13.3.0, then enter your normal username and password on that server when its session expires. Disconnecting the server or clearing app data removes the saved device proof. Older app installations may need one final pairing. Older Android builds call it **Use a one-time code from my phone**.
+3. To link a native app, choose **Home → My server** in that remote browser (formerly **Link a device**). Enter your password there, then choose **Get pairing code**. In the Windows, Android or Fire TV **Pagewave Server** screen enter the same domain, choose **Use a one-time device code** and enter the eight digits within five minutes. Each code works once. Link each app once on v13.3.0, then enter your normal username and password on that server when its session expires. Disconnecting the server or clearing app data removes the saved device proof. Older app installations may need one final pairing. Older Android builds call it **Use a one-time code from my phone**.
 4. Remote playback uses your own Audiobookshelf library and progress. The remote interface keeps administration, invitations, Wizarrd and imports at home. Linking a device changes no shared tags or friend permissions.
 5. Lost a device? In the home **My devices** screen choose **Revoke my remote access** and confirm. All your trusted devices, remote sessions and outstanding codes stop working. Friends and local sessions stay connected. Buffered audio may still play.
 
@@ -194,6 +194,22 @@ Sharing starts **off** for every account. Friends with **Clubs & sharing** can s
 Your choice applies across your Pagewave Friends devices. Other friends see your avatar, display name (or “A friend” if blank) and the current book. They do not see your position, device or history. The row refreshes while Home is open. After a pause or opt-out, allow a refresh for your card to disappear. If a device disconnects, its play signal expires after 45 seconds.
 
 This choice is separate from anonymous popularity counts and the host's home dashboard. Install Companion v15.4.0 or later on the server and update the apps to use this feature.
+
+### Share as the host
+
+With Companion and the apps on v15.4.1 or later, open **My sharing** on any one of your owner devices.
+
+| Device | Where to find it |
+| --- | --- |
+| Companion on home Wi-Fi | Settings → My sharing |
+| Linked Companion away from home | Home → My server |
+| Windows at home | Settings → Home services → My sharing |
+| Android or Fire TV at home | Home services → My sharing |
+| Linked Windows, Android or Fire TV | Friends → My server, then look for the sharing controls |
+
+Tick **Share what I’m playing with friends**, enter an optional display name and avatar emoji, then select **Save sharing**. Blank fields default to 🦊 Host. The choice starts off and applies to the owner account across devices. To switch it off, clear the checkbox and save.
+
+Only a current Pagewave play signal for an Audiobookshelf book can show a card. The app needs a connection to Companion. Friends need **Clubs & sharing** and access to that book. A private title stays hidden. Listeners see your chosen name, avatar and book, with no login, position, device or listening history. Your choice leaves the host dashboard and everyone else's permissions unchanged.
 
 ## Listening together
 

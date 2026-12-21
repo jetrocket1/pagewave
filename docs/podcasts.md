@@ -1,0 +1,27 @@
+# Private podcasts in Pagewave 16
+
+**Library → Podcasts** opens a private shelf for the configured Audiobookshelf owner on Windows, Android, Fire TV and Pi Companion. Friends keep their audiobook and EPUB access. They cannot browse podcasts or see your podcast activity in Listening now.
+
+## Set up at home
+
+1. Install the [Companion package](../pi/README.md#install) and update your [Windows or Android app](../README.md). Use the existing home Companion owner configuration and sign in as the Audiobookshelf root user. The server needs a separate writable directory mounted at `/podcasts`. Keep it outside audiobook directories.
+2. Check every other Audiobookshelf account, including service accounts. Give them access only to their intended libraries. Blanket access to all libraries blocks podcast setup. Keep these permissions restricted when adding users outside Pagewave.
+3. On Companion, open **Library → Podcasts → Set up Podcasts**. This creates **Pagewave Podcasts** in Audiobookshelf. If the library is already present, open My shows. No shows are added automatically.
+4. Choose **Discover**, type a show name or paste a trusted public HTTPS RSS address, then preview and add the show. Searches use the UK directory through Audiobookshelf. The feed publisher receives requests from your server. Keep private feed credentials out of search.
+5. Open the show and choose **Available episodes → Download to Pi**. Refresh after the server finishes. Only downloaded episodes play. If the request remains unconfirmed, check Audiobookshelf’s downloads and the publisher’s availability before trying again.
+
+For Windows, connect the owner profile to the same Audiobookshelf account and enable the Companion connection for shared statistics or ratings. On Android and Fire TV, allow the home Companion connection through Missing books or shared statistics. Open **Library** to find the Podcasts shortcut. Linked owner devices can also play away from home through [Pagewave Server](friends.md). Manage feeds at home.
+
+## Make it yours
+
+- **Show preferences** include speed, volume, intro and outro skips, new episode alerts, follow status, Daily Mix eligibility and oldest-first order. Use oldest first for serials. Alerts appear in the app when the podcast shelf refreshes.
+- **Auto-download new** enables Audiobookshelf’s schedule for future releases on that show. Leave it off for manual downloads. Unfollowing a show changes your personal list. To stop server downloads, also turn off automatic downloads.
+- **Up next** is your listening order. Choose Play next or Add to queue on an episode. Refresh on another device to pick up the queue. Pause and allow progress to save before switching devices.
+- **Save** marks an episode as a favourite. **Save offline** stores a copy on a directly connected Windows or Android device. Reconnect to sync. Companion and remote server connections stream. Removing a device copy leaves the Pi copy alone.
+- **Note** records a private note at the current position. Find it under episode options. Podcast minutes stay separate from book goals.
+- **Daily Mix** picks an unplayed episode from each eligible show. Choose your time budget, change the order and skip suggestions. The remaining time can go to your current audiobook. Stop or pause playback whenever you wish.
+- **Insights** or **Listening & storage** shows listening time, server usage and estimated dates for regular shows. Review server files in Audiobookshelf before removing anything. Pagewave never automatically deletes podcast audio.
+
+## If the shelf is missing
+
+Check that the owner is signed in, the Pi is running version 16 or later and the device can reach Companion. At home, check account permissions in Audiobookshelf. A new owner link is only needed for a remote device that has not already been linked. Episodes are separate from audiobook series, Wizarrd and Smart Inbox.

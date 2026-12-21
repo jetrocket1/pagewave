@@ -4,6 +4,8 @@
 
 [Invite friends](friends.md#choose-books-and-invite-listeners) · [Share tagged books or a whole library](friends.md#library-sharing) · [Manage listener access](friends.md#manage-a-listener) · [Requests and clubs](friends.md#listen-with-friends)
 
+[Private podcasts for the owner](podcasts.md) · Discover shows, download episodes and build a Daily Mix.
+
 ## Choose where to listen
 
 | Device | Start here | What stays on |

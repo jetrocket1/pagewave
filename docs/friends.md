@@ -6,7 +6,7 @@ Invite a few people to listen to titles you have permission to share. Windows, A
 
 ## Prepare on the Pi
 
-1. Install [Pi Companion v17.2.0](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
+1. Install [Pi Companion v17.3.0](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
 2. Pick a dedicated hostname such as `listen.example.org`. Keep the home Companion address and all administration services private.
 3. As the same Pi user who runs Companion, create the optional host file. Replace the example with just your lower-case domain. Wait for playback to finish before restarting.
 
@@ -18,7 +18,7 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 17.2.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 17.3.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
 
 ## Dynamic home IP with Porkbun
 
@@ -285,6 +285,14 @@ The room keeps its code, membership, playback clock and brief reactions in memor
 On Companion, Android and Fire TV, use the main playback button on Home to return to your current audiobook. On phones, look below the book for genres. On Fire TV, move right to the genre tiles. Choose one to open the library with that genre selected and any earlier search cleared. Choose **All genres** to browse the full list.
 
 Counts reflect books available to your account. A book can appear in several genres. If your books have no genres yet, you can still open **Library** to browse them. Shortcuts such as **Listen Party** and **Request a book** depend on your account permissions.
+
+## Browse shared books
+
+In **Friends → Discover** on Companion and Windows, use **Continue** to return to your most recently played unfinished shared book. Expand a collection to see covers, play a sample or add a title to your queue. **My profile** stays in the header. **More** opens the other tools available to your account.
+
+On Android and Fire TV, open **Friends** to see your shortcuts, including a resume button when a previous device has reported an unfinished book. Use **Discover** for shared books or **Listen Party** for a room. Available actions depend on your host’s permissions.
+
+On Companion, open **Library** to search by title, series, author or narrator. Tap the circular arrow next to search to refresh. Use **Genres** to filter the shelf and **All genres** to remove the genre filter.
 
 ## Request a book from Home
 

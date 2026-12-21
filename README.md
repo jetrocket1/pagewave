@@ -8,11 +8,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v17.1.0/Pagewave-17.1.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v17.3.0/Pagewave-17.3.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v17.2.0/Pagewave-17.2.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v17.3.0/Pagewave-17.3.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v17.2.0/Pagewave-17.2.0-Pi.tar.gz">Companion for Pi</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v17.3.0/Pagewave-17.3.0-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -43,7 +43,7 @@
 
 **Fire TV** · Install the same APK on an Android-based Fire TV running Fire OS 6 or later. Use the remote to browse, skip chapters and set a sleep timer. For Vega OS or a TV without Android, try the [browser player](docs/connect.md#pair-your-phone-or-tv) on your home network. [Fire TV installation](docs/firetv.md#fire-tv).
 
-Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v17.2.0) over the existing app to keep your downloads.
+Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v17.3.0) over the existing app to keep your downloads.
 
 ## Find a missing book
 
@@ -57,7 +57,9 @@ This optional workflow needs a configured Wizarrd server. Search and approval re
 
 ## What’s new in Pagewave
 
-**[v17.2.0 · A new Home for Companion, Android and Fire TV](docs/friends.md#browse-from-home)** · Resume your book from its cover, browse your most popular genres by book count and jump straight to a filtered library. Windows stays on v17.1.0.
+**[v17.3.0 · Library, Now Playing and Friends](docs/friends.md#browse-shared-books)** · Search and filter your shelf, pick up your current book and explore shared collections. Companion and Windows load collection artwork as you open it. Android and Fire TV put Friends shortcuts together in a remote-friendly layout.
+
+**[v17.2.0 · A new Home for Companion, Android and Fire TV](docs/friends.md#browse-from-home)** · Resume your book from its cover, browse your most popular genres by book count and jump straight to a filtered library.
 
 **[v17.1.0 · Listen Party on Home](docs/friends.md#listen-party)** · Open a room from Home, listen with your screen locked and pause privately as a guest. [Smart Inbox](pi/README.md#smart-inbox-worker) also picks up approved reviews and batches sooner. Windows Home puts your current book beside genre shortcuts and separates listening from library tools. [Owners can use Friends](docs/friends.md#listening-as-the-server-owner) with their existing sign-in.
 

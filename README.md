@@ -12,7 +12,7 @@
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v17.5.0/Pagewave-17.5.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v17.5.0/Pagewave-17.5.0-Pi.tar.gz">Companion for Pi</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v17.5.1/Pagewave-17.5.1-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -56,6 +56,8 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**[v17.5.1 · Faster Companion](pi/README.md#using-the-player)** · Filter large libraries more quickly and keep your audiobook speed between books and updates.
 
 **[v17.5.0 · Podcasts, Statistics and Listen Party](docs/friends.md#listen-party)** · Resume a show, compare listening time across devices and preview your shared book before hosting.
 

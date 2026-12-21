@@ -10,9 +10,9 @@
 <p align="center">
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v15.2.3/Pagewave-15.2.3-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v15.2.3/Pagewave-15.2.3-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v15.3.0/Pagewave-15.3.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v15.2.3/Pagewave-15.2.3-Pi.tar.gz">Companion for Pi</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v15.3.0/Pagewave-15.3.0-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -43,7 +43,7 @@
 
 **Fire TV** · Install the same APK on an Android-based Fire TV running Fire OS 6 or later. Use the remote to browse, skip chapters and set a sleep timer. For Vega OS or a TV without Android, try the [browser player](docs/connect.md#pair-your-phone-or-tv) on your home network. [Fire TV installation](docs/firetv.md#fire-tv).
 
-Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v15.2.3) over the existing app to keep your downloads.
+Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v15.3.0) over the existing app to keep your downloads.
 
 ## Find a missing book
 
@@ -56,6 +56,8 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**[v15.3.0 · Series stacks](pi/README.md#group-by-series)** · On iPhone Companion, Android and Fire TV, open **Library → Group by series**. Browse in reading order, see completion progress and combine stacks with search, genre filters and sorting. Windows already has this view and stays on v15.2.3.
 
 **[v15.2.3 · Request a book](docs/friends.md#request-a-book-from-home)** · Friends with request access can open book requests directly from Home on Windows, iPhone Companion, Android and Fire TV. Update Companion on the host as well as the apps.
 

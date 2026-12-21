@@ -12,7 +12,7 @@
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v16.1.0/Pagewave-16.1.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v16.1.0/Pagewave-16.1.0-Pi.tar.gz">Companion for Pi</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v16.1.1/Pagewave-16.1.1-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -56,6 +56,8 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**[v16.1.1 · Stay signed in through Companion updates](pi/README.md#keep-me-signed-in)** · Friends can stay signed in for up to 30 days by default. Untick the option on a shared device. Companion retries brief interruptions while opening your library.
 
 **[v16.1.0 · Podcasts in Home and Library](docs/podcasts.md)** · Resume your current episode from Home. Switch between Audiobooks and Podcasts in Library, browse shows by artwork and play an episode directly. Podcasts remain private to the owner.
 

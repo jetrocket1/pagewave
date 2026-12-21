@@ -6,7 +6,7 @@ Invite a few people to listen to titles you have permission to share. Windows, A
 
 ## Prepare on the Pi
 
-1. Install [Pi Companion v16.1.0](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
+1. Install [Pi Companion v16.1.1](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
 2. Pick a dedicated hostname such as `listen.example.org`. Keep the home Companion address and all administration services private.
 3. As the same Pi user who runs Companion, create the optional host file. Replace the example with just your lower-case domain. Wait for playback to finish before restarting.
 
@@ -18,7 +18,7 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 16.1.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 16.1.1. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
 
 ## Dynamic home IP with Porkbun
 
@@ -127,7 +127,9 @@ Use **Requests** to suggest a book or vote for an existing suggestion. Matching 
 2. Sign in to the home Companion as the configured owner. Choose **Settings → Manage friends** using the cog at the top right. Windows offers **Settings → Connections → Home services → Manage friends**. On Android or Fire TV choose **Settings → Home services → Manage friends**. These links open your local Companion without sending your password or session in the link.
 3. Enter a new username, choose whether to allow catalogue requests and group sharing, then select **Create account & invite**. Confirm the username. Pagewave creates an Audiobookshelf User with the configured sharing scope. New accounts have explicit content disabled in tagged mode and enabled in whole-library mode. Downloads, uploads, edits, deletions and e-reader creation stay disabled. You can also select **Choose an account** for an existing restricted user.
 4. For new accounts, send the private link only. It gives whoever opens it the ability to set the password once within 24 hours. Copy it on your trusted home network because home Companion uses unencrypted HTTP. If a link is lost, choose **New password setup link** on the pending listener. The previous link stops working.
-5. On the HTTPS Friends site, the username is already filled in. The listener chooses and confirms a password (at least 12 characters, up to 72 UTF-8 bytes), then selects **Accept invitation**. The host never sees the chosen password in Pagewave. On a private browser, choose **Keep me signed in** for up to 30 days. Temporary browser sessions end when Companion restarts.
+5. On the HTTPS Friends site, the username is already filled in. The listener chooses and confirms a password (at least 12 characters, up to 72 UTF-8 bytes), then selects **Accept invitation**. The host never sees the chosen password in Pagewave. On a shared device, untick **Keep me signed in** before accepting.
+
+For friends, **Keep me signed in** starts ticked on a new browser. It keeps you signed in for up to 30 days across Companion updates. The browser remembers if you untick it. Temporary sessions end on restart, so you may need to sign in once after upgrading. On iPhone, use the same Home Screen icon or Safari each time. If the library is temporarily unavailable, wait for Companion to reconnect or select **Try again**.
 
 Invitations sent before v14.4.0 and invitations for existing Audiobookshelf accounts still use the existing username and password. If a new account creation is interrupted, check **Listeners** and Audiobookshelf before retrying.
 

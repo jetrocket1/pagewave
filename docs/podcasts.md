@@ -2,6 +2,12 @@
 
 **Library → Podcasts** opens a private shelf for the configured Audiobookshelf owner on Windows, Android, Fire TV and Pi Companion. Friends keep their audiobook and EPUB access. They cannot browse podcasts or see your podcast activity in Listening now.
 
+## Home and Library in v16.1
+
+Open **Library** and choose **Podcasts** beside **Audiobooks**. Select a show to see its episodes. Select an episode’s play button to start immediately. For notes and queue actions, choose **Notes & options** on Windows or Companion, or **Options** on Android or Fire TV.
+
+Once you have an unfinished episode, **Home** offers a shortcut to resume it alongside your audiobook. On Windows and Companion, select the artwork or title in the bottom player to return to the show. On these two apps you can browse Audiobooks while your episode keeps playing. On Android and Fire TV, returning to Audiobooks saves your place and closes the podcast player.
+
 ## Set up at home
 
 1. Install the [Companion package](../pi/README.md#install) and update your [Windows or Android app](../README.md). Use the existing home Companion owner configuration and sign in as the Audiobookshelf root user. The server needs a separate writable directory mounted at `/podcasts`. Keep it outside audiobook directories.

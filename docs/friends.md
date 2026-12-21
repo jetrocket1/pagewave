@@ -6,7 +6,7 @@ Invite a few people to listen to titles you have permission to share. Windows, A
 
 ## Prepare on the Pi
 
-1. Install [Pi Companion v17.1.0](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
+1. Install [Pi Companion v17.2.0](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
 2. Pick a dedicated hostname such as `listen.example.org`. Keep the home Companion address and all administration services private.
 3. As the same Pi user who runs Companion, create the optional host file. Replace the example with just your lower-case domain. Wait for playback to finish before restarting.
 
@@ -18,7 +18,7 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 17.1.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 17.2.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
 
 ## Dynamic home IP with Porkbun
 
@@ -279,6 +279,12 @@ The room keeps its code, membership, playback clock and brief reactions in memor
 - **Activity** shows deliberately posted recommendations, reviews and updates to members with sharing enabled. Keep these spoiler-free. Use Remove to retract a post.
 - **Clubs** are created by the host for named members and one shared title. Choose a minimum progress percentage for each message. The server withholds it until the reader reaches that point in Audiobookshelf. Seeking forward or marking a book complete can reveal later messages.
 - **Challenge** is voluntary. Enable personal statistics on Home and join to share a display name and total listening minutes for the current UTC month, including previously recorded time that month. The goal defaults to 600 minutes. Leaving hides your score. Membership resets monthly.
+
+## Browse from Home
+
+On Companion, Android and Fire TV, use the main playback button on Home to return to your current audiobook. On phones, look below the book for genres. On Fire TV, move right to the genre tiles. Choose one to open the library with that genre selected and any earlier search cleared. Choose **All genres** to browse the full list.
+
+Counts reflect books available to your account. A book can appear in several genres. If your books have no genres yet, you can still open **Library** to browse them. Shortcuts such as **Listen Party** and **Request a book** depend on your account permissions.
 
 ## Request a book from Home
 

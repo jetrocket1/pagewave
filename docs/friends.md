@@ -6,7 +6,7 @@ Invite a few people to listen to titles you have permission to share. Windows, A
 
 ## Prepare on the Pi
 
-1. Install [Pi Companion v17.0.0](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
+1. Install [Pi Companion v17.1.0](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
 2. Pick a dedicated hostname such as `listen.example.org`. Keep the home Companion address and all administration services private.
 3. As the same Pi user who runs Companion, create the optional host file. Replace the example with just your lower-case domain. Wait for playback to finish before restarting.
 
@@ -18,7 +18,7 @@ systemctl --user restart pagewave-companion
 curl -fsS -H 'Host: listen.example.org' http://127.0.0.1:46329/health
 ```
 
-The health check should return version 17.0.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
+The health check should return version 17.1.0. The second listener is restricted to the Pi's loopback interface. The host file alone does not provide internet access. If startup fails, rename the host file, restart the service and check the hostname, owner integration, file permissions and availability of port 46329.
 
 ## Dynamic home IP with Porkbun
 
@@ -238,17 +238,23 @@ Tick **Share what I’m playing with friends**, enter an optional display name a
 
 Only a current Pagewave play signal for an Audiobookshelf book can show a card. The app needs a connection to Companion. Friends need **Clubs & sharing** and access to that book. A private title stays hidden. Listeners see your chosen name, avatar and book, with no login, position, device or listening history. Your choice leaves the host dashboard and everyone else's permissions unchanged.
 
+## Listening as the server owner
+
+Use your existing owner sign-in. On Companion or Windows at home, go to **Home → Friends**. On Android use **Friends** on Home, and on Fire TV choose **Friends** in the top navigation. Linked devices can also open **My server → Friends**. Windows needs the linked Companion connection at home.
+
+Discover shared books, follow series, build your queue and shelves, check the inbox, join the monthly challenge and participate in club discussions. Your listener profile and listening preferences are separate from account administration. There is no self-request button. Use **My sharing** to choose whether to show your current title. Opening Friends leaves that choice unchanged.
+
+Use **Manage friends** on the home network for invitations, permissions and requests from other listeners. Linking a device remotely does not expose those controls.
+
 ## Listen Party
 
-Update Pi Companion and each participating app to **v17.0.0**. Everyone signs in to the same Pagewave server with their own account. Friends need **Clubs & sharing** and access to the same shared recording. An invite code alone cannot grant book access.
+Update Pi Companion and each participating app to **v17.1.0**. Everyone signs in to the same Pagewave server with their own account. Friends need **Clubs & sharing** and access to the same shared recording. An invite code alone cannot grant book access.
 
 | Device | Open Listen Party |
 | --- | --- |
 | iPhone or browser | **Home → Listen Party** |
-| Windows friend | **Friends → Discover → Listen Party** |
-| Windows owner at home | **Settings → Home services → Listen Party** |
-| Android or Fire TV friend | **Friends → Listen Party** |
-| Android or Fire TV owner at home | **Home services → Listen Party** |
+| Windows | **Home → Listen Party** |
+| Android or Fire TV | **Home → Listen Party** |
 
 Linked owners can also use **My server**. On Android or Fire TV close the regular player before opening a room.
 
@@ -258,7 +264,11 @@ Linked owners can also use **My server**. On Android or Fire TV close the regula
 4. The host controls play, pause, jumps and speed. Each person uses their own volume. Reactions appear briefly to the room. If a browser blocks playback, tap **Enable audio**. If you fall behind, use **Catch up**.
 5. Choose **Leave** or **End party**. Keep your original place or explicitly **Save party position**. Closing the app without saving leaves your personal place alone. Bookmarks stay personal.
 
-**Keep the room open while listening.** The server coordinates playback and each device streams its own audio. Normal stream limits apply. Expect a short delay before everyone follows a command. Players adjust for drift. If the host stops checking in, the room pauses after about 12 seconds. Rejoin with the same code within 90 seconds. After that the host can start a new party. Rooms are limited to 12 accounts, one device per account in a room, and 12 hours. Restarting Companion ends rooms.
+**Listen with your screen locked.** Start playback before locking the screen or switching apps. The Listen Party banner shows your role. Lock Screen Play and Pause control the room for the host. As a listener, use **Pause for me** to step away and **Rejoin live** to return to the room’s current position. Personal progress stays separate.
+
+Leave the app open in the background. iOS can suspend a web app, especially after a pause. Commands and track changes may wait until you reopen Companion. If prompted, tap **Enable audio**. Each device streams its own audio and normal stream limits apply.
+
+A ready device that reports going into the background has up to 30 minutes between check-ins. An unexpected foreground host disconnect pauses the room after about 12 seconds. Rejoin with the same code within 90 seconds in that case. Choose **End party** before closing the app to free your account immediately. Rooms support 12 accounts, one device per account, for up to 12 hours. Restarting Companion ends rooms.
 
 The room keeps its code, membership, playback clock and brief reactions in memory. It shows counts and reactions without a public roster. Normal host playback reporting still applies. Your **Listening now** sharing preference stays unchanged.
 

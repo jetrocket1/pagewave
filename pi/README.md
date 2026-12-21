@@ -1,6 +1,6 @@
 # Pagewave Companion for Raspberry Pi
 
-For [Smart Inbox](https://github.com/jetrocket1/pagewave/blob/v15.2.2/docs/wizarrd.md#smart-inbox), search recovery, System health and approval history on an existing supported Wizarrd setup, use the [combined Pi upgrade](https://github.com/jetrocket1/pagewave/blob/v15.2.2/docs/reliability.md#upgrade-an-existing-pi). It includes Companion v15.2.2. Install the Companion update below afterwards for [book requests from Home](https://github.com/jetrocket1/pagewave/blob/v17.0.0/docs/friends.md#request-a-book-from-home).
+For [Smart Inbox](https://github.com/jetrocket1/pagewave/blob/v15.2.2/docs/wizarrd.md#smart-inbox), search recovery, System health and approval history on an existing supported Wizarrd setup, use the [combined Pi upgrade](https://github.com/jetrocket1/pagewave/blob/v15.2.2/docs/reliability.md#upgrade-an-existing-pi). It includes Companion v15.2.2. Install the Companion update below afterwards for [book requests from Home](https://github.com/jetrocket1/pagewave/blob/v17.1.0/docs/friends.md#request-a-book-from-home).
 
 Listen in Safari with Windows switched off. The Pi serves the Pagewave player and connects to Audiobookshelf on the same Pi. A cloud with a tick beside Pagewave confirms that Audiobookshelf saved your place. If a save fails, the player shows a retry message. Install the Pi archive separately to update the version served to Safari.
 
@@ -46,9 +46,9 @@ Open an audiobook in the full player. If Audiobookshelf lists an EPUB as the boo
 
 **Upgrading keeps your current sharing mode.** Open **Settings → Manage friends** at home. The message above the invitation form tells you whether you share tagged books or one whole audiobook library. In whole-library mode, new books appear after Audiobookshelf scans them. Refresh the library on each device. Each listener should use a separate account, even when playing the same title.
 
-See [library sharing and setup](https://github.com/jetrocket1/pagewave/blob/v17.0.0/docs/friends.md#library-sharing) before changing access. A host must configure both Companion and Audiobookshelf. Upgrading the Pi alone does not expand anyone’s access.
+See [library sharing and setup](https://github.com/jetrocket1/pagewave/blob/v17.1.0/docs/friends.md#library-sharing) before changing access. A host must configure both Companion and Audiobookshelf. Upgrading the Pi alone does not expand anyone’s access.
 
-For invite-only listening, use the [Friends setup guide](https://github.com/jetrocket1/pagewave/blob/v17.0.0/docs/friends.md). The optional listener binds to loopback on port 46329. Keep the home service on port 46328 private.
+For invite-only listening, use the [Friends setup guide](https://github.com/jetrocket1/pagewave/blob/v17.1.0/docs/friends.md). The optional listener binds to loopback on port 46329. Keep the home service on port 46328 private.
 
 ## Owner settings
 
@@ -76,7 +76,7 @@ Companion 8 adds **Statistics** on Home for the account authorised by the Missin
 
 ## Listener dashboard
 
-On the home network, sign in as the owner and open **Settings → Server dashboard**. Listening activity comes from Pagewave Friends streams. Open **Signed-in devices** to sign out an individual session. See the [Friends guide](https://github.com/jetrocket1/pagewave/blob/v17.0.0/docs/friends.md) for the 15-minute recent activity window. For independent connection recovery on a managed Jackett route, use the combined Pi upgrade linked above.
+On the home network, sign in as the owner and open **Settings → Server dashboard**. Listening activity comes from Pagewave Friends streams. Open **Signed-in devices** to sign out an individual session. See the [Friends guide](https://github.com/jetrocket1/pagewave/blob/v17.1.0/docs/friends.md) for the 15-minute recent activity window. For independent connection recovery on a managed Jackett route, use the combined Pi upgrade linked above.
 
 ## Completion and In progress
 
@@ -84,11 +84,17 @@ Open Library and tap **Mark finished** under the book. Choose the date and confi
 
 **Remove from In progress** hides the title without changing its listening position. With journal sync enabled on the same account, the change follows you across devices. Look in the book menu on Windows or the bookmarks panel in Companion. Play the title from the full library to bring it back. On upgrade, Windows sends existing hidden choices once. Existing visibility choices on the Pi take precedence.
 
-Friends with **Clubs & sharing** can opt in to [Listening now](https://github.com/jetrocket1/pagewave/blob/v17.0.0/docs/friends.md#listening-now) from **My profile**. Owners can also [share their current book](https://github.com/jetrocket1/pagewave/blob/v17.0.0/docs/friends.md#share-as-the-host) under **Settings → My sharing**. Sharing starts off for every account.
+Friends with **Clubs & sharing** can opt in to [Listening now](https://github.com/jetrocket1/pagewave/blob/v17.1.0/docs/friends.md#listening-now) from **My profile**. Owners can also [share their current book](https://github.com/jetrocket1/pagewave/blob/v17.1.0/docs/friends.md#share-as-the-host) under **Settings → My sharing**. Sharing starts off for every account.
 
 ## Listen Party
 
-Use [Listen Party](https://github.com/jetrocket1/pagewave/blob/v17.0.0/docs/friends.md#listen-party) on Home to share playback with other eligible listeners. The existing Companion connection handles the room clock. No new network ports, service or database are needed. Wait for parties to finish before restarting Companion.
+Use [Listen Party](https://github.com/jetrocket1/pagewave/blob/v17.1.0/docs/friends.md#listen-party) on Home to share playback with other eligible listeners. The existing Companion connection handles the room clock. No new network ports, service or database are needed. Wait for parties to finish before restarting Companion.
+
+## Smart Inbox worker
+
+For an existing Smart Inbox installation, the Pi archive includes an optional worker update in `wizarrd/pagewave_inbox.py`. The Companion installer leaves this separate service alone. To upgrade a managed worker, check `systemctl --user cat pagewave-inbox` locally for the script path. Wait for checks, imports and cleanups to finish. Stop the user service, back up its script, configuration and queue database, replace only the worker script, then start the user service and verify Smart Inbox shows the worker online. Leave the paths and permissions unchanged.
+
+The worker still waits two minutes for a stable copy. It takes one item at a time, checks approved matches first and waits one second between ready items. When idle it checks for queue changes each second and scans the drive every 15 seconds. EPUBs with a matching audiobook can go ahead of unapproved audio. Uncertain audio matches reach review before decoding. All audio still needs a full decode before import, which can take several minutes for a long book. The worker reports its heartbeat during that check. Cleanup requires separate approval.
 
 ## Install
 
@@ -96,12 +102,12 @@ Version 10 keeps up to seven daily snapshots of Pagewave listening history, rati
 
 Use a Raspberry Pi running Linux with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-17.0.0-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v17.0.0) and put them in a fresh directory on the Pi.
+1. Get the **Pagewave-17.1.0-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v17.1.0) and put them in a fresh directory on the Pi.
 2. In that directory run these commands as your normal user. Replace the example IP with the Pi's home network address.
 
 ```sh
-sha256sum -c Pagewave-17.0.0-Pi.tar.gz.sha256
-tar -xzf Pagewave-17.0.0-Pi.tar.gz
+sha256sum -c Pagewave-17.1.0-Pi.tar.gz.sha256
+tar -xzf Pagewave-17.1.0-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
@@ -142,7 +148,7 @@ The outer times show your position and the length of the book. The centre estima
 
 ## Update an existing Pi
 
-Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **17.0.0**. The Windows and Android installers are separate.
+Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **17.1.0**. The Windows and Android installers are separate.
 
 ## Open on iPhone
 
@@ -169,7 +175,7 @@ Open **Settings → Server dashboard** at home. The host can see each friend’s
 
 Library covers show your personal score beside the gold Friends average. Series stacks combine all shared votes on the volumes in the stack. Choose **Friends · highest rated** in the sort menu. Unrated books appear last.
 
-Tap the stars on the player cover to see the average for a shared book. [Choose whether to contribute](https://github.com/jetrocket1/pagewave/blob/v17.0.0/docs/friends.md#friends-ratings) for each book or open **Rating sharing** to share new scores automatically and include or withdraw existing votes. Scores start private.
+Tap the stars on the player cover to see the average for a shared book. [Choose whether to contribute](https://github.com/jetrocket1/pagewave/blob/v17.1.0/docs/friends.md#friends-ratings) for each book or open **Rating sharing** to share new scores automatically and include or withdraw existing votes. Scores start private.
 
 ### Keep me signed in
 

@@ -57,6 +57,8 @@ This optional workflow needs a configured Wizarrd server. Search and approval re
 
 ## What’s new in Pagewave
 
+**[v19.4.1 · BookVault cleanup protection](docs/wizarrd.md#bookvault)** · [Wizarrd upgrade](https://github.com/jetrocket1/pagewave/releases/download/v19.4.1/Pagewave-19.4.1-Wizarrd.tar.gz) for all clients. Cleanup stays locked without 72 hours of tracker-confirmed credit.
+
 **[v19.4.0 · BookVault](docs/wizarrd.md#bookvault)** · Search BookVault in Find a book, check the account ratio, follow seeding progress and protect private transfers during cleanup. [Wizarrd upgrade with Companion](https://github.com/jetrocket1/pagewave/releases/download/v19.4.0/Pagewave-19.4.0-Wizarrd.tar.gz)
 
 **[v19.3.0 · Read comics with Friends](docs/friends.md#shared-comics-and-manga)** · The host can share the entire published shelf. Read online on any app with your own progress, bookmarks, ratings and reading preferences.

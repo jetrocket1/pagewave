@@ -6,11 +6,15 @@ With the optional server integration enabled, open **Find a book**, select an au
 
 Check the [membership rules](https://bookvault.cc/pages/1) before downloading. The current minimum account ratio is 0.4. Downloading more than 10% of a torrent requires at least 72 total hours of seeding. Pagewave rejects approvals if the ratio is too low, unavailable or stale. The monitor checks every ten minutes through the VPN. After twenty minutes without fresh data, check the VPN, Prowlarr and the ratio service.
 
-Pagewave assigns the **BookVault** category, uses a separate staging directory for each recording and verifies explicit limits before starting. The client stops after 76 hours of seeding and keeps the files. Importing the library copy can happen while seeding. Leave the transfer and its originals in place. Paused time does not advance the countdown. The displayed time comes from qBittorrent. Confirm the tracker has credited 72 hours before individually approving cleanup. A stopped transfer alone is insufficient. Batch cleanup is unavailable when the review contains a protected BookVault copy.
+Pagewave assigns the **BookVault** category, uses a separate staging directory for each recording and verifies explicit limits before starting. The client stops after 76 hours of seeding and keeps the files. Importing the library copy can happen while seeding. Leave the transfer and its originals in place. Paused time does not advance the countdown. The displayed time comes from qBittorrent. **BookVault cleanup stays locked.** The tracker API responses checked so far do not confirm the credited hours for your account on a specific torrent. Neither the local timer nor your account ratio proves that BookVault credited 72 hours. Check your seeding record on BookVault and resume seeding if needed. Pagewave excludes these transfers from cleanup notifications and both individual and batch approval. Other eligible copies can still be reviewed.
 
 ### Existing Pagewave Pi setup
 
-Use the [combined v19.4.0 archive](https://github.com/jetrocket1/pagewave/releases/download/v19.4.0/Pagewave-19.4.0-Wizarrd.tar.gz) on an existing compatible installation with a managed Companion, Wizarrd 0.15.31 and the Pagewave VPN. Verify the archive checksum and back up settings first.
+Use the [combined v19.4.1 archive](https://github.com/jetrocket1/pagewave/releases/download/v19.4.1/Pagewave-19.4.1-Wizarrd.tar.gz) on an existing compatible installation with a managed Companion, Wizarrd 0.15.31 and the Pagewave VPN. Verify the archive checksum and back up settings first.
+
+Already running v19.4.0 with BookVault configured? From the extracted v19.4.1 folder run `python3 -B upgrade.py --check`, then `python3 -B upgrade.py` when idle. This updates only Wizarrd. The included Companion remains v19.4.0.
+
+For first-time setup follow these steps.
 
 1. In Prowlarr add **BookVault (API)** with your own token, the official HTTPS address and interactive searches only. Leave redirects off. Note its numeric ID. Keep it out of Wizarrd's generic automatic indexer list.
 2. In qBittorrent 5.3.1 create **BookVault**. Set ratio and inactive seeding time to Unlimited, total seeding time to 4560 minutes, and the action to Stop. Leave global defaults alone.

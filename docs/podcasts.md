@@ -8,7 +8,17 @@ On the home network, sign into Companion as the owner with **Keep me signed in**
 
 Friends use their usual Pagewave Server login and open **Library → Podcasts**. They can stream episodes and keep their own progress, preferences, queue, favourites and notes. They cannot manage feeds, download to the server or save offline copies in Pagewave. Normal device and stream limits still apply. Accounts restricted to a selection of books do not receive podcast access. Comics stay private.
 
-Companion needs a valid remembered home owner session to read the podcast shelf. If that session expires, sign back in at home. Keep the underlying Audiobookshelf podcast library restricted to the owner. The friend’s progress is stored separately in Companion, and podcast playback stays out of Listening now.
+### Stream while the owner is signed out
+
+Companion 19.2.1 can use a dedicated read-only Audiobookshelf account. First enable sharing as described above. While the owner is signed in at home, run this once as the Pi user that runs Companion.
+
+```sh
+touch ~/.config/pagewave-companion/setup-podcast-reader
+```
+
+Allow up to five minutes for setup. When the marker disappears, a `pw_pod_` account should appear in Audiobookshelf with access only to **Pagewave Podcasts**. Keep its private `podcast-reader.json` file in the same configuration directory, readable only by the service user. The encrypted server settings backup includes it. Never send this file to listeners or invite the account. If the marker remains, check that the owner has an active home session and no other listener has direct access to this library.
+
+Friends can now stream after owner sign-out or a Companion restart. Each uses their own Pagewave login and keeps separate listening progress. **Stop sharing podcasts** still withdraws access. Without this optional setup, sharing continues to depend on an active home owner session. Podcast playback stays out of Listening now.
 
 ## Home and Library in v16.1
 
@@ -18,7 +28,7 @@ Once you have an unfinished episode, **Home** offers a shortcut to resume it alo
 
 ## Companion player and covers
 
-Home puts the latest unfinished podcast alongside your audiobook or directly below it. Choose **Resume** with the broadcast icon for the episode or **Resume** with headphones for the audiobook.
+Home puts the latest unfinished podcast alongside your audiobook or directly below it. In Companion, **Library → Audiobooks** shows the current book above the tabs and **Library → Podcasts** shows the current episode. With nothing to resume in that category, the space closes up. Choose **Resume** with the broadcast icon for the episode or **Resume** with headphones for the audiobook.
 
 Starting an episode opens the full player. Use the timeline, skip buttons, speed control and notes just as you would for a book. **Open show** returns to its episodes. Choose **Minimise** or the down arrow to browse and tap the mini-player title to expand it again. On Android and Fire TV, Back minimises the player first. Leaving Podcasts for Audiobooks on those devices stops the episode. **Stop** keeps your place.
 

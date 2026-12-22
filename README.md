@@ -12,7 +12,7 @@
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v19.2.0/Pagewave-19.2.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v19.2.0/Pagewave-19.2.0-Pi.tar.gz">Companion for Pi</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v19.2.1/Pagewave-19.2.1-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -57,7 +57,7 @@ This optional workflow needs a configured Wizarrd server. Search and approval re
 
 ## What’s new in Pagewave
 
-**[v19.2.0 · Podcasts for friends](docs/podcasts.md)** · Share downloaded episodes with friends. Each listener keeps a personal queue, notes and progress. Resume audio by its icon and pick up a comic from Home.
+**[v19.2.1 · Companion](docs/podcasts.md#stream-while-the-owner-is-signed-out)** · Let friends stream downloaded episodes even when the host is signed out. Library shows the last audiobook or episode for the selected tab. Home keeps both shortcuts.
 
 **[v19.1.0 · Continue listening](docs/podcasts.md#companion-player-and-covers)** · Pick up an audiobook or podcast directly from Home. Episodes open in a full player with familiar playback controls, show artwork and notes.
 

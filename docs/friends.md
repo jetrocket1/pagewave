@@ -1,6 +1,6 @@
 # Pagewave Friends
 
-Hosts can also enable [podcast streaming](podcasts.md#share-with-friends) from home. Open **Library → Podcasts** for downloaded episodes. Only the owner can manage shows and downloads.
+Hosts can enable [podcast streaming](podcasts.md#share-with-friends) and [set it up to work while signed out](podcasts.md#stream-while-the-owner-is-signed-out). Open **Library → Podcasts** for downloaded episodes. Only the owner can manage shows and downloads.
 
 Invite a few people to listen to titles you have permission to share. Windows, Android and Fire TV stream the shared library directly in their native players. The Friends website handles invitations, requests, shared shelves, social activity and clubs. Safari can add it to the iPhone Home Screen. A listener uses the same individual Audiobookshelf account across browsers. Your PC can stay off.
 

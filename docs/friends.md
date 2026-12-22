@@ -299,11 +299,11 @@ On Windows, search **Settings** or choose a category. In home Companion, open th
 
 ## Browse shared books
 
-On Companion, open **Friends → Discover** to start or join a Listen Party and browse recently shared and popular books. Tap a cover for listening, sample and queue controls. Expand **All shared books** to search by title, author or series. **Surprise me** picks an unplayed book when there are at least two to choose from.
+Open **Friends** on Windows, Android, Fire TV or Companion. **Discover** opens first. Choose **Listen Party** to start or join a room. Browse **Recently shared** and **Popular with friends** when available. Select a cover for listening, sample and queue controls. Use the arrows on Windows or Left and Right on the TV remote to browse a row.
 
-Open **Shelves** for your queue, wishlist, series and personal shelves. Use **Home** to resume your own book. On Windows, **Friends → Discover** also has a **Continue** shortcut. **My profile** stays in the header and **More** opens the other tools available to your account.
+Choose **All shared books** to search by title, author or series. **Surprise me** picks an unplayed book when there are at least two to choose from. Use **Home** to resume your own audiobook.
 
-On Android and Fire TV, open **Friends** to see your shortcuts, including a resume button when a previous device has reported an unfinished book. Use **Discover** for shared books or **Listen Party** for a room. Available actions depend on your host’s permissions.
+Open **Shelves** for your queue, wishlist, series and personal shelves. On Android and Fire TV you’ll also find your host’s collections there. **My profile** stays in the header. If **Requests** is visible, look under **More** for **Inbox**. The tools you see depend on your host’s permissions.
 
 On Companion, open **Library** to search by title, series, author or narrator. Tap the circular arrow next to search to refresh. Use **Genres** to filter the shelf and **All genres** to remove the genre filter.
 

@@ -297,6 +297,16 @@ In **Missing books**, use **Missing** to see gaps by series, **Upcoming** to che
 
 On Windows, search **Settings** or choose a category. In home Companion, open the settings cog and search for a tool such as **Search health** or **Smart Inbox**. On Android and Fire TV, open **Settings** and choose **Home services** for owner tools. The available shortcuts depend on the account and connection. Invited listeners can use **Request a book** when their host allows requests.
 
+## Shared comics and manga
+
+Install Companion and update the desktop or Android app to **v19.3.0** or later. On the home network the owner can open **Library → Comics → Inbox → Share with friends** and confirm **Share all volumes**. Sharing starts off on new installations.
+
+Every active friend can read all current and future published volumes, including mature material. Audiobook filters do not limit this separate shelf. Only share material you have permission to share. Verified automatic imports appear as soon as they join the shelf. Pending reviews and original files stay private.
+
+Friends can open **Library → Comics** while online or choose **Continue reading** on Home. Pages, bookmarks, completion, personal ratings and reading preferences sync separately per account. Only the owner has the download, offline save, editing and Inbox controls. Pagewave serves images for reading, so it cannot prevent screen capture.
+
+To stop access, choose **Stop sharing** in the same Inbox and confirm. New page requests stop and saved positions remain. Already displayed or buffered pages may still be visible.
+
 ## Browse shared books
 
 Open **Friends** on Windows, Android, Fire TV or Companion. **Discover** opens first. Choose **Listen Party** to start or join a room. Browse **Recently shared** and **Popular with friends** when available. Select a cover for listening, sample and queue controls. Use the arrows on Windows or Left and Right on the TV remote to browse a row.

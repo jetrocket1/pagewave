@@ -25,7 +25,9 @@ This guide covers the Windows app. To take a book with you, [pair your phone or 
 
 Open **Library → Comics** on Windows, Android, Fire TV or Companion. At the top of the shelf, look for the cover, title and page number of your most recently read unfinished comic or manga. Choose **Continue reading** to open its saved page. The card updates as you read and disappears when no unfinished volumes remain.
 
-Sign in with the home owner account or a linked owner device. Use **Library → Comics** on Windows, Android, Fire TV or Companion. Comics sits alongside Audiobooks and Podcasts. On Home, choose **Continue reading** to reopen your most recently read unfinished issue at its saved page. If there is no issue in progress, the shortcut opens the shelf. Friends cannot see the shelf, fetch pages, request comics or see reading activity. Existing audiobook access stays the same.
+Comics sits alongside Audiobooks and Podcasts. On Home, **Continue reading** reopens your latest unfinished issue. If there is no issue in progress, the shortcut opens the shelf.
+
+Owners can enable [online reading for Friends](friends.md#shared-comics-and-manga) at home in **Comics → Inbox**. This shares every published volume with all active friends. Only the owner can import, download, edit or save offline. Each reader has separate progress, bookmarks, ratings and viewing preferences.
 
 ### Add volumes
 

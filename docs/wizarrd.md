@@ -306,6 +306,27 @@ New audio goes under **Author / Series / Number - Title** or **Author / Title**.
 
 Drop an unencrypted EPUB with a matching title and single author for an existing audiobook in its own folder. The worker requires one unambiguous match and no existing ebook. If the audio was just imported, wait for the library scan and recheck the EPUB. The optional alignment service picks up eligible pairs on its normal schedule.
 
+### Chapter folders
+
+With the [v17.7.0 Companion and worker](../pi/README.md#smart-inbox-worker), copy each complete book as one folder. Put all its tracks directly inside that folder. Keep the original files elsewhere until you have listened to the result.
+
+```text
+Pagewave Inbox/
+  The Wheel of Time/
+    The Eye of the World/
+      001 - Prologue.mp3
+      002 - Chapter 1.mp3
+      003 - Chapter 2.mp3
+    The Great Hunt/
+      001 - Prologue.mp3
+      002 - Chapter 1.mp3
+```
+
+- Number files in listening order from 1, including introductions. Up to 1,200 files can form a book. Embedded track numbers take priority and must agree with the order. Avoid separate disc subfolders, repeated numbering, conflicting disc or album tags, and multiple editions in one folder. Files loose at the share root are treated separately.
+- Compatible AAC-LC tracks in M4A or M4B containers can be combined without re-encoding. Other supported mono and stereo recordings, including MP3s, are converted to AAC. Chapter names come from embedded titles or filenames. Tracks that already contain multiple chapters are held for review. Single audio files stay in their original format.
+- **Find a book → Smart Inbox** updates while open. Each bar measures the current step. During encoding, look for the chapter count and estimated time left in that step. Waiting and catalogue operations can show an activity bar until measurable work begins. The two-minute wait measures time since the last observed change, not progress copying from your PC.
+- The Pi checks the output audio, duration and chapter markers before publishing. Cleanup requires a matching Audiobookshelf entry, the verified M4B fingerprint, all original fingerprints and explicit approval. Removing originals leaves the M4B in the library. Conversion can be lossy, so keep your own backup if you need the separate tracks.
+
 ### Enable the optional worker
 
 Use the [combined upgrade](reliability.md#upgrade-an-existing-pi) first. Install on the same Linux host as the paired single-owner integration. Use the service account with access to the local Audiobookshelf database, library files and Wizarrd data. Install FFmpeg and FFprobe. Start with an empty private directory outside the scanned library on the same volume. Only expose the Inbox to the owner on the LAN. Keep the staging directory, settings and databases private.

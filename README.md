@@ -12,7 +12,7 @@
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v19.2.0/Pagewave-19.2.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v19.2.1/Pagewave-19.2.1-Pi.tar.gz">Companion for Pi</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v19.2.2/Pagewave-19.2.2-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -56,6 +56,8 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**[v19.2.2 · Companion](docs/friends.md)** · Browse shared covers and start a Listen Party in Friends. The owner can [continue reading comics and manga](docs/guide.md#comics-and-manga) from the saved page in Library.
 
 **[v19.2.1 · Companion](docs/podcasts.md#stream-while-the-owner-is-signed-out)** · Let friends stream downloaded episodes even when the host is signed out. Library shows the last audiobook or episode for the selected tab. Home keeps both shortcuts.
 

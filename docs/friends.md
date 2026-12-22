@@ -214,7 +214,7 @@ Editing a shared score updates the average. To withdraw your vote and keep your 
 
 ## Listening now
 
-When a friend chooses to share a book you can play, a **Listening now** row appears on Home. Select their card to listen from your own saved place. Your playback stays independent. If nobody is sharing an available title, the row disappears.
+When a friend chooses to share a book you can play, a **Listening now** row appears on Home and in Companion’s **Friends → Discover**. Select their card to listen from your own saved place. Your playback stays independent. If nobody is sharing an available title, the row disappears.
 
 Sharing starts **off** for every account. Friends with **Clubs & sharing** can see the row without sharing their own listening.
 
@@ -299,7 +299,9 @@ On Windows, search **Settings** or choose a category. In home Companion, open th
 
 ## Browse shared books
 
-In **Friends → Discover** on Companion and Windows, use **Continue** to return to your most recently played unfinished shared book. Expand a collection to see covers, play a sample or add a title to your queue. **My profile** stays in the header. **More** opens the other tools available to your account.
+On Companion, open **Friends → Discover** to start or join a Listen Party and browse recently shared and popular books. Tap a cover for listening, sample and queue controls. Expand **All shared books** to search by title, author or series. **Surprise me** picks an unplayed book when there are at least two to choose from.
+
+Open **Shelves** for your queue, wishlist, series and personal shelves. Use **Home** to resume your own book. On Windows, **Friends → Discover** also has a **Continue** shortcut. **My profile** stays in the header and **More** opens the other tools available to your account.
 
 On Android and Fire TV, open **Friends** to see your shortcuts, including a resume button when a previous device has reported an unfinished book. Use **Discover** for shared books or **Listen Party** for a room. Available actions depend on your host’s permissions.
 

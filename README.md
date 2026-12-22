@@ -12,7 +12,7 @@
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v19.0.0/Pagewave-19.0.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v19.0.0/Pagewave-19.0.0-Pi.tar.gz">Companion for Pi</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v19.0.1/Pagewave-19.0.1-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -56,6 +56,8 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**[v19.0.1 · Companion podcast player](docs/podcasts.md#companion-player-and-covers)** · Tap the mini-player to seek, skip or add a note. New shows pick up RSS artwork, and you can fill missing covers at home.
 
 **[v19.0.0 · Comics & manga](docs/guide.md#comics-and-manga)** · Import volumes privately, read right-to-left or in spreads, and pick up on another device. Available to the owner only.
 

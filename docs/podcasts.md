@@ -6,7 +6,13 @@
 
 Open **Library** and choose **Podcasts** beside **Audiobooks**. Select a show to see its episodes. Select an episode’s play button to start immediately. For notes and queue actions, choose **Notes & options** on Windows or Companion, or **Options** on Android or Fire TV.
 
-Once you have an unfinished episode, **Home** offers a shortcut to resume it alongside your audiobook. On Windows and Companion, select the artwork or title in the bottom player to return to the show. On these two apps you can browse Audiobooks while your episode keeps playing. On Android and Fire TV, returning to Audiobooks saves your place and closes the podcast player.
+Once you have an unfinished episode, **Home** offers a shortcut to resume it alongside your audiobook. On Windows, select the artwork or title in the bottom player to return to the show. On Windows and Companion you can browse Audiobooks while your episode keeps playing. On Android and Fire TV, returning to Audiobooks saves your place and closes the podcast player.
+
+## Companion player and covers
+
+In Companion 19.0.1, tap the compact player above the navigation bar to see the episode timeline, jump 15 seconds, add a note or stop. Tap **Show** to open the episode list or the down arrow to keep listening while browsing. Closing the compact player stops playback and keeps your place.
+
+Pagewave asks Audiobookshelf to save the show artwork when you add a public RSS feed with a usable HTTPS image. To fill a missing cover at home, open **Library → Podcasts → My shows**, select your show and tap **Get cover from RSS**. This leaves the episodes alone. Shows without artwork display initials.
 
 ## Set up at home
 

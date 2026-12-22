@@ -1,5 +1,23 @@
 # Find a missing audiobook with Wizarrd
 
+## BookVault
+
+With the optional server integration enabled, open **Find a book**, select an audiobook and review the source beside each result. **Sources & limits** or **Search health** shows your account ratio and seeding progress on Windows, Companion, Android and Fire TV. You can disable this source in the source manager. Search terms go to the selected sources. Only approve recordings you have permission to download and share. The private tracker is excluded from automatic approvals, including series and friend fulfilment.
+
+Check the [membership rules](https://bookvault.cc/pages/1) before downloading. The current minimum account ratio is 0.4. Downloading more than 10% of a torrent requires at least 72 total hours of seeding. Pagewave rejects approvals if the ratio is too low, unavailable or stale. The monitor checks every ten minutes through the VPN. After twenty minutes without fresh data, check the VPN, Prowlarr and the ratio service.
+
+Pagewave assigns the **BookVault** category, uses a separate staging directory for each recording and verifies explicit limits before starting. The client stops after 76 hours of seeding and keeps the files. Importing the library copy can happen while seeding. Leave the transfer and its originals in place. Paused time does not advance the countdown. The displayed time comes from qBittorrent. Confirm the tracker has credited 72 hours before individually approving cleanup. A stopped transfer alone is insufficient. Batch cleanup is unavailable when the review contains a protected BookVault copy.
+
+### Existing Pagewave Pi setup
+
+Use the [combined v19.4.0 archive](https://github.com/jetrocket1/pagewave/releases/download/v19.4.0/Pagewave-19.4.0-Wizarrd.tar.gz) on an existing compatible installation with a managed Companion, Wizarrd 0.15.31 and the Pagewave VPN. Verify the archive checksum and back up settings first.
+
+1. In Prowlarr add **BookVault (API)** with your own token, the official HTTPS address and interactive searches only. Leave redirects off. Note its numeric ID. Keep it out of Wizarrd's generic automatic indexer list.
+2. In qBittorrent 5.3.1 create **BookVault**. Set ratio and inactive seeding time to Unlimited, total seeding time to 4560 minutes, and the action to Stop. Leave global defaults alone.
+3. From the extracted directory run `python3 -B upgrade.py --check`. When idle, run `python3 -B upgrade.py --companion ./companion --ip YOUR_LAN_IP`. Replace the placeholder with the Pi's LAN IPv4 address.
+4. As the same Pi user, run `sh install-bookvault.sh INDEXER_ID` using the number from Prowlarr. The helper expects the standard pagewave-wizarrd, pagewave-vpn and pagewave-prowlarr Docker services. It uses the configured token in memory. Keep the user service running across restarts. Restart only Wizarrd when idle to load the new source and check `systemctl --user status pagewave-bookvault.timer`.
+5. Check **Find a book → Search health** and your ratio before approving a recording. Downloads and imports are separate actions.
+
 **Using v10?** See [System health, server searches and request history](reliability.md) for the new Pi features and recovery procedures.
 
 [Pagewave](../README.md) · [Printable two-page guide](Pagewave-Missing-Books-Guide.pdf) · [Server setup](../pi/wizarrd/README.md) · [Connection checks](automatic-downloads-plan.md#server-dashboard)

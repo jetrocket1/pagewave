@@ -153,6 +153,48 @@ python3 -B upgrade.py --companion companion --ip PI_ADDRESS
 
 3. Wait for **Ready**. Reopen Companion and check System health on each device. If the installer stops before the restart, check its version, permissions and mount requirements. Avoid a blind retry after a connection drops. Check the server version first.
 
+## Server Manager
+
+On the home network, sign in as the owner. In Companion, open **Settings → Server Manager**. Windows, Android and Fire TV offer the same controls in the owner's home services. Friends and remote devices cannot open the manager. Only a shell on the server can export a backup, copy its key or restore data.
+
+### Enable daily recovery
+
+This is optional for the managed Linux layout using Companion on 46328, Audiobookshelf on 13378 and the Wizarrd bridge. Install Python 3 with the distribution's cryptography package (on Raspberry Pi OS, `sudo apt install python3-cryptography`). Run as the same account as Companion. Stop if the preflight reports missing data or a different layout. Review the file list in `server_manager.py` for custom installations.
+
+```sh
+cd "$(systemctl --user show pagewave-companion -p WorkingDirectory --value)"
+python3 -B server_manager.py check
+python3 -B server_manager.py enable
+```
+
+**Backups** shows the last restore test and total space used. Companion checks every 30 minutes and creates a snapshot when the latest is at least 24 hours old. **Back up now** has a ten-minute cooldown. Each backup is encrypted and restored into a temporary directory for validation, including a SQLite integrity check for each database. The three newest snapshots are kept, including manual backups. A failed test leaves the previous snapshots in place. Keep 2 GiB free plus workspace for the copies. Limits are 32 MiB per file and 160 MiB total input.
+
+The snapshot covers the managed Companion profiles, listening history, ratings, bookmarks, Friends settings, Audiobookshelf database, Wizarrd activity, Smart Inbox queue, selected downloader configuration and resume records, and service definitions. The databases may contain account data and the configuration may contain credentials. Treat recovered files as private. Audiobooks, EPUB files, artwork directories, podcast audio, transfer payloads and Inbox originals stay on their existing disks. Keep those disks. This is not a disk image. Provision the OS, system packages, proxy, DNS, VPN and network shares separately. Device-local data and individual client sessions are outside the recovery plan.
+
+**Hardware** shows memory, system disk, load and temperature where available. When enabled, the manager samples every 45 seconds. At high load, 75 °C or under 512 MiB available RAM, it can temporarily reduce CPU quotas for active managed Inbox and alignment workers. It restores its previous limits after pressure eases. Paused workers stay paused.
+
+### Practise recovery and move servers
+
+1. Open **Migration → Run preflight** and **Test latest backup**. Check the date and results. The test leaves the live installation running.
+2. Keep a private offline copy of the key. Snapshots live under `~/.local/share/pagewave-server/` and the key under `~/.config/pagewave-server/`. Losing that drive can lose both. Supply new filenames on two separately secured destinations. Never post a key in a message or issue.
+3. On moving day, pause writes, playback, imports and transfers across services. Take a final snapshot. Each database is consistent individually. A quiet server avoids changes between copies. Export the latest verified snapshot. Example paths below assume mounted, private Linux storage.
+
+```sh
+python3 -B server_manager.py save-key /mnt/private-key/recovery.key
+python3 -B server_manager.py backup
+python3 -B server_manager.py export /mnt/transfer/server.pwr
+```
+
+4. On the replacement Linux host, use the same version of `server_manager.py`, install Python cryptography and make sure the key is owned by the restoring user with mode 600. Use a new absolute destination. Choose **one** command. The second example recovers the Companion profile databases only.
+
+```sh
+python3 -B server_manager.py migrate /mnt/transfer/server.pwr "$HOME/pagewave-staged" --key /mnt/private-key/recovery.key
+python3 -B server_manager.py restore /mnt/transfer/server.pwr "$HOME/profile-test" --key /mnt/private-key/recovery.key --group profiles
+```
+
+5. Review the architecture, missing tools and mount warnings. The staged tree mirrors paths relative to the old home. Install matching versions for the new CPU, review paths and service permissions, then put the selected recovered files in their corresponding locations with services stopped. Reconnect the media drive at the same paths before scanning. Reinstall Companion and check the owner account, a friend, playback, progress and library counts locally. Re-enable backups on the new host.
+6. Switch the local address or proxy only after those checks pass. Resume automations on one host only. For rollback, stop the replacement and switch back to the preserved original before allowing new writes. The wizard never changes the network or starts restored services automatically.
+
 ## Backups and rollback
 
 - The update saves the previous Compose configuration, mounted Python sources and previous Companion service definition privately under the printed backup directory. Wizarrd stores a one-time settings and user snapshot under the matching directory in `/data`. These settings can contain secrets. Keep backups private.

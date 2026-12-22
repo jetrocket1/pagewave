@@ -100,7 +100,13 @@ The worker still waits two minutes for a stable copy. It takes one item at a tim
 
 ## Comics and manga
 
-For comics, update the managed Inbox worker and follow the [reader and storage instructions](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/guide.md#comics-and-manga). Keep reading copies outside shared folders. The shelf is private until you choose **Comics > Inbox > Share with friends** at home. This shares every published volume, including mature material, with all active friends.
+For an existing comics shelf, install Companion v19.5.0 when idle. The comic scanner runs in Companion. See [automatic comic matching](https://github.com/jetrocket1/pagewave/blob/v19.5.0/docs/guide.md#automatic-comic-matching). Keep reading copies outside shared folders. The shelf is private until you choose **Comics > Inbox > Share with friends** at home. This shares every published volume, including mature material, with all active friends.
+
+Local checks are automatic. To allow public title and number lookups via Apple Books and Open Library, run the following as the Companion service user after setting up comics storage. Write `disabled` instead of `enabled` to turn off external matching. The next new file uses the new setting.
+
+```sh
+(umask 077 && printf 'enabled\n' > "$HOME/.config/pagewave-companion/comic-catalogues")
+```
 
 ## Server Manager
 

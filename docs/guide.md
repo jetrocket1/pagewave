@@ -47,8 +47,17 @@ Pagewave Inbox/
 
 - Use one file per volume or a folder of numbered JPEG, PNG or WebP pages. CBZ is the preferred format. CBR and CB7 need a compatible 7-Zip installation. PDF pages are rendered with MuPDF. Image EPUBs follow the spine. Text and interactive layouts are omitted. For audiobook attachments keep ordinary EPUBs outside these two folders.
 - Allow two minutes for copies to settle. Open **Comics → Inbox** at home to see waiting items, verification and errors. Choose a cover and **Confirm details** if the series or issue number needs review. **Edit details** can correct an existing volume. Use **Recheck** after fixing a blocked file.
-- Embedded ComicInfo metadata in CBZ and numbered filenames help group volumes. Identical rendered pages are detected as duplicates. Pagewave can check that pages decode, but cannot tell if the publisher's original is missing a page.
+- Embedded ComicInfo metadata in CBZ, CBR and CB7 files and numbered filenames help group volumes. Identical rendered pages are detected as duplicates. Pagewave can check that pages decode, but cannot tell if the publisher's original is missing a page.
 - Pagewave keeps your originals and creates an optimised private reading copy on the media drive. The first page becomes the cover. Keep your originals for archival quality. No media files are added to the settings backups.
+
+### Automatic comic matching
+
+Give each issue a series name and number, for example `Comics/Night Crossing #12 (2026).cbr` or `Manga/River Lights/Vol 03.cbz`. Use a separate folder for each volume of loose pages. Include the correct writer and issue number in ComicInfo.xml when possible.
+
+- Companion checks new copies after two minutes, reads the pages, generates a cover and compares names, numbers, embedded credits and the existing shelf. A clear numbered match with a creator is published automatically. When sharing is enabled, this makes it immediately visible to active friends.
+- If credits are missing, an optional lookup sends the inferred series and issue or volume number to Apple Books. Manga may also use Open Library. A year in the series name can be part of the query. Pagewave checks the year locally where supplied. Pages, covers, reader details and file paths stay on your server. Catalogue credits can include illustrators.
+- Exact page duplicates are skipped. Different copies with the same series and number, unnumbered specials, chapter collections, page-count discrepancies and ambiguous or unavailable results stay private. On home Companion, open **Comics → Inbox → Confirm details** and select a cover to see why. **Recheck** retries interrupted catalogue lookups and blocked files. Check alternate editions before publishing them.
+- Existing approvals, private reviews, reading history and original files stay intact. Downloads from an OPDS source still require their own review. This automation applies to local Inbox copies.
 
 ### Read and discover
 

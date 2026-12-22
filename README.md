@@ -12,7 +12,7 @@
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v19.4.0/Pagewave-19.4.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v19.4.0/Pagewave-19.4.0-Pi.tar.gz">Companion for Pi</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v19.5.0/Pagewave-19.5.0-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -56,6 +56,8 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**[v19.5.0 · Smart Inbox for comics and manga](docs/guide.md#automatic-comic-matching)** · Companion checks new files, fills in verified credits and publishes clear matches. Review uncertain issues at home. No desktop or TV update required.
 
 **[v19.4.1 · BookVault cleanup protection](docs/wizarrd.md#bookvault)** · [Wizarrd upgrade](https://github.com/jetrocket1/pagewave/releases/download/v19.4.1/Pagewave-19.4.1-Wizarrd.tar.gz) for all clients. Cleanup stays locked without 72 hours of tracker-confirmed credit.
 

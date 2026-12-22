@@ -23,7 +23,7 @@ This guide covers the Windows app. To take a book with you, [pair your phone or 
 
 ## Comics and manga
 
-Sign in with the home owner account or a linked owner device. Use **Library → Comics** on Windows, Android, Fire TV or Companion. The Home shortcut opens the same shelf. Friends cannot see the shelf, fetch pages, request comics or see reading activity. Existing audiobook access stays the same.
+Sign in with the home owner account or a linked owner device. Use **Library → Comics** on Windows, Android, Fire TV or Companion. Comics sits alongside Audiobooks and Podcasts. On Home, choose **Continue reading** to reopen your most recently read unfinished issue at its saved page. If there is no issue in progress, the shortcut opens the shelf. Friends cannot see the shelf, fetch pages, request comics or see reading activity. Existing audiobook access stays the same.
 
 ### Add volumes
 
@@ -48,13 +48,25 @@ Pagewave Inbox/
 
 ### Read and discover
 
-Choose a series, volume and **Read**. Use **View** for single pages, spreads, vertical scrolling, zoom and reading direction. Manga defaults to right-to-left. Tap the centre to hide or show the controls. Swipe or use the arrows to turn pages. On TV, focus the page to turn with left and right. Use **Finish** on the last page to put the next volume on your shelf.
+Choose a series, open a volume and select **Read**. The full page opens with the controls hidden. Tap the centre, press Enter on the page or use Select on the TV remote to show them. Tap either edge, swipe or use the arrow keys to turn pages. Use **View** for a two-page spread, vertical scrolling, zoom or reading direction. Manga starts right-to-left.
+
+Drag the page slider to preview another part of the volume. Release it to jump, or pick a nearby page from the thumbnail strip. Use the bookmark button to save or remove a page. Select the tick on the last page to finish the volume.
 
 Page, bookmarks, completion, personal ratings and series preferences sync through Companion. Reopen the shelf to fetch changes from another device. If another reader session changed the position while this one was offline, the server keeps the newer saved position. Use **Save offline** on private devices only. Open the shelf while signed in before disconnecting. Saved pages are local to that app or browser, may be evicted, and do not provide a separate offline login. **Saved** lets you change the device budget. Remove offline copies before lending a device.
 
-**Discover** highlights gaps between numbered volumes and recommendations from your own library. Searching sends the typed title to [Open Library](https://openlibrary.org/dev/docs/api/search). Results are catalogue suggestions and might include other types of books. The wish list is private. Adding a title never starts a download.
+**Discover** highlights gaps between numbered volumes and recommendations from your own library. Choosing **Open Library** sends the typed title to [Open Library](https://openlibrary.org/dev/docs/api/search). Results are catalogue suggestions and might include other types of books. The wish list is private. Adding a title never starts a download.
+
+### Find and download a volume
+
+On the home network, the owner can use **Comics → Discover → Downloads** when the host has configured a compatible source. A search sends the typed title to the displayed service. Select **Review**, check the title, file type and size if known, then choose **Comics** or **Manga**. Only select **Download to Pi** for material you are authorised to download. Results expire after ten minutes.
+
+The Pi checks one volume at a time. After verification, choose **Review import** or open **Inbox**. Preview the pages with **Read**, then use **Confirm details** to check the series, issue number and reading direction before saving to your private shelf. This creates a reading copy and discards the temporary transfer. **Save offline** separately stores pages on your current device.
 
 ### Host setup
+
+For optional downloads, put one HTTPS OPDS search URL with a literal `{q}` query placeholder in `~/.config/pagewave-companion/comics-opds` on the Pi. Only use a source you trust. For example, replace the placeholder domain and path in `https://catalogue.example/opds/search?query={q}` with your provider’s search endpoint. Keep this file private and omit credentials. Reopen Comics after configuring the source.
+
+Pagewave supports Atom and JSON publication results with direct [open-access acquisition links](https://specs.opds.io/opds-1.2.html) on the same public HTTPS host. It offers CBZ, PDF and image EPUB files up to 1.5 GiB. Redirects, paid listings, DRM, sign-in flows and arbitrary download URLs are unsupported. If the source is missing or incompatible, the private Inbox and Open Library wish list remain available.
 
 Install Companion and update the Smart Inbox worker together. Use the private managed disk layout below, with the Inbox and reading directory as siblings. Keep both outside all shared libraries. Use the same service account as Companion. On Raspberry Pi OS the renderer needs Python Pillow, defusedxml, MuPDF tools and 7-Zip with RAR support for CBR. Check that `mutool` and `7z` are available. Only enable this for trusted local uploads.
 

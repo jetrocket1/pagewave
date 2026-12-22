@@ -1,6 +1,14 @@
-# Private podcasts in Pagewave
+# Podcasts in Pagewave
 
-**Library → Podcasts** opens a private shelf for the configured Audiobookshelf owner on Windows, Android, Fire TV and Pi Companion. Friends keep their audiobook and EPUB access. They cannot browse podcasts or see your podcast activity in Listening now.
+**Library → Podcasts** opens the same shelf on Windows, Android, Fire TV and Companion. The owner manages shows, RSS feeds, downloads and retention at home.
+
+## Share with friends
+
+On the home network, sign into Companion as the owner with **Keep me signed in** selected. In **Library → Podcasts → My shows**, choose **Share podcasts with friends** and confirm. This shares all current and future downloaded episodes. Use **Stop sharing podcasts** in the same place to turn it off. New installations start private.
+
+Friends use their usual Pagewave Server login and open **Library → Podcasts**. They can stream episodes and keep their own progress, preferences, queue, favourites and notes. They cannot manage feeds, download to the server or save offline copies in Pagewave. Normal device and stream limits still apply. Accounts restricted to a selection of books do not receive podcast access. Comics stay private.
+
+Companion needs a valid remembered home owner session to read the podcast shelf. If that session expires, sign back in at home. Keep the underlying Audiobookshelf podcast library restricted to the owner. The friend’s progress is stored separately in Companion, and podcast playback stays out of Listening now.
 
 ## Home and Library in v16.1
 
@@ -10,7 +18,7 @@ Once you have an unfinished episode, **Home** offers a shortcut to resume it alo
 
 ## Companion player and covers
 
-On Windows, iPhone Companion and Android phones, Home puts the latest unfinished podcast alongside your audiobook or directly below it. **Resume podcast** continues the episode from its own saved position. Podcast controls appear only for the connected owner.
+Home puts the latest unfinished podcast alongside your audiobook or directly below it. Choose **Resume** with the broadcast icon for the episode or **Resume** with headphones for the audiobook.
 
 Starting an episode opens the full player. Use the timeline, skip buttons, speed control and notes just as you would for a book. **Open show** returns to its episodes. Choose **Minimise** or the down arrow to browse and tap the mini-player title to expand it again. On Android and Fire TV, Back minimises the player first. Leaving Podcasts for Audiobooks on those devices stops the episode. **Stop** keeps your place.
 

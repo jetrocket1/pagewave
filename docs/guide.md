@@ -21,6 +21,56 @@ This guide covers the Windows app. To take a book with you, [pair your phone or 
 - [Use keyboard shortcuts](#keyboard-shortcuts)
 - [Back up or remove Pagewave](#storage-and-backups)
 
+## Comics and manga
+
+Sign in with the home owner account or a linked owner device. Use **Library → Comics** on Windows, Android, Fire TV or Companion. The Home shortcut opens the same shelf. Friends cannot see the shelf, fetch pages, request comics or see reading activity. Existing audiobook access stays the same.
+
+### Add volumes
+
+Copy your own DRM-free files into the private **Pagewave Inbox** share. The importer looks for these two folders.
+
+```text
+Pagewave Inbox/
+  Comics/
+    Night Crossing Issue 01.cbz
+    Night Crossing Issue 02.cbr
+  Manga/
+    River Lights Vol 01.pdf
+    River Lights Vol 02/
+      001.jpg
+      002.jpg
+```
+
+- Use one file per volume or a folder of numbered JPEG, PNG or WebP pages. CBZ is the preferred format. CBR and CB7 need a compatible 7-Zip installation. PDF pages are rendered with MuPDF. Image EPUBs follow the spine. Text and interactive layouts are omitted. For audiobook attachments keep ordinary EPUBs outside these two folders.
+- Allow two minutes for copies to settle. Open **Comics → Inbox** at home to see waiting items, verification and errors. Choose a cover and **Confirm details** if the series or issue number needs review. **Edit details** can correct an existing volume. Use **Recheck** after fixing a blocked file.
+- Embedded ComicInfo metadata in CBZ and numbered filenames help group volumes. Identical rendered pages are detected as duplicates. Pagewave can check that pages decode, but cannot tell if the publisher's original is missing a page.
+- Pagewave keeps your originals and creates an optimised private reading copy on the media drive. The first page becomes the cover. Keep your originals for archival quality. No media files are added to the settings backups.
+
+### Read and discover
+
+Choose a series, volume and **Read**. Use **View** for single pages, spreads, vertical scrolling, zoom and reading direction. Manga defaults to right-to-left. Tap the centre to hide or show the controls. Swipe or use the arrows to turn pages. On TV, focus the page to turn with left and right. Use **Finish** on the last page to put the next volume on your shelf.
+
+Page, bookmarks, completion, personal ratings and series preferences sync through Companion. Reopen the shelf to fetch changes from another device. If another reader session changed the position while this one was offline, the server keeps the newer saved position. Use **Save offline** on private devices only. Open the shelf while signed in before disconnecting. Saved pages are local to that app or browser, may be evicted, and do not provide a separate offline login. **Saved** lets you change the device budget. Remove offline copies before lending a device.
+
+**Discover** highlights gaps between numbered volumes and recommendations from your own library. Searching sends the typed title to [Open Library](https://openlibrary.org/dev/docs/api/search). Results are catalogue suggestions and might include other types of books. The wish list is private. Adding a title never starts a download.
+
+### Host setup
+
+Install Companion and update the Smart Inbox worker together. Use the private managed disk layout below, with the Inbox and reading directory as siblings. Keep both outside all shared libraries. Use the same service account as Companion. On Raspberry Pi OS the renderer needs Python Pillow, defusedxml, MuPDF tools and 7-Zip with RAR support for CBR. Check that `mutool` and `7z` are available. Only enable this for trusted local uploads.
+
+```sh
+# Replace this path with the parent of the existing private Pagewave Inbox.
+disk=/path/to/media-disk
+( set -eu
+  umask 077
+  test -d "$disk/Pagewave Inbox"
+  mkdir -p "$disk/Pagewave Inbox/Comics" "$disk/Pagewave Inbox/Manga" "$disk/Pagewave Comics"
+  printf '%s\n' "$disk" > "$HOME/.config/pagewave-companion/comics-storage"
+)
+```
+
+Companion checks for the new configuration automatically. Refresh the app. The background importer prepares one item at a time and stops below 2 GiB free on the media disk. For stability it limits a volume to 1,200 pages and 1.5 GiB of source page data. Large or protected files may need conversion before importing. To migrate, preserve the **Pagewave Comics** directory alongside your media and adjust the disk path on the new host.
+
 ## Install on Windows
 
 Pagewave runs on Windows 10 version 1809 or later and Windows 11, on x64 PCs with .NET Framework 4.8 or later.

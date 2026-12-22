@@ -10,7 +10,9 @@ Once you have an unfinished episode, **Home** offers a shortcut to resume it alo
 
 ## Companion player and covers
 
-In Companion 19.0.1, tap the compact player above the navigation bar to see the episode timeline, jump 15 seconds, add a note or stop. Tap **Show** to open the episode list or the down arrow to keep listening while browsing. Closing the compact player stops playback and keeps your place.
+On Windows, iPhone Companion and Android phones, Home puts the latest unfinished podcast alongside your audiobook or directly below it. **Resume podcast** continues the episode from its own saved position. Podcast controls appear only for the connected owner.
+
+Starting an episode opens the full player. Use the timeline, skip buttons, speed control and notes just as you would for a book. **Open show** returns to its episodes. Choose **Minimise** or the down arrow to browse and tap the mini-player title to expand it again. On Android and Fire TV, Back minimises the player first. Leaving Podcasts for Audiobooks on those devices stops the episode. **Stop** keeps your place.
 
 Pagewave asks Audiobookshelf to save the show artwork when you add a public RSS feed with a usable HTTPS image. To fill a missing cover at home, open **Library → Podcasts → My shows**, select your show and tap **Get cover from RSS**. This leaves the episodes alone. Shows without artwork display initials.
 

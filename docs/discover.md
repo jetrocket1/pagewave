@@ -1,4 +1,4 @@
-# Discover and requests · Pagewave 21.5
+# Discover and requests · Pagewave 21.6
 
 The apps are public. Each server is invite-only. Downloading Pagewave grants no access to a host, library, catalogue or request queue. Update Companion first to enable these features. Existing accounts keep their request settings.
 
@@ -15,13 +15,23 @@ The apps are public. Each server is invite-only. Downloading Pagewave grants no 
 
 Open [Pagewave Admin](pagewave-admin.md) at home, then open listener management. Use the current Companion interface for invitations. Leave **Catalogue & requests** unchecked for listening only. Enable it individually and set a daily allowance. New invitations start with requests off. Access still requires an active account and a valid session. Changing a preset does not opt a new friend into requests.
 
-- **Manual review** is the default. Check the requested format and edition. Review the queue, send a status update or link the correct available title. For EPUBs use the existing separate download and import approvals. Never link an unrelated edition.
-- **Automation & offline copies** appears on an existing listener. To trust them for particular audiobooks, enable requests, check **Auto-approve eligible audiobooks** and enter one authorised pair per line, for example `Pride and Prejudice | Jane Austen`. The list applies to that listener alone. An empty list approves nothing.
-- Only authorise recordings you can download and share. Torrent transfers may upload too. Matching ignores case and repeated spaces. Restricted libraries, edition notes and EPUBs require manual review. Even an approved request needs an available home owner session, a unique matching edition, a strong eligible recording and successful checks. An unavailable host or uncertain result can leave it waiting for review. Manual-only sources stay manual.
+- **Manual review** is the default. Check the requested format and edition. Review the queue, send a status update or link the correct available title. For manual EPUB requests use the separate download and import approvals. Never link an unrelated edition.
+- **Automation & offline copies** appears on an existing listener. Enable requests, choose **Auto-approve eligible audiobooks**, **Auto-approve and import eligible EPUBs** or both, then enter one authorised pair per line, for example `Pride and Prejudice | Jane Austen`. The list applies to that listener alone. An empty list approves nothing.
+- Only authorise recordings you can download and share. Torrent transfers may upload too. Matching ignores case and repeated spaces. Restricted libraries and edition notes require manual review. An approved audiobook request needs an available home owner session, a unique matching edition, a strong eligible recording and successful checks. An unavailable host or uncertain result can leave it waiting for review. Manual-only sources stay manual.
 - **Offline copies** are separate. Select only the titles that listener may keep. A listener signs in through the HTTPS browser, opens the title and saves individual audio tracks or the EPUB if allowed. Native apps direct the listener to the browser. Revoking permission prevents subsequent exports. It cannot recall a file already saved.
 - **Standalone EPUBs** belong in Audiobookshelf as EPUB-only items. Add the `Pagewave EPUB` tag. Use the configured shared library, or add the `Pagewave Friends` tag too in tag-based sharing mode. The reader must have access to the title and EPUBs. Attached EPUBs remain with their audiobooks.
 
 Keep Admin, Wizarrd and download services private. Publish only the Friends HTTPS endpoint. [Set up invitations and remote access](friends.md).
+
+## Trusted EPUBs
+
+EPUB automation starts off. Each listener needs request access, EPUB reading access, the separate EPUB switch and a matching entry in the title list. Both automation switches share that list. Save the setting before the listener submits a new request. Existing requests keep their status. File export permission stays separate.
+
+1. Sign in as the owner on the home network. Companion uses the current owner session and the existing paired Wizarrd EPUB scanner, review service and import helper. A missing session can leave a request waiting or needing review.
+2. Pagewave looks for one matching shared audiobook. If **Both** is approved it can wait for audio acquisition and a subsequent EPUB scan. If an EPUB is already attached, Pagewave checks its presence and leaves it alone. A standalone import without an audiobook destination needs manual review.
+3. The automatic route checks Standard Ebooks, Project Gutenberg and then Internet Archive. Internet Archive requires a public, unrestricted edition with a supported Creative Commons licence or public domain designation and a single public EPUB. Paid listings and torrent sources remain outside this route.
+4. The staged preview must match the title and author, report English text, contain at least 500 words and fit the 32 MiB reader limit. The server checks trust again before authorising import. The existing helper verifies the destination and staged file and refuses to overwrite any existing ebook.
+5. The request becomes **Available** when Audiobookshelf reports the attachment. Eligible requesters receive an inbox notification. If verification fails or a response is lost, check **Requests** and the EPUB review queue before acting. Pagewave does not repeat an uncertain download or import.
 
 ## Remove accidental starts
 

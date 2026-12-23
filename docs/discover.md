@@ -1,4 +1,4 @@
-# Discover and requests · Pagewave 21.6
+# Discover and requests · Pagewave 21.7
 
 The apps are public. Each server is invite-only. Downloading Pagewave grants no access to a host, library, catalogue or request queue. Update Companion first to enable these features. Existing accounts keep their request settings.
 
@@ -35,6 +35,10 @@ EPUB automation starts off. Each listener needs request access, EPUB reading acc
 
 ## Remove accidental starts
 
-Use **Remove from Continue** or **Remove from In progress** on the item. For an audiobook open the book or bookmark controls. For podcasts open the episode options and for comics or manga open the volume details. Stop active playback first. Choose the restore action from the same place to bring it back.
+On Home, choose **•••** beside the audiobook, podcast episode or comic you started. On Fire TV, move focus to the dots with the remote and press Select. Choose **Remove from Continue** to keep your place. In Companion’s full-screen audiobook player, **•••** on the cover also opens Book options, including bookmarks and notes.
 
-This hides the item for your account while keeping its position, bookmarks, files and completion status. Refresh the other app while connected to the same server and account. A disconnected device can show older information until it reconnects. Local-only profiles do not share state.
+**Mark as DNF** means you decided to stop without finishing. **Mark as finished** moves you to the end after confirmation. **View details** lets you check the item without starting playback. Available actions depend on your connection and the server version.
+
+To reverse a removal, open the item in Library and resume listening or turn a page. You can also use **Restore to Continue** where available.
+
+Removing hides the item for your account while keeping its position, bookmarks, files and completion status. Refresh the other app while connected to the same server and account. A disconnected device can show older information until it reconnects. Local-only profiles do not share state.

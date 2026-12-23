@@ -126,6 +126,8 @@ Use **Requests** to suggest a book or vote for an existing suggestion. Matching 
 
 ## Choose books and invite listeners
 
+In v21.5, **Catalogue & requests** starts off for new invites. Existing listeners keep their permissions. See [Discover, automation and offline copies](discover.md) before enabling these options.
+
 1. Check your [sharing mode](#library-sharing). In tagged mode, edit a book in Audiobookshelf and add the exact tag **Pagewave Friends**. In whole-library mode, scan the selected library and check the titles before inviting anyone.
 2. Sign in to the home Companion as the configured owner. Choose **Settings → Manage friends** using the cog at the top right. Windows offers **Settings → Connections → Home services → Manage friends**. On Android or Fire TV choose **Settings → Home services → Manage friends**. These links open your local Companion without sending your password or session in the link.
 3. Enter a new username, choose whether to allow catalogue requests and group sharing, then select **Create account & invite**. Confirm the username. Pagewave creates an Audiobookshelf User with the configured sharing scope. New accounts have explicit content disabled in tagged mode and enabled in whole-library mode. Downloads, uploads, edits, deletions and e-reader creation stay disabled. You can also select **Choose an account** for an existing restricted user.

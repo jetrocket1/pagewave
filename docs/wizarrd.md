@@ -315,7 +315,7 @@ Update the [Wizarrd integration](../pi/wizarrd/README.md#download-allowance-upgr
 On a configured home network, copy files to the private **Pagewave Inbox** share. Only add books you want to put in the library. Its existing sharing rules apply, including access for invited listeners on whole-library servers.
 
 1. Drop a complete MP3, M4B, M4A, WAV, FLAC, Ogg or Opus recording at the share root. For a multi-track book, copy one folder per recording with track numbers starting at 1. Keep separate parts and editions in separate folders. Extract archives first.
-2. Leave at least two minutes after the copy finishes. The Pi checks one item at a time, decodes the recording and compares metadata and runtime. The first book in a large batch may take several minutes. The PC can be off.
+2. Allow two minutes for copies to settle on the Pi. The optional server profile can start sooner for EPUBs and single M4B or M4A files. Both profiles check the recording, metadata and runtime. The PC can be off.
 3. At home, sign in with the owner’s Audiobookshelf account. Open **Find a book → Smart Inbox** beside **Audiobooks** and **EPUBs**. The shortcut stays available after a search. Friends, other listeners and remote connections have no access. On Windows, use the owner profile with Companion linked, or open **Home services → Smart Inbox** and confirm the home connection. Companion, Android and Fire TV also have an owner settings shortcut. Select **Refresh** for the latest state. The apps show in-app updates while active.
 4. **Review match** lets you edit the title, author, narrator, series and number before choosing **Approve import**. Split or dramatised editions need review. Use a distinct title for each part and decimal volumes such as 3.1 and 3.2. Approval creates a shared copy after the final checks.
 5. **Check files** means the item is held. Inspect the tracks, possible duplicates, permissions or available space, then select **Recheck**. **Dismiss** hides an entry and keeps its files. A changed copy must pass the checks again.
@@ -346,7 +346,7 @@ Pagewave Inbox/
 
 - Number files in listening order from 1, including introductions. Up to 1,200 files can form a book. Embedded track numbers take priority and must agree with the order. Avoid separate disc subfolders, repeated numbering, conflicting disc or album tags, and multiple editions in one folder. Files loose at the share root are treated separately.
 - Compatible AAC-LC tracks in M4A or M4B containers can be combined without re-encoding. Other supported mono and stereo recordings, including MP3s, are converted to AAC. Chapter names come from embedded titles or filenames. Tracks that already contain multiple chapters are held for review. Single audio files stay in their original format.
-- **Find a book → Smart Inbox** updates while open. Each bar measures the current step. During encoding, look for the chapter count and estimated time left in that step. Waiting and catalogue operations can show an activity bar until measurable work begins. The two-minute wait measures time since the last observed change, not progress copying from your PC.
+- **Find a book → Smart Inbox** updates while open. Each bar measures the current step. During encoding, look for the chapter count and estimated time left in that step. Waiting and catalogue operations can show an activity bar until measurable work begins. The stability countdown starts again whenever the worker sees a file change.
 - The Pi checks the output audio, duration and chapter markers before publishing. Cleanup requires a matching Audiobookshelf entry, the verified M4B fingerprint, all original fingerprints and explicit approval. Removing originals leaves the M4B in the library. Conversion can be lossy, so keep your own backup if you need the separate tracks.
 
 ### Enable the optional worker
@@ -368,6 +368,14 @@ python3 -B install_inbox.py \
 
 Check with `systemctl --user status pagewave-inbox.service`. To pause the worker after it finishes an item, use `systemctl --user disable --now pagewave-inbox.service`. A restart sends interrupted work to review. Back up the private `pagewave-inbox` directory under Wizarrd data as well as the media. The worker does not create a network share.
 
+
+### Server profile for Smart Inbox
+
+On a larger Linux host, add `--server --workers 4` to the installer above. Choose one to four audio jobs. The default server profile uses up to four, plus a separate EPUB queue. The Pi profile remains the default without `--server`.
+
+- Use a private NVMe scratch directory for encoding. The default is `~/.local/share/pagewave-inbox/scratch`. Override it with `--scratch`. Keep the final staging folder on the library volume. The worker checks the staged copy and repeats duplicate checks before publishing one book at a time. Cleanup still requires approval.
+- Server mode waits for 15 seconds of stability for EPUBs, 45 seconds for loose M4B or M4A files at the Inbox root and 120 seconds for all other audio, including chapter folders. For slow or interrupted uploads, copy into a hidden folder first, then rename it when complete.
+- Audio jobs scale down with processor load, low memory or recent Pagewave playback. Playback signals use only the timestamp of an empty private file. New audio work is limited to one slot for 90 seconds after the latest signal. Running jobs finish normally. When Server Manager monitoring is enabled it also lowers the server worker's CPU budget during playback and restores it when conditions permit. Direct activity outside Pagewave may go undetected.
 
 ## Download queue
 

@@ -14,7 +14,7 @@
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v21.7.0/Pagewave-21.7.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v21.7.3/Pagewave-21.7.3-Pi.tar.gz">Companion for Pi</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v21.7.4/Pagewave-21.7.4-Pi.tar.gz">Companion for Pi</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -58,6 +58,8 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**v21.7.4 · iPhone Lock Screen playback** · If the playback clock stalls after you press Play, Companion tries to resume at the same position and speed. Only Companion needs updating.
 
 **[v21.7.3 · Listener views](docs/pagewave-admin.md#daily-checks)** · Switch between active and recent listeners on Overview, or let Auto follow playback. Only Companion needs updating.
 

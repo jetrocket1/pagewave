@@ -103,7 +103,7 @@ The worker still waits two minutes for a stable copy. It takes one item at a tim
 
 ## Comics and manga
 
-For an existing comics shelf, install Companion v21.7.3 when idle. The comic scanner runs in Companion. See [automatic comic matching](https://github.com/jetrocket1/pagewave/blob/v19.5.0/docs/guide.md#automatic-comic-matching). Keep reading copies outside shared folders. The shelf is private until you choose **Comics > Inbox > Share with friends** at home. This shares every published volume, including mature material, with all active friends.
+For an existing comics shelf, install Companion v21.7.4 when idle. The comic scanner runs in Companion. See [automatic comic matching](https://github.com/jetrocket1/pagewave/blob/v19.5.0/docs/guide.md#automatic-comic-matching). Keep reading copies outside shared folders. The shelf is private until you choose **Comics > Inbox > Share with friends** at home. This shares every published volume, including mature material, with all active friends.
 
 Local checks are automatic. To allow public title and number lookups via Apple Books and Open Library, run the following as the Companion service user after setting up comics storage. Write `disabled` instead of `enabled` to turn off external matching. The next new file uses the new setting.
 
@@ -121,12 +121,12 @@ Version 10 keeps up to seven daily snapshots of Pagewave listening history, rati
 
 Use a Raspberry Pi running Linux with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-21.7.3-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v21.7.3) and put them in a fresh directory on the Pi.
+1. Get the **Pagewave-21.7.4-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v21.7.4) and put them in a fresh directory on the Pi.
 2. In that directory run these commands as your normal user. Replace the example IP with the Pi's home network address.
 
 ```sh
-sha256sum -c Pagewave-21.7.3-Pi.tar.gz.sha256
-tar -xzf Pagewave-21.7.3-Pi.tar.gz
+sha256sum -c Pagewave-21.7.4-Pi.tar.gz.sha256
+tar -xzf Pagewave-21.7.4-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
@@ -175,7 +175,7 @@ The outer times show your position and the length of the book. The centre estima
 
 ## Update an existing Pi
 
-Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **19.2.2**. The Windows and Android installers are separate.
+Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **21.7.4**. The Windows and Android installers are separate.
 
 ## Open on iPhone
 
@@ -190,7 +190,7 @@ In the player, tap **☆ Rate** by the cover. Slide along the six stars or tap a
 
 ### Lock-screen playback
 
-After upgrading, close Companion from the app switcher and reopen it from the same Home Screen icon. Start a book, lock the iPhone, pause from the Lock Screen, wait a few seconds and tap Play there. The installed app uses the iPhone's audio controls directly and keeps the current stream loaded. The skip buttons and intervals on the Lock Screen can differ from the in-app controls. Open Companion to use your chosen skip interval or change chapters.
+After upgrading, close Companion from the app switcher and reopen it from the same Home Screen icon. Start a book, lock the iPhone, pause from the Lock Screen, wait a few minutes and tap Play there. Companion uses the iPhone's audio controls directly. If Play changes to Pause and the clock stalls, give it a few seconds. Companion tries the buffered audio first when available and can reopen the same track once at your position and speed. This also applies to podcast episodes. If iOS suspends the app, recovery may have to wait until you unlock. The skip buttons and intervals on the Lock Screen can differ from the in-app controls. Open Companion to use your chosen skip interval or change chapters.
 
 If playback still stalls, compare the same book in a regular Safari tab. Note whether playback starts by itself when you unlock, whether you need to tap Play again and how long you paused. Include your iOS version when reporting the issue. Keep passwords, invites and device links private.
 

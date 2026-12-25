@@ -251,9 +251,13 @@ Discover shared books, follow series, build your queue and shelves, check the in
 
 Use **Manage friends** on the home network for invitations, permissions and requests from other listeners. Linking a device remotely does not expose those controls.
 
+## Your Friends profile
+
+Open **Friends** to see your avatar, display name and Listening now preference. Use **Edit profile** to change what you share. Open **Inbox** for messages, **Shelves** for saved lists or **Discover** for shared books and recommendations. Requests and Listen Party appear when your account has access.
+
 ## Listen Party
 
-Update Companion and each participating app to **v22.3.0**. Everyone signs in to the same Pagewave server with their own account. Friends need **Clubs & sharing** and access to the same shared recording. An invite code alone cannot grant book access.
+Use **v22.4.0** on Companion, Windows, Android and Fire TV. Everyone signs in to the same Pagewave server with their own account. Friends need **Clubs & sharing** and access to the same shared recording. An invite code alone cannot grant book access.
 
 | Device | Open Listen Party |
 | --- | --- |
@@ -264,10 +268,14 @@ Update Companion and each participating app to **v22.3.0**. Everyone signs in to
 Linked owners can also use **My server**. On Android or Fire TV close the regular player before opening a room.
 
 1. Choose a shared audiobook and **Create party**. The host starts at their saved position or at the beginning of a finished book. To avoid spoilers, check the time before pressing Play.
-2. Choose **Invite friends** and select an eligible listener. Any host can invite friends and the server owner. Only people who can play the recording may join.
+2. Choose **Invite** in Companion or **Invite friends** in the other apps and select an eligible listener. On Android and Fire TV, select **Ready to listen** first. Any host can invite friends and the server owner. Only people who can play the recording may join.
 3. Open Pagewave on the same server. In the invitation, choose **Join** or **Decline**. You have up to ten minutes while the party is open. Invitations appear inside the app. For a private fallback, share the 12-character room code with a listener you trust. They can enter it in **Listen Party**. Choose **Ready to listen** if prompted.
 4. The host controls play, pause, jumps and speed. Each person uses their own volume. Reactions appear briefly to the room. If a browser blocks playback, tap **Enable audio**. If you fall behind, use **Catch up**.
 5. Choose **Leave** or **End party**. Keep your original place or explicitly **Save party position**. Closing the app without saving leaves your personal place alone. Bookmarks stay personal.
+
+**Companion** uses the audiobook cover, chapter picker, progress bar and playback buttons you already know. Use **Minimise** or swipe down on the cover to browse. Tap the mini-player to return. Tap the avatars to see everyone in the room or **•••** for reactions. On mobile Companion, use your device’s volume buttons. Desktop browsers have a separate volume slider and mute button.
+
+**Android and Fire TV** use their regular audiobook layout. Select **Volume** to adjust just your device. Choose the avatars for the roster and private room code. Guests can pause locally with the centre playback button and rejoin with Play or **Catch up**.
 
 **Listen with your screen locked.** Start playback before locking the screen or switching apps. The Listen Party banner shows your role. Lock Screen Play and Pause control the room for the host. As a listener, use **Pause for me** to step away and **Rejoin live** to return to the room’s current position. Personal progress stays separate.
 

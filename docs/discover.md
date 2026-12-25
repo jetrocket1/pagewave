@@ -1,12 +1,12 @@
-# Discover and requests · Pagewave 21.7
+# Discover and requests · Pagewave 22.0
 
 The apps are public. Each server is invite-only. Downloading Pagewave grants no access to a host, library, catalogue or request queue. Update Companion first to enable these features. Existing accounts keep their request settings.
 
 ## For a listener
 
 1. Accept your host's private invite, set your password and connect to their Pagewave Server. Use your own account on each device.
-2. Open Friends or visit `/discover` on the host's HTTPS Friends address. Browse books available to your account, follow authors and series, or save an idea to your wishlist. Recommendations use your recent books. Popular titles reflect activity in this library.
-3. If your host enabled requests, choose **Request a book**. Search by title or author, or enter both manually. Catalogue search sends your query through the host's configured search service. Check available editions before asking for another copy.
+2. Open Friends or visit `/discover` on the host's HTTPS Friends address. Browse books available to your account, follow authors and series, or save an idea to your wishlist. Recommendations use your own ratings, listening history, genres, authors and series. Only books you can access are considered. Popular titles reflect activity in this library.
+3. If your host enabled requests, choose **Request a book**. Search by title or author, or enter both manually. Catalogue search sends your query through the host's configured search service. Choose **Listen** or **Read** if the edition is available. For an eligible title, **Add to library** starts a checked request for one shared server copy. Confirm the format. If another listener already asked, join their request. A request can still need host review.
 4. Choose **Audiobook**, **EPUB** or **Both** when reading is enabled. Both creates two independently tracked requests and uses two slots. Add a preferred narrator or edition notes as needed. Notes go to the host for manual review.
 5. Check **My requests** or vote for an existing title. Other eligible listeners can see a title, author, format, preferred narrator and vote count on the ballot. Your identity stays off the ballot. Requests with private edition notes stay off it too.
 6. Withdraw your vote while pending. Other votes remain. Withdrawal does not refund the rolling 24-hour allowance. When the host links an available copy, open it from the request if your access allows it.
@@ -17,7 +17,7 @@ Open [Pagewave Admin](pagewave-admin.md) at home, then open listener management.
 
 - **Manual review** is the default. Check the requested format and edition. Review the queue, send a status update or link the correct available title. For manual EPUB requests use the separate download and import approvals. Never link an unrelated edition.
 - **Automation & offline copies** appears on an existing listener. Enable requests, choose **Auto-approve eligible audiobooks**, **Auto-approve and import eligible EPUBs** or both, then enter one authorised pair per line, for example `Pride and Prejudice | Jane Austen`. The list applies to that listener alone. An empty list approves nothing.
-- Only authorise recordings you can download and share. Torrent transfers may upload too. Matching ignores case and repeated spaces. Restricted libraries and edition notes require manual review. An approved audiobook request needs an available home owner session, a unique matching edition, a strong eligible recording and successful checks. An unavailable host or uncertain result can leave it waiting for review. Manual-only sources stay manual.
+- Only authorise recordings you can download and share. Torrent transfers may upload too. Matching ignores case and repeated spaces. Restricted libraries and edition notes require manual review. An approved audiobook request needs a unique matching edition, a strong eligible recording and successful checks. Servers with a configured local shared library can fulfil requests when the owner is signed out. Other installations still need a home owner session. An unavailable host or uncertain result can leave it waiting for review. Manual-only sources stay manual.
 - **Offline copies** are separate. Select only the titles that listener may keep. A listener signs in through the HTTPS browser, opens the title and saves individual audio tracks or the EPUB if allowed. Native apps direct the listener to the browser. Revoking permission prevents subsequent exports. It cannot recall a file already saved.
 - **Standalone EPUBs** belong in Audiobookshelf as EPUB-only items. Add the `Pagewave EPUB` tag. Use the configured shared library, or add the `Pagewave Friends` tag too in tag-based sharing mode. The reader must have access to the title and EPUBs. Attached EPUBs remain with their audiobooks.
 
@@ -42,3 +42,17 @@ On Home, choose **•••** beside the audiobook, podcast episode or comic you
 To reverse a removal, open the item in Library and resume listening or turn a page. You can also use **Restore to Continue** where available.
 
 Removing hides the item for your account while keeping its position, bookmarks, files and completion status. Refresh the other app while connected to the same server and account. A disconnected device can show older information until it reconnects. Local-only profiles do not share state.
+
+## Hosting Discover
+
+The optional local worker is for whole-library sharing. Keep the server configuration private. The host service needs read access to its own Audiobookshelf database and the exact library ID. Use a private, owner-only file named `~/.config/pagewave-companion/discover.json` with mode 0600. The fields are `library` (the configured shared library ID), `database` (absolute path to the Audiobookshelf database), `books` (the library root), `stage` (a private directory outside the library on the same filesystem) and `feeds` (the folder containing Standard.xml and Gutenberg.csv). Check both paths before enabling writes. Never put a password or API key in this file.
+
+When a requested audiobook is also pending, the EPUB waits for it. For a standalone EPUB, the server checks Standard Ebooks and Project Gutenberg. It checks title, author, language and readable text before publishing a new folder. An existing file, an uncertain edition or an interrupted submission needs review. Attached EPUBs still use the configured import helper. Existing source, permission and offline limits remain in force.
+
+## Search the narration
+
+Open **Transcript** in the player or reader. Type a phrase and select a passage to seek. Wider screens can show the book and transcript together. Search covers the indexed portion of this recording. A new or replaced recording needs fresh indexing. Speech recognition can mishear words. Transcript access follows playback access. This requires a separately configured local audio worker. The app installer does not include speech models or automatically enable analysis.
+
+## Smart Inbox on a larger server
+
+The Inbox installer supports `--server`, `--workers 2` and `--scratch` with an absolute private SSD directory outside the library, Inbox and staging area. Wait for active imports to finish before switching workers. The worker adjusts new jobs to load, available memory and playback. It keeps final staging on the media disk for safe publication. If a runtime is unusual, check the chapter and narration findings before approving. A voice at both ends cannot prove that every chapter is present. Original files remain subject to separate cleanup approval.

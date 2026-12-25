@@ -52,3 +52,11 @@ Open **Pagewave Admin → Processing** or go to `/admin#processing` on your home
 - **Measuring** means more samples are needed. **No recent update** means the worker has stopped reporting. Uncertain completion times are hidden until updates resume or retries clear.
 
 This is a server update. Existing CPU workers need the matching `audio/jobs.py` and `audio/transcribe.py` from the Companion archive. Back up the worker, wait for an idle cycle and update both modules together in the existing worker environment. Keep the database, cache, models and configuration in place. The Companion installer does not start or provision a speech worker.
+
+## Listen Parties
+
+On the home network open **Pagewave Admin → Listen Parties**. The Overview banner links here when a room is open. Live rooms show the host, current participants, title, local start time and playback state. The page refreshes every 20 seconds. Waiting rooms that never started leave no history.
+
+The last 30 days list each played room once, with the participants who joined and the start and end times. If Companion restarts, the last checkpoint serves as the end time. No invite codes or reactions are recorded. Tracking begins with the server update. Existing personal cards are left alone.
+
+Party playback uses a normal stream slot but cannot replace a personal last-book card. Listeners choose whether to save their position when leaving.

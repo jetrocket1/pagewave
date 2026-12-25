@@ -253,7 +253,7 @@ Use **Manage friends** on the home network for invitations, permissions and requ
 
 ## Listen Party
 
-Update Pi Companion and each participating app to **v17.1.0**. Everyone signs in to the same Pagewave server with their own account. Friends need **Clubs & sharing** and access to the same shared recording. An invite code alone cannot grant book access.
+Update Companion and each participating app to **v22.2.0**. Everyone signs in to the same Pagewave server with their own account. Friends need **Clubs & sharing** and access to the same shared recording. An invite code alone cannot grant book access.
 
 | Device | Open Listen Party |
 | --- | --- |
@@ -275,7 +275,9 @@ Leave the app open in the background. iOS can suspend a web app, especially afte
 
 A ready device that reports going into the background has up to 30 minutes between check-ins. An unexpected foreground host disconnect pauses the room after about 12 seconds. Rejoin with the same code within 90 seconds in that case. Choose **End party** before closing the app to free your account immediately. Rooms support 12 accounts, one device per account, for up to 12 hours. Restarting Companion ends rooms.
 
-The room keeps its code, membership, playback clock and brief reactions in memory. It shows counts and reactions without a public roster. Normal host playback reporting still applies. Your **Listening now** sharing preference stays unchanged.
+**Party privacy.** The server owner can see the title, host, participants and times while the room is open. Once playback starts, those details stay in the private Admin tracker for 30 days after the party. Other listeners see counts and brief reactions. Room codes, tickets and reactions stay out of the tracker. Party streams count toward device and stream limits, stay out of personal activity and do not appear in **Listening now**.
+
+The host can choose a chapter, jump forward or back, scrub the timeline or change speed from the full-screen player. On Windows, use the arrow keys to jump and Shift with an arrow for chapters. Each guest can pause locally and rejoin the live position.
 
 ## Listening together
 

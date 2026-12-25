@@ -14,7 +14,7 @@
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v24.0.0/Pagewave-24.0.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v24.1.0/Pagewave-24.1.0-Pi.tar.gz">Companion for Linux</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v24.0.0/Pagewave-24.0.0-Pi.tar.gz">Companion for Linux</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -58,8 +58,6 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
-
-**[v24.1.0 · Shelfmark downloads](docs/discover.md#shelfmark-direct-downloads)** · Hosts can review public EPUB editions in home Companion. Trusted requests can use Shelfmark after a complete Wizarrd search finds no eligible edition. This is a server update. Existing apps keep their request controls.
 
 **[v24.0.0 · Pagewave Discover](docs/discover.md)** · Search your shelf and external catalogues from one place, find gaps in a series and follow requests across Windows, Companion, Android and Fire TV. Hosts can add Shelfmark for Open Library metadata.
 

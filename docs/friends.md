@@ -321,7 +321,7 @@ To stop access, choose **Stop sharing** in the same Inbox and confirm. New page 
 
 ## Browse shared books
 
-Open **Friends** on Windows, Android, Fire TV or Companion. **Discover** opens first. Choose **Listen Party** to start or join a room. Browse **Recently shared** and **Popular with friends** when available. Select a cover for listening, sample and queue controls. Use the arrows on Windows or Left and Right on the TV remote to browse a row.
+Open **Friends** on Windows, Android, Fire TV or Companion. **You** opens first. Choose [Discover](discover.md) for the catalogue. Choose **Listen Party** to start or join a room. Browse **Recently shared** and **Popular with friends** when available. Select a cover for listening, sample and queue controls. Use the arrows on Windows or Left and Right on the TV remote to browse a row.
 
 Choose **All shared books** to search by title, author or series. **Surprise me** picks an unplayed book when there are at least two to choose from. Use **Home** to resume your own audiobook.
 

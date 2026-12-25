@@ -1,15 +1,31 @@
-# Discover and requests · Pagewave 22.0
+# Discover and requests · Pagewave 24.0
 
 The apps are public. Each server is invite-only. Downloading Pagewave grants no access to a host, library, catalogue or request queue. Update Companion first to enable these features. Existing accounts keep their request settings.
 
 ## For a listener
 
 1. Accept your host's private invite, set your password and connect to their Pagewave Server. Use your own account on each device.
-2. Open Friends or visit `/discover` on the host's HTTPS Friends address. Browse books available to your account, follow authors and series, or save an idea to your wishlist. Recommendations use your own ratings, listening history, genres, authors and series. Only books you can access are considered. Popular titles reflect activity in this library.
-3. If your host enabled requests, choose **Request a book**. Search by title or author, or enter both manually. Catalogue search sends your query through the host's configured search service. Choose **Listen** or **Read** if the edition is available. For an eligible title, **Add to library** starts a checked request for one shared server copy. Confirm the format. If another listener already asked, join their request. A request can still need host review.
+2. Open **Discover** from Home or Friends, or visit `/discover` on the host's HTTPS Friends address. Browse books available to your account, follow authors and series, or save an idea to your wishlist. Recommendations use your own ratings, listening history, genres, authors and series. Only books you can access are considered. Popular titles reflect activity in this library.
+3. If your host enabled requests, search by title or author, or enter both manually. Catalogue search sends your query through the host's configured search service. Choose **Listen** or **Read** if the edition is available. For an eligible title, **Add to library** starts a checked request for one shared server copy. Confirm the format. If another listener already asked, join their request. A request can still need host review.
 4. Choose **Audiobook**, **EPUB** or **Both** when reading is enabled. Both creates two independently tracked requests and uses two slots. Add a preferred narrator or edition notes as needed. Notes go to the host for manual review.
 5. Check **My requests** or vote for an existing title. Other eligible listeners can see a title, author, format, preferred narrator and vote count on the ballot. Your identity stays off the ballot. Requests with private edition notes stay off it too.
 6. Withdraw your vote while pending. Other votes remain. Withdrawal does not refund the rolling 24-hour allowance. When the host links an available copy, open it from the request if your access allows it.
+
+## Finding your next book
+
+- Start with a title or author. Check available copies before sending a request. Use the format controls to narrow the choices. A catalogue listing describes a work and may have no playable recording or available EPUB.
+- Open **Upcoming and missing books** for series linked to books you can access. A gap in numbering is a suggestion. Different editions, short stories and collections can use different numbering. Following a series does not approve downloads.
+- Trending uses the past 30 days of activity from listeners who opt in to contributing. At least two distinct contributors are needed for a title to appear. Turning off contributions removes your entries. Recommendations use your own library activity.
+- External queries go to the configured services. With Shelfmark enabled, Open Library receives the search text too. Search allows ten submissions per account in ten minutes. If a catalogue is slow or unavailable, check the partial results before trying again. An empty partial result is inconclusive.
+
+## Optional Shelfmark catalogue for hosts
+
+Discover works with Wizarrd alone. For wider ebook coverage, Companion can also query Open Library through [Shelfmark](https://github.com/calibrain/shelfmark). Pagewave keeps a single request and fulfilment queue. It does not send downloads to Shelfmark.
+
+1. Run a separate authenticated Shelfmark instance on the Companion server. Version 1.9.1 was tested. Bind the container port only to `127.0.0.1:8784:8084`. Use private storage for its configuration and temporary files. No library mount, tracker credentials, download client or public route is needed.
+2. Enable [API access](https://github.com/calibrain/shelfmark/blob/v1.9.1/docs/api-access.md) and generate a dedicated key. Treat it as an administrative secret. Save only the 64 lowercase hexadecimal characters in `~/.config/pagewave-companion/shelfmark.key` for the Companion service user with file mode `0600`. Keep it out of browser settings, release archives and logs.
+3. Open **Pagewave Admin → Services → Discover catalogues** at home. Check Shelfmark status and try a known title. The server reads status and metadata, strips provider links and combines matching works. Distinct recording details are preserved. Successful metadata lookups are cached for five minutes. A failed source gets a one-minute pause.
+4. To disconnect, remove the Companion key file and revoke the key in Shelfmark. Existing requests stay with Pagewave. Keep Wizarrd configured for recordings, verification, imports and source rules.
 
 ## For the host
 

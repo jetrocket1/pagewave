@@ -1,4 +1,4 @@
-# Discover and requests · Pagewave 24.0
+# Discover and requests · Pagewave 24.1
 
 The apps are public. Each server is invite-only. Downloading Pagewave grants no access to a host, library, catalogue or request queue. Update Companion first to enable these features. Existing accounts keep their request settings.
 
@@ -20,12 +20,40 @@ The apps are public. Each server is invite-only. Downloading Pagewave grants no 
 
 ## Optional Shelfmark catalogue for hosts
 
-Discover works with Wizarrd alone. For wider ebook coverage, Companion can also query Open Library through [Shelfmark](https://github.com/calibrain/shelfmark). Pagewave keeps a single request and fulfilment queue. It does not send downloads to Shelfmark.
+Discover works with Wizarrd alone. For wider ebook coverage, Companion can also query Open Library through [Shelfmark](https://github.com/calibrain/shelfmark). Pagewave keeps a single request and fulfilment queue. Metadata-only installations send no downloads to Shelfmark. The following direct download setup is optional.
 
 1. Run a separate authenticated Shelfmark instance on the Companion server. Version 1.9.1 was tested. Bind the container port only to `127.0.0.1:8784:8084`. Use private storage for its configuration and temporary files. No library mount, tracker credentials, download client or public route is needed.
 2. Enable [API access](https://github.com/calibrain/shelfmark/blob/v1.9.1/docs/api-access.md) and generate a dedicated key. Treat it as an administrative secret. Save only the 64 lowercase hexadecimal characters in `~/.config/pagewave-companion/shelfmark.key` for the Companion service user with file mode `0600`. Keep it out of browser settings, release archives and logs.
 3. Open **Pagewave Admin → Services → Discover catalogues** at home. Check Shelfmark status and try a known title. The server reads status and metadata, strips provider links and combines matching works. Distinct recording details are preserved. Successful metadata lookups are cached for five minutes. A failed source gets a one-minute pause.
 4. To disconnect, remove the Companion key file and revoke the key in Shelfmark. Existing requests stay with Pagewave. Keep Wizarrd configured for recordings, verification, imports and source rules.
+
+## Shelfmark direct downloads
+
+On a configured server, sign in as the owner on the home network. Open **Discover → EPUB**, search by title and choose **Check Shelfmark · EPUB**. Check the author and Project Gutenberg edition number, then select **Download & verify**. This adds one shared server copy. Only approve editions you are allowed to download and share.
+
+In **Pagewave Admin → Requests → Review requests**, check Shelfmark beside a pending request or expand **Shelfmark activity**. Friends use their usual request buttons on all platforms. The Shelfmark release selector is available in the updated home web interface. Native clients do not need the Shelfmark key.
+
+- Wizarrd remains first for trusted requests. Only a completed search without an eligible edition can fall back. A matching author and title, existing per-format approval, listener access and a unique eligible edition are required. Notes, ambiguous editions, timeouts, incomplete results and submissions with an unknown outcome stay out of automatic fallback.
+- Companion checks for an existing copy before submission and publication. EPUBs need readable English text, matching metadata and a supported size. An exact audiobook match receives an attachment. A standalone edition goes into a new tagged folder. Pagewave waits for Audiobookshelf to index the item before linking it.
+- If a job needs review, check the transfer and library first. **Close review** releases the duplicate lock without submitting another download. Review any linked listener request separately. Failed files stay private.
+- Audiobook service through Shelfmark is optional and off by default. When enabled, the LibriVox adapter checks reader preferences, section order, expected durations and decoded audio. This route sends a title to LibriVox and retrieves individual tracks from Internet Archive. No private tracker settings are used.
+
+### Server setup
+
+1. Back up Companion and Shelfmark settings. This integration requires Linux, a local shared Audiobookshelf library, the Pagewave Discover server configuration with a private staging directory on the library filesystem, and a current Gutenberg CSV from Wizarrd. The attachment route expects the Audiobookshelf folder to be mounted as `/audiobooks`. Confirm rights in your location before enabling a source.
+2. Install Companion v24.1.0. The archive includes `shelfmark_source.py` for Shelfmark 1.9.1. Build a separate local image using the following Dockerfile with the plugin file beside it. Keep the previous image for rollback. Match the container user to the Companion service user. This example uses UID and GID 1000.
+
+```dockerfile
+FROM ghcr.io/calibrain/shelfmark@sha256:6dfa08d02fa72876f3420d39ab482dbe9613a09998d00048dd9ae26b5a297267
+USER root
+COPY shelfmark_source.py /app/shelfmark/release_sources/pagewave_public.py
+RUN printf '\nfrom . import pagewave_public\n' >> /app/shelfmark/release_sources/__init__.py
+USER 1000:1000
+```
+
+3. Create `~/.local/share/pagewave-direct` for Companion, mode `0700`. Bind only this private handoff folder to `/handoff` in the new container, alongside its existing private configuration and staging mounts. Keep the loopback binding, authentication and key from the catalogue setup. Shelfmark needs no access to the live library. The EPUB source uses the [Project Gutenberg mirror](https://www.gutenberg.org/MIRRORS.ALL) at `gutenberg.pglaf.org`.
+4. Write `{"EPUB":true,"Audiobook":false}` to `~/.config/pagewave-companion/shelfmark-downloads.json` as the Companion user, mode `0600`. To enable audio later, install FFmpeg and ffprobe, set `PAGEWAVE_LIBRIVOX=1` in the Shelfmark container and set `Audiobook` to true in this file. Both switches are required.
+5. Check **Admin → Services → Discover catalogues**. Test a preview without submitting a download. To return to catalogue-only service, wait until no orders are active, disable both formats and restore the previous container image. Keep the handoff folder and receipts until all jobs are accounted for.
 
 ## For the host
 

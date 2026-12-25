@@ -253,7 +253,7 @@ Use **Manage friends** on the home network for invitations, permissions and requ
 
 ## Listen Party
 
-Update Companion and each participating app to **v22.2.0**. Everyone signs in to the same Pagewave server with their own account. Friends need **Clubs & sharing** and access to the same shared recording. An invite code alone cannot grant book access.
+Update Companion and each participating app to **v22.3.0**. Everyone signs in to the same Pagewave server with their own account. Friends need **Clubs & sharing** and access to the same shared recording. An invite code alone cannot grant book access.
 
 | Device | Open Listen Party |
 | --- | --- |
@@ -264,8 +264,8 @@ Update Companion and each participating app to **v22.2.0**. Everyone signs in to
 Linked owners can also use **My server**. On Android or Fire TV close the regular player before opening a room.
 
 1. Choose a shared audiobook and **Create party**. The host starts at their saved position or at the beginning of a finished book. To avoid spoilers, check the time before pressing Play.
-2. Send the 12-character code privately. Anyone with the code, a permitted account and the same edition can join. Avoid posting it publicly.
-3. Friends enter the code and select **Join party**. Everyone selects **Ready to listen**. The host can see how many are ready and can start when the group agrees.
+2. Choose **Invite friends** and select an eligible listener. Any host can invite friends and the server owner. Only people who can play the recording may join.
+3. Open Pagewave on the same server. In the invitation, choose **Join** or **Decline**. You have up to ten minutes while the party is open. Invitations appear inside the app. For a private fallback, share the 12-character room code with a listener you trust. They can enter it in **Listen Party**. Choose **Ready to listen** if prompted.
 4. The host controls play, pause, jumps and speed. Each person uses their own volume. Reactions appear briefly to the room. If a browser blocks playback, tap **Enable audio**. If you fall behind, use **Catch up**.
 5. Choose **Leave** or **End party**. Keep your original place or explicitly **Save party position**. Closing the app without saving leaves your personal place alone. Bookmarks stay personal.
 
@@ -275,9 +275,9 @@ Leave the app open in the background. iOS can suspend a web app, especially afte
 
 A ready device that reports going into the background has up to 30 minutes between check-ins. An unexpected foreground host disconnect pauses the room after about 12 seconds. Rejoin with the same code within 90 seconds in that case. Choose **End party** before closing the app to free your account immediately. Rooms support 12 accounts, one device per account, for up to 12 hours. Restarting Companion ends rooms.
 
-**Party privacy.** The server owner can see the title, host, participants and times while the room is open. Once playback starts, those details stay in the private Admin tracker for 30 days after the party. Other listeners see counts and brief reactions. Room codes, tickets and reactions stay out of the tracker. Party streams count toward device and stream limits, stay out of personal activity and do not appear in **Listening now**.
+**Party privacy.** The server owner can see the title, host, participants and times while the room is open. Once playback starts, those details stay in the private Admin tracker for 30 days after the party. Hosts can see eligible listeners’ display names and avatars when choosing whom to invite. Participants see each other’s profiles, readiness and brief reactions. Room codes, tickets and reactions stay out of the tracker. Party streams count toward device and stream limits, stay out of personal activity and do not appear in **Listening now**.
 
-The host can choose a chapter, jump forward or back, scrub the timeline or change speed from the full-screen player. On Windows, use the arrow keys to jump and Shift with an arrow for chapters. Each guest can pause locally and rejoin the live position.
+On Windows, the party uses the usual audiobook player at the bottom of the window. Select the avatars on the party strip to see who has joined. Mute and volume affect only your device. The host can choose a chapter, jump forward or back, scrub the timeline or change speed. Each guest can pause locally and rejoin the live position.
 
 ## Listening together
 

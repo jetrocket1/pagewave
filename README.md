@@ -14,7 +14,7 @@
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v22.0.0/Pagewave-22.0.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v22.0.0/Pagewave-22.0.0-Pi.tar.gz">Companion for Linux</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v22.1.0/Pagewave-22.1.0-Pi.tar.gz">Companion for Linux</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -58,6 +58,8 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**[v22.1.0 · Audio processing](docs/pagewave-admin.md#audio-processing)** · Follow AI transcription and CavaAlign on the home network. Check the current title, remaining work and estimated times in Pagewave Admin.
 
 **[v22.0.0 · Pagewave Discover](docs/discover.md)** · Find an audiobook or EPUB, add eligible editions to your shared library and see recommendations based on your listening. Search indexed narration and jump to a passage in the player. Smart Inbox can process multiple imports on a home server.
 

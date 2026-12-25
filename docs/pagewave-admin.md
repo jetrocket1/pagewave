@@ -19,7 +19,7 @@ On a wide desktop, the listener banner spans the page above two columns for the 
 | Downloads | Find a book or EPUB, browse series gaps, check transfers, review imports and cleanup |
 | Smart Inbox | Review audio, EPUBs and comic imports |
 | Library | Inspect possible duplicates by title and author, correct titles, manage series, genre tags, podcasts and comics |
-| Processing | Check CavaAlign progress and import jobs |
+| Processing | Follow transcription, CavaAlign and import jobs |
 | Services | Check service and search health, manage sources |
 | System | Open Server Manager, review activity and sign-in history, check the installed version and open release notes |
 
@@ -41,3 +41,14 @@ Duplicate suggestions do not merge or delete files. Editing a title requires a r
 Use the existing authenticated LAN Companion connection. The home owner receives `adminPath` set to exactly `/admin` from `/profiles` or the native `homeSettings` action on `/native-journey`. Suppress the entry for other accounts, remote connections, untrusted networks or absent capabilities. Open only that fixed path on the already trusted home origin. Never include tokens, usernames or credentials in the URL. The browser uses its own session. Clear the capability on disconnect, profile switch or failed verification.
 
 The server checks authorisation again. The public listener rejects Admin routes. New management tools belong on the private dashboard with server-side permission checks. Keep personal actions in clients and test both owner and listener flows before adding a new client.
+
+## Audio processing
+
+Open **Pagewave Admin → Processing** or go to `/admin#processing` on your home Companion address. Only the owner on the home network can see this report. It refreshes every 20 seconds while visible. Opening it never starts a job or changes the queue.
+
+- **AI transcription** shows the current audiobook or podcast episode, speech sections remaining and estimated time. Sections are up to five minutes of audio. A track can end in a shorter section.
+- **CavaAlign** shows audiobook and EPUB pairs, chapter progress, and counts of aligned and estimated chapters. Estimated chapters use approximate positioning. Excluded chapters do not count towards remaining work.
+- Switch queues and choose **Remaining**, **Retries**, **Completed** or **All titles**. The time on a title includes the work ahead of it. Each summary shows its own queue estimate. Do not add the estimates together because the queues take turns.
+- **Measuring** means more samples are needed. **No recent update** means the worker has stopped reporting. Uncertain completion times are hidden until updates resume or retries clear.
+
+This is a server update. Existing CPU workers need the matching `audio/jobs.py` and `audio/transcribe.py` from the Companion archive. Back up the worker, wait for an idle cycle and update both modules together in the existing worker environment. Keep the database, cache, models and configuration in place. The Companion installer does not start or provision a speech worker.

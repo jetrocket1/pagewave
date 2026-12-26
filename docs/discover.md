@@ -1,4 +1,4 @@
-# Discover and requests · Pagewave 24.1
+# Discover 2.0 and requests · Pagewave 24.10
 
 The apps are public. Each server is invite-only. Downloading Pagewave grants no access to a host, library, catalogue or request queue. Update Companion first to enable these features. Existing accounts keep their request settings.
 
@@ -10,6 +10,14 @@ The apps are public. Each server is invite-only. Downloading Pagewave grants no 
 4. Choose **Audiobook**, **EPUB** or **Both** when reading is enabled. Both creates two independently tracked requests and uses two slots. Add a preferred narrator or edition notes as needed. Notes go to the host for manual review.
 5. Check **My requests** or vote for an existing title. Other eligible listeners can see a title, author, format, preferred narrator and vote count on the ballot. Your identity stays off the ballot. Requests with private edition notes stay off it too.
 6. Withdraw your vote while pending. Other votes remain. Withdrawal does not refund the rolling 24-hour allowance. When the host links an available copy, open it from the request if your access allows it.
+
+## Comparing editions
+
+- Try “Mistborn book 4”, “Wax and Wayne #1” or “book 3 of The Horus Heresy”. Discover uses series numbering when available. Check the series name and number on the result, especially if several authors use the same series name.
+- On Windows or Companion, open **Compare editions** under a result. On Android and Fire TV, select the title to compare editions. Use the narrator selector to filter existing results without a new search.
+- A strong match describes how well the catalogue entry matches your search. Check the narrator, edition, language and runtime. Split recordings, dramatisations and abridgements are labelled when the listing identifies them. A catalogue match cannot guarantee availability or completeness.
+- Choose **Check with Open Library** to compare a title and author with an independent catalogue. This optional check sends those two fields to Open Library and uses one search. It cannot confirm audio, grant permissions or trigger a request.
+- Automated fulfilment holds split recordings for review and checks reported durations against the chosen edition. Imported audio is checked against its expected length before a request is marked available. Existing approval and access settings continue to apply.
 
 ## Finding your next book
 

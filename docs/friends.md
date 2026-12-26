@@ -6,6 +6,14 @@ Invite a few people to listen to titles you have permission to share. Windows, A
 
 [Library sharing](#library-sharing) · [Send an invitation](#choose-books-and-invite-listeners) · [Connect a device](#connect-in-the-app) · [Manage a listener](#manage-a-listener)
 
+## Android Companion in Chrome
+
+1. Open your host’s HTTPS Pagewave website in Chrome on Android.
+2. Tap **⋮ → Add to home screen → Install**.
+3. Open **Pagewave** from your home screen and sign in if asked.
+
+Find these steps again in **Friends → More → Devices → Apps & setup → Android · Companion in Chrome**.
+
 ## Prepare on the Pi
 
 1. Install [Pi Companion v17.6.0](../pi/README.md#install) alongside Audiobookshelf with the [owner-only Wizarrd integration](wizarrd.md). The owner must be able to list users in Audiobookshelf to issue invitations.
@@ -149,6 +157,7 @@ Open **Settings → Manage friends → Listeners** on home Companion and expand 
 - **Rename** changes the Audiobookshelf username and signs that listener out of Pagewave. Their password, reading progress, shelves and access settings stay with the same account. If they have a pending password setup, send the replacement link.
 - **Reset password by link** immediately replaces the current password, signs the listener out and cancels earlier setup links. Send the new link privately. They choose the new password on the Friends website before signing in on other devices. Resetting also changes their Audiobookshelf password.
 - **Suspend** stops Friends access until you choose **Restore**. Use **Save access** for book filters, permissions, device limits and expiry. **Revoke** ends Friends membership. Suspending or revoking Friends access does not disable a separate direct Audiobookshelf login.
+- **Remove user** ends Pagewave access, cancels invitations and removes the account from **Listeners**. You can also remove a revoked listener. Their separate Audiobookshelf account, password and history remain. To bring them back, use **Invite an existing user**.
 
 ## Listen as the owner away from home
 
@@ -371,6 +380,12 @@ Hosts with Wizarrd should install the [combined v14.6.0 Pi update](reliability.m
 Use **Refresh requests** for the latest status. If asked, sign in again at home to finish sharing. A partial search, duplicate, uncertain edition or missing receipt can leave a request in **Needs review**. Check **Activity** and Audiobookshelf before starting another transfer. Pagewave never repeats an uncertain submission automatically.
 
 For full manual control, choose **Approve manually**. Find the recording, review the download and import, and add the share tag only in tagged mode. Select the shared copy and choose **Mark available** when it is ready.
+
+### Remove a book request
+
+In **Pagewave Admin → Requests → Review requests**, choose **Remove request** and confirm the title, format and requester. This clears that request for all voters. It leaves library files and past notifications in place. Listeners can request the same title again within their usual quota.
+
+The button is hidden during active work and when a submission is unresolved. Check Activity before changing a transfer’s status. Open **Removed requests** below the queue to see the last 20 removals and their histories. Only the owner can see this list.
 
 ## Manage access and data
 

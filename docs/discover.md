@@ -1,4 +1,4 @@
-# Discover 2.1 and requests · Pagewave 24.11
+# Discover and requests · Pagewave 24.13
 
 The apps are public. Each server is invite-only. Downloading Pagewave grants no access to a host, library, catalogue or request queue. Update Companion first to enable these features. Existing accounts keep their request settings.
 
@@ -52,6 +52,16 @@ The host can check the last search for each format under **Pagewave Admin → Se
 After approval, a complete search with no candidate can run again after five minutes and then ten more minutes, within the original approval window. The second audiobook search adds the author. A requested narrator is checked before deciding whether an edition is ambiguous. Different recordings and different EPUB catalogue entries keep separate identifiers. If the edition changes, a result is uncertain or a source returns an incomplete search, check the request manually. A lost download receipt never triggers a second submission. Existing permissions, source limits and manual-only providers still apply.
 
 ## For the host
+
+Choose **Discover** from Home or **Downloads** in Admin. Choose a title and compare the narrator, duration and format. **Find recording** checks the selected edition directly. **Back to results** returns to the same search. For EPUBs, check the author and edition in the returned free listings before approving. Formats have separate availability and approval rules.
+
+**Listen** and **Read** open library items. **Listed in Wizarrd** means a catalogue entry exists. Look in Activity for import status. When choices expire, refresh and check the edition again. A review does not start a download.
+
+## Imported artwork
+
+Hosts using the optional cover service get a check for newly indexed audiobook files. It uses the Audible UK provider in Audiobookshelf. This sends the ASIN or title and author to the provider. The first scan excludes existing books. A new arrival waits at least ten minutes. A matching UK ASIN or a unique match with publisher, language, subtitle and narrator evidence is required, alongside title, author, runtime and abridgement checks. The worker saves the previous image privately before uploading the full-size square JPEG. If the provider is uncertain, the original remains in place.
+
+## Request permissions
 
 Open [Pagewave Admin](pagewave-admin.md) at home, then open listener management. Use the current Companion interface for invitations. Leave **Catalogue & requests** unchecked for listening only. Enable it individually and set a daily allowance. New invitations start with requests off. Access still requires an active account and a valid session. Changing a preset does not opt a new friend into requests.
 

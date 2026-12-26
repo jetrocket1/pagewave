@@ -1,4 +1,4 @@
-# Pagewave Admin · v24.3.0
+# Pagewave Admin · v24.13.0
 
 Pagewave moves server tasks into a single responsive dashboard. After installing Companion, open **Settings → Pagewave Admin** from the home connection or bookmark `http://LAN-IP:46328/admin` on a trusted device. Replace LAN-IP with the address of the Linux guest running Companion. Use the paired Audiobookshelf owner account. On Fire TV, enter the displayed address on your phone.
 
@@ -6,7 +6,7 @@ Listening, reading, personal preferences, statistics, Friends, Listen Party and 
 
 ## Daily checks
 
-1. **Listener banner** on Overview opens in **Auto**. Live streams take priority. When nobody is streaming, the banner shows the last book, time and available progress for up to three friends. Choose **Recent** to see who listened earlier while others are playing, or **Active** to stay on live streams. Recent excludes people streaming now. The number beside Active counts each friend once, even on multiple devices. Your selection stays in place through dashboard updates. Choose **Auto** to resume automatic switching. **View activity** opens the full activity view. This home-only dashboard is separate from voluntary sharing between listeners.
+1. **Listener banner** on Overview opens in **Auto**. Live streams take priority. When nobody is streaming, the banner shows the last book, cover, time and available progress for each friend with listening history. The rows stack vertically. An initial appears when artwork is unavailable. Choose **Recent** to see who listened earlier while others are playing, or **Active** to stay on live streams. Recent excludes people streaming now. The number beside Active counts each friend once, even on multiple devices. Your selection stays in place through dashboard updates. Choose **Auto** to resume automatic switching. **View activity** opens the full activity view. This owner dashboard is separate from voluntary sharing between listeners.
 2. **Needs attention** collects pending friend requests, Smart Inbox reviews, ready imports, download cleanup and reported issues. Open a row for details. Existing approval and verification rules still apply.
 3. **Server health** summarises the configured services. Use **Refresh** after correcting an issue. With Overview visible, the listener summary refreshes about every 20 seconds and the slower checks about every two minutes. Polling pauses in hidden tabs and open tools.
 
@@ -35,7 +35,7 @@ In **System → Server Manager**, check the verification result for the current 
 
 ## Media health
 
-Open **Media health** from the sidebar or mobile menu. On narrow screens there is also a shortcut under Server health on Overview. The home-only link ends in `/admin#media`. The dashboard is read-only. It never starts a download, retries a search or resets a cooldown.
+Open **Media health** from the sidebar or mobile menu. On narrow screens there is also a shortcut under Server health on Overview. The owner link ends in `/admin#media`. The dashboard is read-only. It never starts a download, retries a search or resets a cooldown.
 
 * **Video searches** counts answered queries, including zero matches. **With results** counts responses containing at least one hit. Response times average successful queries. The window covers 24 hours and the latest 500 local history events. The screen flags a shorter sample. Enabled with no history means the indexer has no measured queries in the sample.
 * **Video queues** include items awaiting import. A plus sign marks a partial count when the queue exceeds 100 items. Jellyfin counts playing sessions and excludes paused sessions. Quick Sync is sampled video engine activity across the VM, so direct playback can show zero.

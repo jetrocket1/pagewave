@@ -10,11 +10,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v24.4.1/Pagewave-24.4.1-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v24.5.0/Pagewave-24.5.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v24.4.1/Pagewave-24.4.1-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v24.5.0/Pagewave-24.5.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v24.4.1/Pagewave-24.4.1-Pi.tar.gz">Companion for Linux</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v24.5.0/Pagewave-24.5.0-Pi.tar.gz">Companion for Linux</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -45,7 +45,7 @@
 
 **Fire TV** · Install the same APK on an Android-based Fire TV running Fire OS 6 or later. Use the remote to browse, skip chapters and set a sleep timer. For Vega OS or a TV without Android, try the [browser player](docs/connect.md#pair-your-phone-or-tv) on your home network. [Fire TV installation](docs/firetv.md#fire-tv).
 
-Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v24.4.1) over the existing app to keep your downloads.
+Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v24.5.0) over the existing app to keep your downloads.
 
 ## Find a missing book
 
@@ -59,7 +59,7 @@ This optional workflow needs a configured Wizarrd server. Search and approval re
 
 ## What’s new in Pagewave
 
-**[v24.4.1 · One-row library toolbars](pi/README.md#library-toolbar)** · Search, refresh, filter and sort audiobooks, podcasts and comics on one line across Windows, Companion, Android and Fire TV. In Companion, tap the star to rate a book or open **… → Transcript**.
+**[v24.5.0 · Synced library views](pi/README.md#library-toolbar)** · Your audiobook, podcast and comic filters and sort orders follow your Pagewave account across Windows, Companion, Android and Fire TV.
 
 **[DarkPeers seeding](docs/pagewave-admin.md#media-health)** · Open Pagewave Admin on your home network to check book queues and, with the optional collector, DarkPeers seeding progress, account totals and server resources. This release updates Companion only.
 

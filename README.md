@@ -10,11 +10,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v24.8.1/Pagewave-24.8.1-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v24.9.0/Pagewave-24.9.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v24.8.1/Pagewave-24.8.1-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v24.9.0/Pagewave-24.9.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v24.8.0/Pagewave-24.8.0-Pi.tar.gz">Companion for Linux</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v24.9.0/Pagewave-24.9.0-Pi.tar.gz">Companion for Linux</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -45,7 +45,7 @@
 
 **Fire TV** · Install the same APK on an Android-based Fire TV running Fire OS 6 or later. Use the remote to browse, skip chapters and set a sleep timer. For Vega OS or a TV without Android, try the [browser player](docs/connect.md#pair-your-phone-or-tv) on your home network. [Fire TV installation](docs/firetv.md#fire-tv).
 
-Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v24.8.1) over the existing app to keep your downloads.
+Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v24.9.0) over the existing app to keep your downloads.
 
 ## Find a missing book
 
@@ -58,6 +58,8 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**[v24.9.0 · Pick up where you left off](docs/friends.md#smart-resume-and-offline-audiobooks)** · Smart Resume, offline audio checks, optional next-volume downloads and chapter selection before starting a Listen Party.
 
 **[v24.8.1 · Choose a Listen Party book](docs/friends.md#listen-party)** · Browse recent listens and search by title, author or series on Windows, Android and Fire TV. Check the starting time before you host.
 

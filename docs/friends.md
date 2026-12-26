@@ -255,6 +255,14 @@ Use **Manage friends** on the home network for invitations, permissions and requ
 
 Open **Friends** to see your avatar, display name and Listening now preference. Use **Edit profile** to change what you share. Open **Inbox** for messages, **Shelves** for saved lists or **Discover** for shared books and recommendations. Requests and Listen Party appear when your account has access.
 
+## Smart Resume and offline audiobooks
+
+Smart Resume replays 10 seconds after a five-minute break, 20 seconds after an hour and 30 seconds after a day. Short breaks and manual jumps keep your exact place. This applies to solo audiobooks. Use Playback settings on Windows, the player’s bookmark options in Companion or Settings → Personalise on Android and Fire TV to turn it off.
+
+For automatic downloads, enable **Save next audiobook at 90%** separately on each device. Use Downloads on Windows, Downloads → Download settings in Companion or Settings → Personalise on Android and Fire TV. Keep the app open with a Wi-Fi or Ethernet connection. If your browser cannot identify the connection, open Downloads and confirm the queued book yourself. The app looks for a single accessible next volume with matching series and author. It skips gaps, ambiguous editions and finished books. It uses your existing storage limit. Removing finished copies remains a separate setting.
+
+Before travelling, open Downloads online. Windows checks the track files. Android and Fire TV report the count when you open downloaded audiobooks. In Companion, choose **Check offline files** to inspect the saved audio blocks and see when to reconnect. Review partial downloads, permission changes or position conflicts before leaving. File checks cannot guarantee that every recording will decode.
+
 ## Listen Party
 
 Use **v24.8.1** on Windows, Android and Fire TV for the new book picker. Companion has it from **v24.8.0**. Everyone signs in to the same Pagewave server with their own account. Friends need **Clubs & sharing** and access to the same shared recording. An invite code alone cannot grant book access.
@@ -267,7 +275,7 @@ Use **v24.8.1** on Windows, Android and Fire TV for the new book picker. Compani
 
 Linked owners can also use **My server**. On Android or Fire TV close the regular player before opening a room.
 
-1. Select **Choose another audiobook** to browse recent listens or search by title, author, series or volume. Use the arrow keys or TV remote to select a cover. **Back** keeps your previous choice. Confirm the book and choose **Create party**. The host starts at their saved position or at the beginning of a finished book. To avoid spoilers, check the time before pressing Play.
+1. Select **Choose another audiobook** to browse recent listens or search by title, author, series or volume. Use the arrow keys or TV remote to select a cover. **Back** keeps your previous choice. In v24.9.0, use **Choose starting chapter** to select the beginning or a chapter before you choose **Create party**. By default, the host starts at their saved position or at the beginning of a finished book. Choosing a chapter affects only this room. To avoid spoilers, check the time before pressing Play.
 2. Choose **Invite** in Companion or **Invite friends** in the other apps and select an eligible listener. On Android and Fire TV, select **Ready to listen** first. Any host can invite friends and the server owner. Only people who can play the recording may join.
 3. Open Pagewave on the same server. In the invitation, choose **Join** or **Decline**. You have up to ten minutes while the party is open. Invitations appear inside the app. For a private fallback, share the 12-character room code with a listener you trust. They can enter it in **Listen Party**. Choose **Ready to listen** if prompted.
 4. The host controls play, pause, jumps and speed. Each person uses their own volume. Reactions appear briefly to the room. If a browser blocks playback, tap **Enable audio**. If you fall behind, use **Catch up**.

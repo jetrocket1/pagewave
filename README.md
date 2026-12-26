@@ -14,7 +14,7 @@
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v24.7.0/Pagewave-24.7.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v24.7.0/Pagewave-24.7.0-Pi.tar.gz">Companion for Linux</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v24.7.1/Pagewave-24.7.1-Pi.tar.gz">Companion for Linux</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -58,6 +58,8 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**[v24.7.1 · Offline audiobooks for friends](pi/README.md#pagewave-offline)** · Hosts can allow in-app downloads of every audiobook each listener can play. Includes future friends and new books. Update Companion only.
 
 **[v24.7.0 · Pagewave Offline](pi/README.md#pagewave-offline)** · Save approved audiobooks in Companion, Windows, Android and Fire TV. Listen without a connection and sync when you return.
 

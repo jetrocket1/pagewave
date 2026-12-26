@@ -59,7 +59,7 @@ Open **Settings → Manage friends** on home Companion. Read the message above t
 | Can friends read attached EPUBs? | Yes, if the listener has EPUB access | Yes by default on new invitations, including Guest. The host can change this per listener. |
 | How do I withdraw a book? | Remove its sharing tag | Removing the tag has no effect. Move it out of the shared library and rescan, or limit individual listeners to an allowed selection. |
 
-**Share only audio and text you can distribute to your listeners.** Check the full catalogue before opting in. Future imports to that library also become visible. Personal shelves, listening positions and stream limits stay separate. Offline downloads require separate approval for each listener and title. Editing and server administration stay with the host.
+**Share only audio and text you can distribute to your listeners.** Check the full catalogue before opting in. Future imports to that library also become visible. Personal shelves, listening positions and stream limits stay separate. Hosts can allow downloads of every playable audiobook in Pagewave or keep individual approval. Editing and server administration stay with the host.
 
 ### Set up whole-library sharing
 
@@ -173,7 +173,7 @@ Use the same domain as your invitation. The native clients require working HTTPS
 - **Windows** · In Settings → Connections choose **Pagewave Server**, enter the domain, username and password, then connect. Windows uses one synced server at a time. An existing Audiobookshelf connection stays in place. The browser option remains available for a second library. Only the main Windows profile syncs.
 - **Android and Fire TV** · Choose **Pagewave Server** on the source screen. Enter the domain. Sign in with your username and password or tick **Use a one-time device code**. In your phone browser, open the Friends website, sign in and select **Friends → More → Devices → Get pairing code**. Enter your password there. Type the eight digits into the app within five minutes. Generating a new code cancels the previous one. Never send the code to someone else.
 - **iPhone** · Continue using Safari or the Home Screen app. Use the same listener account for a shared position.
-- **Playback and sync** · Stream shared titles, use chapters and sync positions, ratings and notes. Statistics are optional. Use [Pagewave Offline](../pi/README.md#pagewave-offline) for titles your host has approved. Re-sharing through Pagewave Connect stays disabled. Open Friends in the app for shelves, requests and clubs.
+- **Playback and sync** · Stream shared titles, use chapters and sync positions, ratings and notes. Statistics are optional. Use [Pagewave Offline](../pi/README.md#pagewave-offline) for individual titles or all playable audiobooks, depending on your host’s setting. Re-sharing through Pagewave Connect stays disabled. Open Friends in the app for shelves, requests and clubs.
 
 ## My profile
 

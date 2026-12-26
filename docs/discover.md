@@ -1,4 +1,4 @@
-# Discover 2.0 and requests · Pagewave 24.10
+# Discover 2.1 and requests · Pagewave 24.11
 
 The apps are public. Each server is invite-only. Downloading Pagewave grants no access to a host, library, catalogue or request queue. Update Companion first to enable these features. Existing accounts keep their request settings.
 
@@ -10,6 +10,18 @@ The apps are public. Each server is invite-only. Downloading Pagewave grants no 
 4. Choose **Audiobook**, **EPUB** or **Both** when reading is enabled. Both creates two independently tracked requests and uses two slots. Add a preferred narrator or edition notes as needed. Notes go to the host for manual review.
 5. Check **My requests** or vote for an existing title. Other eligible listeners can see a title, author, format, preferred narrator and vote count on the ballot. Your identity stays off the ballot. Requests with private edition notes stay off it too.
 6. Withdraw your vote while pending. Other votes remain. Withdrawal does not refund the rolling 24-hour allowance. When the host links an available copy, open it from the request if your access allows it.
+
+## Understanding search results
+
+Open **My requests** to follow a book from search through edition review, download, verification and library availability. A host review means your request is saved. Check the in-app inbox for updates. The host sees service details privately.
+
+A high match score measures the listing against the book. A recording may still lack the narrator or duration, be one part of a set, or share an ID with another edition. Check those details before selecting a recording. A partial result means at least one source did not finish. The others can still supply useful matches. Open the summary to see individual responses. A retry time is the earliest local recheck. The source may still be unavailable then.
+
+- On the home network, open **Admin → Requests → Search diagnostics** for the latest 30 reports. Reports include titles, source names, counts and reasons. The server keeps up to 500 reports for seven days. Search choices are separate and normally expire after ten minutes. **Searches** can reopen recent searches for 24 hours.
+- **Retry failed sources** keeps successful results while the search is current. Expired results may require a fresh search and a new selection. No refresh approves a transfer.
+- For approved audiobook requests with no matches, an empty or temporarily interrupted lookup can be checked again after five and ten minutes within the original 30-minute window. Partial matches go to review. An uncertain submission is checked against its receipt. Check Activity before making a new approval. Hosts can still review manual-only sources separately.
+
+Hosts upgrading from 24.10.1 should install the two-module Wizarrd update while idle, followed by Companion and the apps. The incremental package is for existing Pagewave integrations on AudioBook Wizarrd 0.15.31.
 
 ## Comparing editions
 

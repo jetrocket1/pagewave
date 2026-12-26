@@ -1,4 +1,4 @@
-# Pagewave Admin · v21.7.4
+# Pagewave Admin · v24.2.0
 
 Pagewave moves server tasks into a single responsive dashboard. After installing Companion, open **Settings → Pagewave Admin** from the home connection or bookmark `http://LAN-IP:46328/admin` on a trusted device. Replace LAN-IP with the address of the Linux guest running Companion. Use the paired Audiobookshelf owner account. On Fire TV, enter the displayed address on your phone.
 
@@ -20,8 +20,19 @@ On a wide desktop, the listener banner spans the page above two columns for the 
 | Smart Inbox | Review audio, EPUBs and comic imports |
 | Library | Inspect possible duplicates by title and author, correct titles, manage series, genre tags, podcasts and comics |
 | Processing | Follow transcription, CavaAlign and import jobs |
+| Media health | Check Jellyfin playback, video sources, VPNs, queues and VM resources |
 | Services | Check service and search health, manage sources |
 | System | Open Server Manager, review activity and sign-in history, check the installed version and open release notes |
+
+## Media health
+
+Open **Media health** from the sidebar, the mobile menu or the Server health shortcut on Overview. The home-only link ends in `/admin#media`. The dashboard is read-only. It never starts a download, retries a search or resets a cooldown.
+
+* **Video searches** counts answered queries, including zero matches. **With results** counts responses containing at least one hit. Response times average successful queries. The window covers 24 hours and the latest 500 local history events. The screen flags a shorter sample. Enabled with no history means the indexer has no measured queries in the sample.
+* **Video queues** include items awaiting import. A plus sign marks a partial count when the queue exceeds 100 items. Jellyfin counts playing sessions and excludes paused sessions. Quick Sync is sampled video engine activity across the VM, so direct playback can show zero.
+* **Pagewave** shows the current listener count, book search connection and review queues. Open Search health or Transfers for details. Use Refresh to read the latest video snapshot and reload book checks. Video snapshots refresh approximately every 30 seconds and infrastructure checks every five minutes.
+
+Video data requires a local collector. If it stops, the dashboard hides expired readings after 100 seconds. Book checks remain available. Keep the collector and its credentials off the public web server.
 
 Duplicate suggestions do not merge or delete files. Editing a title requires a root owner, a matching current title and unlocked metadata. Check edition differences before editing. Host updates, disk management and VM controls stay in Proxmox. Pagewave does not need a Proxmox token.
 

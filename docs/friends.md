@@ -291,6 +291,14 @@ Linked owners can also use **My server**. On Android or Fire TV close the regula
 
 **Android and Fire TV** use their regular audiobook layout. Select **Volume** to adjust just your device. Choose the avatars for the roster and private room code. Guests can pause locally with the centre playback button and rejoin with Play or **Catch up**.
 
+**Listen Party 2.0 (v24.12.0)**
+
+When the host presses Play, ready devices prepare audio together. The buffer target grows on slower connections. The server allows up to 30 seconds to prepare, then starts a shared three-second countdown. Keep the player open until you hear audio. Older players can join but may start later.
+
+Tap the avatars to see who is synced (green), catching up (amber), buffering (blue) or reconnecting (red). A slow connection affects that listener by default. If you want to wait for each other, the host can turn on **Pause for everyone when buffering** in **In the room**. A sustained stall then pauses the party for another preparation and countdown. Guests who deliberately pause locally can still step away.
+
+The home owner can open **Pagewave Admin → Listen Parties** to check each live device’s buffer, round-trip time, timing difference, stalls, corrections and reconnects. Buffer figures on Android and Fire TV are estimates. These figures are only available during a live room and stay out of party history.
+
 **Listen with your screen locked.** Start playback before locking the screen or switching apps. The Listen Party banner shows your role. Lock Screen Play and Pause control the room for the host. As a listener, use **Pause for me** to step away and **Rejoin live** to return to the room’s current position. Personal progress stays separate.
 
 Leave the app open in the background. iOS can suspend a web app, especially after a pause. Commands and track changes may wait until you reopen Companion. If prompted, tap **Enable audio**. Each device streams its own audio and normal stream limits apply.

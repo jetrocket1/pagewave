@@ -14,7 +14,7 @@
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v24.9.0/Pagewave-24.9.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v24.9.0/Pagewave-24.9.0-Pi.tar.gz">Companion for Linux</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v24.9.1/Pagewave-24.9.1-Pi.tar.gz">Companion for Linux</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -58,6 +58,8 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**[v24.9.1 · Companion book options](docs/friends.md#companion-book-options)** · Open the player’s **•••** menu for bookmarks, transcripts, offline copies and Smart Resume.
 
 **[v24.9.0 · Pick up where you left off](docs/friends.md#smart-resume-and-offline-audiobooks)** · Smart Resume, offline audio checks, optional next-volume downloads and chapter selection before starting a Listen Party.
 

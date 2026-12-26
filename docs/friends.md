@@ -255,6 +255,12 @@ Use **Manage friends** on the home network for invitations, permissions and requ
 
 Open **Friends** to see your avatar, display name and Listening now preference. Use **Edit profile** to change what you share. Open **Inbox** for messages, **Shelves** for saved lists or **Discover** for shared books and recommendations. Requests and Listen Party appear when your account has access.
 
+## Companion book options
+
+Tap **•••** in the audiobook player. The cover and title identify the current book. **Transcript** and **Add bookmark** are at the top. Use the switch to change **Smart Resume** on this device. Download options appear when available for your book and account.
+
+**Remove from Continue** closes the player and hides the title from both Continue and In progress. Your position stays saved. Playing it again restores it. Use **Mark as DNF** separately if you decided to stop reading.
+
 ## Smart Resume and offline audiobooks
 
 Smart Resume replays 10 seconds after a five-minute break, 20 seconds after an hour and 30 seconds after a day. Short breaks and manual jumps keep your exact place. This applies to solo audiobooks. Use Playback settings on Windows, the player’s bookmark options in Companion or Settings → Personalise on Android and Fire TV to turn it off.

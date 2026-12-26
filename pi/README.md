@@ -1,8 +1,8 @@
 # Pagewave Companion for Linux servers
 
-**[Library toolbar in v24.6.0](#library-toolbar)** · Return to your last library section and browsing position.
+**[Pagewave Offline in v24.7.0](#pagewave-offline)** · Save approved audiobooks and sync your position after a trip.
 
-**DarkPeers seeding and Admin improvements** · Open [Media health](https://github.com/jetrocket1/pagewave/blob/v24.6.0/docs/pagewave-admin.md#media-health) in Pagewave Admin. The optional Linux video collector is under `media-health/` in this archive. Companion does not install or start it automatically.
+**DarkPeers seeding and Admin improvements** · Open [Media health](https://github.com/jetrocket1/pagewave/blob/v24.7.0/docs/pagewave-admin.md#media-health) in Pagewave Admin. The optional Linux video collector is under `media-health/` in this archive. Companion does not install or start it automatically.
 
 For [Smart Inbox](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/wizarrd.md#smart-inbox), search recovery, System health and approval history on an existing supported Wizarrd setup, use the [combined server upgrade](https://github.com/jetrocket1/pagewave/blob/v15.2.2/docs/reliability.md#upgrade-an-existing-pi). It includes Companion v15.2.2. Install the Companion update below afterwards for [book requests from Home](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/friends.md#request-a-book-from-home).
 
@@ -107,7 +107,7 @@ The worker still waits two minutes for a stable copy. It takes one item at a tim
 
 ## Comics and manga
 
-For an existing comics shelf, install Companion v24.6.0 when idle. The comic scanner runs in Companion. See [automatic comic matching](https://github.com/jetrocket1/pagewave/blob/v19.5.0/docs/guide.md#automatic-comic-matching). Keep reading copies outside shared folders. The shelf is private until you choose **Comics > Inbox > Share with friends** at home. This shares every published volume, including mature material, with all active friends.
+For an existing comics shelf, install Companion v24.7.0 when idle. The comic scanner runs in Companion. See [automatic comic matching](https://github.com/jetrocket1/pagewave/blob/v19.5.0/docs/guide.md#automatic-comic-matching). Keep reading copies outside shared folders. The shelf is private until you choose **Comics > Inbox > Share with friends** at home. This shares every published volume, including mature material, with all active friends.
 
 Local checks are automatic. To allow public title and number lookups via Apple Books and Open Library, run the following as the Companion service user after setting up comics storage. Write `disabled` instead of `enabled` to turn off external matching. The next new file uses the new setting.
 
@@ -125,18 +125,31 @@ Version 10 keeps up to seven daily snapshots of Pagewave listening history, rati
 
 Use a Linux server with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-24.6.0-Pi.tar.gz** archive and its **.sha256** file from the [server release](https://github.com/jetrocket1/pagewave/releases/tag/v24.6.0) and put them in a fresh directory on the server.
+1. Get the **Pagewave-24.7.0-Pi.tar.gz** archive and its **.sha256** file from the [server release](https://github.com/jetrocket1/pagewave/releases/tag/v24.7.0) and put them in a fresh directory on the server.
 2. In that directory run these commands as your normal user. Replace the example IP with the server's home network address.
 
 ```sh
-sha256sum -c Pagewave-24.6.0-Pi.tar.gz.sha256
-tar -xzf Pagewave-24.6.0-Pi.tar.gz
+sha256sum -c Pagewave-24.7.0-Pi.tar.gz.sha256
+tar -xzf Pagewave-24.7.0-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
 The installer creates a user service called `pagewave-companion` and enables lingering for that user so it runs without an SSH session. If your system requires an administrator to enable lingering, follow the printed command. A DHCP reservation keeps the address stable. Rerun setup after a change of address. Use `systemctl --user status pagewave-companion` to check the service.
 
 ## Personalised Home
+
+### Pagewave Offline
+
+Save an audiobook on a personal device before a trip. Open **Downloads** and check that the book plays with your network switched off. The server original stays in your library. Each device stores its own audio and syncs your listening position when you reconnect.
+
+- **Host** · Open Pagewave Admin at home. Under **Manage friends**, edit the listener, expand **Automation & offline copies**, select only titles you can let them keep and save. Streaming permission alone does not enable downloads. This also allows the existing browser file exports, including attached text where reading is permitted. Removing access blocks new copies. A file already saved cannot be recalled.
+- **Companion** · Use your HTTPS Friends address and **Keep me signed in**. Owners can use a linked personal browser. Open a book, choose **••• → Download for offline listening**, then **Download**. Keep this screen open until the button changes to **Listen**. Find saved books under **Home → Downloads** or reopen the same Home Screen app offline. Safari and the Home Screen app can have separate storage.
+- **Windows** · Open an eligible book and select **Download**. Use **Settings → Library & files → Offline downloads** to listen, change the space limit or remove a copy.
+- **Android and Fire TV** · Choose **Download** in the player, review the device settings and confirm. Open **Downloads** on the same saved connection. Return to the online library and refresh to sync.
+
+Choose **Wi-Fi only** if needed. Windows checks for an active wireless adapter. Where the browser cannot detect Wi-Fi, check the connection yourself before confirming. A wired TV should leave this off. A device storage limit stops new transfers when full. Remove a copy or raise the limit, then retry. For interrupted Pagewave Server transfers, choose **Resume download** in Companion or **Download** again in the other apps. Changed editions can require a fresh download.
+
+Companion keeps a local playback window of up to seven days, bounded by your remembered session. Open **Downloads** online before travelling to renew it. Signing out locks the browser shelf. Remove copies before sharing a device. Browser storage may be reclaimed, and clearing site data also clears unsynced progress. When back online, pause and use **Sync** to check your position. If two devices changed the same book, compare positions before choosing which to keep. Automatic removal of finished copies is optional and starts off disabled.
 
 ### Library toolbar
 
@@ -197,7 +210,7 @@ The outer times show your position and the length of the book. The centre estima
 
 ## Update an existing server
 
-Pause playback and wait for the save indicator. Use the same server user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **24.6.0**. The Windows and Android installers are separate.
+Pause playback and wait for the save indicator. Use the same server user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **24.7.0**. The Windows and Android installers are separate.
 
 ## Open on iPhone
 

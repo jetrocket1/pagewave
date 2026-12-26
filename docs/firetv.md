@@ -74,6 +74,8 @@ Direct connections load covers from Audiobookshelf. After changing one on your s
 
 ## Offline listening on a phone
 
+For Pagewave Server on Android or Fire TV, see [Pagewave Offline](../pi/README.md#pagewave-offline). Shared downloads are tied to the saved listener connection. The following instructions cover direct and PC connections.
+
 1. Open a book and tap **Download**. Confirm and keep Pagewave open. Downloads use the original audio files, which can be large. Wait until the book appears in **Downloads**.
 2. Open **Downloads** from the connection screen or library, even when the PC is off. Tap a book to listen. The total size appears below the covers. For a single book's size, open it and tap **Remove**. Confirming also discards any unsynced position.
 3. Return to the same online library and refresh to sync your position. If the PC and phone both moved, Pagewave keeps both positions. To choose the phone's position, note its time and seek there on the PC. Once you have the position you want online, remove and download again to reset the offline copy.

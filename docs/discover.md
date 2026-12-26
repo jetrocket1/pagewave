@@ -13,6 +13,8 @@ The apps are public. Each server is invite-only. Downloading Pagewave grants no 
 
 ## Comparing editions
 
+Discover filters labelled podcasts and likely aftershows from audiobook results. A missing duration or narrator alone won’t hide a book. Check the narrator and running time before choosing an edition.
+
 - Try “Mistborn book 4”, “Wax and Wayne #1” or “book 3 of The Horus Heresy”. Discover uses series numbering when available. Check the series name and number on the result, especially if several authors use the same series name.
 - On Windows or Companion, open **Compare editions** under a result. On Android and Fire TV, select the title to compare editions. Use the narrator selector to filter existing results without a new search.
 - A strong match describes how well the catalogue entry matches your search. Check the narrator, edition, language and runtime. Split recordings, dramatisations and abridgements are labelled when the listing identifies them. A catalogue match cannot guarantee availability or completeness.

@@ -10,11 +10,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v24.0.0/Pagewave-24.0.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v24.1.0/Pagewave-24.1.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v24.0.0/Pagewave-24.0.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v24.1.0/Pagewave-24.1.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v24.0.0/Pagewave-24.0.0-Pi.tar.gz">Companion for Linux</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v24.1.0/Pagewave-24.1.0-Pi.tar.gz">Companion for Linux</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -45,7 +45,7 @@
 
 **Fire TV** · Install the same APK on an Android-based Fire TV running Fire OS 6 or later. Use the remote to browse, skip chapters and set a sleep timer. For Vega OS or a TV without Android, try the [browser player](docs/connect.md#pair-your-phone-or-tv) on your home network. [Fire TV installation](docs/firetv.md#fire-tv).
 
-Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v24.0.0) over the existing app to keep your downloads.
+Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v24.1.0) over the existing app to keep your downloads.
 
 ## Find a missing book
 
@@ -59,7 +59,7 @@ This optional workflow needs a configured Wizarrd server. Search and approval re
 
 ## What’s new in Pagewave
 
-**[v24.0.0 · Pagewave Discover](docs/discover.md)** · Search your shelf and external catalogues from one place, find gaps in a series and follow requests across Windows, Companion, Android and Fire TV. Hosts can add Shelfmark for Open Library metadata.
+**[v24.1.0 · Pagewave Discover](docs/discover.md)** · Search your shelf and external catalogues from one place, find gaps in a series and follow requests across Windows, Companion, Android and Fire TV. Filter audiobook and EPUB results separately. Pagewave checks the chosen edition and can retry empty searches before submission.
 
 **[v22.4.0 · Listen Party in the audiobook player](docs/friends.md#listen-party)** · Companion, Android and Fire TV use their regular audiobook layouts for shared playback. Minimise and reopen a party in Companion. Friends opens on your profile across all apps. Find the shared catalogue under Discover.
 

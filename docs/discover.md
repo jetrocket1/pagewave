@@ -1,4 +1,4 @@
-# Discover and requests · Pagewave 24.0
+# Discover and requests · Pagewave 24.1
 
 The apps are public. Each server is invite-only. Downloading Pagewave grants no access to a host, library, catalogue or request queue. Update Companion first to enable these features. Existing accounts keep their request settings.
 
@@ -16,16 +16,14 @@ The apps are public. Each server is invite-only. Downloading Pagewave grants no 
 - Start with a title or author. Check available copies before sending a request. Use the format controls to narrow the choices. A catalogue listing describes a work and may have no playable recording or available EPUB.
 - Open **Upcoming and missing books** for series linked to books you can access. A gap in numbering is a suggestion. Different editions, short stories and collections can use different numbering. Following a series does not approve downloads.
 - Trending uses the past 30 days of activity from listeners who opt in to contributing. At least two distinct contributors are needed for a title to appear. Turning off contributions removes your entries. Recommendations use your own library activity.
-- External queries go to the configured services. With Shelfmark enabled, Open Library receives the search text too. Search allows ten submissions per account in ten minutes. If a catalogue is slow or unavailable, check the partial results before trying again. An empty partial result is inconclusive.
+- **Audiobook** searches Wizarrd’s recording catalogue. **EPUB** checks the server’s local English-language Standard Ebooks and Project Gutenberg feeds. **All** checks both when configured. If a result is missing, use the manual request form. The search allowance is ten submissions per account in ten minutes. External catalogue searches send the query to the configured service.
+- Select an edition to keep its details with the request. For a particular recording, compare the narrator, running time, subtitle and release date. Catalogue listings still need availability and file checks.
 
-## Optional Shelfmark catalogue for hosts
+## Edition checks and retries
 
-Discover works with Wizarrd alone. For wider ebook coverage, Companion can also query Open Library through [Shelfmark](https://github.com/calibrain/shelfmark). Pagewave keeps a single request and fulfilment queue. It does not send downloads to Shelfmark.
+The host can check the last search for each format under **Pagewave Admin → Services → Discover catalogues**. Companion builds its EPUB index on the first lookup from the feeds configured in the host’s private Discover settings. Existing requests remain valid. Shelfmark is no longer used.
 
-1. Run a separate authenticated Shelfmark instance on the Companion server. Version 1.9.1 was tested. Bind the container port only to `127.0.0.1:8784:8084`. Use private storage for its configuration and temporary files. No library mount, tracker credentials, download client or public route is needed.
-2. Enable [API access](https://github.com/calibrain/shelfmark/blob/v1.9.1/docs/api-access.md) and generate a dedicated key. Treat it as an administrative secret. Save only the 64 lowercase hexadecimal characters in `~/.config/pagewave-companion/shelfmark.key` for the Companion service user with file mode `0600`. Keep it out of browser settings, release archives and logs.
-3. Open **Pagewave Admin → Services → Discover catalogues** at home. Check Shelfmark status and try a known title. The server reads status and metadata, strips provider links and combines matching works. Distinct recording details are preserved. Successful metadata lookups are cached for five minutes. A failed source gets a one-minute pause.
-4. To disconnect, remove the Companion key file and revoke the key in Shelfmark. Existing requests stay with Pagewave. Keep Wizarrd configured for recordings, verification, imports and source rules.
+After approval, a complete search with no candidate can run again after five minutes and then ten more minutes, within the original approval window. The second audiobook search adds the author. A requested narrator is checked before deciding whether an edition is ambiguous. Different recordings and different EPUB catalogue entries keep separate identifiers. If the edition changes, a result is uncertain or a source returns an incomplete search, check the request manually. A lost download receipt never triggers a second submission. Existing permissions, source limits and manual-only providers still apply.
 
 ## For the host
 

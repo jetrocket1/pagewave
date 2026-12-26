@@ -15,6 +15,10 @@ The apps are public. Each server is invite-only. Downloading Pagewave grants no 
 
 Open **My requests** to follow a book from search through edition review, download, verification and library availability. A host review means your request is saved. Check the in-app inbox for updates. The host sees service details privately.
 
+With the v24.11.1 server update, Pagewave checks the release listing for an explicit narrator credit and duration before automatic approval. The name must match the catalogue and the duration must be within 0.5% (at least one minute and at most five minutes of tolerance). A missing credit, conflicting time or possible split edition needs review. A listing can be inaccurate, so file checks still run after transfer. Manual sources still require host approval.
+
+When a standard recording also appears under GraphicAudio, Pagewave checks its series membership, volume, language, author, narrator, date and runtime. It hides the misplaced gap only when both records identify the same standard recording and the extra entry is unused. Original records, real adaptations and listening progress are preserved.
+
 A high match score measures the listing against the book. A recording may still lack the narrator or duration, be one part of a set, or share an ID with another edition. Check those details before selecting a recording. A partial result means at least one source did not finish. The others can still supply useful matches. Open the summary to see individual responses. A retry time is the earliest local recheck. The source may still be unavailable then.
 
 - On the home network, open **Admin → Requests → Search diagnostics** for the latest 30 reports. Reports include titles, source names, counts and reasons. The server keeps up to 500 reports for seven days. Search choices are separate and normally expire after ten minutes. **Searches** can reopen recent searches for 24 hours.

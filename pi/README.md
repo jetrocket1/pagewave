@@ -1,16 +1,16 @@
-# Pagewave Companion for Raspberry Pi
+# Pagewave Companion for Linux servers
 
-**[Library toolbar in v24.3.1](#library-toolbar)** · Search, filter and sort audiobooks on a single row.
+**[Library toolbar in v24.4.0](#library-toolbar)** · Search, filter and sort audiobooks on a single row.
 
-**DarkPeers seeding and Admin improvements** · Open [Media health](https://github.com/jetrocket1/pagewave/blob/v24.3.1/docs/pagewave-admin.md#media-health) in Pagewave Admin. The optional Linux video collector is under `media-health/` in this archive. Companion does not install or start it automatically.
+**DarkPeers seeding and Admin improvements** · Open [Media health](https://github.com/jetrocket1/pagewave/blob/v24.4.0/docs/pagewave-admin.md#media-health) in Pagewave Admin. The optional Linux video collector is under `media-health/` in this archive. Companion does not install or start it automatically.
 
-For [Smart Inbox](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/wizarrd.md#smart-inbox), search recovery, System health and approval history on an existing supported Wizarrd setup, use the [combined Pi upgrade](https://github.com/jetrocket1/pagewave/blob/v15.2.2/docs/reliability.md#upgrade-an-existing-pi). It includes Companion v15.2.2. Install the Companion update below afterwards for [book requests from Home](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/friends.md#request-a-book-from-home).
+For [Smart Inbox](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/wizarrd.md#smart-inbox), search recovery, System health and approval history on an existing supported Wizarrd setup, use the [combined server upgrade](https://github.com/jetrocket1/pagewave/blob/v15.2.2/docs/reliability.md#upgrade-an-existing-pi). It includes Companion v15.2.2. Install the Companion update below afterwards for [book requests from Home](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/friends.md#request-a-book-from-home).
 
-Listen in Safari with Windows switched off. The Pi serves the Pagewave player and connects to Audiobookshelf on the same Pi. A cloud with a tick beside Pagewave confirms that Audiobookshelf saved your place. If a save fails, the player shows a retry message. Install the Pi archive separately to update the version served to Safari.
+Listen in Safari with Windows switched off. The server serves the Pagewave player and connects to Audiobookshelf on the same server. A cloud with a tick beside Pagewave confirms that Audiobookshelf saved your place. If a save fails, the player shows a retry message. Install the server archive separately to update the version served to Safari.
 
 [All guides](https://github.com/jetrocket1/pagewave/blob/main/docs/README.md) · [Windows sharing](https://github.com/jetrocket1/pagewave/blob/main/docs/connect.md) · [Wizarrd](https://github.com/jetrocket1/pagewave/blob/main/docs/wizarrd.md) · [Sign-in help](#troubleshoot-sign-in)
 
-Open **Library → Genres** to browse your Audiobookshelf genres. The paired owner can use **Pagewave Admin → Library → Genre tags** to add personal genres. For one-off series approvals, use the [combined Pi installer](https://github.com/jetrocket1/pagewave/blob/main/docs/reliability.md#upgrade-an-existing-pi) before updating Companion separately.
+Open **Library → Genres** to browse your Audiobookshelf genres. The paired owner can use **Pagewave Admin → Library → Genre tags** to add personal genres. For one-off series approvals, use the [combined server installer](https://github.com/jetrocket1/pagewave/blob/main/docs/reliability.md#upgrade-an-existing-pi) before updating Companion separately.
 
 ## Alignment progress
 
@@ -24,14 +24,14 @@ The estimate uses measured audio processing speed and the current order across b
 
 ## Local narration timing
 
-Companion can read timing files created by an optional worker on the same Pi. Install Companion first. To enable library scanning, extract the Pi release and follow **worker/README.md** in the package. This requires a local Audiobookshelf SQLite database and a matching read-only view of the audio and EPUB files. Installing Companion alone leaves the worker off.
+Companion can read timing files created by an optional worker on the same server. Install Companion first. To enable library scanning, extract the server release and follow **worker/README.md** in the package. This requires a local Audiobookshelf SQLite database and a matching read-only view of the audio and EPUB files. Installing Companion alone leaves the worker off.
 
 - On iPhone, tap the cover and enable **Follow audio**. **Synced** and a highlight indicate a timed passage. **Following** uses estimates. Use **Reset correction** if you want automatic timing to take precedence over a manual correction.
 - On Windows, open the Audiobookshelf EPUB from its paired book and choose **Follow audio**. Hover over that control to check the timing source. Live captions also use available matches. Enable a Companion connection for that account in Settings.
 - On Android and Fire TV, connect to Companion, open the online EPUB and choose **Follow narration**. The control shows **Synced** during a match. Offline reading and local files keep their existing behaviour.
 - In Friends on a native app, play the shared title and open its **Read EPUB** action, then choose **Follow audio**. The host must allow EPUBs. If timing is unavailable, use the section controls.
 
-The Pi processes one chapter at a time. A reader requesting a pending chapter moves it ahead of other waiting work. Abridgements, missing text, PDF attachments, very long unbroken recordings and dramatisations may have no usable alignment. Pagewave does not change the book files or listening progress during processing.
+The server processes one chapter at a time. A reader requesting a pending chapter moves it ahead of other waiting work. Abridgements, missing text, PDF attachments, very long unbroken recordings and dramatisations may have no usable alignment. Pagewave does not change the book files or listening progress during processing.
 
 ## Read while listening
 
@@ -49,7 +49,7 @@ Open an audiobook in the full player. If Audiobookshelf lists an EPUB as the boo
 
 **Upgrading keeps your current sharing mode.** Open **Pagewave Admin → Listeners → Manage listeners** at home. The message above the invitation form tells you whether you share tagged books or one whole audiobook library. In whole-library mode, new books appear after Audiobookshelf scans them. Refresh the library on each device. Each listener should use a separate account, even when playing the same title.
 
-See [library sharing and setup](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/friends.md#library-sharing) before changing access. A host must configure both Companion and Audiobookshelf. Upgrading the Pi alone does not expand anyone’s access.
+See [library sharing and setup](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/friends.md#library-sharing) before changing access. A host must configure both Companion and Audiobookshelf. Upgrading the server alone does not expand anyone’s access.
 
 For invite-only listening, use the [Friends setup guide](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/friends.md). The optional listener binds to loopback on port 46329. Keep the home service on port 46328 private.
 
@@ -63,25 +63,25 @@ Windows, Android and Fire TV offer a **Pagewave Admin** shortcut in Settings for
 
 ## Search health
 
-If you run a supported Pagewave Wizarrd integration with Companion 12.2 through 13.3.0, use the [combined Pi update](https://github.com/jetrocket1/pagewave/blob/main/docs/reliability.md#upgrade-an-existing-pi) first. It updates the search service and Companion together. On your home network, open **Pagewave Admin → Downloads → Find a book → EPUBs** as the owner. See the [EPUB setup and review guide](https://github.com/jetrocket1/pagewave/blob/main/docs/wizarrd.md#epub-discovery). The standalone archive updates only Companion.
+If you run a supported Pagewave Wizarrd integration with Companion 12.2 through 13.3.0, use the [combined server update](https://github.com/jetrocket1/pagewave/blob/main/docs/reliability.md#upgrade-an-existing-pi) first. It updates the search service and Companion together. On your home network, open **Pagewave Admin → Downloads → Find a book → EPUBs** as the owner. See the [EPUB setup and review guide](https://github.com/jetrocket1/pagewave/blob/main/docs/wizarrd.md#epub-discovery). The standalone archive updates only Companion.
 
 ## Optional audiobook lookup
 
-The owner can choose **Pagewave Admin → Services → Search sources** to compare Wizarrd recordings with I Am Going To Read. The default is Wizarrd only. Shared shelf matching happens locally. Live search sends titles directly from the Pi to the site, including each eligible series volume. The extra listings are for comparison only. See [Check another source](https://github.com/jetrocket1/pagewave/blob/main/docs/wizarrd.md#check-another-source).
+The owner can choose **Pagewave Admin → Services → Search sources** to compare Wizarrd recordings with I Am Going To Read. The default is Wizarrd only. Shared shelf matching happens locally. Live search sends titles directly from the server to the site, including each eligible series volume. The extra listings are for comparison only. See [Check another source](https://github.com/jetrocket1/pagewave/blob/main/docs/wizarrd.md#check-another-source).
 
 ## Shared listening statistics
 
-Companion 8 adds **Statistics** on Home for the account authorised by the Missing books integration. You can use it with the PC off. Sharing requires a trusted local network and starts only when enabled. Sessions are stored separately from sign-in files in a private SQLite database under `~/.local/share/pagewave-companion/statistics-sessions-46328-13378/` with the default ports. Pausing keeps previous history. Use **Statistics → Devices → Erase Pi history** on Windows to clear that account's shared records. This leaves listening positions and local statistics intact.
+Companion 8 adds **Statistics** on Home for the account authorised by the Missing books integration. You can use it with the PC off. Sharing requires a trusted local network and starts only when enabled. Sessions are stored separately from sign-in files in a private SQLite database under `~/.local/share/pagewave-companion/statistics-sessions-46328-13378/` with the default ports. Pausing keeps previous history. Use **Statistics → Devices → Erase server history** on Windows to clear that account's shared records. This leaves listening positions and local statistics intact.
 
 ## Listener dashboard
 
-On the home network, sign in as the owner and open **Pagewave Admin → Listeners → Listening activity**. Listening activity comes from Pagewave Friends streams. Open **Signed-in devices** to sign out an individual session. See the [Friends guide](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/friends.md) for the 15-minute recent activity window. For independent connection recovery on a managed Jackett route, use the combined Pi upgrade linked above.
+On the home network, sign in as the owner and open **Pagewave Admin → Listeners → Listening activity**. Listening activity comes from Pagewave Friends streams. Open **Signed-in devices** to sign out an individual session. See the [Friends guide](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/friends.md) for the 15-minute recent activity window. For independent connection recovery on a managed Jackett route, use the combined server upgrade linked above.
 
 ## Completion and In progress
 
 Open Library and tap **Mark finished** under the book. Choose the date and confirm. This moves your position to the end for your account. Tap the saved date to correct it later. On Android and Fire TV, select a book in the Audiobookshelf or Pagewave Server library and choose **Mark finished** or **Edit finish date**. Refresh if another device changed your progress. If a connection drops between completion and saving the date, check the book and correct the date if needed.
 
-**Remove from In progress** hides the title without changing its listening position. With journal sync enabled on the same account, the change follows you across devices. Look in the book menu on Windows or the bookmarks panel in Companion. Play the title from the full library to bring it back. On upgrade, Windows sends existing hidden choices once. Existing visibility choices on the Pi take precedence.
+**Remove from In progress** hides the title without changing its listening position. With journal sync enabled on the same account, the change follows you across devices. Look in the book menu on Windows or the bookmarks panel in Companion. Play the title from the full library to bring it back. On upgrade, Windows sends existing hidden choices once. Existing visibility choices on the server take precedence.
 
 Friends with **Clubs & sharing** can opt in to [Listening now](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/friends.md#listening-now) from **My profile**. Owners can also [share their current book](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/friends.md#share-as-the-host) under **Settings → My sharing**. Sharing starts off for every account.
 
@@ -101,13 +101,13 @@ During migration, keep the old worker stopped before giving the new machine writ
 
 To opt in, run the included `wizarrd/install_inbox.py` as the Companion service user with the existing `--inbox`, `--library`, `--database`, `--prefix` and Wizarrd `--data` paths. Add `--server --workers 4` and, if the user's home directory is off the SSD, `--scratch /absolute/private/nvme/path`. Check where that path is mounted **inside the Linux guest** first. The default scratch location is `~/.local/share/pagewave-inbox/scratch`. It must be private to that user. The installer starts the worker. Only use `--allow-existing` for a first installation with files you intend to process.
 
-Verify `systemctl --user status pagewave-inbox`, the online indicator, a sample chapter folder and a matching EPUB. Keep originals until the library copies play and read correctly. To revert to the Pi profile, wait until all jobs are idle and rerun the installer with the same data paths and no server options.
+Verify `systemctl --user status pagewave-inbox`, the online indicator, a sample chapter folder and a matching EPUB. Keep originals until the library copies play and read correctly. To revert to the server profile, wait until all jobs are idle and rerun the installer with the same data paths and no server options.
 
 The worker still waits two minutes for a stable copy. It takes one item at a time, checks approved matches first and waits one second between ready items. When idle it checks for queue changes each second and scans the drive every 15 seconds. EPUBs with a matching audiobook can go ahead of unapproved audio. Uncertain audio matches reach review before decoding. All audio still needs a full decode before import, which can take several minutes for a long book. The worker reports its heartbeat during that check. Cleanup requires separate approval.
 
 ## Comics and manga
 
-For an existing comics shelf, install Companion v24.3.1 when idle. The comic scanner runs in Companion. See [automatic comic matching](https://github.com/jetrocket1/pagewave/blob/v19.5.0/docs/guide.md#automatic-comic-matching). Keep reading copies outside shared folders. The shelf is private until you choose **Comics > Inbox > Share with friends** at home. This shares every published volume, including mature material, with all active friends.
+For an existing comics shelf, install Companion v24.4.0 when idle. The comic scanner runs in Companion. See [automatic comic matching](https://github.com/jetrocket1/pagewave/blob/v19.5.0/docs/guide.md#automatic-comic-matching). Keep reading copies outside shared folders. The shelf is private until you choose **Comics > Inbox > Share with friends** at home. This shares every published volume, including mature material, with all active friends.
 
 Local checks are automatic. To allow public title and number lookups via Apple Books and Open Library, run the following as the Companion service user after setting up comics storage. Write `disabled` instead of `enabled` to turn off external matching. The next new file uses the new setting.
 
@@ -121,16 +121,16 @@ For managed Linux hosts, follow the [recovery and migration guide](https://githu
 
 ## Install
 
-Version 10 keeps up to seven daily snapshots of Pagewave listening history, ratings and journal databases under the statistics directory on the Pi. These copies survive changes or erasure of the live databases until they rotate. They contain personal notes. Session credentials, audiobooks, EPUBs and covers are excluded.
+Version 10 keeps up to seven daily snapshots of Pagewave listening history, ratings and journal databases under the statistics directory on the server. These copies survive changes or erasure of the live databases until they rotate. They contain personal notes. Session credentials, audiobooks, EPUBs and covers are excluded.
 
-Use a Raspberry Pi running Linux with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
+Use a Linux server with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-24.3.1-Pi.tar.gz** archive and its **.sha256** file from the [Pi release](https://github.com/jetrocket1/pagewave/releases/tag/v24.3.1) and put them in a fresh directory on the Pi.
-2. In that directory run these commands as your normal user. Replace the example IP with the Pi's home network address.
+1. Get the **Pagewave-24.4.0-Pi.tar.gz** archive and its **.sha256** file from the [server release](https://github.com/jetrocket1/pagewave/releases/tag/v24.4.0) and put them in a fresh directory on the server.
+2. In that directory run these commands as your normal user. Replace the example IP with the server's home network address.
 
 ```sh
-sha256sum -c Pagewave-24.3.1-Pi.tar.gz.sha256
-tar -xzf Pagewave-24.3.1-Pi.tar.gz
+sha256sum -c Pagewave-24.4.0-Pi.tar.gz.sha256
+tar -xzf Pagewave-24.4.0-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
@@ -139,6 +139,8 @@ The installer creates a user service called `pagewave-companion` and enables lin
 ## Personalised Home
 
 ### Library toolbar
+
+In the player, the star opens your rating. Open **… → Transcript** from the cover or EPUB reader to search narration and jump to a passage.
 
 In **Library → Audiobooks**, tap the magnifying glass to search. On a phone, choose **Done** or press Search on the keyboard to keep your results and bring back the toolbar. From left to right, the icons after Search refresh the library, filter to in-progress books, group volumes by series, browse genres and change the sort order. Active filters use your accent colour. On larger screens the toolbar also shows text labels.
 
@@ -171,9 +173,9 @@ Swipes on the cover leave the chapter picker and timeline free for taps and scru
 
 Open a book or tap **Continue listening** on the shelf. On a phone, use the large centre button to play or pause and the circular arrows to move 15 seconds. Tap the chapter name to jump to a chapter, or use the buttons on either side to move one chapter at a time. Tap the speed at the top right to choose a rate from 0.5× to 2×.
 
-Choose a speed once while connected. The Pi saves your solo audiobook speed with your account and keeps it across updates. Open a connected book on Companion, Windows, Android or Fire TV with the same account to pick it up. You can also use **Speed (%)** in My profile. Listen Party follows the room and podcasts keep their own show speeds.
+Choose a speed once while connected. The server saves your solo audiobook speed with your account and keeps it across updates. Open a connected book on Companion, Windows, Android or Fire TV with the same account to pick it up. You can also use **Speed (%)** in My profile. Listen Party follows the room and podcasts keep their own show speeds.
 
-If you have only used an older local setting, choose it again to sync it. If the Pi is unavailable, local storage can remember the speed on this device. Reconnect before changing the shared setting. Local books and separate Windows profiles keep independent settings.
+If you have only used an older local setting, choose it again to sync it. If the server is unavailable, local storage can remember the speed on this device. Reconnect before changing the shared setting. Local books and separate Windows profiles keep independent settings.
 
 Hosts can [configure a restricted reader](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/podcasts.md#stream-while-the-owner-is-signed-out) so friends can play downloaded episodes while the owner is signed out.
 
@@ -181,9 +183,11 @@ Hosts can optionally [keep the seven newest podcast downloads per show](https://
 
 The outer times show your position and the length of the book. The centre estimate shows how much listening time remains in the chapter at your current speed. The small cloud tick confirms a successful save. Tap **Minimise** to browse while the book keeps playing. The mini-player above the bottom tabs shows your chapter and progress. Tap the title to reopen the player, use Play or Pause, or tap **×** to stop and close the book. Playback uses the same audio stream as you move between tabs. Accounts with Missing books access also get Find, Missing and Activity. You can sign out at the top of the library.
 
-## Update an existing Pi
+<a id="update-an-existing-pi"></a>
 
-Pause playback and wait for the save indicator. Use the same Pi user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **24.3.1**. The Windows and Android installers are separate.
+## Update an existing server
+
+Pause playback and wait for the save indicator. Use the same server user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **24.4.0**. The Windows and Android installers are separate.
 
 ## Open on iPhone
 
@@ -193,7 +197,7 @@ The listening fox appears in the header and on new Home Screen icons. If an exis
 2. Use **Share → Add to Home Screen** and enable **Open as Web App** if shown. Open the new icon.
 3. Sign in using the same Audiobookshelf account as the other devices. There is no Windows pairing code. Library access follows that account's permissions. Windows-only profiles, restrictions, ratings and journals are separate.
 
-In the player, tap **☆ Rate** by the cover. Slide along the six stars or tap a quarter of a star, check the number and tap **Save**. Six stars means exceptional. To remove a score, tap **Clear** and **Save**. For the authorised Companion account, ratings sync with Windows, Android and Fire TV through the Pi, even when shared statistics are paused. Other accounts keep browser-local scores. If you see **★ Review**, choose **Keep here** or **Use Pi**. Clearing browser data removes unsent edits. Keep the Pi's ratings.sqlite3 file with your private Companion backups.
+In the player, tap **☆ Rate** by the cover. Slide along the six stars or tap a quarter of a star, check the number and tap **Save**. Six stars means exceptional. To remove a score, tap **Clear** and **Save**. For the authorised Companion account, ratings sync with Windows, Android and Fire TV through the server, even when shared statistics are paused. Other accounts keep browser-local scores. If you see **★ Review**, choose **Keep here** or **Use server**. Clearing browser data removes unsent edits. Keep the server's ratings.sqlite3 file with your private Companion backups.
 4. Pick a book and tap Play if Safari asks. Pause and wait for **Saved to Audiobookshelf** before switching. Refresh the other app's library, then open the book. Windows needs Audiobookshelf sync enabled. Use direct Audiobookshelf sign-in on Fire TV or Android.
 
 ### Lock-screen playback
@@ -216,16 +220,16 @@ Tap the stars on the player cover to see the average for a shared book. [Choose 
 
 On the HTTPS Friends site, **Keep me signed in** starts ticked for friends. Leave it ticked on your own device to stay signed in for up to 30 days across updates. On a shared device, untick it before signing in. The browser remembers that choice when local storage is available. Temporary sessions end on restart, including those started before the update.
 
-On the home network or when linking an owner browser, choose **Keep me signed in** yourself on a private device. On iPhone, open Pagewave from the same Home Screen icon each time. Safari and the Home Screen app can have separate sessions. **Sign out** removes the current session from the Pi, including when Audiobookshelf is offline.
+On the home network or when linking an owner browser, choose **Keep me signed in** yourself on a private device. On iPhone, open Pagewave from the same Home Screen icon each time. Safari and the Home Screen app can have separate sessions. **Sign out** removes the current session from the server, including when Audiobookshelf is offline.
 
-The 30 days start at sign-in. Reopening the app does not extend them. Restarting Companion or rebooting the Pi keeps remembered sessions. You may need to sign in sooner if Audiobookshelf ends your session or the browser clears its cookies. If the server is temporarily offline, wait for it to come back and reload the page.
+The 30 days start at sign-in. Reopening the app does not extend them. Restarting Companion or rebooting the server keeps remembered sessions. You may need to sign in sooner if Audiobookshelf ends your session or the browser clears its cookies. If the server is temporarily offline, wait for it to come back and reload the page.
 
 ### Troubleshoot sign-in
 
-1. **Check the address.** Open the Pi address directly in Safari on home Wi-Fi, including `:46328/`. A six-digit pairing screen belongs to Windows Connect. If Safari opens an old shortcut, try a fresh tab first.
-2. **Check the service.** Open `http://192.168.1.50:46328/health` with your own Pi address. Expect a Pagewave version. If it does not open, check the Pi address, Wi-Fi and `systemctl --user status pagewave-companion` on the Pi.
-3. **Check the account privately.** Sign in to Audiobookshelf directly on the same network using its usual address, typically port 13378. Use the local Audiobookshelf account. The Pi login, Wizarrd password and Windows profile PIN are separate. Never post passwords, keys or session cookies in an issue.
-4. **If Audiobookshelf works but Companion rejects the same details**, check for a [Pi update](#install). Older versions can show a password error when Safari blocks a sign-in request. After updating, reload Safari or reopen the same Home Screen icon you used to sign in. A Windows update alone cannot change the Pi service.
+1. **Check the address.** Open the server address directly in Safari on home Wi-Fi, including `:46328/`. A six-digit pairing screen belongs to Windows Connect. If Safari opens an old shortcut, try a fresh tab first.
+2. **Check the service.** Open `http://192.168.1.50:46328/health` with your own server address. Expect a Pagewave version. If it does not open, check the server address, Wi-Fi and `systemctl --user status pagewave-companion` on the server.
+3. **Check the account privately.** Sign in to Audiobookshelf directly on the same network using its usual address, typically port 13378. Use the local Audiobookshelf account. The server login, Wizarrd password and Windows profile PIN are separate. Never post passwords, keys or session cookies in an issue.
+4. **If Audiobookshelf works but Companion rejects the same details**, check for a [server update](#install). Older versions can show a password error when Safari blocks a sign-in request. After updating, reload Safari or reopen the same Home Screen icon you used to sign in. A Windows update alone cannot change the server service.
 5. **If asked to wait**, leave a full minute before trying again. For a persistent problem report the Companion version, iOS version, whether you used Safari or the Home Screen, and the message shown. Redact personal details.
 
 ### Edit a finish date
@@ -234,13 +238,13 @@ Tap **Finished** under a completed book on your iPhone shelf to edit the date wi
 
 ### Switch devices
 
-The player reads the latest position when opening a title and sends playback progress about every five seconds, on pause and on completion. If the server's position changed since opening, playback pauses and you can reopen from the library. Avoid playing the same book on two devices at once. The server does not provide an atomic lock across apps. If the network drops, keep the player open and retry before switching. The Pi must stay on and the audio format must play in Safari. There is no offline cache.
+The player reads the latest position when opening a title and sends playback progress about every five seconds, on pause and on completion. If the server's position changed since opening, playback pauses and you can reopen from the library. Avoid playing the same book on two devices at once. The server does not provide an atomic lock across apps. If the network drops, keep the player open and retry before switching. The server must stay on and the audio format must play in Safari. There is no offline cache.
 
 ## Privacy and removal
 
-Use this on a trusted private network only. HTTP sends credentials, cookies and audio unencrypted. Never forward port 46328 to the internet. The service binds to the specified IPv4 address and accepts clients on that subnet. It uses the local Audiobookshelf password login. Companion gives the browser an HTTP-only cookie and never saves your password. Ordinary sessions use a browser session cookie and stay in Pi memory only. They end on service restart or after 30 days at most.
+Use this on a trusted private network only. HTTP sends credentials, cookies and audio unencrypted. Never forward port 46328 to the internet. The service binds to the specified IPv4 address and accepts clients on that subnet. It uses the local Audiobookshelf password login. Companion gives the browser an HTTP-only cookie and never saves your password. Ordinary sessions use a browser session cookie and stay in server memory only. They end on service restart or after 30 days at most.
 
-When you opt in, the Pi stores your Audiobookshelf user ID, refresh token and expiry in an owner-only folder under `~/.local/share/pagewave-companion/sessions-46328-13378/` for the default ports. It uses a hash of the random cookie as the filename. The files contain usable credentials protected by Linux permissions. Keep them private and exclude them from shared backups. After a restart, Companion checks the saved session with Audiobookshelf before showing your profile. To forget all devices on the Pi, stop the service, remove the session files in that folder and start the service again.
+When you opt in, the server stores your Audiobookshelf user ID, refresh token and expiry in an owner-only folder under `~/.local/share/pagewave-companion/sessions-46328-13378/` for the default ports. It uses a hash of the random cookie as the filename. The files contain usable credentials protected by Linux permissions. Keep them private and exclude them from shared backups. After a restart, Companion checks the saved session with Audiobookshelf before showing your profile. To forget all devices on the server, stop the service, remove the session files in that folder and start the service again.
 
 Stop and disable the service with `systemctl --user disable --now pagewave-companion`. To remove it, delete the unit `~/.config/systemd/user/pagewave-companion.service` and the files under `~/.local/share/pagewave-companion`, then run `systemctl --user daemon-reload`. If lingering was previously off, you may disable it with `loginctl disable-linger "$USER"` after checking no other services depend on it. Your books and progress remain in Audiobookshelf.
 
@@ -252,7 +256,7 @@ Android and Fire TV v7.20.0 also use this optional integration. Connect directly
 
 For series results, artwork and edition details on all devices, [update the catalogue module](https://github.com/jetrocket1/pagewave/blob/main/pi/wizarrd/README.md#upgrade-from-713-or-714). Search works without thumbnails if the image service is unavailable.
 
-Optional in 7.11 and later. Streaming works without Wizarrd. To enable approvals, first install the [7.11 Wizarrd modules](https://github.com/jetrocket1/pagewave/blob/main/pi/wizarrd/README.md) on the same Pi. Use a dedicated restricted API key and the matching Pagewave pairing secret. The bridge connects only to `127.0.0.1:8790`. It will not use administrator credentials or forward arbitrary requests.
+Optional in 7.11 and later. Streaming works without Wizarrd. To enable approvals, first install the [7.11 Wizarrd modules](https://github.com/jetrocket1/pagewave/blob/main/pi/wizarrd/README.md) on the same server. Use a dedicated restricted API key and the matching Pagewave pairing secret. The bridge connects only to `127.0.0.1:8790`. It will not use administrator credentials or forward arbitrary requests.
 
 **Grant this only to a trusted owner.** Every signed-in session for the selected Audiobookshelf account can search, control transfers and approve downloads and imports for the shared server. Use a private home network. HTTP exposes session cookies to network observers. Never expose Companion to the internet.
 
@@ -273,4 +277,4 @@ If the button is absent, check the file owner, mode, account ID and login name. 
 
 ## From source
 
-Run `python3 -B tests/pi_test.py` for the loopback integration tests and `python3 -B pi/package.py` to build the release in `build/release`. The archive includes only the Pi service, installer, guide and shared player assets. For the browser regression test, make Playwright available to Node, install its WebKit browser and run `python3 -B tests/pi_test.py --webkit`. It uses a loopback test account. See [testing and releases](https://github.com/jetrocket1/pagewave/blob/main/docs/development.md#pi-companion).
+Run `python3 -B tests/pi_test.py` for the loopback integration tests and `python3 -B pi/package.py` to build the release in `build/release`. The archive includes only the server service, installer, guide and shared player assets. For the browser regression test, make Playwright available to Node, install its WebKit browser and run `python3 -B tests/pi_test.py --webkit`. It uses a loopback test account. See [testing and releases](https://github.com/jetrocket1/pagewave/blob/main/docs/development.md#pi-companion).

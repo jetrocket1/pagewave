@@ -1,6 +1,6 @@
 # Pagewave for Android phones and Fire TV
 
-In v8.0.0 open **Statistics** on Home or in the Fire TV navigation bar. Use **This device** for Passport and Wrapped. When signed directly into an authorised Audiobookshelf account, you can connect to the Pi for [shared statistics](reading-journey.md#share-listening-time-on-your-home-network). Use **Settings** to manage your account or disconnect.
+In v8.0.0 open **Statistics** on Home or in the Fire TV navigation bar. Use **This device** for Passport and Wrapped. When signed directly into an authorised Audiobookshelf account, you can connect to the server for [shared statistics](reading-journey.md#share-listening-time-on-your-home-network). Use **Settings** to manage your account or disconnect.
 
 Choose **Search series** in Missing books or Find a book. On Fire TV use the centre button to choose a recording, then move down to **Review** to check the selection and combined size. [Series and download guide](wizarrd.md#search-a-whole-series)
 
@@ -121,9 +121,9 @@ Sign in once to Audiobookshelf or Jellyfin with **Keep me signed in on this phon
 
 If your network or server is down, choose **Try again** when it comes back. Pagewave renews Audiobookshelf sessions when the server permits it. If the server ends your session, sign in again. Select **Disconnect** to forget the saved session and switch servers. This keeps your listening positions and any downloads on the device.
 
-With a direct Audiobookshelf or Jellyfin connection, select **Rate** on Android or **Book tools → Rate book** on Fire TV with Pi Companion in the player. On Android, tap or slide across the stars. On Fire TV, use left and right to move in quarters and press Select to save. To remove your score, choose **Clear** and **Save**.
+With a direct Audiobookshelf or Jellyfin connection, select **Rate** on Android or **Book tools → Rate book** on Fire TV with Pagewave Companion in the player. On Android, tap or slide across the stars. On Fire TV, use left and right to move in quarters and press Select to save. To remove your score, choose **Clear** and **Save**.
 
-For Audiobookshelf, sign in to the same account as Pi Companion v9.6 or later. If you already connected Missing books or shared statistics on this server, the app uses that trusted connection. Otherwise choose **Sync ratings** on the first rating prompt. Use this only on trusted home Wi-Fi. The app shares the account token with Companion over local HTTP. Leave the library or player open for an automatic refresh. If scores disagree, open the rating control and choose this device or the Pi. Jellyfin ratings stay on this device. Six stars is reserved for exceptional books.
+For Audiobookshelf, sign in to the same account as Pagewave Companion v9.6 or later. If you already connected Missing books or shared statistics on this server, the app uses that trusted connection. Otherwise choose **Sync ratings** on the first rating prompt. Use this only on trusted home Wi-Fi. The app shares the account token with Companion over local HTTP. Leave the library or player open for an automatic refresh. If scores disagree, open the rating control and choose this device or the server. Jellyfin ratings stay on this device. Six stars is reserved for exceptional books.
 
 With a direct Audiobookshelf connection, open **Notes** on Android or **Book tools** on Fire TV for [shared bookmarks, notes and DNF](guide.md#bookmarks-across-devices). Choose **Connect** if prompted. An existing trusted Companion connection works too. Choose a timestamp to jump, edit a note or delete the bookmark on all connected devices.
 

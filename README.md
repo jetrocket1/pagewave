@@ -14,7 +14,7 @@
   &nbsp; · &nbsp;
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v24.1.0/Pagewave-24.1.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v24.2.0/Pagewave-24.2.0-Pi.tar.gz">Companion for Linux</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v24.3.0/Pagewave-24.3.0-Pi.tar.gz">Companion for Linux</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -59,7 +59,7 @@ This optional workflow needs a configured Wizarrd server. Search and approval re
 
 ## What’s new in Pagewave
 
-**[v24.2.0 · Media health](docs/pagewave-admin.md#media-health)** · Open Pagewave Admin on your home network to check book queues and, with the optional collector, video playback, indexer results and server resources. This release updates Companion only.
+**[v24.3.0 · DarkPeers seeding](docs/pagewave-admin.md#media-health)** · Open Pagewave Admin on your home network to check book queues and, with the optional collector, DarkPeers seeding progress, account totals and server resources. This release updates Companion only.
 
 **[v24.1.0 · Pagewave Discover](docs/discover.md)** · Search your shelf and external catalogues from one place, find gaps in a series and follow requests across Windows, Companion, Android and Fire TV. Filter audiobook and EPUB results separately. Pagewave checks the chosen edition and can retry empty searches before submission.
 

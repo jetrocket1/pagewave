@@ -6,7 +6,7 @@
 
 On the home network, sign into Companion as the owner with **Keep me signed in** selected. In **Library → Podcasts → My shows**, choose **Share podcasts with friends** and confirm. This shares all current and future downloaded episodes. Use **Stop sharing podcasts** in the same place to turn it off. New installations start private.
 
-Friends use their usual Pagewave Server login and open **Library → Podcasts**. They can stream episodes and keep their own progress, preferences, queue, favourites and notes. They cannot manage feeds, download to the server or save offline copies in Pagewave. Normal device and stream limits still apply. Accounts restricted to a selection of books do not receive podcast access. Comics stay private.
+Friends use their usual Pagewave Server login and open **Library → Podcasts**. They can stream episodes and keep their own progress, preferences, queue, favourites and notes. The owner manages feeds and downloads to the server. Friends can save shared episodes on a personal device when the host enables [offline reading and podcasts](../pi/README.md#pagewave-offline). Normal device and stream limits still apply. Accounts restricted to a selection of books do not receive podcast access. Comics stay private.
 
 ### Stream while the owner is signed out
 
@@ -49,7 +49,7 @@ For Windows, connect the owner profile to the same Audiobookshelf account and en
 - **Show preferences** include speed, volume, intro and outro skips, new episode alerts, follow status, Daily Mix eligibility and oldest-first order. Use oldest first for serials. Alerts appear in the app when the podcast shelf refreshes.
 - **Auto-download new** enables Audiobookshelf’s schedule for future releases on that show. Leave it off for manual downloads. Unfollowing a show changes your personal list. To stop server downloads, also turn off automatic downloads.
 - **Up next** is your listening order. Choose Play next or Add to queue on an episode. Refresh on another device to pick up the queue. Pause and allow progress to save before switching devices.
-- **Save** marks an episode as a favourite. **Save offline** stores a copy on a directly connected Windows or Android device. Reconnect to sync. Companion and remote server connections stream. Removing a device copy leaves the Pi copy alone.
+- **Save** marks an episode as a favourite. **Save offline** stores a device copy. In Companion use your remembered HTTPS session, then confirm Download. Removing a device copy leaves the server copy alone.
 - **Note** records a private note at the current position. Find it under episode options. Podcast minutes stay separate from book goals.
 - **Daily Mix** picks an unplayed episode from each eligible show. Choose your time budget, change the order and skip suggestions. The remaining time can go to your current audiobook. Stop or pause playback whenever you wish.
 - **Insights** or **Listening & storage** shows listening time, server usage and estimated dates for regular shows.

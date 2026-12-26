@@ -315,7 +315,7 @@ Install Companion and update the desktop or Android app to **v19.3.0** or later.
 
 Every active friend can read all current and future published volumes, including mature material. Audiobook filters do not limit this separate shelf. Only share material you have permission to share. Verified automatic imports appear as soon as they join the shelf. Pending reviews and original files stay private.
 
-Friends can open **Library → Comics** while online or choose **Continue reading** on Home. Pages, bookmarks, completion, personal ratings and reading preferences sync separately per account. Only the owner has the download, offline save, editing and Inbox controls. Pagewave serves images for reading, so it cannot prevent screen capture.
+Friends can open **Library → Comics** while online or choose **Continue reading** on Home. Pages, bookmarks, completion, personal ratings and reading preferences sync separately per account. Hosts can enable [offline reading and podcasts](../pi/README.md#pagewave-offline) for all active friends. Only the owner can acquire new volumes, edit them or manage Inbox. Pagewave serves images for reading, so it cannot prevent screen capture.
 
 To stop access, choose **Stop sharing** in the same Inbox and confirm. New page requests stop and saved positions remain. Already displayed or buffered pages may still be visible.
 

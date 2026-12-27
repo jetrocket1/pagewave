@@ -12,11 +12,11 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v26.1.1/Pagewave-26.1.1-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v26.2.0/Pagewave-26.2.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v26.1.1/Pagewave-26.1.1-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v26.2.0/Pagewave-26.2.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v26.1.1/Pagewave-26.1.1-Pi.tar.gz">Companion for Linux</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v26.2.0/Pagewave-26.2.0-Pi.tar.gz">Companion for Linux</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -47,7 +47,7 @@
 
 **Fire TV** · Install the same APK on an Android-based Fire TV running Fire OS 6 or later. Use the remote to browse, skip chapters and set a sleep timer. For Vega OS or a TV without Android, try the [browser player](docs/connect.md#pair-your-phone-or-tv) on your home network. [Fire TV installation](docs/firetv.md#fire-tv).
 
-Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android and Fire TV, open **Settings → App updates → Check now**. If your version predates v26.0.1, install the [current APK](https://github.com/jetrocket1/pagewave/releases/tag/v26.1.1) over it once. [How updates work](docs/firetv.md#update-from-pagewave)
+Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android and Fire TV, open **Settings → App updates → Check now**. If your version predates v26.0.1, install the [current APK](https://github.com/jetrocket1/pagewave/releases/tag/v26.2.0) over it once. [How updates work](docs/firetv.md#update-from-pagewave)
 
 ## Find a missing book
 
@@ -60,6 +60,8 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**v26.2.0 · Find a book** · [Compare editions](docs/discover.md#find-a-book) by narrator, running time and series number. Switch between audiobooks and EPUBs, open a copy you already have or add a shared audiobook. The updated search works with touch, a keyboard or a TV remote.
 
 **v26.1.1 · Shared audiobook requests** · Open **Find a book**, add an audiobook and follow it from approval to your library. [Enable one shared copy and track progress](docs/discover.md#shared-audiobook-requests). Offline downloads are a personal choice.
 

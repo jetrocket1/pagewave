@@ -1,6 +1,6 @@
 {
-  "version": "26.1.1",
-  "title": "Automatic audiobook matching and daily library checks",
-  "size": 608405,
-  "sha256": "29327acafbe34fe689f69722c4e70ac66b35f3a675154f01d85d82bc30f3f364"
+  "version": "26.2.0",
+  "title": "Find a book across Pagewave",
+  "size": 612500,
+  "sha256": "2f83a6442c797cec3f0ae7852fb8766f03fd15bdd80ca836035bbfeef7e8207a"
 }

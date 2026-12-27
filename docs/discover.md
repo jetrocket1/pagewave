@@ -2,6 +2,16 @@
 
 The apps are public. Each server is invite-only. Downloading Pagewave grants no access to a host, library, catalogue or request queue. Update Companion first to enable these features. Existing accounts keep their request settings.
 
+## Find a book
+
+Open **Home → Find a book** and search by title or author. On accounts with both formats, switch between **All**, **Audiobook** and **EPUB**. When a complete set of results is available, Pagewave can switch formats without another catalogue lookup. Limited results and unavailable sources are labelled.
+
+On Windows and in Companion, matches in your library appear as you type. Use **Play audiobook** or **Read EPUB** to open a copy you have. On Android and Fire TV, submit the search to see your library matches alongside catalogue editions.
+
+Compare the author, narrator, length and series number. A cover may be an illustration when the catalogue has no picture. Choose **Compare editions** where available, or select a name under **All narrators**. Leave the narrator filter on **All narrators** to let Pagewave select a complete recording for an eligible shared audiobook.
+
+On Fire TV, use the keyboard’s search key. You can also dismiss the keyboard, move right at the end of your search and select **Search**. The first result receives focus. Press Back to return to your previous list.
+
 ## Shared audiobook requests
 
 Update Companion first, then Windows, Android and Fire TV. In a browser, reload the page. Sign in to the same Pagewave server on each device. A home owner using Audiobookshelf directly needs to link Companion first.

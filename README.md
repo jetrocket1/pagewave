@@ -14,7 +14,7 @@
 <p align="center">
   <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v26.0.0/Pagewave-26.0.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v26.0.0/Pagewave-26.0.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v26.0.1/Pagewave-26.0.1-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases/download/v26.0.0/Pagewave-26.0.0-Pi.tar.gz">Companion for Linux</a>
   &nbsp; · &nbsp;
@@ -47,7 +47,7 @@
 
 **Fire TV** · Install the same APK on an Android-based Fire TV running Fire OS 6 or later. Use the remote to browse, skip chapters and set a sleep timer. For Vega OS or a TV without Android, try the [browser player](docs/connect.md#pair-your-phone-or-tv) on your home network. [Fire TV installation](docs/firetv.md#fire-tv).
 
-Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v26.0.0) over the existing app to keep your downloads.
+Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android and Fire TV, install [v26.0.1](https://github.com/jetrocket1/pagewave/releases/tag/v26.0.1) over your existing app once. Future releases appear under **Settings → App updates**. [How updates work](docs/firetv.md#update-from-pagewave)
 
 ## Find a missing book
 

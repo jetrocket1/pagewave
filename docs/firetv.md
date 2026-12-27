@@ -4,7 +4,7 @@ Open **Statistics** on Home or in the Fire TV navigation bar. With a supported P
 
 Choose **Search series** in Missing books or Find a book. On Fire TV use the centre button to choose a recording, then move down to **Review** to check the selection and combined size. [Series and download guide](wizarrd.md#search-a-whole-series)
 
-[Overview](../README.md) · [Latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v13.3.1) · [Pair with Windows](connect.md) · [Direct sign-in](#listen)
+[Overview](../README.md) · [Latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v26.0.1) · [Update from Pagewave](#update-from-pagewave) · [Pair with Windows](connect.md) · [Direct sign-in](#listen)
 
 The same APK runs on phones and Android-based Fire TV devices. Phones use a touch layout with offline downloads. Fire TV uses a landscape player with remote controls. The screenshots below show a sample book in the Android emulator.
 
@@ -58,9 +58,20 @@ Choose illustrations or upload a photo on Windows. Reopen the Android app to see
 
 When you open Downloads from a connected listener’s shelf, the phone filters them to that shelf. Downloads opened from the connection screen remain available device-wide, including after access is revoked. Use a trusted phone. Return to the same profile to sync offline progress.
 
+## Update from Pagewave
+
+Install v26.0.1 or later over your existing app once using the [phone](#install-on-a-phone) or [Fire TV](#fire-tv) instructions. Keep Pagewave installed to retain downloads, profiles and progress.
+
+1. Open **Settings → App updates** or select **Updates** on the connection screen before signing in. A gold dot marks an available update. Choose **Check now** to check manually.
+2. Choose **Download update**. Pagewave downloads the APK to private temporary storage and verifies its size, SHA-256 checksum, package name, version and signing certificate.
+3. If asked, select **Open settings** and allow installs from Pagewave. Return to Pagewave. On some Fire TV devices the option is under **My Fire TV → Developer Options → Install unknown apps**. A managed device may block installation.
+4. Select **Install update**, confirm on the device’s own screen, then reopen Pagewave. You can switch the install permission off again. Cancelling keeps your existing version.
+
+**Check daily** checks the official GitHub releases when you open or return to Pagewave, at most once per day. This setting applies to the whole device. The check sends no library logins or listening history. Downloads and installations each need your confirmation. A Pagewave server connection is unnecessary.
+
 ## Install on a phone
 
-On Android 7.1 or later, open the [Android and Fire TV release](https://github.com/jetrocket1/pagewave/releases/tag/v26.0.0) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again. Install new releases over the existing app to keep your downloads.
+On Android 7.1 or later, open the [Android and Fire TV release](https://github.com/jetrocket1/pagewave/releases/tag/v26.0.1) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again.
 
 Choose your PC, Jellyfin or Audiobookshelf. The **Listen** section below covers pairing and direct sign-in. Tap a cover to play. Tap the timeline to seek, use **Library** to stop, or leave the player open to listen with the screen locked.
 

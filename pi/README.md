@@ -2,21 +2,42 @@
 
 ## Shared audiobook requests in 26.1
 
-Update Companion and your players. At home, open **Pagewave Admin → Requests → Review requests** and select **Audiobooks** under **Automatic approval**. Existing permissions and daily limits still apply. The server requires a configured search, transfer and import service. **Find a book → Add to library** starts one shared request. **My requests** shows progress and review messages. Offline copies are optional. [See the setup and stages](https://github.com/jetrocket1/pagewave/blob/v26.1.0/docs/discover.md#shared-audiobook-requests).
+Update Companion and your players. At home, open **Pagewave Admin → Requests → Review requests** and select **Audiobooks** under **Automatic approval**. Existing permissions and daily limits still apply. The server requires a configured search, transfer and import service. **Find a book → Add to library** starts one shared request. **My requests** shows progress and review messages. Offline copies are optional. [See the setup and stages](https://github.com/jetrocket1/pagewave/blob/v26.1.1/docs/discover.md#shared-audiobook-requests).
 
-The Companion installer leaves Wizarrd running with its existing settings. Earlier receipt services still show stages. For download percentages, the archive includes the optional `wizarrd/pagewave_approvals.py` overlay for compatible Pagewave Wizarrd installations. Check the existing module and dependencies, save a backup and update the matching bind mount while idle. Restart Wizarrd and verify its health. Keep the original module if your installation differs.
+The Companion installer leaves Wizarrd running with its existing settings. For compatible Pagewave Wizarrd installations, update the matching bind mounts for `wizarrd/pagewave_singles.py`, `wizarrd/pagewave_approvals.py` and `wizarrd/pagewave_imports.py` together while idle. Check dependencies and back up the originals first. Restart Wizarrd and verify the service. For other deployments keep the existing modules. The optional **Check missing running times before import** switch in the home admin panel allows one exact, narrator-confirmed M4B download for verification. Pagewave checks the duration before sharing. Transfers can upload data.
+
+### Check new imports each night
+
+The optional Wizarrd library checker runs at **00:30 Europe/London** and catches up after downtime. It checks new audiobooks and standalone EPUBs for missing fields, cover art and a numbered series. An audiobook and its attached EPUB share one entry. For standalone EPUBs the checker reads the local file’s title, author, publication details, series and designated JPEG or PNG cover. It skips mismatched books and ambiguous series. It preserves existing artwork and populated or locked fields. The first run records a baseline so existing items stay untouched. When upgrading from audio-only checks, the checker records a separate baseline for standalone EPUBs. Keep the existing jobs database when upgrading. The same timer replaces the older five-minute cover check.
+
+The checker uses read-only library requests. A local helper adds missing data to `metadata.json` or a supplemental `metadata.opf` in the verified book directory. It adds `cover.jpg` only when there is no cover. The helper uses a new OPF file when the library watcher would ignore an edit to an existing JSON file. Keep both OPF and local JSON metadata enabled in the library scan settings. Before replacing a JSON file, it keeps a private copy in the checker’s `backups` directory. It skips single-file entries, unsafe paths, conflicting sidecars and unrecognised folder contents. Keep the Audiobookshelf library watcher and local metadata source enabled. Use one library root per library on the Linux host, with the same file identities as the server. The service user needs Docker access, Python 3.10 or newer and permission to write in the book folders.
+
+For a compatible `pagewave-wizarrd` container, back up the current checker and its service units. Before starting, create a private `folders.json` mapping each Audiobookshelf library ID to its absolute host library root. Use the full book root, including any import subfolders. For example, replace both placeholders in `{"LIBRARY_ID": "/srv/books"}` with your own values. No passwords or API keys are needed. Run these commands from the unpacked Companion folder as the service user.
+
+```sh
+install -d -m 700 "$HOME/.local/share/pagewave-covers" "$HOME/.config/systemd/user"
+install -m 600 folders.json wizarrd/pagewave_covers.py wizarrd/pagewave_sidecars.py "$HOME/.local/share/pagewave-covers/"
+install -m 644 wizarrd/pagewave-covers.service wizarrd/pagewave-covers.timer "$HOME/.config/systemd/user/"
+systemctl --user daemon-reload
+systemctl --user start pagewave-covers.service
+systemctl --user enable pagewave-covers.timer
+systemctl --user restart pagewave-covers.timer
+systemctl --user list-timers pagewave-covers.timer
+```
+
+Use `journalctl --user -u pagewave-covers.service -n 20` to check the results. An uncertain write goes to **check** and stays there for inspection. The checker retries a missing catalogue match on up to two more daily runs.
 
 ## Updating to Pagewave 26
 
 [Share a device, follow audio on a phone and choose by ear](../docs/shared-reading.md). Install FFmpeg on the server for managed opening samples. The server runs up to two preview decoders at once. For [request tracking and import review](../docs/reading-across-devices.md#admin-review), update any separate Smart Inbox worker before using its new review folders.
 
-Download `Pagewave-26.1.0-Pi.tar.gz` and its matching checksum. Follow the [install steps](#install) below. Back up the existing Companion data and configuration first. Verify the checksum, extract into a fresh directory and use the existing install procedure for your server. The installer restarts Companion, so finish active parties before upgrading. Update the players afterwards.
+Download `Pagewave-26.1.1-Pi.tar.gz` and its matching checksum. Follow the [install steps](#install) below. Back up the existing Companion data and configuration first. Verify the checksum, extract into a fresh directory and use the existing install procedure for your server. The installer restarts Companion, so finish active parties before upgrading. Update the players afterwards.
 
 The server creates the additional tables as needed. Members use **Listen Party → My listening groups** for a persistent group and **Statistics → Privacy** to opt into detailed playback, private recaps, mutual comparisons or monthly leaderboards. Group membership gives no additional access to recordings. The host enables discussion for each live room. Messages, polls and short voice notes expire with the room.
 
-**[Pagewave Offline in v26.1.0](#pagewave-offline)** · Offer offline audiobooks, episodes, EPUBs, comics and manga on personal devices.
+**[Pagewave Offline in v26.1.1](#pagewave-offline)** · Offer offline audiobooks, episodes, EPUBs, comics and manga on personal devices.
 
-**DarkPeers seeding and Admin improvements** · Open [Media health](https://github.com/jetrocket1/pagewave/blob/v26.1.0/docs/pagewave-admin.md#media-health) in Pagewave Admin. The optional Linux video collector is under `media-health/` in this archive. Companion does not install or start it automatically.
+**DarkPeers seeding and Admin improvements** · Open [Media health](https://github.com/jetrocket1/pagewave/blob/v26.1.1/docs/pagewave-admin.md#media-health) in Pagewave Admin. The optional Linux video collector is under `media-health/` in this archive. Companion does not install or start it automatically.
 
 For [Smart Inbox](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/wizarrd.md#smart-inbox), search recovery, System health and approval history on an existing supported Wizarrd setup, use the [combined server upgrade](https://github.com/jetrocket1/pagewave/blob/v15.2.2/docs/reliability.md#upgrade-an-existing-pi). It includes Companion v15.2.2. Install the Companion update below afterwards for [book requests from Home](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/friends.md#request-a-book-from-home).
 
@@ -133,7 +154,7 @@ The worker still waits two minutes for a stable copy. It takes one item at a tim
 
 ## Comics and manga
 
-For an existing comics shelf, install Companion v26.1.0 when idle. The comic scanner runs in Companion. See [automatic comic matching](https://github.com/jetrocket1/pagewave/blob/v19.5.0/docs/guide.md#automatic-comic-matching). Keep reading copies outside shared folders. The shelf is private until you choose **Comics > Inbox > Share with friends** at home. This shares every published volume, including mature material, with all active friends.
+For an existing comics shelf, install Companion v26.1.1 when idle. The comic scanner runs in Companion. See [automatic comic matching](https://github.com/jetrocket1/pagewave/blob/v19.5.0/docs/guide.md#automatic-comic-matching). Keep reading copies outside shared folders. The shelf is private until you choose **Comics > Inbox > Share with friends** at home. This shares every published volume, including mature material, with all active friends.
 
 Local checks are automatic. To allow public title and number lookups via Apple Books and Open Library, run the following as the Companion service user after setting up comics storage. Write `disabled` instead of `enabled` to turn off external matching. The next new file uses the new setting.
 
@@ -151,12 +172,12 @@ Version 10 keeps up to seven daily snapshots of Pagewave listening history, rati
 
 Use a Linux server with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-26.1.0-Pi.tar.gz** archive and its **.sha256** file from the [server release](https://github.com/jetrocket1/pagewave/releases/tag/v26.1.0) and put them in a fresh directory on the server.
+1. Get the **Pagewave-26.1.1-Pi.tar.gz** archive and its **.sha256** file from the [server release](https://github.com/jetrocket1/pagewave/releases/tag/v26.1.1) and put them in a fresh directory on the server.
 2. In that directory run these commands as your normal user. Replace the example IP with the server's home network address.
 
 ```sh
-sha256sum -c Pagewave-26.1.0-Pi.tar.gz.sha256
-tar -xzf Pagewave-26.1.0-Pi.tar.gz
+sha256sum -c Pagewave-26.1.1-Pi.tar.gz.sha256
+tar -xzf Pagewave-26.1.1-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
@@ -176,7 +197,7 @@ Save an audiobook on a personal device before a trip. Open **Downloads** and che
 
 - **All playable books** · At home, open **Pagewave Admin → Listeners → Manage listeners → Allow all playable audiobooks**. Confirm only if you can let every current and future active friend keep the recordings. New audiobooks qualify as soon as they become playable. Each friend still chooses what to save. Their library filters, account limits and sign-in requirements stay in effect. This switch does not enable podcast downloads, EPUB exports or separate file exports.
 - **Individual approvals** · This is the default. To switch back, select **Use individual approvals**. Previous selections are preserved. Under **Automation & offline copies**, select individual titles only if you also want to allow separate browser file exports, including attached text when reading is enabled. Changing permissions cannot recall saved files.
-- **Updating** · Install Companion v26.1.0. Install the v26.1.0 Windows and Android or Fire TV updates for offline reading and episodes. Refresh the library and reopen the book after a permission change.
+- **Updating** · Install Companion v26.1.1. Install the v26.1.1 Windows and Android or Fire TV updates for offline reading and episodes. Refresh the library and reopen the book after a permission change.
 - **Companion** · Use your HTTPS Friends address and **Keep me signed in**. Owners can use a linked personal browser. Open a book, choose **••• → Download for offline listening**, then **Download**. Keep this screen open until the button changes to **Listen**. Find saved books under **Home → Downloads** or reopen the same Home Screen app offline. Safari and the Home Screen app can have separate storage.
 - **Windows** · Open an eligible book and select **Download**. Use **Settings → Library & files → Offline downloads** to listen, change the space limit or remove a copy.
 - **Android and Fire TV** · Choose **Download** in the player, review the device settings and confirm. Open **Downloads** on the same saved connection. Return to the online library and refresh to sync.
@@ -244,7 +265,7 @@ The outer times show your position and the length of the book. The centre estima
 
 ## Update an existing server
 
-Pause playback and wait for the save indicator. Use the same server user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **26.1.0**. The Windows and Android installers are separate.
+Pause playback and wait for the save indicator. Use the same server user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **26.1.1**. The Windows and Android installers are separate.
 
 ## Open on iPhone
 

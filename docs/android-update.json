@@ -1,6 +1,6 @@
 {
-  "version": "26.1.0",
-  "title": "Shared audiobook requests and live progress",
-  "size": 608404,
-  "sha256": "7d5c7d3eca0220a1c26bda537e384b23db2e38b68be2dd120c78f320ed58fe63"
+  "version": "26.1.1",
+  "title": "Automatic audiobook matching and daily library checks",
+  "size": 608405,
+  "sha256": "29327acafbe34fe689f69722c4e70ac66b35f3a675154f01d85d82bc30f3f364"
 }

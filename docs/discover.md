@@ -6,7 +6,7 @@ The apps are public. Each server is invite-only. Downloading Pagewave grants no 
 
 Update Companion first, then Windows, Android and Fire TV. In a browser, reload the page. Sign in to the same Pagewave server on each device. A home owner using Audiobookshelf directly needs to link Companion first.
 
-1. From **Home → Find a book**, enter a title or author. Search the catalogue, then check the author, narrator, language and edition.
+1. From **Home → Find a book**, enter a title or author. Check the author and volume. On supported servers Pagewave chooses a matching full recording for you. For a specific voice, use the narrator filter.
 2. Choose **Add to library** once. With automatic audiobook approval enabled, this submits the request immediately. Choose **Join request** if someone already asked for that edition. Existing library copies open directly.
 3. Open **My requests** to follow the book. The server keeps working after you close the screen. Reopen it on another device to see the same request.
 4. When the book is ready, open it from your request. The server keeps one shared copy. Choose an offline download separately on a device that allows it.
@@ -24,6 +24,16 @@ Update Companion first, then Windows, Android and Fire TV. In a browser, reload 
 ### Host setup
 
 In home **Pagewave Admin → Requests → Review requests**, set **Automatic approval** to **Audiobooks**. This applies to eligible new audiobook requests, including your own. Each listener still needs **Catalogue & requests** and a remaining allowance. Limited accounts, special instructions and uncertain matches can require review. Existing pending requests and private reminders stay as they are. **Individual rules** restores per-listener approval rules. **Audiobooks and free EPUBs** also permits eligible free EPUB imports. Enable only the formats and sources you are authorised to use.
+
+### Automatic recording checks in 26.1.1
+
+A shared request can try up to three standard English recordings of the same title and author. It skips duplicate catalogue entries. Filters and explicit edition requests keep the selected recording. A tracked gap can use its numbered series even if the catalogue also lists an unnumbered collection. Pagewave still checks the library before sending a transfer.
+
+On a compatible server the host can enable **Check missing running times before import**. This is off by default. If only the running time is missing, a single M4B with a matching title, author, independently credited narrator and plausible size can download for measurement. A disagreement, warning, incomplete search or unverified identity stops automation. Before import, the measured duration must match within 0.5%, with a minimum tolerance of one minute and a maximum of five. Transfer sources may also upload data.
+
+Some recordings have different UK and US titles. For a known pair of catalogue entries, Pagewave checks the US edition against the file’s title, author, narrator, unabridged album and series position. The running time must match that edition within one minute. The library keeps the requested title and records the imported edition’s identifier.
+
+The optional daily checker fills missing metadata, cover art and series information for new audiobooks and standalone EPUBs. See [Check new imports each night](../pi/README.md#check-new-imports-each-night).
 
 ## Private owner requests
 
@@ -51,7 +61,7 @@ See [Find a book and keep your place](reading-across-devices.md) for the format 
 
 Open **My requests** to follow a book from search through edition review, download, verification and library availability. A host review means your request is saved. Check the in-app inbox for updates. The host sees service details privately.
 
-With the v24.11.1 server update, Pagewave checks the release listing for an explicit narrator credit and duration before automatic approval. The name must match the catalogue and the duration must be within 0.5% (at least one minute and at most five minutes of tolerance). A missing credit, conflicting time or possible split edition needs review. A listing can be inaccurate, so file checks still run after transfer. Manual sources still require host approval.
+With the v24.11.1 server update, Pagewave checks the release listing for an explicit narrator credit and duration before automatic approval. The name must match the catalogue and the duration must be within 0.5% (at least one minute and at most five minutes of tolerance). A missing narrator credit, conflicting time or possible split edition needs review. The optional [automatic recording check](#automatic-recording-checks-in-2611) can measure a missing duration on a qualifying download. A listing can be inaccurate, so file checks still run after transfer. Manual sources still require host approval.
 
 When a standard recording also appears under GraphicAudio, Pagewave checks its series membership, volume, language, author, narrator, date and runtime. It hides the misplaced gap only when both records identify the same standard recording and the extra entry is unused. Original records, real adaptations and listening progress are preserved.
 
@@ -103,7 +113,7 @@ Open [Pagewave Admin](pagewave-admin.md) at home, then open listener management.
 
 - **Manual review** is the default. Check the requested format and edition. Review the queue, send a status update or link the correct available title. For manual EPUB requests use the separate download and import approvals. Never link an unrelated edition.
 - **Automation & offline copies** appears on an existing listener. Enable requests, choose **Auto-approve eligible audiobooks**, **Auto-approve and import eligible EPUBs** or both, then enter one authorised pair per line, for example `Pride and Prejudice | Jane Austen`. The list applies to that listener alone. An empty list approves nothing.
-- Only authorise recordings you can download and share. Torrent transfers may upload too. Matching ignores case and repeated spaces. Restricted libraries and edition notes require manual review. An approved audiobook request needs a unique matching edition, a strong eligible recording and successful checks. Servers with a configured local shared library can fulfil requests when the owner is signed out. Other installations still need a home owner session. An unavailable host or uncertain result can leave it waiting for review. Manual-only sources stay manual.
+- Only authorise recordings you can download and share. Torrent transfers may upload too. Matching ignores case and repeated spaces. Restricted libraries and edition notes require manual review. An approved audiobook request needs a matching edition, an eligible recording and successful checks. Servers with a configured local shared library can fulfil requests when the owner is signed out. Other installations still need a home owner session. An unavailable host or uncertain result can leave it waiting for review. Manual-only sources stay manual.
 - **Offline reading and podcasts** is a separate [host setting](../pi/README.md#pagewave-offline) for device copies. It does not approve requests or export original files.
 - **Offline copies** are separate. To allow in-app downloads of every playable audiobook, choose **Listeners → Manage listeners → Allow all playable audiobooks** in Admin at home. Individual selections also grant file exports. Select only the titles that listener may keep. A listener signs in through the HTTPS browser, opens the title and saves individual audio tracks or the EPUB if allowed. [Pagewave Offline](../pi/README.md#pagewave-offline) also saves approved audiobooks inside Companion, Windows, Android and Fire TV. Revoking permission prevents subsequent exports. It cannot recall a file already saved.
 - **Standalone EPUBs** belong in Audiobookshelf as EPUB-only items. Add the `Pagewave EPUB` tag. Use the configured shared library, or add the `Pagewave Friends` tag too in tag-based sharing mode. The reader must have access to the title and EPUBs. Attached EPUBs remain with their audiobooks.

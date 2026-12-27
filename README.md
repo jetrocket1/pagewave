@@ -4,17 +4,19 @@
 
 [Discover and requests](docs/discover.md) · [Pagewave Admin and migration](docs/pagewave-admin.md)
 
+[Find a book, compare editions and continue on another device](docs/reading-across-devices.md) · [Share devices, read together and choose by ear](docs/shared-reading.md)
+
 <p align="center">
   <strong>Build a shelf of your own audiobooks.</strong><br>
   Read along on your PC, then pick up the same chapter on your phone or TV.
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v25.0.0/Pagewave-25.0.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v26.0.0/Pagewave-26.0.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v25.0.0/Pagewave-25.0.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v26.0.0/Pagewave-26.0.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v25.0.0/Pagewave-25.0.0-Pi.tar.gz">Companion for Linux</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v26.0.0/Pagewave-26.0.0-Pi.tar.gz">Companion for Linux</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
@@ -45,7 +47,7 @@
 
 **Fire TV** · Install the same APK on an Android-based Fire TV running Fire OS 6 or later. Use the remote to browse, skip chapters and set a sleep timer. For Vega OS or a TV without Android, try the [browser player](docs/connect.md#pair-your-phone-or-tv) on your home network. [Fire TV installation](docs/firetv.md#fire-tv).
 
-Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v25.0.0) over the existing app to keep your downloads.
+Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v26.0.0) over the existing app to keep your downloads.
 
 ## Find a missing book
 
@@ -58,6 +60,8 @@ Choose **My Library → Find a book** on Windows to search by title, author or s
 This optional workflow needs a configured Wizarrd server. Search and approval require the Pagewave integration. Only approve audio you have permission to download and share.
 
 ## What’s new in Pagewave
+
+**v26.0.0 · Read and listen across devices** · [Find the right edition](docs/reading-across-devices.md), compare three narrators and hand playback to another device. [Protect a shared profile](docs/shared-reading.md), follow TV audio on your phone, or plan a listening group with chapter notes and a vote on meeting times.
 
 **v25.0.0 · Listen together** · [Listening groups](docs/listen-together.md) keep a bookmark, queue and schedule for friends. Plan a chapter break, pass the controls, discuss the book and catch up privately. [My statistics](docs/reading-journey.md#my-statistics-on-the-server) adds chapter coverage, party recaps, personal insights, achievements and optional group challenges. Update Companion and the apps together.
 

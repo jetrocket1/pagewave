@@ -1,14 +1,16 @@
 # Pagewave Companion for Linux servers
 
-## Listening groups and statistics in v25.0.0
+## Updating to Pagewave 26
 
-Download `Pagewave-25.0.0-Pi.tar.gz` and its matching checksum. Follow the [install steps](#install) below. Back up the existing Companion data and configuration first. Verify the checksum, extract into a fresh directory and use the existing install procedure for your server. The installer restarts Companion, so finish active parties before upgrading. Update the players afterwards.
+[Share a device, follow audio on a phone and choose by ear](../docs/shared-reading.md). Install FFmpeg on the server for managed opening samples. The server runs up to two preview decoders at once. For [request tracking and import review](../docs/reading-across-devices.md#admin-review), update any separate Smart Inbox worker before using its new review folders.
+
+Download `Pagewave-26.0.0-Pi.tar.gz` and its matching checksum. Follow the [install steps](#install) below. Back up the existing Companion data and configuration first. Verify the checksum, extract into a fresh directory and use the existing install procedure for your server. The installer restarts Companion, so finish active parties before upgrading. Update the players afterwards.
 
 The server creates the additional tables as needed. Members use **Listen Party → My listening groups** for a persistent group and **Statistics → Privacy** to opt into detailed playback, private recaps, mutual comparisons or monthly leaderboards. Group membership gives no additional access to recordings. The host enables discussion for each live room. Messages, polls and short voice notes expire with the room.
 
-**[Pagewave Offline in v25.0.0](#pagewave-offline)** · Offer offline audiobooks, episodes, EPUBs, comics and manga on personal devices.
+**[Pagewave Offline in v26.0.0](#pagewave-offline)** · Offer offline audiobooks, episodes, EPUBs, comics and manga on personal devices.
 
-**DarkPeers seeding and Admin improvements** · Open [Media health](https://github.com/jetrocket1/pagewave/blob/v25.0.0/docs/pagewave-admin.md#media-health) in Pagewave Admin. The optional Linux video collector is under `media-health/` in this archive. Companion does not install or start it automatically.
+**DarkPeers seeding and Admin improvements** · Open [Media health](https://github.com/jetrocket1/pagewave/blob/v26.0.0/docs/pagewave-admin.md#media-health) in Pagewave Admin. The optional Linux video collector is under `media-health/` in this archive. Companion does not install or start it automatically.
 
 For [Smart Inbox](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/wizarrd.md#smart-inbox), search recovery, System health and approval history on an existing supported Wizarrd setup, use the [combined server upgrade](https://github.com/jetrocket1/pagewave/blob/v15.2.2/docs/reliability.md#upgrade-an-existing-pi). It includes Companion v15.2.2. Install the Companion update below afterwards for [book requests from Home](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/friends.md#request-a-book-from-home).
 
@@ -113,6 +115,8 @@ For an existing Smart Inbox installation, the archive includes an optional worke
 
 ### Smart Inbox on a larger Linux server
 
+In Pagewave 26, [request review](../docs/reading-across-devices.md#admin-review) needs the updated Smart Inbox worker. Verify the worker version before using the new folders. Older versions can treat them as normal imports. The new worker excludes `Personal` from sharing and holds `Requests` for owner review. Request linking is available for whole-library sharing. The Wizarrd review helper `wizarrd/pagewave_epub_review.py` also needs updating for automatic attachment checks. An older helper leaves the pair for review.
+
 During migration, keep the old worker stopped before giving the new machine write access. Restore the queue, mount the media drives and check the paths in the saved worker configuration. Start Companion and Wizarrd first. Keep the Inbox and its private sibling `.pagewave-staging` on the library filesystem. For mergerfs, use the same merged mount for all three paths and confirm no-replace directory renames and hard links work with a sample import.
 
 To opt in, run the included `wizarrd/install_inbox.py` as the Companion service user with the existing `--inbox`, `--library`, `--database`, `--prefix` and Wizarrd `--data` paths. Add `--server --workers 4` and, if the user's home directory is off the SSD, `--scratch /absolute/private/nvme/path`. Check where that path is mounted **inside the Linux guest** first. The default scratch location is `~/.local/share/pagewave-inbox/scratch`. It must be private to that user. The installer starts the worker. Only use `--allow-existing` for a first installation with files you intend to process.
@@ -123,7 +127,7 @@ The worker still waits two minutes for a stable copy. It takes one item at a tim
 
 ## Comics and manga
 
-For an existing comics shelf, install Companion v25.0.0 when idle. The comic scanner runs in Companion. See [automatic comic matching](https://github.com/jetrocket1/pagewave/blob/v19.5.0/docs/guide.md#automatic-comic-matching). Keep reading copies outside shared folders. The shelf is private until you choose **Comics > Inbox > Share with friends** at home. This shares every published volume, including mature material, with all active friends.
+For an existing comics shelf, install Companion v26.0.0 when idle. The comic scanner runs in Companion. See [automatic comic matching](https://github.com/jetrocket1/pagewave/blob/v19.5.0/docs/guide.md#automatic-comic-matching). Keep reading copies outside shared folders. The shelf is private until you choose **Comics > Inbox > Share with friends** at home. This shares every published volume, including mature material, with all active friends.
 
 Local checks are automatic. To allow public title and number lookups via Apple Books and Open Library, run the following as the Companion service user after setting up comics storage. Write `disabled` instead of `enabled` to turn off external matching. The next new file uses the new setting.
 
@@ -141,12 +145,12 @@ Version 10 keeps up to seven daily snapshots of Pagewave listening history, rati
 
 Use a Linux server with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-25.0.0-Pi.tar.gz** archive and its **.sha256** file from the [server release](https://github.com/jetrocket1/pagewave/releases/tag/v25.0.0) and put them in a fresh directory on the server.
+1. Get the **Pagewave-26.0.0-Pi.tar.gz** archive and its **.sha256** file from the [server release](https://github.com/jetrocket1/pagewave/releases/tag/v26.0.0) and put them in a fresh directory on the server.
 2. In that directory run these commands as your normal user. Replace the example IP with the server's home network address.
 
 ```sh
-sha256sum -c Pagewave-25.0.0-Pi.tar.gz.sha256
-tar -xzf Pagewave-25.0.0-Pi.tar.gz
+sha256sum -c Pagewave-26.0.0-Pi.tar.gz.sha256
+tar -xzf Pagewave-26.0.0-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
@@ -166,7 +170,7 @@ Save an audiobook on a personal device before a trip. Open **Downloads** and che
 
 - **All playable books** · At home, open **Pagewave Admin → Listeners → Manage listeners → Allow all playable audiobooks**. Confirm only if you can let every current and future active friend keep the recordings. New audiobooks qualify as soon as they become playable. Each friend still chooses what to save. Their library filters, account limits and sign-in requirements stay in effect. This switch does not enable podcast downloads, EPUB exports or separate file exports.
 - **Individual approvals** · This is the default. To switch back, select **Use individual approvals**. Previous selections are preserved. Under **Automation & offline copies**, select individual titles only if you also want to allow separate browser file exports, including attached text when reading is enabled. Changing permissions cannot recall saved files.
-- **Updating** · Install Companion v25.0.0. Install the v25.0.0 Windows and Android or Fire TV updates for offline reading and episodes. Refresh the library and reopen the book after a permission change.
+- **Updating** · Install Companion v26.0.0. Install the v26.0.0 Windows and Android or Fire TV updates for offline reading and episodes. Refresh the library and reopen the book after a permission change.
 - **Companion** · Use your HTTPS Friends address and **Keep me signed in**. Owners can use a linked personal browser. Open a book, choose **••• → Download for offline listening**, then **Download**. Keep this screen open until the button changes to **Listen**. Find saved books under **Home → Downloads** or reopen the same Home Screen app offline. Safari and the Home Screen app can have separate storage.
 - **Windows** · Open an eligible book and select **Download**. Use **Settings → Library & files → Offline downloads** to listen, change the space limit or remove a copy.
 - **Android and Fire TV** · Choose **Download** in the player, review the device settings and confirm. Open **Downloads** on the same saved connection. Return to the online library and refresh to sync.
@@ -234,7 +238,7 @@ The outer times show your position and the length of the book. The centre estima
 
 ## Update an existing server
 
-Pause playback and wait for the save indicator. Use the same server user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **25.0.0**. The Windows and Android installers are separate.
+Pause playback and wait for the save indicator. Use the same server user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **26.0.0**. The Windows and Android installers are separate.
 
 ## Open on iPhone
 

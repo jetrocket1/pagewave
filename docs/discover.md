@@ -15,6 +15,8 @@ The owner list is separate from listener requests and votes. Saving on a linked 
 
 ## For a listener
 
+See [Find a book and keep your place](reading-across-devices.md) for the format buttons in Pagewave 26, request stages, private watchlist and Smart Inbox review.
+
 1. Accept your host's private invite, set your password and connect to their Pagewave Server. Use your own account on each device.
 2. Open **Discover** from Home or Friends, or visit `/discover` on the host's HTTPS Friends address. Browse books available to your account, follow authors and series, or save an idea to your wishlist. Recommendations use your own ratings, listening history, genres, authors and series. Only books you can access are considered. Popular titles reflect activity in this library.
 3. If your host enabled requests, search by title or author, or enter both manually. Catalogue search sends your query through the host's configured search service. Choose **Listen** or **Read** if the edition is available. For an eligible title, **Add to library** starts a checked request for one shared server copy. Confirm the format. If another listener already asked, join their request. A request can still need host review.
@@ -92,7 +94,7 @@ EPUB automation starts off. Each listener needs request access, EPUB reading acc
 1. Sign in as the owner on the home network. Companion uses the current owner session and the existing paired Wizarrd EPUB scanner, review service and import helper. A missing session can leave a request waiting or needing review.
 2. Pagewave looks for one matching shared audiobook. If **Both** is approved it can wait for audio acquisition and a subsequent EPUB scan. If an EPUB is already attached, Pagewave checks its presence and leaves it alone. A standalone import without an audiobook destination needs manual review.
 3. The automatic route checks Standard Ebooks, Project Gutenberg and then Internet Archive. Internet Archive requires a public, unrestricted edition with a supported Creative Commons licence or public domain designation and a single public EPUB. Paid listings and torrent sources remain outside this route.
-4. The staged preview must match the title and author, report English text, contain at least 500 words and fit the 32 MiB reader limit. The server checks trust again before authorising import. The existing helper verifies the destination and staged file and refuses to overwrite any existing ebook.
+4. The staged preview must match the title and author, report English text, contain at least 500 words and fit the 32 MiB reader limit. In Pagewave 26, automatic attachment also needs reader compatibility, an English unabridged recording, complete track times, plausible reading speed and consecutive matching numbered chapters. Older review helpers and uncertain matches require owner review. The server checks trust again before authorising import. The helper verifies the destination and staged file and refuses to overwrite any existing ebook.
 5. The request becomes **Available** when Audiobookshelf reports the attachment. Eligible requesters receive an inbox notification. If verification fails or a response is lost, check **Requests** and the EPUB review queue before acting. Pagewave does not repeat an uncertain download or import.
 
 ## Remove accidental starts

@@ -27,13 +27,15 @@ When signed in directly to Audiobookshelf, select a completed book and choose **
 
 **Find a book** and **[Missing books](wizarrd.md#on-android-and-fire-tv)** appear at the top of Home and Library when signed in directly to a private IPv4 Audiobookshelf address over HTTP on port 13378. Select **Find a book** to search by title, author or series. You can start with any volume even when your library has none of the series. Press Back from the search form to return to the same shortcut. **Activity** tracks server downloads and imports.
 
-**Downloads** opens your offline books when signed in directly. You can also choose **Open downloads** on the welcome screen.
+**Downloads** opens offline books for your current connection. **Open downloads** on the welcome screen covers direct and PC copies. For Pagewave Server, use the same saved listener connection. See the [trip and handoff guide](reading-across-devices.md).
 
 Use **Settings** to personalise this device or disconnect. To switch between shared profiles, choose the profile control on Home or select your name on the shelf. **Switch profile** appears in Settings when the current screen has no profile control. Look for **Refresh library** on the shelf or in Settings.
 
 ## Read along with an EPUB
 
-Sign in directly to Audiobookshelf and choose a book with a primary EPUB. Choose **Read**, **Listen** or **Read and listen**. Manual page turns pause automatic following without pausing playback. Select **Follow** to rejoin the narration. On TV, the EPUB opens as a two-page book. Choose **Style** for a single page or **Subtitles** for a short passage. On a phone, a new download includes the text for offline reading. [Setup, controls and reading progress](read-along.md).
+Sign in directly to Audiobookshelf and choose a book with a primary EPUB. Choose **Read**, **Listen** or **Read and listen**. Manual page turns pause automatic following without pausing playback. Select **Follow** to rejoin the narration. On TV, the EPUB opens as a two-page book. Choose **Style** for a single page or **Subtitles** for a short passage.
+
+For direct downloads, Pagewave also tries to save the primary EPUB. Check **Offline files → Plan a trip** to confirm which files are ready. [Setup, controls and reading progress](read-along.md).
 
 ## Server dashboard
 
@@ -58,7 +60,7 @@ When you open Downloads from a connected listener’s shelf, the phone filters t
 
 ## Install on a phone
 
-On Android 7.1 or later, open the [Android and Fire TV release](https://github.com/jetrocket1/pagewave/releases/tag/v25.0.0) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again. Install new releases over the existing app to keep your downloads.
+On Android 7.1 or later, open the [Android and Fire TV release](https://github.com/jetrocket1/pagewave/releases/tag/v26.0.0) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again. Install new releases over the existing app to keep your downloads.
 
 Choose your PC, Jellyfin or Audiobookshelf. The **Listen** section below covers pairing and direct sign-in. Tap a cover to play. Tap the timeline to seek, use **Library** to stop, or leave the player open to listen with the screen locked.
 
@@ -68,8 +70,8 @@ Direct connections load covers from Audiobookshelf. After changing one on your s
 
 1. [Migrate the Windows library](guide.md#audiobookshelf) first if it contains your existing positions. Install the APK over the previous version so your device retains its local progress and downloads.
 2. Select **Audiobookshelf** on the phone or TV connection screen. Sign in to the same server and account. The app remembers the server and username for the next sign-in. Select **Disconnect** to return to choosing a source.
-3. Pause playback before switching devices. Return to **Library** or choose **Refresh** on the second device. The player checks the server again when you open the book. The PC can stay off.
-4. If an older local position and a server position differ, compare the times and choose **Device** or **Server**. **Later** keeps both. For an offline copy, use **Download** or **Server**. Choose a book again to reopen its pending choice.
+3. With a connected Companion, open the same recording on the other device. Choose **Continue on… → Receive here** on the paused receiver, choose that device on the sender and confirm **Accept and play** on the receiver. For manual switching, pause the first player, then refresh the second device and reopen the book.
+4. If both saved positions changed, use the preview buttons to compare them. Choose **Use Device**, **Use Download** or **Use Server**. **Later** keeps both. Choose a book again to reopen its pending choice.
 5. On Fire TV, choose **Download** in the direct player, then open **Downloads** from the connection screen or library. Return to the same server account to sync afterwards. Anyone on the device can access downloads from the connection screen, even after sign-out. Removing a download discards any position still waiting to sync.
 
 ## Offline listening on a phone
@@ -77,10 +79,10 @@ Direct connections load covers from Audiobookshelf. After changing one on your s
 For Pagewave Server on Android or Fire TV, see [Pagewave Offline](../pi/README.md#pagewave-offline). Shared downloads are tied to the saved listener connection. The following instructions cover direct and PC connections.
 
 1. Open a book and tap **Download**. Confirm and keep Pagewave open. Downloads use the original audio files, which can be large. Wait until the book appears in **Downloads**.
-2. Open **Downloads** from the connection screen or library, even when the PC is off. Tap a book to listen. The total size appears below the covers. For a single book's size, open it and tap **Remove**. Confirming also discards any unsynced position.
+2. Open **Downloads** from the connection screen or library, even when the PC is off. Tap **Plan trip** to check listening time, storage and missing chapters. For a single book, open it and tap **Offline files**. **Remove** also discards any unsynced position.
 3. Return to the same online library and refresh to sync your position. If the PC and phone both moved, Pagewave keeps both positions. To choose the phone's position, note its time and seek there on the PC. Once you have the position you want online, remove and download again to reset the offline copy.
 
-Downloads stay in private app storage until removed or the app is uninstalled. Anyone using the phone can play them, even after a server logout or PC disconnect. Offline listening does not send minutes or notes to the PC. Direct Audiobookshelf downloads on phones and Fire TV sync position and finished status when you return to the same online account. If both copies changed, choose **Download** or **Server** when prompted. Use **Later** to keep both. Direct Jellyfin progress stays on the device.
+Direct and PC downloads stay in private app storage until removed or the app is uninstalled. Anyone using the phone can play these copies after a server logout or PC disconnect. Shared Pagewave Server copies require the saved listener connection. Offline listening does not send minutes or notes to the PC. Direct Audiobookshelf downloads on phones and Fire TV sync position and finished status when you return to the same online account. Preview both places if they changed. Use **Later** to keep both. Direct Jellyfin progress stays on the device.
 
 ## Fire TV
 

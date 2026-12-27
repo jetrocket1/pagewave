@@ -2,7 +2,7 @@
 
 ## My statistics on the server
 
-Pagewave v25.0.0 combines listening from devices signed into the same Pagewave account. Update Companion first. The existing Windows reports still work locally, and earlier servers can continue to use their original device report.
+Pagewave v26.0.0 combines listening from devices signed into the same Pagewave account. Update Companion first. The existing Windows reports still work locally, and earlier servers can continue to use their original device report.
 
 1. On Windows, select **Reading journey → My statistics** with a connected account, or press **Ctrl + K** and search for **Shared statistics**. On Companion, Android and Fire TV, open **Statistics**. Friends also offers **My statistics** on supported accounts.
 2. Connect the device when prompted and select **Enable shared statistics**. This saves book IDs, device types, session times and playback totals for your account. Use trusted home Wi-Fi for a direct HTTP connection. On HTTP your access token and statistics cross the network unencrypted.
@@ -51,7 +51,7 @@ Open **Reading journey** on Windows. Press **Ctrl + K** to jump to a view by nam
 
 ## Share listening time on your home network
 
-For v25.0.0 use [My statistics](#my-statistics-on-the-server). The following instructions cover the original device report.
+For v26.0.0 use [My statistics](#my-statistics-on-the-server). The following instructions cover the original device report.
 
 Install [Companion 8](../pi/README.md) on the Pi that hosts Audiobookshelf. Use the account already authorised for the [Missing books integration](wizarrd.md). The same account restriction applies to statistics. You can use Pagewave's local statistics without this integration.
 

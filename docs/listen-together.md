@@ -6,7 +6,7 @@ For example, the group stops at chapter 10 and you listen to chapter 12 alone. W
 
 ## Start a group
 
-Update Companion and the apps to v25.0.0. Everyone needs an account on the same Pagewave server and access to the same audiobook recording. The server owner enables **Clubs & sharing** for each invited listener.
+Update Companion and the apps to v26.0.0. Everyone needs an account on the same Pagewave server and access to the same audiobook recording. The server owner enables **Clubs & sharing** for each invited listener.
 
 1. On Windows or Companion, select a shared audiobook, open **My listening groups → New group**, enter a name and choose **Start a new group**. On Android and Fire TV, close the regular player first, then choose **My listening groups → Start a new group**, pick a book and enter a name.
 2. Check the opening position. The first session uses your saved place, or the beginning for a finished book. Choose a different starting point before pressing Play if someone is new to the book.

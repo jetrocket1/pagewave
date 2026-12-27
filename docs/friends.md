@@ -278,11 +278,11 @@ Smart Resume replays 10 seconds after a five-minute break, 20 seconds after an h
 
 For automatic downloads, enable **Save next audiobook at 90%** separately on each device. Use Downloads on Windows, Downloads → Download settings in Companion or Settings → Personalise on Android and Fire TV. Keep the app open with a Wi-Fi or Ethernet connection. If your browser cannot identify the connection, open Downloads and confirm the queued book yourself. The app looks for a single accessible next volume with matching series and author. It skips gaps, ambiguous editions and finished books. It uses your existing storage limit. Removing finished copies remains a separate setting.
 
-Before travelling, open Downloads online. Windows checks the track files. Android and Fire TV report the count when you open downloaded audiobooks. In Companion, choose **Check offline files** to inspect the saved audio blocks and see when to reconnect. Review partial downloads, permission changes or position conflicts before leaving. File checks cannot guarantee that every recording will decode.
+Before travelling, open Downloads online. Windows checks the track files. On Android and Fire TV, open the saved audiobook and choose **Offline files → Plan a trip**. In Companion, choose **Plan a trip**, then **Check offline files** to inspect the saved audio blocks, attached text and access expiry. See [Check a trip](reading-across-devices.md#check-a-trip). Try playback and reading without a network connection before leaving.
 
 ## Listen Party
 
-Use **v25.0.0** on Companion, Windows, Android and Fire TV for [listening groups and room controls](listen-together.md). Everyone signs in to the same Pagewave server with their own account. Friends need **Clubs & sharing** and access to the same shared recording. An invite code alone cannot grant book access.
+Use **v26.0.0** on Companion, Windows, Android and Fire TV for [listening groups and room controls](listen-together.md). Everyone signs in to the same Pagewave server with their own account. Friends need **Clubs & sharing** and access to the same shared recording. An invite code alone cannot grant book access.
 
 | Device | Open Listen Party |
 | --- | --- |
@@ -366,7 +366,7 @@ On Companion, open **Library** to search by title, series, author or narrator. T
 
 On Companion, sign in to Pagewave Server with your friend account and open **Home → Discover**. Choose **Request an audiobook or ebook** if reading is enabled, or **Request an audiobook** otherwise. You can also open `/discover#request` directly. Owners can [save private requests](discover.md#private-owner-requests) from a linked phone. On Android or Fire TV, open Discover from Home.
 
-Enter the title and author, or search the external catalogue to choose an edition. On Windows and Companion, select **Send request**. On Android and Fire TV, confirming the author or choosing a catalogue result labelled **Request** sends the request. The host decides whether to fulfil it. Track it under **Friends → You → Requests** (Book requests on Android and Fire TV).
+Enter the title and author, or search the catalogue and choose an edition. Select the format you need. For an audiobook already in the library, **Request EPUB** asks for the text. **Play audiobook** opens the existing copy. Follow the confirmation shown for that result. Track progress under **Requests** (**Book requests** on Android and Fire TV). A private owner request uses a separate list. See [Find a book and keep your place](reading-across-devices.md).
 
 The shortcut needs Companion v15.2.3 or later and an account with **Catalogue & requests** enabled by the host. Owners review listener requests in **Pagewave Admin → Requests → Review requests**. Updating does not grant anyone new permissions.
 

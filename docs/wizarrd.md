@@ -235,7 +235,7 @@ Leave **Import alerts** on for a completion or problem notice. When Pagewave is 
 
 ## EPUB discovery
 
-On Windows, Pi Companion, Android or Fire TV, open **Find a book → EPUBs** as the owner at home. Use **Find EPUB** on a catalogue result or in a Windows book’s menu to fill in the title. Shorten a long title or try the author if editions use different subtitles. Friends and remote owner connections can read permitted attachments but cannot search or manage EPUBs.
+On Windows, Companion, Android or Fire TV, open **Find a book → EPUBs** as the owner at home. Use **Find EPUB** on a catalogue result or in a Windows book’s menu to fill in the title. Shorten a long title or try the author if editions use different subtitles. Listeners with permission can search **Discover**, request a missing EPUB and read accessible copies. Linked owners away from home can save private requests. Managing a download or import requires the authorised home connection.
 
 Use the [combined Pi upgrade](reliability.md#upgrade-an-existing-pi) with the EPUB search task below. Search reads saved library matches from your enabled sources and the Pi’s cached Project Gutenberg and Standard Ebooks feeds. Some feeds cover only recent releases. Unlinked free editions have a source link. They cannot be attached automatically.
 

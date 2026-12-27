@@ -1,5 +1,7 @@
 # Pagewave guides
 
+Pagewave 26 · [Find a book and keep your place](reading-across-devices.md) · [Share a device, read together and choose by ear](shared-reading.md)
+
 [Back to Pagewave](../README.md) · [Release history](https://github.com/jetrocket1/pagewave/releases) · [Report a problem](https://github.com/jetrocket1/pagewave/issues)
 
 [Invite friends](friends.md#choose-books-and-invite-listeners) · [Share tagged books or a whole library](friends.md#library-sharing) · [Manage listener access](friends.md#manage-a-listener) · [Requests and clubs](friends.md#listen-with-friends)

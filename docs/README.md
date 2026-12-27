@@ -35,7 +35,7 @@
 | --- | --- |
 | Organise books | [Scan folders](guide.md#scan-for-new-books) · [Choose covers](guide.md#find-a-cover) · [Series and ratings](guide.md#ratings-series-and-statistics) · [Smart shelves](guide.md#smart-shelves-and-discovery) |
 | Share one PC | [Profiles](guide.md#listener-profiles) · [PINs and access](guide.md#profile-pins-and-access) · [Children and guests](guide.md#family-listening) |
-| Personalise the app | [Home](guide.md#home) · [Sidebar](guide.md#customise-the-sidebar) · [Appearance](guide.md#customise-pagewave) · [Bookcase](guide.md#my-bookcase) · [Personalisation across devices](personal.md) |
+| Personalise the app | [Home](guide.md#home) · [Sidebar](guide.md#customise-the-sidebar) · [Appearance](guide.md#customise-pagewave) · [Personalisation across devices](personal.md) |
 | Improve playback | [Speed and controls](guide.md#playback-controls) · [Chapter timing](guide.md#chapter-or-whole-book-time) · [Waveform](guide.md#waveform-and-fine-seeking) · [Narrator Studio](guide.md#narrator-studio) · [Focus mode](guide.md#listening-environments-and-focus-mode) |
 | Follow the text | [Windows EPUB reader](guide.md#read-along-with-an-epub) · [Android and Fire TV](read-along.md) · [Live captions](guide.md#live-captions) · [Name finder](guide.md#name-finder) · [Character Codex](guide.md#character-codex) |
 | Save and revisit moments | [Bookmarks](guide.md#save-a-bookmark) · [Notes and quotes](guide.md#reading-desk) · [Finish planner](guide.md#plan-a-finish) · [Reading passport](guide.md#reading-passport) · [Statistics](guide.md#reading-journey) |

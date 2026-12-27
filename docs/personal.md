@@ -32,7 +32,7 @@ Choose Clock in the Fire TV player to show the cover, time and remaining audio. 
 
 Give Home a changing daylight palette, seasonal colours, a cover tint, an illustrated landscape or your own photo. Choose evening dimming in Customise Home or Personalise.
 
-Wallpaper files stay on the PC. Connect shares supported palette choices and evening dimming with paired listeners. Use My bookcase → Style to choose your reading room. In the Windows immersive player choose Use for this series to remember a world. Individual book overrides win. On Android and Fire TV hold Ambience to remember the sound for a named series. The timer uses local time.
+Wallpaper files stay on the PC. Connect shares supported palette choices and evening dimming with paired listeners. In the Windows immersive player choose Use for this series to remember a world. Individual book overrides win. On Android and Fire TV hold Ambience to remember the sound for a named series. The timer uses local time.
 
 ## v5.8.0 · A more personal welcome
 

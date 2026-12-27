@@ -6,7 +6,7 @@ Listening, reading, personal preferences, statistics, Friends, Listen Party and 
 
 ## Daily checks
 
-1. **Listener banner** on Overview opens in **Auto**. Live streams take priority. When nobody is streaming, the banner shows the last book, cover, time and available progress for each friend with listening history. The rows stack vertically. An initial appears when artwork is unavailable. Choose **Recent** to see who listened earlier while others are playing, or **Active** to stay on live streams. Recent excludes people streaming now. The number beside Active counts each friend once, even on multiple devices. Your selection stays in place through dashboard updates. Choose **Auto** to resume automatic switching. **View activity** opens the full activity view. This owner dashboard is separate from voluntary sharing between listeners.
+1. **Listener banner** on Overview opens in **Auto**. Live streams take priority. When nobody is streaming, the banner shows the last book, cover, time and available progress for each friend with listening history. The rows stack vertically. An initial appears when artwork is unavailable. Choose **Recent** to see who listened earlier while others are playing, or **Active** to stay on live streams. Recent excludes people streaming now. The number beside Active counts each friend once, even on multiple devices. Your selection stays in place through dashboard updates. Choose **Auto** to resume automatic switching. For access controls, open **Listeners → Listener devices**. There you can review signed-in devices and sign-in history, end sessions or lock remote access. This owner dashboard is separate from voluntary sharing between listeners.
 2. **Needs attention** collects pending friend requests, Smart Inbox reviews, ready imports, download cleanup and reported issues. Open a row for details. Existing approval and verification rules still apply.
 3. **Server health** summarises the configured services. Use **Refresh** after correcting an issue. With Overview visible, the listener summary refreshes about every 20 seconds and the slower checks about every two minutes. Polling pauses in hidden tabs and open tools.
 
@@ -14,7 +14,7 @@ On a wide desktop, the listener banner spans the page above two columns for the 
 
 | Section | Common tasks |
 | --- | --- |
-| Listeners | Invite, suspend, set permissions, check sign-ins under Listening activity, link or revoke owner devices |
+| Listeners | Invite, suspend, set permissions, check sign-ins under Listener devices, link or revoke owner devices |
 | Listen Parties | See live rooms and recent sessions |
 | Requests | Review and respond to book requests |
 | Downloads | Find a book or EPUB, browse series gaps, check transfers and cleanup, see searches and imports in Approval history |

@@ -7,7 +7,6 @@ This guide covers the Windows app. To take a book with you, [pair your phone or 
 - [Install or update](#install-on-windows)
 - [Import your audiobooks](#import-your-audiobooks)
 - [Customise Pagewave](#customise-pagewave)
-- [Arrange your bookcase](#my-bookcase)
 - [Read along with an EPUB](#read-along-with-an-epub)
 - [Look up characters and their relationships](#character-codex)
 - [Search bookmarks, plan a finish or make a quote card](#reading-desk)
@@ -239,7 +238,7 @@ Open **Settings → Personalisation → Navigation**, or press **Ctrl+K** and se
 
 | Layout | Sidebar and player |
 | --- | --- |
-| Simple | Home, My Library, My bookcase and your shelves. Essential playback controls. |
+| Simple | Home, My Library and your shelves. Essential playback controls. |
 | Balanced | Adds the Reading desk, Statistics, Play queue, Favourites and a bookmark button. The default for new libraries. |
 | Power user | Direct links to library categories and the full bottom player. |
 | Original layout | Available when upgrading with a saved sidebar. Returns to the layout you had before switching. |
@@ -313,28 +312,9 @@ Select **Appearance** to fine-tune the look. **Save** keeps your choices on this
 - **Colour scheme** changes the library, playback controls, mini player and menus. The light choices are Evergreen, Coast, Blush and Honey. For a darker library, try Midnight, Orchid, Ember, Graphite or True black.
 - **Accent colour** changes buttons, links and progress bars. Choose **Auto** for the scheme’s own accent, select a swatch or use the multicoloured **+** to pick your own. Pagewave may lighten or darken it to keep text readable.
 - **Headings** switches between Classic and Modern. Your EPUB text keeps its reading font and size.
-- **Shelf view** adjusts the size of book covers in the library grid. The number of books per row depends on the window width. Clear **Show wooden shelves** to display covers on a plain background. These controls leave the layout and finish of **My bookcase** alone.
+- **Shelf view** adjusts the size of book covers in the library grid. The number of books per row depends on the window width. Clear **Show wooden shelves** to display covers on a plain background.
 
 Choose **Settings → EPUB reader → Match app** to follow the library colours. To keep pages black even when the library is light, choose **True black** in the reader settings. Changing the library scheme leaves your chosen paper alone.
-
-## My bookcase
-
-Open **My bookcase** to create a display separate from your regular shelves. The first time, Pagewave chooses up to twelve favourites and books rated at least five stars. After that, you choose what stays on display.
-
-| Control | What you can do |
-| --- | --- |
-| **Add items** | Search the library or filter to favourites. Choose a shelf, select several titles and display them as covers, spines or a mix. A book’s three-dot menu also includes **Display on bookcase**. |
-| **Decor** | Add a plant, lamp, globe, sleeping cat, mountain print, adjustable space or a framed JPEG or PNG from your PC. |
-| **Arrange** | Drag items between shelves. Select one to resize it, move it with the arrow buttons, turn a cover to its spine, or take it off display. Choose **+ Shelf** for another row. Change alignment or remove empty shelves. |
-| **Style** | Choose walnut, honey oak, ebony or birch. Adjust the overall scale, switch on warm lights or enable **Open at startup**. |
-
-Changes save automatically. In **Style** or **Arrange**, use the undo arrow or **Ctrl+Z** to reverse recent changes in the current session. Choose **Done** after arranging. Narrow windows add extra planks while keeping the order and shelf groups.
-
-Click a displayed book to open it. Taking it off the bookcase leaves it in your library.
-
-In **Style → Room**, select a scene to add a view from the window, a fireplace and sound controls. Click the fireplace to light or extinguish it. The room moves out of the way during arrangement.
-
-![Moonlit study above a walnut shelf with warm lights](images/reading-room.png)
 
 ## Read along with an EPUB
 
@@ -436,7 +416,7 @@ Choose **Save PNG** and pick a location on your PC. The 1440 × 1800 image conta
 
 **Statistics → Passport** shows all tracked years together, with one stamp per finished book per year. Select a stamp to see book details. Only books still in the library count towards finish and author awards.
 
-Unlock a golden cup for your first finish, a crescent moon for ten listening hours, a lighthouse for a seven-day streak and a compass for finishing books by five distinct authors. Place them in **My bookcase → Add items → Decor**. Resetting statistics clears progress and stamps. Decorations already placed stay on display.
+Unlock a golden cup for your first finish, a crescent moon for ten listening hours, a lighthouse for a seven-day streak and a compass for finishing books by five distinct authors. Resetting statistics clears progress and stamps.
 
 ## Smart shelves and discovery
 
@@ -552,7 +532,7 @@ Click the book cover or the title in the bottom bar to see each chapter’s **St
 
   Each book remembers its own speed across switches and restarts. For faster narration, tick **Allow up to 3×**. Queue estimates use each book’s saved speed.
 
-- **Undo seek** returns to the position before the last chapter jump, skip or progress bar change. Click the button that appears briefly, or press **Ctrl+Z** while the same book is loaded. In bookcase editing mode, Ctrl+Z still undoes a layout change.
+- **Undo seek** returns to the position before the last chapter jump, skip or progress bar change. Click the button that appears briefly, or press **Ctrl+Z** while the same book is loaded.
 - **Headset buttons** use the Windows media session. On compatible devices, play and pause work in the background. Previous and next move between chapters, while seek controls use your rewind and forward intervals. Other media apps may take over the active session.
 
 - **Play queue** lets you add, reorder, remove and start books. In **Series**, choose **Queue series** to add unfinished volumes in reading order, skipping the current book, finished titles, duplicates and DNF books. Turn off **Play next automatically** to stop between books. The queue and preference survive a restart.
@@ -757,12 +737,12 @@ Shelves, bookmarks, ratings and statistics stay on your PC. Only linked Audioboo
 | **Ctrl+J** | Search the current book’s chapters and bookmarks |
 | **Shift+← / Shift+→** | Previous or next chapter |
 | **← / →** or **Page Up / Page Down** | Turn pages in Pages mode |
-| **Ctrl+Z** | Undo a seek, or undo a bookcase change while styling or arranging |
+| **Ctrl+Z** | Undo a seek |
 | **Esc** | Close a panel, collapse the expanded player, leave the reader or exit the mini player |
 
 ## Library and playback
 
-Open **Settings**. Use the back arrow in a panel to return to Settings. You can adjust **My bookcase** and **Soundscapes** here too.
+Open **Settings**. Use the back arrow in a panel to return to Settings. You can adjust **Soundscapes** here too.
 
 ![Settings categories and True black switch](images/settings-new.png)
 
@@ -795,7 +775,7 @@ Open **Settings → Backup & relink**.
 ![Relink moved books, export a backup or restore one](images/library-tools.png)
 
 - **Relink moved books** checks a folder and its subfolders for files with matching names and durations. Review the list and untick anything you do not want to change. Use this before importing or scanning the new folder. Ambiguous, already assigned or incomplete matches are skipped. For an individual book, use **⋯ → Relink moved files**. Update your startup folders separately in **Settings → Library folders**.
-- **Export library backup** saves a private `.pagewave` file containing file references, book details, listening positions, bookmarks, ratings, reading settings for attached books, shelves and bookcase layout. It can include personal notes and paths. Keep it somewhere private. Audio, artwork, EPUB contents, login credentials and listening statistics are separate.
+- **Export library backup** saves a private `.pagewave` file containing file references, book details, listening positions, bookmarks, ratings, reading settings for attached books and shelves. It can include personal notes and paths. Keep it somewhere private. Audio, artwork, EPUB contents, login credentials and listening statistics are separate.
 - **Restore from backup** previews how many books will be updated or added. Confirm to restore your saved entries and layout. Other books remain in your library. Only open backups you trust. After a move, relink changed audio paths and reconnect online services. Pagewave saves the previous library as `before-restore.json` in its profile.
 
 ## Storage and backups
@@ -804,7 +784,7 @@ Pagewave still uses `%LOCALAPPDATA%\Bookrest` for compatibility with earlier lib
 
 | Location in the profile | Contents |
 | --- | --- |
-| `library.json` and `library.json.bak` | Current library and previous save, including positions, shelves, bookcase layout and local file paths to skip at startup |
+| `library.json` and `library.json.bak` | Current library and previous save, including positions, shelves and local file paths to skip at startup |
 | `folders.json` | Folders selected for local audio scans |
 | `Reader`, `Frames` and `Covers` | Extracted EPUB text, small local copies of framed photos and cached artwork |
 | `Waveforms` | Cached sound levels. You can delete this folder with Pagewave closed and the app will rebuild it as needed. |

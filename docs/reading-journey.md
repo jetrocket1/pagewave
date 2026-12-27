@@ -17,7 +17,7 @@ Open **Statistics** on Windows. Press **Ctrl + K** to jump to a view by name. Us
 ## Goals, rewards and sharing
 
 - **Annual goals** sets your book and hour targets. Year-end projections extrapolate your daily average since January. Series and backlog estimates use the last 28 calendar days and assume all that time goes towards the selection. They exclude DNF and completed recordings.
-- **Passport → Trophy cabinet & rewards** tracks nine additional milestones. Earn a frame, a starry player backdrop or decorations for **My bookcase → Add items → Decor**.
+- **Passport → Trophy cabinet & rewards** tracks nine additional milestones. Earn a frame, a starry player backdrop or illustrated trophies.
 - **Wrapped** creates a monthly or annual recap. **More cards** opens yearly collections including favourites, top narrators, milestones, series, personality and cover collages. Pick portrait, square or story, review the preview and save a PNG locally. Unavailable artwork uses a lettered jacket.
 - **Tracking** pauses or resets the active Windows profile. A local reset leaves the Pi's separate history alone.
 

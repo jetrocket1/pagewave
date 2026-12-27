@@ -10,17 +10,17 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v24.13.0/Pagewave-24.13.0-Setup-x64.exe">Download for Windows x64</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v24.14.0/Pagewave-24.14.0-Setup-x64.exe">Download for Windows x64</a></strong>
   &nbsp; · &nbsp;
-  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v24.13.0/Pagewave-24.13.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
+  <strong><a href="https://github.com/jetrocket1/pagewave/releases/download/v24.14.0/Pagewave-24.14.0-Android.apk">Download for Android &amp; Fire TV</a></strong>
   &nbsp; · &nbsp;
-  <a href="https://github.com/jetrocket1/pagewave/releases/download/v24.13.0/Pagewave-24.13.0-Pi.tar.gz">Companion for Linux</a>
+  <a href="https://github.com/jetrocket1/pagewave/releases/download/v24.14.0/Pagewave-24.14.0-Pi.tar.gz">Companion for Linux</a>
   &nbsp; · &nbsp;
   <a href="https://github.com/jetrocket1/pagewave/releases">Release notes &amp; checksums</a>
 </p>
 
 <p align="center">
-  <a href="docs/guide.md#my-bookcase"><img src="docs/images/bookcase.png" width="71%" alt="Windows bookcase with walnut shelves, favourite books, a reading lamp and a sleeping cat"></a>
+  <a href="docs/guide.md"><img src="docs/images/library.png" width="71%" alt="Pagewave library on Windows"></a>
   <a href="docs/firetv.md#install-on-a-phone"><img src="docs/images/android-player.png" width="26.6%" alt="Android player showing Winter at the Glasshouse with a chapter timer and download button"></a>
 </p>
 
@@ -45,7 +45,7 @@
 
 **Fire TV** · Install the same APK on an Android-based Fire TV running Fire OS 6 or later. Use the remote to browse, skip chapters and set a sleep timer. For Vega OS or a TV without Android, try the [browser player](docs/connect.md#pair-your-phone-or-tv) on your home network. [Fire TV installation](docs/firetv.md#fire-tv).
 
-Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v24.13.0) over the existing app to keep your downloads.
+Already installed? On Windows, open **Settings → Pagewave → Updates → Check now**. On Android, install the [latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v24.14.0) over the existing app to keep your downloads.
 
 ## Find a missing book
 
@@ -59,7 +59,7 @@ This optional workflow needs a configured Wizarrd server. Search and approval re
 
 ## What’s new in Pagewave
 
-**[v24.13.0 · Discover](docs/discover.md)** · Choose an edition, check recordings and return to the same results. Admin now lists each listener in a full-width row.
+**[v24.14.0 · Discover and Admin](docs/pagewave-admin.md)** · Search directly in Discover, browse distinct recommendations and see live and recent listening together on Overview. Manage sessions under **Listeners → Listener devices**.
 
 **[v24.12.0 · Listen Party 2.0](docs/friends.md#listen-party)** · Start together after a short countdown, see how everyone’s connection is doing and choose whether to pause the room when someone buffers.
 
@@ -472,10 +472,9 @@ Returning after a break? **Previously in this book** brings back short extracts 
 
 ## Make the library yours
 
-| A room for your favourites | A year of listening |
-| --- | --- |
-| [![Moonlit study with a window, sleeping cat and lamp](docs/images/reading-room.png)](docs/guide.md#my-bookcase) | [![Reading journey with goals, monthly listening and finished books](docs/images/stats.png)](docs/guide.md#reading-journey) |
-| Arrange covers and spines, change the wood and lighting or choose a [reading room](docs/guide.md#my-bookcase). Save a sixth star for an exceptional book. | Set annual goals, explore your listening calendar and earn [passport stamps](docs/guide.md#reading-passport) that unlock bookcase decorations. |
+[![Reading journey with goals, monthly listening and finished books](docs/images/stats.png)](docs/guide.md#reading-journey)
+
+Set annual goals, explore your listening calendar and earn [passport stamps](docs/guide.md#reading-passport).
 
 - **Choosing your next book?** Stack a series in reading order, spot missing volumes or let [Mystery pick](docs/guide.md#smart-shelves-and-discovery) choose from your collection.
 - **Finishing by the weekend?** [Plan a finish](docs/guide.md#plan-a-finish) calculates how much to listen to each day at your speed.

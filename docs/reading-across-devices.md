@@ -4,7 +4,7 @@ These instructions cover Pagewave 26. Older clients can still read the library a
 
 ## One title, two formats
 
-In **Discover**, search for the title or author. If your library has the audiobook and you can request ebooks, the same result offers **Play audiobook** and **Request EPUB**. With a private owner profile, the corresponding action saves the missing format privately. A book with two available formats has separate controls for listening and reading.
+From **Home → Find a book**, search for the title or author. With [shared audiobook requests](discover.md#shared-audiobook-requests), choose **Add to library** and follow all five stages under **My requests**. If your library has the audiobook and you can request ebooks, the same result offers **Play audiobook** and **Request EPUB**. With a private owner profile, the corresponding action saves the missing format privately. A book with two available formats has separate controls for listening and reading.
 
 | What you see | What to do |
 | --- | --- |

@@ -364,11 +364,9 @@ On Companion, open **Library** to search by title, series, author or narrator. T
 
 ## Request a book from Home
 
-On Companion, sign in to Pagewave Server with your friend account and open **Home → Discover**. Choose **Request an audiobook or ebook** if reading is enabled, or **Request an audiobook** otherwise. You can also open `/discover#request` directly. Owners can [save private requests](discover.md#private-owner-requests) from a linked phone. On Android or Fire TV, open Discover from Home.
+Open **Home → Find a book** in Companion, Windows, Android or Fire TV. Search by title or author, check the edition and choose **Add to library**. When the host enables automated audiobooks, hosts and eligible listeners use the same button. A matching request can be joined. **My requests** shows the progress of each stage. [See shared requests and host settings](discover.md#shared-audiobook-requests).
 
-Enter the title and author, or search the catalogue and choose an edition. Select the format you need. For an audiobook already in the library, **Request EPUB** asks for the text. **Play audiobook** opens the existing copy. Follow the confirmation shown for that result. Track progress under **Requests** (**Book requests** on Android and Fire TV). A private owner request uses a separate list. See [Find a book and keep your place](reading-across-devices.md).
-
-The shortcut needs Companion v15.2.3 or later and an account with **Catalogue & requests** enabled by the host. Owners review listener requests in **Pagewave Admin → Requests → Review requests**. Updating does not grant anyone new permissions.
+For an audiobook you already have, **Play audiobook** opens the existing copy and **Request EPUB** asks for the text if available to your account. Choose **Request an audiobook or ebook** to enter a title manually. Owners can also [save private reminders](discover.md#private-owner-requests). Choosing a shared audiobook leaves your offline downloads alone.
 
 ## Fulfilling a request
 

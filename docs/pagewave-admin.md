@@ -16,7 +16,7 @@ On a wide desktop, the listener banner spans the page above two columns for the 
 | --- | --- |
 | Listeners | Invite, suspend, set permissions, check sign-ins under Listener devices, link or revoke owner devices |
 | Listen Parties | See live rooms and recent sessions |
-| Requests | Review requests from listeners, or open My book requests for your own private audiobook and EPUB list |
+| Requests | Review shared requests, set automatic approval or open your own requests |
 | Downloads | Find a book or EPUB, browse series gaps, check transfers and cleanup, see searches and imports in Approval history |
 | Smart Inbox | Open Review Smart Inbox for audio and EPUBs, or Comic imports for comics and manga |
 | Library | Inspect possible duplicates by title and author, correct titles, manage series, genre tags, podcasts and comics |
@@ -29,7 +29,9 @@ The menu groups sections under **People**, **Content** and **Server**. Escape cl
 
 **Needs attention** combines Smart Inbox items into one row. If a queue is too large to display in full, open the row to check the remaining items. **Download cleanup** remains available under Downloads.
 
-**Requests → My book requests** opens your [private request list](discover.md#private-owner-requests). Save a title from a linked phone and review the download at home. On an approved manual request from a listener, choose **Find a book** to open Discover with the title filled in.
+**Requests → Review requests** controls [automatic approval](discover.md#host-setup). Choose **Audiobooks** for eligible new audiobook requests. Follow the five stages on each card, check a held transfer before retrying and verify the library link before marking a manual import available.
+
+**Requests → My book requests** opens your own queue. When sharing is enabled, **Private list** keeps reminders separate. **Downloads → Find a book** opens the catalogue. On an approved manual request, **Find a book** fills in the title for you.
 
 In **Library → Book details**, search by title, author or series across the full shelf. The first 40 matches appear immediately. Choose **Show more books** for the next 40. **Possible duplicates** matches the same title and author after ignoring case and extra spaces.
 

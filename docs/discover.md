@@ -2,24 +2,47 @@
 
 The apps are public. Each server is invite-only. Downloading Pagewave grants no access to a host, library, catalogue or request queue. Update Companion first to enable these features. Existing accounts keep their request settings.
 
+## Shared audiobook requests
+
+Update Companion first, then Windows, Android and Fire TV. In a browser, reload the page. Sign in to the same Pagewave server on each device. A home owner using Audiobookshelf directly needs to link Companion first.
+
+1. From **Home → Find a book**, enter a title or author. Search the catalogue, then check the author, narrator, language and edition.
+2. Choose **Add to library** once. With automatic audiobook approval enabled, this submits the request immediately. Choose **Join request** if someone already asked for that edition. Existing library copies open directly.
+3. Open **My requests** to follow the book. The server keeps working after you close the screen. Reopen it on another device to see the same request.
+4. When the book is ready, open it from your request. The server keeps one shared copy. Choose an offline download separately on a device that allows it.
+
+| Stage | What is happening |
+| --- | --- |
+| Approval | Pagewave checks request permissions, the rolling allowance and the host’s rules. |
+| Search | Pagewave matches the edition and checks the recording. A scheduled retry keeps your place. |
+| Download | The bar shows the percentage reported by the download service when available. An animated bar means the amount is unknown. |
+| Import | The server verifies the recording and waits for the library to index it. |
+| Ready | The file is in the library and your account can open it. |
+
+**Needs review** means the host needs to check the match or transfer. Keep the original request. **Check library access** means the file could not be opened with your permissions. A completed transfer alone cannot unlock a title. If the connection drops, leave the screen open for a retry or reopen **My requests**.
+
+### Host setup
+
+In home **Pagewave Admin → Requests → Review requests**, set **Automatic approval** to **Audiobooks**. This applies to eligible new audiobook requests, including your own. Each listener still needs **Catalogue & requests** and a remaining allowance. Limited accounts, special instructions and uncertain matches can require review. Existing pending requests and private reminders stay as they are. **Individual rules** restores per-listener approval rules. **Audiobooks and free EPUBs** also permits eligible free EPUB imports. Enable only the formats and sources you are authorised to use.
+
 ## Private owner requests
 
-With Friends enabled, sign in to Pagewave at home or use a linked owner device. In the browser, open **Home → Discover → Request a book**. For a phone shortcut, bookmark `/discover#request` on your Pagewave Friends address. You can also start in **Pagewave Admin → Requests → My book requests** at home.
+With Friends enabled, sign in to Pagewave at home or use a linked owner device. In the browser, open **Friends → More → Private list** when sharing is enabled. Otherwise use **Requests**. For a phone shortcut, bookmark `/discover#request` on your Pagewave Friends address. You can also start in **Pagewave Admin → Requests → My book requests** at home.
 
 1. Enter a title and author. Choose **Audiobook**, **Ebook (EPUB)** or **Both formats**. Select **Save request**. Both formats creates two entries. Saving the same title, author and format again reuses the entry. The list holds 100 items.
 2. At home, open **My book requests**. **Find audiobook** fills in the title. Run the search, check the author, narrator and edition, then approve a recording you are entitled to download. For **Find EPUB**, check the source, language and edition. Review the EPUB before importing. Some standalone editions open at the source.
 3. Use **Refresh list** for a new snapshot. Home Companion shows matching individual audiobook transfers by title and author. Check **Transfers & imports** for full details. For EPUB progress and import, reopen **Find EPUB**. **In your library** means the title, author and format match a visible library item. Confirm the edition if there are multiple versions.
 4. **Remove** clears the saved entry. It leaves active transfers and files alone.
 
-The owner list is separate from listener requests and votes. Saving on a linked device never authorises downloads or opens the home administration tools. Requests remain on the server across sign-ins. The browser shortcut uses the existing Pagewave connection and requires the updated Companion.
+The owner list is separate from listener requests and votes. Saving a private reminder on a linked device never authorises downloads or opens the home administration tools. Requests remain on the server across sign-ins. The browser shortcut uses the existing Pagewave connection and requires the updated Companion.
 
 ## For a listener
 
 See [Find a book and keep your place](reading-across-devices.md) for the format buttons in Pagewave 26, request stages, private watchlist and Smart Inbox review.
 
 1. Accept your host's private invite, set your password and connect to their Pagewave Server. Use your own account on each device.
-2. Open **Discover** from Home or Friends, or visit `/discover` on the host's HTTPS Friends address. Browse books available to your account, follow authors and series, or save an idea to your wishlist. Recommendations use your own ratings, listening history, genres, authors and series. Only books you can access are considered. Popular titles reflect activity in this library.
-3. If your host enabled requests, search by title or author, or enter both manually. Catalogue search sends your query through the host's configured search service. Choose **Listen** or **Read** if the edition is available. For an eligible title, **Add to library** starts a checked request for one shared server copy. Confirm the format. If another listener already asked, join their request. A request can still need host review.
+2. Open **Find a book** from Home or **Discover** from Friends, or visit `/discover` on the host's HTTPS Friends address. Browse books available to your account, follow authors and series, or save an idea to your wishlist. Recommendations use your own ratings, listening history, genres, authors and series. Only books you can access are considered. Popular titles reflect activity in this library.
+3. If your host enabled requests, search by title or author, or enter both manually. Catalogue search sends your query through the host's configured search service. Choose **Listen** or **Read** if the edition is available. For an eligible title, **Add to library** starts a checked request for one shared server copy. Check the format before choosing it. If another listener already asked, join their request. A request can still need host review.
 4. Choose **Audiobook**, **EPUB** or **Both** when reading is enabled. Both creates two independently tracked requests and uses two slots. Add a preferred narrator or edition notes as needed. Notes go to the host for manual review.
 5. Check **My requests** or vote for an existing title. Other eligible listeners can see a title, author, format, preferred narrator and vote count on the ballot. Your identity stays off the ballot. Requests with private edition notes stay off it too.
 6. Withdraw your vote while pending. Other votes remain. Withdrawal does not refund the rolling 24-hour allowance. When the host links an available copy, open it from the request if your access allows it.

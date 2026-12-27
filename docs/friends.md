@@ -1,5 +1,7 @@
 # Pagewave Friends
 
+[Listen together](listen-together.md) covers recurring listening groups, shared bookmarks, planned breaks, catch-up playback and chapter discussions.
+
 Hosts can enable [podcast streaming](podcasts.md#share-with-friends) and [set it up to work while signed out](podcasts.md#stream-while-the-owner-is-signed-out). Open **Library → Podcasts** for downloaded episodes. Only the owner can manage shows and downloads.
 
 Invite a few people to listen to titles you have permission to share. Windows, Android and Fire TV stream the shared library directly in their native players. The Friends website handles invitations, requests, shared shelves, social activity and clubs. Safari can add it to the iPhone Home Screen. A listener uses the same individual Audiobookshelf account across browsers. Your PC can stay off.
@@ -128,7 +130,7 @@ Open **Settings → Manage friends → Listeners**. Existing accounts start with
 
 ### Listen with friends
 
-Open **Friends** from a shared account. On Companion and Windows use **Discover**, **Shelves** or **Requests**. **More** holds profile, inbox and group features. The menu adapts to your permissions. On Android and Fire TV use Back to return to the previous menu. **Discover** brings together shared collections, recent additions, recommendations, series, samples and a surprise pick. Choose books for your own queue, wish list or shelves. Set your avatar and playback preferences under **More → Profile** or **Listening profile** on Android and Fire TV. The host sees your device, current title and progress during playback and can see recent progress for up to 15 minutes afterwards. The host also keeps the last title, position and play time until you stream a different book. This is separate from opting in to share with other friends. Popularity contributions are optional and a title needs at least two contributors to appear.
+Open **Friends** from a shared account. On Companion and Windows use **Discover**, **Shelves** or **Requests**. Use **You** for your inbox and profile, then **More** for group features. The menu adapts to your permissions. On Android and Fire TV use Back to return to the previous menu. **Discover** brings together shared collections, recent additions, recommendations, series, samples and a surprise pick. Choose books for your own queue, wish list or shelves. Set your avatar and playback preferences under **Edit profile**. The host sees your device, current title and progress during playback and can see recent progress for up to 15 minutes afterwards. The host also keeps the last title, position and play time until you stream a different book. This is separate from opting in to share with other friends. Popularity contributions are optional and a title needs at least two contributors to appear.
 
 Use **Requests** to suggest a book or vote for an existing suggestion. Matching open requests for the same title and author are combined. Other eligible listeners can see new requested titles and vote totals without seeing who voted. The host updates the status manually. A request or vote never starts a download or import. Open **Inbox** for announcements and updates in the app. Club activity and challenges depend on the account's social settings.
 
@@ -280,7 +282,7 @@ Before travelling, open Downloads online. Windows checks the track files. Androi
 
 ## Listen Party
 
-Use **v24.8.1** on Windows, Android and Fire TV for the new book picker. Companion has it from **v24.8.0**. Everyone signs in to the same Pagewave server with their own account. Friends need **Clubs & sharing** and access to the same shared recording. An invite code alone cannot grant book access.
+Use **v25.0.0** on Companion, Windows, Android and Fire TV for [listening groups and room controls](listen-together.md). Everyone signs in to the same Pagewave server with their own account. Friends need **Clubs & sharing** and access to the same shared recording. An invite code alone cannot grant book access.
 
 | Device | Open Listen Party |
 | --- | --- |
@@ -292,8 +294,8 @@ Linked owners can also use **My server**. On Android or Fire TV close the regula
 
 1. Select **Choose another audiobook** to browse recent listens or search by title, author, series or volume. Use the arrow keys or TV remote to select a cover. **Back** keeps your previous choice. In v24.9.0, use **Choose starting chapter** to select the beginning or a chapter before you choose **Create party**. By default, the host starts at their saved position or at the beginning of a finished book. Choosing a chapter affects only this room. To avoid spoilers, check the time before pressing Play.
 2. Choose **Invite** in Companion or **Invite friends** in the other apps and select an eligible listener. On Android and Fire TV, select **Ready to listen** first. Any host can invite friends and the server owner. Only people who can play the recording may join.
-3. Open Pagewave on the same server. In the invitation, choose **Join** or **Decline**. You have up to ten minutes while the party is open. Invitations appear inside the app. For a private fallback, share the 12-character room code with a listener you trust. They can enter it in **Listen Party**. Choose **Ready to listen** if prompted.
-4. The host controls play, pause, jumps and speed. Each person uses their own volume. Reactions appear briefly to the room. If a browser blocks playback, tap **Enable audio**. If you fall behind, use **Catch up**.
+3. Open Pagewave on the same server. In the invitation, choose **Join** or **Decline**. You have up to ten minutes while the party is open. For a one-off party, a trusted listener can enter the 12-character room code in **Listen Party**. For a named group, use a direct invitation to add a new member. Choose **Ready to listen** if prompted.
+4. The host controls play, pause, jumps and speed. Each person uses their own volume. Reactions appear briefly to the room. If a browser blocks playback, tap **Enable audio**. If you fall behind, you can [rejoin live or catch up gradually](listen-together.md#rejoin-after-stepping-away).
 5. Choose **Leave** or **End party**. Keep your original place or explicitly **Save party position**. Closing the app without saving leaves your personal place alone. Bookmarks stay personal.
 
 **Companion** uses the audiobook cover, chapter picker, progress bar and playback buttons you already know. Use **Minimise** or swipe down on the cover to browse. Tap the mini-player to return. Tap the avatars to see everyone in the room or **•••** for reactions. On mobile Companion, use your device’s volume buttons. Desktop browsers have a separate volume slider and mute button.
@@ -314,7 +316,7 @@ Leave the app open in the background. iOS can suspend a web app, especially afte
 
 A ready device that reports going into the background has up to 30 minutes between check-ins. An unexpected foreground host disconnect pauses the room after about 12 seconds. Rejoin with the same code within 90 seconds in that case. Choose **End party** before closing the app to free your account immediately. Rooms support 12 accounts, one device per account, for up to 12 hours. Restarting Companion ends rooms.
 
-**Party privacy.** The server owner can see the title, host, participants and times while the room is open. Once playback starts, those details stay in the private Admin tracker for 30 days after the party. Hosts can see eligible listeners’ display names and avatars when choosing whom to invite. Participants see each other’s profiles, readiness and brief reactions. Room codes, tickets and reactions stay out of the tracker. Party streams count toward device and stream limits, stay out of personal activity and do not appear in **Listening now**.
+**Party privacy.** The server owner sees the title, host, participants and times. Once playback starts, those details stay in the private Admin tracker for 30 days after the party. Hosts see eligible listeners’ display names and avatars when choosing whom to invite. Participants see profiles, readiness, reported playback status, reactions, pause requests and votes to continue. Room codes, tickets, reactions and discussions stay out of the tracker. Party streams count toward device and stream limits and do not appear in **Listening now**. Named groups keep a shared bookmark and session summaries. [Personal party recaps](reading-journey.md) are opt-in.
 
 On Windows, the party uses the usual audiobook player at the bottom of the window. Select the avatars on the party strip to see who has joined. Mute and volume affect only your device. The host can choose a chapter, jump forward or back, scrub the timeline or change speed. Each guest can pause locally and rejoin the live position.
 
@@ -362,17 +364,17 @@ On Companion, open **Library** to search by title, series, author or narrator. T
 
 ## Request a book from Home
 
-Sign in to Pagewave Server with your friend account and open **Home → Request a book**. On iPhone, look below the featured book. On Windows, look beside Book details or at the top of Home. On Android, look beside your greeting. On Fire TV, use the remote to move across from Find a listen.
+On Companion, sign in to Pagewave Server with your friend account and open **Home → Discover**. Choose **Request an audiobook or ebook** if reading is enabled, or **Request an audiobook** otherwise. You can also open `/discover#request` directly. Owners can [save private requests](discover.md#private-owner-requests) from a linked phone. On Android or Fire TV, open Discover from Home.
 
-Enter the title and author, or search the external catalogue to choose an edition. On Windows and Companion, select **Send request**. On Android and Fire TV, confirming the author or choosing a catalogue result labelled **Request** sends the request. The host decides whether to fulfil it. Track it under **Friends → Requests** (Book requests on Android and Fire TV).
+Enter the title and author, or search the external catalogue to choose an edition. On Windows and Companion, select **Send request**. On Android and Fire TV, confirming the author or choosing a catalogue result labelled **Request** sends the request. The host decides whether to fulfil it. Track it under **Friends → You → Requests** (Book requests on Android and Fire TV).
 
-The shortcut needs Companion v15.2.3 or later and an account with **Catalogue & requests** enabled by the host. Owners review requests in Manage friends. Updating does not grant anyone new permissions.
+The shortcut needs Companion v15.2.3 or later and an account with **Catalogue & requests** enabled by the host. Owners review listener requests in **Pagewave Admin → Requests → Review requests**. Updating does not grant anyone new permissions.
 
 ## Fulfilling a request
 
 Hosts with Wizarrd should install the [combined v14.6.0 Pi update](reliability.md#upgrade-an-existing-pi) first. Sign in to home Companion with the owner account. In tagged mode that account needs permission to edit book tags in Audiobookshelf. Existing requests stay manual until you choose an action.
 
-1. Tap the **bell** in home Companion or open **Manage friends → Requests**. Windows owners with a connected home Companion account can open a request from the notification centre. This opens the private home page, which may ask you to sign in.
+1. Tap the **bell** in home Companion or open **Pagewave Admin → Requests → Review requests**. Windows owners with a connected home Companion account can open a request from the notification centre. This opens the private home page, which may ask you to sign in.
 2. Choose **Approve & fulfil** only for recordings you can download and share. Torrents can upload while downloading. Confirm once for this request. The Pi searches the catalogue and your enabled recording sources. A single exact title and author match must have narrator and runtime information. The recording must have narrator evidence, a strong score of at least 85, a seeder and no edition warnings.
 3. The Pi tracks that transfer, verifies the recording before import and waits for Audiobookshelf to index it. It checks the edition and requester’s permissions. Tagged mode adds **Pagewave Friends** alongside existing tags. Whole-library mode checks that the import landed in the selected library and leaves tags alone. This makes the book available to **all eligible friends**. Each listener’s restrictions still apply.
 4. Requesters and voters with access can open the **bell → Inbox** in Companion to listen. These are in-app alerts. Keep the app open or return to it to check for updates.

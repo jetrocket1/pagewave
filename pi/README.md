@@ -1,8 +1,14 @@
 # Pagewave Companion for Linux servers
 
-**[Pagewave Offline in v24.8.0](#pagewave-offline)** · Offer offline audiobooks, episodes, EPUBs, comics and manga on personal devices.
+## Listening groups and statistics in v25.0.0
 
-**DarkPeers seeding and Admin improvements** · Open [Media health](https://github.com/jetrocket1/pagewave/blob/v24.8.0/docs/pagewave-admin.md#media-health) in Pagewave Admin. The optional Linux video collector is under `media-health/` in this archive. Companion does not install or start it automatically.
+Download `Pagewave-25.0.0-Pi.tar.gz` and its matching checksum. Follow the [install steps](#install) below. Back up the existing Companion data and configuration first. Verify the checksum, extract into a fresh directory and use the existing install procedure for your server. The installer restarts Companion, so finish active parties before upgrading. Update the players afterwards.
+
+The server creates the additional tables as needed. Members use **Listen Party → My listening groups** for a persistent group and **Statistics → Privacy** to opt into detailed playback, private recaps, mutual comparisons or monthly leaderboards. Group membership gives no additional access to recordings. The host enables discussion for each live room. Messages, polls and short voice notes expire with the room.
+
+**[Pagewave Offline in v25.0.0](#pagewave-offline)** · Offer offline audiobooks, episodes, EPUBs, comics and manga on personal devices.
+
+**DarkPeers seeding and Admin improvements** · Open [Media health](https://github.com/jetrocket1/pagewave/blob/v25.0.0/docs/pagewave-admin.md#media-health) in Pagewave Admin. The optional Linux video collector is under `media-health/` in this archive. Companion does not install or start it automatically.
 
 For [Smart Inbox](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/wizarrd.md#smart-inbox), search recovery, System health and approval history on an existing supported Wizarrd setup, use the [combined server upgrade](https://github.com/jetrocket1/pagewave/blob/v15.2.2/docs/reliability.md#upgrade-an-existing-pi). It includes Companion v15.2.2. Install the Companion update below afterwards for [book requests from Home](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/friends.md#request-a-book-from-home).
 
@@ -59,9 +65,19 @@ Open **Settings → Pagewave Admin** on the home network, or visit `http://LAN-I
 
 Start with **Needs attention** on Overview. Open **Listeners** for accounts, devices and activity. **Requests** handles approvals. **Downloads** contains Find a book, Missing books, transfers and cleanup. **Smart Inbox** contains file and comic reviews. Use **Library** to edit tags, check series and manage shows and volumes. Open **Processing** for narration matching, **Services** for connection checks and **System** for Server Manager.
 
+Use **Listeners → Listener devices** for sign-ins and **Downloads → Approval history** for search and import decisions. Open **Services → Diagnostics** for service and library warnings. **Library → Book details** searches the full shelf and shows matches in groups of 40. **Refresh** checks the current section immediately.
+
+### Request an ebook or audiobook
+
+On an installation with Friends enabled, open **Discover → Request a book** as the owner, or bookmark `/discover#request` on your linked phone. Enter the title and author, choose **Audiobook**, **Ebook (EPUB)** or **Both formats**, then **Save request**. The list is private to the owner account. No sharing or download starts when you save.
+
+At home, open **Pagewave Admin → Requests → My book requests**. Choose **Find audiobook** or **Find EPUB**, check the edition and confirm the download if available. **Transfers & imports** opens the audiobook queue. Use the EPUB search to check downloads and preview an import. Free editions without a matching audiobook may provide a source link only. Approve only material you have permission to download.
+
 Windows, Android and Fire TV offer a **Pagewave Admin** shortcut in Settings for a connected home owner. Allow Companion access on the trusted network first. Use the address shown on a TV in your phone or computer browser. Sign in separately if prompted.
 
 ## Search health
+
+Pagewave 25 ships a faster EPUB catalogue index for both Companion and the optional Wizarrd integration. Companion uses its copy on restart. On a server with the existing Pagewave search integration for Wizarrd 0.15.31, the search module inside Wizarrd is a separate update. Check the host path mounted at `/app/abw/pagewave_epubs.py`. Wait for idle searches and imports. Back up the module and its data, stop only Wizarrd and replace the mounted file with `wizarrd/pagewave_epubs.py` from the verified archive. Preserve ownership and permissions. Restart Wizarrd and verify a search before approving a transfer. If the check fails, stop Wizarrd and restore the previous module. Leave the separate feed collection job unchanged.
 
 If you run a supported Pagewave Wizarrd integration with Companion 12.2 through 13.3.0, use the [combined server update](https://github.com/jetrocket1/pagewave/blob/main/docs/reliability.md#upgrade-an-existing-pi) first. It updates the search service and Companion together. On your home network, open **Pagewave Admin → Downloads → Find a book → EPUBs** as the owner. See the [EPUB setup and review guide](https://github.com/jetrocket1/pagewave/blob/main/docs/wizarrd.md#epub-discovery). The standalone archive updates only Companion.
 
@@ -75,7 +91,7 @@ Companion 8 adds **Statistics** on Home for the account authorised by the Missin
 
 ## Listener dashboard
 
-On the home network, sign in as the owner and open **Pagewave Admin → Listeners → Listening activity**. Listening activity comes from Pagewave Friends streams. Open **Signed-in devices** to sign out an individual session. See the [Friends guide](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/friends.md) for the 15-minute recent activity window. For independent connection recovery on a managed Jackett route, use the combined server upgrade linked above.
+On the home network, sign in as the owner and open **Pagewave Admin → Listeners → Listener devices**. The Overview banner shows listening activity from Pagewave Friends streams. Open **Signed-in devices** to sign out an individual session. See the [Friends guide](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/friends.md) for the 15-minute recent activity window. For independent connection recovery on a managed Jackett route, use the combined server upgrade linked above.
 
 ## Completion and In progress
 
@@ -107,7 +123,7 @@ The worker still waits two minutes for a stable copy. It takes one item at a tim
 
 ## Comics and manga
 
-For an existing comics shelf, install Companion v24.8.0 when idle. The comic scanner runs in Companion. See [automatic comic matching](https://github.com/jetrocket1/pagewave/blob/v19.5.0/docs/guide.md#automatic-comic-matching). Keep reading copies outside shared folders. The shelf is private until you choose **Comics > Inbox > Share with friends** at home. This shares every published volume, including mature material, with all active friends.
+For an existing comics shelf, install Companion v25.0.0 when idle. The comic scanner runs in Companion. See [automatic comic matching](https://github.com/jetrocket1/pagewave/blob/v19.5.0/docs/guide.md#automatic-comic-matching). Keep reading copies outside shared folders. The shelf is private until you choose **Comics > Inbox > Share with friends** at home. This shares every published volume, including mature material, with all active friends.
 
 Local checks are automatic. To allow public title and number lookups via Apple Books and Open Library, run the following as the Companion service user after setting up comics storage. Write `disabled` instead of `enabled` to turn off external matching. The next new file uses the new setting.
 
@@ -125,12 +141,12 @@ Version 10 keeps up to seven daily snapshots of Pagewave listening history, rati
 
 Use a Linux server with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-24.8.0-Pi.tar.gz** archive and its **.sha256** file from the [server release](https://github.com/jetrocket1/pagewave/releases/tag/v24.8.0) and put them in a fresh directory on the server.
+1. Get the **Pagewave-25.0.0-Pi.tar.gz** archive and its **.sha256** file from the [server release](https://github.com/jetrocket1/pagewave/releases/tag/v25.0.0) and put them in a fresh directory on the server.
 2. In that directory run these commands as your normal user. Replace the example IP with the server's home network address.
 
 ```sh
-sha256sum -c Pagewave-24.8.0-Pi.tar.gz.sha256
-tar -xzf Pagewave-24.8.0-Pi.tar.gz
+sha256sum -c Pagewave-25.0.0-Pi.tar.gz.sha256
+tar -xzf Pagewave-25.0.0-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
@@ -150,7 +166,7 @@ Save an audiobook on a personal device before a trip. Open **Downloads** and che
 
 - **All playable books** · At home, open **Pagewave Admin → Listeners → Manage listeners → Allow all playable audiobooks**. Confirm only if you can let every current and future active friend keep the recordings. New audiobooks qualify as soon as they become playable. Each friend still chooses what to save. Their library filters, account limits and sign-in requirements stay in effect. This switch does not enable podcast downloads, EPUB exports or separate file exports.
 - **Individual approvals** · This is the default. To switch back, select **Use individual approvals**. Previous selections are preserved. Under **Automation & offline copies**, select individual titles only if you also want to allow separate browser file exports, including attached text when reading is enabled. Changing permissions cannot recall saved files.
-- **Updating** · Install Companion v24.8.0. Install the v24.8.0 Windows and Android or Fire TV updates for offline reading and episodes. Refresh the library and reopen the book after a permission change.
+- **Updating** · Install Companion v25.0.0. Install the v25.0.0 Windows and Android or Fire TV updates for offline reading and episodes. Refresh the library and reopen the book after a permission change.
 - **Companion** · Use your HTTPS Friends address and **Keep me signed in**. Owners can use a linked personal browser. Open a book, choose **••• → Download for offline listening**, then **Download**. Keep this screen open until the button changes to **Listen**. Find saved books under **Home → Downloads** or reopen the same Home Screen app offline. Safari and the Home Screen app can have separate storage.
 - **Windows** · Open an eligible book and select **Download**. Use **Settings → Library & files → Offline downloads** to listen, change the space limit or remove a copy.
 - **Android and Fire TV** · Choose **Download** in the player, review the device settings and confirm. Open **Downloads** on the same saved connection. Return to the online library and refresh to sync.
@@ -218,7 +234,7 @@ The outer times show your position and the length of the book. The centre estima
 
 ## Update an existing server
 
-Pause playback and wait for the save indicator. Use the same server user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **24.8.0**. The Windows and Android installers are separate.
+Pause playback and wait for the save indicator. Use the same server user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **25.0.0**. The Windows and Android installers are separate.
 
 ## Open on iPhone
 

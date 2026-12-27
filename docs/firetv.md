@@ -1,6 +1,6 @@
 # Pagewave for Android phones and Fire TV
 
-In v8.0.0 open **Statistics** on Home or in the Fire TV navigation bar. Use **This device** for Passport and Wrapped. When signed directly into an authorised Audiobookshelf account, you can connect to the server for [shared statistics](reading-journey.md#share-listening-time-on-your-home-network). Use **Settings** to manage your account or disconnect.
+Open **Statistics** on Home or in the Fire TV navigation bar. With a supported Pagewave account, see [My statistics](reading-journey.md#my-statistics-on-the-server) for private recaps, chapter coverage and sharing choices. For a local profile, Statistics opens the device report. Connected accounts can reach the local report through **My passport** in Settings.
 
 Choose **Search series** in Missing books or Find a book. On Fire TV use the centre button to choose a recording, then move down to **Review** to check the selection and combined size. [Series and download guide](wizarrd.md#search-a-whole-series)
 
@@ -29,7 +29,7 @@ When signed in directly to Audiobookshelf, select a completed book and choose **
 
 **Downloads** opens your offline books when signed in directly. You can also choose **Open downloads** on the welcome screen.
 
-**Settings** brings together **Personalise**, **My passport**, **Refresh library** and **Disconnect**. If your PC shares several profiles, choose **Switch profile** here.
+Use **Settings** to personalise this device or disconnect. To switch between shared profiles, choose the profile control on Home or select your name on the shelf. **Switch profile** appears in Settings when the current screen has no profile control. Look for **Refresh library** on the shelf or in Settings.
 
 ## Read along with an EPUB
 
@@ -50,7 +50,7 @@ Version 5.7.1 moves existing PC pairings into encrypted device storage on launch
 
 Install the latest Windows and Android builds. [Choose listeners on Windows](connect.md#choose-listeners) before pairing. Existing authorised profiles keep their access. To add or remove listeners for a device, forget the device on Windows and issue a new code.
 
-With multiple listeners, **Who’s listening?** shows the profiles shared with this device. Tap a portrait on a phone or use the remote’s arrows and centre button on a TV. To switch later, select your portrait on a phone or **Settings → Switch profile** on Fire TV. The check mark identifies the active listener. Back returns to that listener’s shelf. A single listener opens directly.
+With multiple listeners, **Who’s listening?** shows the profiles shared with this device. Tap a portrait on a phone or use the remote’s arrows and centre button on a TV. To switch later, choose **Switch profile** on Home or select your name on the shelf. The check mark identifies the active listener. Back returns to that listener’s shelf. A single listener opens directly.
 
 Choose illustrations or upload a photo on Windows. Reopen the Android app to see changes. On older PCs, the app uses a default illustration. Connect shares a cropped photo thumbnail with authorised apps over unencrypted local HTTP. Use a built-in illustration if you prefer to keep personal photos off the network. Direct Jellyfin and Audiobookshelf sign-ins still use the server account.
 
@@ -58,7 +58,7 @@ When you open Downloads from a connected listener’s shelf, the phone filters t
 
 ## Install on a phone
 
-On Android 7.1 or later, open the [latest release](https://github.com/jetrocket1/pagewave/releases/tag/v13.3.1) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again. Install new releases over the existing app to keep your downloads.
+On Android 7.1 or later, open the [Android and Fire TV release](https://github.com/jetrocket1/pagewave/releases/tag/v25.0.0) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again. Install new releases over the existing app to keep your downloads.
 
 Choose your PC, Jellyfin or Audiobookshelf. The **Listen** section below covers pairing and direct sign-in. Tap a cover to play. Tap the timeline to seek, use **Library** to stop, or leave the player open to listen with the screen locked.
 

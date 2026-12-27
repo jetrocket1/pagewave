@@ -1,4 +1,4 @@
-# Pagewave Admin · v24.13.0
+# Pagewave Admin
 
 Pagewave moves server tasks into a single responsive dashboard. After installing Companion, open **Settings → Pagewave Admin** from the home connection or bookmark `http://LAN-IP:46328/admin` on a trusted device. Replace LAN-IP with the address of the Linux guest running Companion. Use the paired Audiobookshelf owner account. On Fire TV, enter the displayed address on your phone.
 
@@ -16,7 +16,7 @@ On a wide desktop, the listener banner spans the page above two columns for the 
 | --- | --- |
 | Listeners | Invite, suspend, set permissions, check sign-ins under Listener devices, link or revoke owner devices |
 | Listen Parties | See live rooms and recent sessions |
-| Requests | Review and respond to book requests |
+| Requests | Review requests from listeners, or open My book requests for your own private audiobook and EPUB list |
 | Downloads | Find a book or EPUB, browse series gaps, check transfers and cleanup, see searches and imports in Approval history |
 | Smart Inbox | Open Review Smart Inbox for audio and EPUBs, or Comic imports for comics and manga |
 | Library | Inspect possible duplicates by title and author, correct titles, manage series, genre tags, podcasts and comics |
@@ -28,6 +28,8 @@ On a wide desktop, the listener banner spans the page above two columns for the 
 The menu groups sections under **People**, **Content** and **Server**. Escape closes the phone menu. **Refresh** checks the current section immediately. Switching sections reuses recent results in memory. Signing out clears them. An access denial during a dashboard refresh clears the dashboard and prompts you to sign in with the local owner account.
 
 **Needs attention** combines Smart Inbox items into one row. If a queue is too large to display in full, open the row to check the remaining items. **Download cleanup** remains available under Downloads.
+
+**Requests → My book requests** opens your [private request list](discover.md#private-owner-requests). Save a title from a linked phone and review the download at home. On an approved manual request from a listener, choose **Find a book** to open Discover with the title filled in.
 
 In **Library → Book details**, search by title, author or series across the full shelf. The first 40 matches appear immediately. Choose **Show more books** for the next 40. **Possible duplicates** matches the same title and author after ignoring case and extra spaces.
 
@@ -44,15 +46,6 @@ Open **Media health** from the sidebar or mobile menu. On narrow screens there i
 Video data requires a local collector. If it stops, the dashboard hides expired readings after 100 seconds. Book checks remain available. Keep the collector and its credentials off the public web server.
 
 Duplicate suggestions do not merge or delete files. Editing a title requires a root owner, a matching current title and unlocked metadata. Check edition differences before editing. Host updates, disk management and VM controls stay in Proxmox. Pagewave does not need a Proxmox token.
-
-### DarkPeers seeding
-
-The private dashboard can show DarkPeers transfer names, local upload ratios and estimated time left to seed. It also displays the latest account ratio, tracker seed count and hit-and-runs when an account monitor is configured. A dash means unavailable. Account data has its own timestamp. Local readings refresh about every 30 seconds.
-
-* Keep your account ratio at 0.80 or higher. Each transfer needs a 1:1 ratio or 144 hours of seeding, including freeleech. Check the current tracker rules before acting.
-* The rule applies from 10% downloaded. The time counter starts only when every file is complete. Check stopped and partial downloads first. A disconnected transfer may trigger a reminder after 24 hours and a warning after three days.
-* **Verify on DarkPeers** means a local threshold was reached. Compare with your tracker history before stopping or removing anything. The account endpoint supplies totals only. Admin cannot confirm individual credit and has no removal action.
-* This view is limited to the home owner. Viewer names and Jellyfin titles stay private. See the collector guide in the Companion archive to enable transfer names.
 
 ## Migration day
 

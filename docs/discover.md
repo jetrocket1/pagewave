@@ -1,6 +1,17 @@
-# Discover and requests · Pagewave 24.13
+# Discover and requests
 
 The apps are public. Each server is invite-only. Downloading Pagewave grants no access to a host, library, catalogue or request queue. Update Companion first to enable these features. Existing accounts keep their request settings.
+
+## Private owner requests
+
+With Friends enabled, sign in to Pagewave at home or use a linked owner device. In the browser, open **Home → Discover → Request a book**. For a phone shortcut, bookmark `/discover#request` on your Pagewave Friends address. You can also start in **Pagewave Admin → Requests → My book requests** at home.
+
+1. Enter a title and author. Choose **Audiobook**, **Ebook (EPUB)** or **Both formats**. Select **Save request**. Both formats creates two entries. Saving the same title, author and format again reuses the entry. The list holds 100 items.
+2. At home, open **My book requests**. **Find audiobook** fills in the title. Run the search, check the author, narrator and edition, then approve a recording you are entitled to download. For **Find EPUB**, check the source, language and edition. Review the EPUB before importing. Some standalone editions open at the source.
+3. Use **Refresh list** for a new snapshot. Home Companion shows matching individual audiobook transfers by title and author. Check **Transfers & imports** for full details. For EPUB progress and import, reopen **Find EPUB**. **In your library** means the title, author and format match a visible library item. Confirm the edition if there are multiple versions.
+4. **Remove** clears the saved entry. It leaves active transfers and files alone.
+
+The owner list is separate from listener requests and votes. Saving on a linked device never authorises downloads or opens the home administration tools. Requests remain on the server across sign-ins. The browser shortcut uses the existing Pagewave connection and requires the updated Companion.
 
 ## For a listener
 

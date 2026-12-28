@@ -1,6 +1,6 @@
 {
-  "version": "26.2.0",
-  "title": "Find a book across Pagewave",
-  "size": 612500,
-  "sha256": "2f83a6442c797cec3f0ae7852fb8766f03fd15bdd80ca836035bbfeef7e8207a"
+  "version": "26.2.1",
+  "title": "Manage stalled book requests",
+  "size": 616596,
+  "sha256": "577ff223756a8a8d85142d419a513c50f723186f593eafbab1f1e5fe00f25b66"
 }

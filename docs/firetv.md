@@ -4,7 +4,7 @@ Open **Statistics** on Home or in the Fire TV navigation bar. With a supported P
 
 Choose **Search series** in Missing books or Find a book. On Fire TV use the centre button to choose a recording, then move down to **Review** to check the selection and combined size. [Series and download guide](wizarrd.md#search-a-whole-series)
 
-[Overview](../README.md) · [Latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v26.2.0) · [Update from Pagewave](#update-from-pagewave) · [Pair with Windows](connect.md) · [Direct sign-in](#listen)
+[Overview](../README.md) · [Latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v26.2.1) · [Update from Pagewave](#update-from-pagewave) · [Pair with Windows](connect.md) · [Direct sign-in](#listen)
 
 The same APK runs on phones and Android-based Fire TV devices. Phones use a touch layout with offline downloads. Fire TV uses a landscape player with remote controls. The screenshots below show a sample book in the Android emulator.
 
@@ -62,6 +62,8 @@ When you open Downloads from a connected listener’s shelf, the phone filters t
 
 In v26.2.0, open **Home → Find a book** on a connected Pagewave account. For direct Audiobookshelf access at home, use **Settings → Link Companion** first. Search by title or author. The first option lets Pagewave choose a complete recording. To request a particular voice, filter by narrator first. **Add to library** submits a shared audiobook when your host has enabled it. Open **My requests** to check the stage, download percentage when available and any review message. On Fire TV, use the direction pad to highlight a request and the centre button to open it. [Learn about requests and offline copies](discover.md#shared-audiobook-requests).
 
+On v26.2.1 and later, open **My requests** and select a stalled book to see the action your server offers. Press the centre button on Fire TV or tap the row on a phone. Choose **Keep request** to go back without changing anything. [Manage a stalled request](discover.md#manage-a-stalled-request).
+
 ## Update from Pagewave
 
 Install v26.0.1 or later over your existing app once using the [phone](#install-on-a-phone) or [Fire TV](#fire-tv) instructions. Keep Pagewave installed to retain downloads, profiles and progress.
@@ -75,7 +77,7 @@ Install v26.0.1 or later over your existing app once using the [phone](#install-
 
 ## Install on a phone
 
-On Android 7.1 or later, open the [Android and Fire TV release](https://github.com/jetrocket1/pagewave/releases/tag/v26.2.0) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again.
+On Android 7.1 or later, open the [Android and Fire TV release](https://github.com/jetrocket1/pagewave/releases/tag/v26.2.1) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again.
 
 Choose your PC, Jellyfin or Audiobookshelf. The **Listen** section below covers pairing and direct sign-in. Tap a cover to play. Tap the timeline to seek, use **Library** to stop, or leave the player open to listen with the screen locked.
 

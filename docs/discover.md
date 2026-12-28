@@ -12,6 +12,19 @@ Compare the author, narrator, length and series number. A cover may be an illust
 
 On Fire TV, use the keyboard’s search key. You can also dismiss the keyboard, move right at the end of your search and select **Search**. The first result receives focus. Press Back to return to your previous list.
 
+## Manage a stalled request
+
+Open **My requests** on Windows, Android or Fire TV. The action appears below the progress bar when your server confirms it is available. Select the book on Android or Fire TV. On Windows, select the action directly.
+
+| Action | What happens when you confirm |
+| --- | --- |
+| **Cancel search** | Stops the search and scheduled retries before a download starts. |
+| **Cancel and remove** | Checks an audiobook that has been waiting for peers. If it is still stalled, Pagewave stops that transfer and keeps any partial files. |
+| **Remove request** | Clears an ended request from your queue. Your library stays intact. |
+| **Leave request** | Removes your vote from a shared request. Other listeners keep their request. |
+
+Choose **Keep request** to leave everything as it is. If a download starts moving again or the server cannot confirm its status, the request stays visible. Older servers continue to show their existing controls. The v26.2.1 app update requires server support for these new actions.
+
 ## Shared audiobook requests
 
 Update Companion first, then Windows, Android and Fire TV. In a browser, reload the page. Sign in to the same Pagewave server on each device. A home owner using Audiobookshelf directly needs to link Companion first.

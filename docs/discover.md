@@ -48,11 +48,13 @@ Update Companion first, then Windows, Android and Fire TV. In a browser, reload 
 
 In home **Pagewave Admin → Requests → Review requests**, set **Automatic approval** to **Audiobooks**. This applies to eligible new audiobook requests, including your own. Each listener still needs **Catalogue & requests** and a remaining allowance. Limited accounts, special instructions and uncertain matches can require review. Existing pending requests and private reminders stay as they are. **Individual rules** restores per-listener approval rules. **Audiobooks and free EPUBs** also permits eligible free EPUB imports. Enable only the formats and sources you are authorised to use.
 
-### Automatic recording checks in 26.1.1
+### Automatic recording checks
 
 A shared request can try up to three standard English recordings of the same title and author. It skips duplicate catalogue entries. Filters and explicit edition requests keep the selected recording. A tracked gap can use its numbered series even if the catalogue also lists an unnumbered collection. Pagewave still checks the library before sending a transfer.
 
-On a compatible server the host can enable **Check missing running times before import**. This is off by default. If only the running time is missing, a single M4B with a matching title, author, independently credited narrator and plausible size can download for measurement. A disagreement, warning, incomplete search or unverified identity stops automation. Before import, the measured duration must match within 0.5%, with a minimum tolerance of one minute and a maximum of five. Transfer sources may also upload data.
+On a compatible server the host can enable **Check missing narrator or runtime after download**. This is off by default and uses the existing runtime-check setting. Pagewave prefers confirmed listings. If only the runtime is missing, a single M4B with an independently credited narrator can download for measurement. For other missing credits, Pagewave can try one exact title and author match with a plausible size and reported seed. Transfer sources may also upload data.
+
+For that provisional recording, Pagewave checks each track’s embedded credits, decodes the audio and totals the running time. The tolerance is 0.5% with a one-minute minimum and five-minute maximum, capped at 2% for short recordings. A different recording, missing credits, damaged audio or an incomplete track list keeps the book out of the library. Open **Request & VPN log** in the home admin panel to see the result.
 
 Some recordings have different UK and US titles. For a known pair of catalogue entries, Pagewave checks the US edition against the file’s title, author, narrator, unabridged album and series position. The running time must match that edition within one minute. The library keeps the requested title and records the imported edition’s identifier.
 

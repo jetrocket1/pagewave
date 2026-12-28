@@ -1,14 +1,20 @@
 # Pagewave Companion for Linux servers
 
+## Listening on mobile data in 26.3
+
+Install Companion while the server is idle, then refresh the browser and update your players. Open **Settings → Data & Streaming** to set mobile quality or check the connection. Automatic uses Balanced audio on mobile by default. Use the [streaming guide](https://github.com/jetrocket1/pagewave/blob/v26.3.0/docs/data-streaming.md) to compare data use, prepare offline copies and choose a quality when the browser cannot detect Wi-Fi.
+
+For smaller audiobook and podcast streams, make FFmpeg with the libmp3lame encoder available to the service user. Run `ffmpeg -hide_banner -encoders | grep libmp3lame` to check. Companion converts eligible media on demand and keeps a bounded copy in memory. Your original files stay intact. Without the encoder, players can fall back to the original bitrate.
+
 ## Find a book in 26.2
 
-Update Companion and the players together. Reload the browser after updating. [Find a book](https://github.com/jetrocket1/pagewave/blob/v26.2.0/docs/discover.md#find-a-book) groups formats by title and shows catalogue artwork when available. Existing account access, approval settings and the nightly library check stay in place. This interface update requires no changes to the download services.
+Update Companion and the players together. Reload the browser after updating. [Find a book](https://github.com/jetrocket1/pagewave/blob/v26.3.0/docs/discover.md#find-a-book) groups formats by title and shows catalogue artwork when available. Existing account access, approval settings and the nightly library check stay in place. This interface update requires no changes to the download services.
 
 ## Shared audiobook requests
 
-Update Companion and your players. At home, open **Pagewave Admin → Requests → Review requests** and select **Audiobooks** under **Automatic approval**. Existing permissions and daily limits still apply. The server requires a configured search, transfer and import service. **Find a book → Add to library** starts one shared request. **My requests** shows progress and review messages. Offline copies are optional. [See the setup and stages](https://github.com/jetrocket1/pagewave/blob/v26.2.0/docs/discover.md#shared-audiobook-requests).
+Update Companion and your players. At home, open **Pagewave Admin → Requests → Review requests** and select **Audiobooks** under **Automatic approval**. Existing permissions and daily limits still apply. The server requires a configured search, transfer and import service. **Find a book → Add to library** starts one shared request. **My requests** shows progress and review messages. Offline copies are optional. [See the setup and stages](https://github.com/jetrocket1/pagewave/blob/v26.3.0/docs/discover.md#shared-audiobook-requests).
 
-The Companion installer leaves Wizarrd running with its existing settings. For compatible Pagewave Wizarrd installations, update the matching bind mounts for `wizarrd/pagewave_singles.py`, `wizarrd/pagewave_approvals.py` and `wizarrd/pagewave_imports.py` together while idle. Check dependencies and back up the originals first. Restart Wizarrd and verify the service. For other deployments keep the existing modules. The optional **Check missing running times before import** switch in the home admin panel allows one exact, narrator-confirmed M4B download for verification. Pagewave checks the duration before sharing. Transfers can upload data.
+Companion leaves the optional Wizarrd service and its settings in place. You can update streaming and the players independently. If you also update Wizarrd, use a compatible set of helper modules and back up the originals first. On supported servers the **Check missing narrator or runtime after download** switch allows one exact title and author match to download for [file verification](https://github.com/jetrocket1/pagewave/blob/v26.3.0/docs/discover.md#automatic-recording-checks). Transfers can upload data.
 
 ### Check new imports each night
 
@@ -35,13 +41,13 @@ Use `journalctl --user -u pagewave-covers.service -n 20` to check the results. A
 
 [Share a device, follow audio on a phone and choose by ear](../docs/shared-reading.md). Install FFmpeg on the server for managed opening samples. The server runs up to two preview decoders at once. For [request tracking and import review](../docs/reading-across-devices.md#admin-review), update any separate Smart Inbox worker before using its new review folders.
 
-Download `Pagewave-26.2.0-Pi.tar.gz` and its matching checksum. Follow the [install steps](#install) below. Back up the existing Companion data and configuration first. Verify the checksum, extract into a fresh directory and use the existing install procedure for your server. The installer restarts Companion, so finish active parties before upgrading. Update the players afterwards.
+Download `Pagewave-26.3.0-Pi.tar.gz` and its matching checksum. Follow the [install steps](#install) below. Back up the existing Companion data and configuration first. Verify the checksum, extract into a fresh directory and use the existing install procedure for your server. The installer restarts Companion, so finish active parties before upgrading. Update the players afterwards.
 
 The server creates the additional tables as needed. Members use **Listen Party → My listening groups** for a persistent group and **Statistics → Privacy** to opt into detailed playback, private recaps, mutual comparisons or monthly leaderboards. Group membership gives no additional access to recordings. The host enables discussion for each live room. Messages, polls and short voice notes expire with the room.
 
 **[Pagewave Offline in v26.2.0](#pagewave-offline)** · Offer offline audiobooks, episodes, EPUBs, comics and manga on personal devices.
 
-**DarkPeers seeding and Admin improvements** · Open [Media health](https://github.com/jetrocket1/pagewave/blob/v26.2.0/docs/pagewave-admin.md#media-health) in Pagewave Admin. The optional Linux video collector is under `media-health/` in this archive. Companion does not install or start it automatically.
+**DarkPeers seeding and Admin improvements** · Open [Media health](https://github.com/jetrocket1/pagewave/blob/v26.3.0/docs/pagewave-admin.md#media-health) in Pagewave Admin. The optional Linux video collector is under `media-health/` in this archive. Companion does not install or start it automatically.
 
 For [Smart Inbox](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/wizarrd.md#smart-inbox), search recovery, System health and approval history on an existing supported Wizarrd setup, use the [combined server upgrade](https://github.com/jetrocket1/pagewave/blob/v15.2.2/docs/reliability.md#upgrade-an-existing-pi). It includes Companion v15.2.2. Install the Companion update below afterwards for [book requests from Home](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/friends.md#request-a-book-from-home).
 
@@ -74,7 +80,7 @@ The server processes one chapter at a time. A reader requesting a pending chapte
 
 ## Read while listening
 
-Open an audiobook in the full player. If Audiobookshelf lists an EPUB as the book’s companion file, the cover says **Read EPUB**. Tap anywhere on the cover to flip it over. Playback, seeking and speed controls still work while you read.
+Open an audiobook in the full player. If Audiobookshelf lists a companion EPUB, tap **Read** below the playback controls or tap the cover. Playback, seeking and speed controls still work while you read.
 
 - New books open with **Following** on. Companion shows one page at a time, using the current playback position. When measured timing is unavailable, it matches unique chapter headings and estimates the rest from text length. Introductions, abridgements and edition differences can cause drift.
 - Swipe sideways or tap an arrow to browse without changing playback. This pauses automatic turns. Tap the chapter name to open the contents. To rejoin the narration, tap **Follow audio → Return to audio**.
@@ -128,9 +134,9 @@ On the home network, sign in as the owner and open **Pagewave Admin → Listener
 
 ## Completion and In progress
 
-Open Library and tap **Mark finished** under the book. Choose the date and confirm. This moves your position to the end for your account. Tap the saved date to correct it later. On Android and Fire TV, select a book in the Audiobookshelf or Pagewave Server library and choose **Mark finished** or **Edit finish date**. Refresh if another device changed your progress. If a connection drops between completion and saving the date, check the book and correct the date if needed.
+In **Library → Audiobooks**, tap the calendar beside a book, choose the date and tap **Mark finished**. This moves your position to the end for your account. Tap the calendar again to correct the date later. On Android and Fire TV, select a book in the Audiobookshelf or Pagewave Server library and choose **Mark finished** or **Edit finish date**. Refresh if another device changed your progress. If a connection drops between completion and saving the date, check the book and correct the date if needed.
 
-**Remove from In progress** hides the title without changing its listening position. With journal sync enabled on the same account, the change follows you across devices. Look in the book menu on Windows or the bookmarks panel in Companion. Play the title from the full library to bring it back. On upgrade, Windows sends existing hidden choices once. Existing visibility choices on the server take precedence.
+In Companion, open **… → Remove from Continue** in the player to hide a title from Home and In progress while keeping your place. On Windows, choose **Remove from In progress** in the book menu. With journal sync enabled on the same account, the change follows you across devices. Play the title from the full library to bring it back. On upgrade, Windows sends existing hidden choices once. Existing visibility choices on the server take precedence.
 
 Friends with **Clubs & sharing** can opt in to [Listening now](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/friends.md#listening-now) from **My profile**. Owners can also [share their current book](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/friends.md#share-as-the-host) under **Settings → My sharing**. Sharing starts off for every account.
 
@@ -158,7 +164,7 @@ The worker still waits two minutes for a stable copy. It takes one item at a tim
 
 ## Comics and manga
 
-For an existing comics shelf, install Companion v26.2.0 when idle. The comic scanner runs in Companion. See [automatic comic matching](https://github.com/jetrocket1/pagewave/blob/v19.5.0/docs/guide.md#automatic-comic-matching). Keep reading copies outside shared folders. The shelf is private until you choose **Comics > Inbox > Share with friends** at home. This shares every published volume, including mature material, with all active friends.
+For an existing comics shelf, install Companion v26.3.0 when idle. The comic scanner runs in Companion. See [automatic comic matching](https://github.com/jetrocket1/pagewave/blob/v19.5.0/docs/guide.md#automatic-comic-matching). Keep reading copies outside shared folders. The shelf is private until you choose **Comics > Inbox > Share with friends** at home. This shares every published volume, including mature material, with all active friends.
 
 Local checks are automatic. To allow public title and number lookups via Apple Books and Open Library, run the following as the Companion service user after setting up comics storage. Write `disabled` instead of `enabled` to turn off external matching. The next new file uses the new setting.
 
@@ -176,12 +182,12 @@ Version 10 keeps up to seven daily snapshots of Pagewave listening history, rati
 
 Use a Linux server with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-26.2.0-Pi.tar.gz** archive and its **.sha256** file from the [server release](https://github.com/jetrocket1/pagewave/releases/tag/v26.2.0) and put them in a fresh directory on the server.
+1. Get the **Pagewave-26.3.0-Pi.tar.gz** archive and its **.sha256** file from the [server release](https://github.com/jetrocket1/pagewave/releases/tag/v26.3.0) and put them in a fresh directory on the server.
 2. In that directory run these commands as your normal user. Replace the example IP with the server's home network address.
 
 ```sh
-sha256sum -c Pagewave-26.2.0-Pi.tar.gz.sha256
-tar -xzf Pagewave-26.2.0-Pi.tar.gz
+sha256sum -c Pagewave-26.3.0-Pi.tar.gz.sha256
+tar -xzf Pagewave-26.3.0-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
@@ -201,7 +207,7 @@ Save an audiobook on a personal device before a trip. Open **Downloads** and che
 
 - **All playable books** · At home, open **Pagewave Admin → Listeners → Manage listeners → Allow all playable audiobooks**. Confirm only if you can let every current and future active friend keep the recordings. New audiobooks qualify as soon as they become playable. Each friend still chooses what to save. Their library filters, account limits and sign-in requirements stay in effect. This switch does not enable podcast downloads, EPUB exports or separate file exports.
 - **Individual approvals** · This is the default. To switch back, select **Use individual approvals**. Previous selections are preserved. Under **Automation & offline copies**, select individual titles only if you also want to allow separate browser file exports, including attached text when reading is enabled. Changing permissions cannot recall saved files.
-- **Updating** · Install Companion v26.2.0. Install the v26.2.0 Windows and Android or Fire TV updates for offline reading and episodes. Refresh the library and reopen the book after a permission change.
+- **Updating** · Install Companion v26.3.0. Install the v26.3.0 Windows and Android or Fire TV updates for offline reading and episodes. Refresh the library and reopen the book after a permission change.
 - **Companion** · Use your HTTPS Friends address and **Keep me signed in**. Owners can use a linked personal browser. Open a book, choose **••• → Download for offline listening**, then **Download**. Keep this screen open until the button changes to **Listen**. Find saved books under **Home → Downloads** or reopen the same Home Screen app offline. Safari and the Home Screen app can have separate storage.
 - **Windows** · Open an eligible book and select **Download**. Use **Settings → Library & files → Offline downloads** to listen, change the space limit or remove a copy.
 - **Android and Fire TV** · Choose **Download** in the player, review the device settings and confirm. Open **Downloads** on the same saved connection. Return to the online library and refresh to sync.
@@ -224,17 +230,21 @@ In **Podcasts**, search My shows by title or creator. Choose Episodes or open a 
 
 In the player, the star opens your rating. Open **… → Transcript** from the cover or EPUB reader to search narration and jump to a passage.
 
-In **Library → Audiobooks**, tap the magnifying glass to search. On a phone, choose **Done** or press Search on the keyboard to keep your results and bring back the toolbar. From left to right, the icons after Search refresh the library, filter to in-progress books, group volumes by series, browse genres and change the sort order. Active filters use your accent colour. On larger screens the toolbar also shows text labels.
+Tap the magnifying glass on **Home** or the search field in **Library → Audiobooks**. Enter a title, author, series or narrator. On a phone, tap **Done** or press Search on the keyboard to keep your results and dismiss the keyboard. The toolbar lets you refresh the library, filter to **In progress**, group by **Series**, browse **Genres** and change the sort order. If your device has download access, **Offline** opens your downloads.
 
 ### Group by series
 
-Open **Library → Group by series** on Companion, Android or Fire TV. Your current volume stays on top, and a completed numbered book advances the cover to the next eligible volume. Open the stack to browse in reading order. Single books stay on the shelf. **All stacks** returns you to your previous place.
+Choose **Series** in the Companion Library or **Group by series** on Android or Fire TV. Your current volume stays on top, and a completed numbered book advances the cover to the next eligible volume. Open the stack to browse in reading order. Single books stay on the shelf. **All stacks** returns you to your previous place.
 
 A new volume may arrive before Series Health assigns its series ID. Pagewave can put it in an existing stack when one series matches its name, author and edition. Distinct series IDs stay separate, even if a filter hides one of them. This temporary match only affects how Pagewave displays and orders books. If a title stays separate, clear filters and check **Settings → Series health** on your home network.
 
 Search your library by title, series, author or narrator. Combine this with a genre or In progress to narrow the results. Stacks count only matching volumes. Select **Clear filters** (Clear on Android) to see all books again. On Fire TV, open **Filters & sort**. Each device remembers the grouping and sort choices for that listener. This view leaves metadata and sharing permissions unchanged.
 
-Open **Home** for your current book, listening progress and time remaining. When nothing is in progress, Pagewave suggests a next volume or a book from your shelf. Browse the rows sideways to see other books in progress, unread volumes, recommendations and recent finishes. **Library** shows the complete collection, filters and finish date editor.
+Open **Home** for your current book, listening progress and time remaining. When nothing is in progress, Pagewave suggests a next volume or a book from your shelf. **Recently added** appears when the server provides dates for new additions. Swipe a row sideways or tap its arrow to browse.
+
+Open **Friends** to edit your profile, check your inbox or visit your shelves. If you have party access, **Listen together** on Home puts **Listen Party** beside **Friends**. Create a room or enter your host’s code to join. **My listening groups** opens shared bookmarks and schedules.
+
+In **Library**, tap a cover or title to open the audiobook. The calendar next to the title lets you mark it finished or change the finish date. Tap a stack in **Series** to see its books.
 
 Recommendations use only the books and progress already available to the signed-in account. Pagewave favours the next available volume after the highest one you finished, then titles by familiar authors or narrators. It never sends your listening history to an external recommendation service. **Refresh library** checks Audiobookshelf for changes from other devices.
 
@@ -251,9 +261,31 @@ The player fills the screen with light drawn from the cover. In Safari, add Page
 
 Swipes on the cover leave the chapter picker and timeline free for taps and scrubbing. Enable Reduce Motion in your device settings to skip transitions.
 
+## Appearance and the Home fox
+
+Companion starts in **System** mode. It follows your device’s light or dark setting, even while a book is playing. Choose **Settings → Appearance** to switch to **Light** or **Dark**. During playback, open **… → Appearance**. On the sign-in screen, in a guest account, in Admin or in Downloads, tap the half-filled circle.
+
+The choice is shared by listeners using the same browser and server address. The public address and home network address keep separate choices. Choose **System** to follow the device again. Downloaded books and your listening position stay in place.
+
+The Pagewave fox on Home cycles through seven poses. Tap the fox to see the next one. With **Reduce Motion** enabled on your device, the fox stays still until you tap it or return to Home.
+
+## Finding a book
+
+When your account has access, tap **Find a book** on Home to open Discover. Type a title or author to see matches in your library. Tap the magnifying glass or press Enter to search the available catalogues. This sends your search terms to those catalogues.
+
+Use the format controls to narrow the results to audiobooks or EPUBs when both are available. You can play or read a copy you already have. Other editions show the actions available to your account, including requests and edition preferences.
+
 ## Using the player
 
-Open a book or tap **Continue listening** on the shelf. On a phone, use the large centre button to play or pause and the circular arrows to move 15 seconds. Tap the chapter name to jump to a chapter, or use the buttons on either side to move one chapter at a time. Tap the speed at the top right to choose a rate from 0.5× to 2×.
+Open **Data & Streaming** for mobile quality, automatic reconnection and Wi-Fi download preferences. The server needs FFmpeg with libmp3lame for the smaller audio streams. [Check compatibility, data use and offline access](https://github.com/jetrocket1/pagewave/blob/v26.3.0/docs/data-streaming.md).
+
+Open a book or tap **Resume listening** on Home. The large centre button plays or pauses. The circular arrows skip by your chosen interval, 15 seconds by default. Drag across the bars to seek within the book. The coloured part shows the position. The bar heights are decorative.
+
+- **Chapters** opens the chapter list. The outer playback buttons step through chapters. For a single chapter, the left button restarts the book.
+- **Speed** displays the current rate, such as **1.25×**. Tap the rate below the playback controls to change it.
+- **Sleep** pauses playback after the selected number of minutes. If paused, the timer starts when you play. Choose **Off** to cancel. The choice applies to this book until you close it or the timer expires. Your account default stays the same.
+- Tap the **bookmark with a plus sign** beside the chapter to save your place with an optional note. Open **… → Bookmarks** to jump to a saved time, edit a note or delete a bookmark. With journal sync enabled, these marks follow you across devices.
+- **…** opens book options, including the transcript and available download and progress controls. The star beside it opens your rating.
 
 Choose a speed once while connected. The server saves your solo audiobook speed with your account and keeps it across updates. Open a connected book on Companion, Windows, Android or Fire TV with the same account to pick it up. You can also use **Speed (%)** in My profile. Listen Party follows the room and podcasts keep their own show speeds.
 
@@ -263,13 +295,13 @@ Hosts can [configure a restricted reader](https://github.com/jetrocket1/pagewave
 
 Hosts can optionally [keep the seven newest podcast downloads per show](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/podcasts.md#keep-the-newest-seven). This removes older downloads, including saved and unfinished episodes.
 
-The outer times show your position and the length of the book. The centre estimate shows how much listening time remains in the chapter at your current speed. The small cloud tick confirms a successful save. Tap **Minimise** to browse while the book keeps playing. The mini-player above the bottom tabs shows your chapter and progress. Tap the title to reopen the player, use Play or Pause, or tap **×** to stop and close the book. Playback uses the same audio stream as you move between tabs. Accounts with Missing books access also get Find, Missing and Activity. You can sign out at the top of the library.
+The outer times show your position and the length of the book. The centre estimate shows how much listening time remains in the chapter at your current speed. The small cloud tick confirms a successful save. Tap the down arrow at the top left to minimise the player and keep listening while you browse. The mini-player above the bottom tabs shows your chapter and progress. Tap the title to reopen the player, use Play or Pause, or tap **×** to stop and close the book. Playback uses the same audio stream as you move between tabs. Accounts with Missing books access also get Find, Missing and Activity. You can sign out at the top of the library.
 
 <a id="update-an-existing-pi"></a>
 
 ## Update an existing server
 
-Pause playback and wait for the save indicator. Use the same server user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **26.2.0**. The Windows and Android installers are separate.
+Pause playback and wait for the save indicator. Use the same server user, address and [install steps](#install) in a fresh directory. The installer keeps the previous managed service definition for rollback if startup fails. Only Companion restarts. Reopen Safari or the Home Screen app. When upgrading from an older version without remembered devices, sign in once to choose whether to stay signed in. Check `/health` for **26.3.0**. The Windows and Android installers are separate.
 
 ## Open on iPhone
 
@@ -294,9 +326,9 @@ Open **Pagewave Admin → Listeners → Listening activity** at home. The host c
 
 ### Friends ratings
 
-Library covers show your personal score beside the gold Friends average. Series stacks combine all shared votes on the volumes in the stack. Choose **Friends · highest rated** in the sort menu. Unrated books appear last.
+Library covers show your personal score and the Friends average. Series stacks combine all shared votes on the volumes in the stack. Choose **Friends · highest rated** in the sort menu. Unrated books appear last.
 
-Tap the stars on the player cover to see the average for a shared book. [Choose whether to contribute](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/friends.md#friends-ratings) for each book or open **Rating sharing** to share new scores automatically and include or withdraw existing votes. Scores start private.
+Tap the star at the top right of the player to see the average for a shared book. [Choose whether to contribute](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/friends.md#friends-ratings) for each book or open **Rating sharing** to share new scores automatically and include or withdraw existing votes. Scores start private.
 
 ### Keep me signed in
 
@@ -316,11 +348,11 @@ The 30 days start at sign-in. Reopening the app does not extend them. Restarting
 
 ### Edit a finish date
 
-Tap **Finished** under a completed book on your iPhone shelf to edit the date without starting playback. Choose a day and tap **Save date**. Refresh on your other devices signed into the same Audiobookshelf account. Companion checks the current server revision before saving a date and asks you to refresh if it has changed. [Finish date guide](https://github.com/jetrocket1/pagewave/blob/main/docs/guide.md#sync-finish-dates).
+Tap the calendar beside a completed book in your iPhone Library to edit the date without starting playback. Choose a day and tap **Save date**. Refresh on your other devices signed into the same Audiobookshelf account. Companion checks the current server revision before saving a date and asks you to refresh if it has changed. [Finish date guide](https://github.com/jetrocket1/pagewave/blob/main/docs/guide.md#sync-finish-dates).
 
 ### Switch devices
 
-The player reads the latest position when opening a title and sends playback progress about every five seconds, on pause and on completion. If the server's position changed since opening, playback pauses and you can reopen from the library. Avoid playing the same book on two devices at once. The server does not provide an atomic lock across apps. If the network drops, keep the player open and retry before switching. The server must stay on and the audio format must play in Safari. There is no offline cache.
+The player reads the latest position when opening a title and sends progress about every five seconds, on pause and on completion. If the network drops, keep the player open and wait for the position to sync before switching devices. A newer position on another device can pause playback or supersede an interrupted save. Reopen the book to check your place. For a longer outage, save an authorized copy in Downloads and run **Check offline files** first.
 
 ## Privacy and removal
 

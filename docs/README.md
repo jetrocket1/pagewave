@@ -10,6 +10,8 @@ Pagewave 26 · [Find a book and keep your place](reading-across-devices.md) · [
 
 ## Choose where to listen
 
+See [Data & Streaming](data-streaming.md) for mobile quality, data estimates, connection checks and offline listening.
+
 | Device | Start here | What stays on |
 | --- | --- | --- |
 | Windows | [Install and update](guide.md#install-on-windows) · [Import local books](guide.md#import-your-audiobooks) · [Switch to Audiobookshelf](guide.md#switch-an-existing-windows-library) | Your PC and any server you stream from |

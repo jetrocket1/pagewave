@@ -605,7 +605,7 @@ Without pairing, the view only reads series. Installing Pagewave does not set up
 Update Pi Companion and the apps to v9.7.0 or later. Use the same authorised Audiobookshelf account and the same audio edition. In Windows **Settings → Connections**, enable **Sync bookmarks, notes and DNF via Pi Companion** and select **Sync now**. Only the Windows owner shares these items. Other Windows profiles and Jellyfin remain separate.
 
 - **Windows** — Press **Ctrl+B** to save a bookmark. Open **Reading desk** to find and edit notes. Use the DNF button in book details.
-- **iPhone** — Open the player and tap the bookmark icon beside the cover. Add a bookmark with an optional note. Tap a saved time to jump back.
+- **iPhone** — Tap the bookmark with a plus sign beside the chapter in the player. Add an optional note and save. Open **Bookmarks** and tap a saved time to jump back.
 - **Android** — Open **Notes** in the player.
 - **Fire TV** — Select **Book tools**, then save a bookmark or open a saved time to jump, edit or delete.
 
@@ -628,7 +628,7 @@ Sign in to the same Audiobookshelf account on each device. Use Windows library s
 | Device | How to change a completed book |
 | --- | --- |
 | Windows | Open the book menu, choose **Edit finish date**, select the day and save. You can also use **Edit book → Finished on**. |
-| iPhone | Tap the date under a finished book on your Pi Companion shelf. Select a day and tap **Save date**. |
+| iPhone | Tap the calendar beside a finished book in your Companion Library. Select a day and tap **Save date**. |
 | Android | Select the completed book, choose **Edit finish date**, pick a date and confirm. |
 | Fire TV | Select the completed book and choose **Edit finish date**. Move up and down between the day, month and year. Press left or right to change the selected field, then choose **Save date**. Back cancels. |
 

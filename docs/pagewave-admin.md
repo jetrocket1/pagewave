@@ -4,6 +4,8 @@ Pagewave moves server tasks into a single responsive dashboard. After installing
 
 Listening, reading, personal preferences, statistics, Friends, Listen Party and listener requests stay in the apps. The public Friends address always opens the listening experience, even for a linked owner at home. CavaAlign continues to provide timing to readers when available. Opening the dashboard does not start the worker.
 
+For Companion 26.7, see [release checks, client versions, warnings and installing when idle](pagewave-26-7.md#enable-updates-from-admin).
+
 ## Daily checks
 
 1. **Listener banner** on Overview opens in **Auto**. Live streams take priority. When nobody is streaming, the banner shows the last book, cover, time and available progress for each friend with listening history. The rows stack vertically. An initial appears when artwork is unavailable. Choose **Recent** to see who listened earlier while others are playing, or **Active** to stay on live streams. Recent excludes people streaming now. The number beside Active counts each friend once, even on multiple devices. Your selection stays in place through dashboard updates. Choose **Auto** to resume automatic switching. For access controls, open **Listeners → Listener devices**. There you can review signed-in devices and sign-in history, end sessions or lock remote access. This owner dashboard is separate from voluntary sharing between listeners.

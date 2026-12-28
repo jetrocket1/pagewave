@@ -41,9 +41,11 @@ Sign in to the same account and open the same recording on both devices. This wo
 | Android | Tap **•••** in the player. |
 | Fire TV | Select **Book tools** in the player. |
 
+If your account allows only one stream, **pause the first device before opening the book on the second**. This frees the stream for the receiver’s audio check. If another device is still playing, the normal stream limit applies.
+
 1. On the receiving device, pause playback, choose **Continue on… → Receive here** and leave the panel open.
 2. On the playing device, open **Continue on…** and choose the receiving device by the short label shown on its screen.
-3. Choose **Accept and play** on the receiver. The sender keeps playing until the receiver opens the audio. It then pauses to save its final position. The receiver checks that save before starting.
+3. Choose **Accept and play** on the receiver. If the sender is still playing, it pauses to save its final position once the receiver opens the audio. The receiver checks that save before starting.
 
 If the connection drops, check **Last confirmed save** before trying again. A timed-out handoff needs another invitation. Reading progress stays independent. **Continue on PC** in the older PC pairing mode is a separate control.
 
@@ -53,7 +55,8 @@ Enable **Save chapter checkpoints from this device** on each player you want inc
 
 After a large seek, use **Undo** to return. When an offline copy and the server both change, pause and reconnect. Preview each position before choosing. The previews leave progress untouched. If the server position moves during review, refresh and compare again.
 
-- In Companion, open **Downloads → Sync** and choose **Use device** or **Use server**. **Previous save** can restore the other position as a pending change.
+- For streamed audio in Companion 26.7, choose **Compare positions** beside Resume. Preview each time, choose **Use device** or **Use server**, or choose **Decide later**. After choosing, the other time stays in Book options for up to seven days on the same login and recording. Clearing site data or signing out removes this recovery option.
+- For downloaded audio, open **Downloads → Sync** and choose **Use device** or **Use server**. **Previous save** can restore the other position as a pending change.
 - In Windows, open **Review positions** and apply your choices. **Player tools → Other position** can take you back.
 - On Android and Fire TV, choose **Use Download**, **Use Device** or **Use Server**. **Later** keeps both. Look under **Continue on… → Other position** to reopen the alternate time.
 

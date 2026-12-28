@@ -20,7 +20,7 @@ For a first trip, leave **Connection** on **Automatic**, **Mobile data** on **Ba
 | High | 64 kbps | 28.8 MB |
 | Original | Varies | 57.6 MB for a 128 kbps file |
 
-These estimates describe an hour of audio. At 1.5× speed, an hour of listening consumes 90 minutes of audio. That comes to about 32.4 MB on Balanced. Covers, searches, syncing, retries, network overhead and buffered audio you skip can add to this. A downloaded copy plays locally, though the app can still sync progress and fetch artwork.
+Data & Streaming shows a 1× comparison and an estimate for your current speed. The player identifies a download or original stream. When the original bitrate is unavailable, the estimate is unknown. These estimates describe an hour of audio. At 1.5× speed, an hour of listening consumes 90 minutes of audio. That comes to about 32.4 MB on Balanced. Covers, searches, syncing, retries, network overhead and buffered audio you skip can add to this. A downloaded copy plays locally, though the app can still sync progress and fetch artwork.
 
 Automatic uses mobile quality on cellular or metered connections and Original on Wi-Fi by default. A weak connection or data-saving signal can temporarily select Data Saver. Some mobile browsers cannot identify the network. Companion uses mobile quality in that case. Choose **Use mobile quality** or **Use Wi-Fi quality** to set the streaming preference yourself. That choice does not authorize automatic downloads.
 

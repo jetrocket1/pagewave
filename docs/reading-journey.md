@@ -17,9 +17,13 @@ Pagewave v26.0.0 combines listening from devices signed into the same Pagewave a
 
 In **Privacy**, use **Pause on all devices** to stop new server statistics, switch off the options above and keep previous history. **Erase statistics** removes this account’s server history, recaps, queue of missed passages and dashboard sharing choices. Your library progress, notes, ratings, local Windows history, shared groups and the administrator’s room history are separate.
 
+### Choose your home time zone
+
+In 26.7, open **Statistics → Privacy → Home time zone**, choose a region such as **Europe/London** and select **Save time zone**. Personal days, streaks and peak hours follow the saved region on every connected device, including daylight saving changes. Travelling does not change the setting. Leaderboards and shared monthly goals use UTC so everyone has the same cutoff.
+
 ### Reading your dashboard
 
-- **Overview** compares the last seven days with the previous seven. Choose a period for totals, or select a day on the chart. Dates and streaks follow UTC. At 1.5×, ten minutes of listening covers fifteen minutes of narration. Reading time counts towards activity and is excluded from playback speed.
+- **Overview** compares the last seven days with the previous seven. Choose a period for totals, or select a day on the chart. Dates and streaks use your home time zone. The default is UTC. At 1.5×, ten minutes of listening covers fifteen minutes of narration. Reading time counts towards activity and is excluded from playback speed.
 - **Habits** breaks down time by genre, narrator, series, device, format, completion, rereads, weekday and hour. A reread starts with a new session after the saved completion date. An imported finish without a date stays unclassified.
 - **Books** shows individual sessions, ratings, note counts and bookmarks. Search by title or author and sort by most recent or most heard. The chapter timeline separates coverage, replayed passages, missed party audio and unmeasured time. Coverage is estimated from playback reports. Pauses and jumps do not earn coverage. Offline time, old sessions and sleeping devices can leave gaps. An abrupt server shutdown can also lose the most recent few seconds of party statistics.
 - **Together** shows your party history, saved passages, mutual comparisons and the monthly group challenge. Change the leaderboard metric to compare different goals. Finishes, new authors and completed series refresh when each participant opens their report. The existing Friends challenge runs independently.

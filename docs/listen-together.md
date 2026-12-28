@@ -6,7 +6,7 @@ For example, the group stops at chapter 10 and you listen to chapter 12 alone. W
 
 ## Start a group
 
-Update Companion and the apps to v26.0.0. Everyone needs an account on the same Pagewave server and access to the same audiobook recording. The server owner enables **Clubs & sharing** for each invited listener.
+Use 26.7 or later on Companion and the apps for scheduling reminders and group readiness. Everyone needs an account on the same Pagewave server and access to the same audiobook recording. The server owner enables **Clubs & sharing** for each invited listener.
 
 1. On Windows or Companion, select a shared audiobook, open **My listening groups → New group**, enter a name and choose **Start a new group**. On Android and Fire TV, close the regular player first, then choose **My listening groups → Start a new group**, pick a book and enter a name.
 2. Check the opening position. The first session uses your saved place, or the beginning for a finished book. Choose a different starting point before pressing Play if someone is new to the book.
@@ -18,7 +18,9 @@ Update Companion and the apps to v26.0.0. Everyone needs an account on the same 
 
 The group owner manages the schedule, queue and membership. The host controls the current room. Changing hosts leaves group ownership unchanged.
 
-- **Schedule** saves one future meeting time. Members see it in their local time when they open the group. Someone still needs to start the room.
+- **Schedule** saves one future meeting time. Members see it in their local time. **Add to calendar** exports a private one-hour event with a 15-minute reminder. The file omits the book, group name, participant names and join details. Import it in your calendar. After moving or cancelling a meeting, export the update again. The event keeps its identifier, but some calendar apps require you to replace or delete an imported copy manually.
+- **Home** shows the next planned session within seven days. Open **View session** to check the plan. A live group takes priority and offers **Join now**. A member still needs to open the room. If the owner starts within 15 minutes of the meeting, Pagewave clears the reminder.
+- Under **Plan a group session → Check devices & resume**, choose **Check my device**. Members can see who is ready without seeing private positions. Checks expire after three minutes. Use **Refresh readiness** before starting from a confirmed bookmark.
 - **Up next** or **Shared queue** holds up to 24 recordings. Between sessions, the owner can move the group bookmark to the start of the next book. Finishing a title never starts the next one automatically.
 - **Members** lists group members. Between sessions, the owner can remove someone or delete the group for everyone. Other members can leave the group. Leaving a live party keeps your membership.
 - **Recent sessions** shows up to 50 past sessions. The total measures how long the room played, excluding pauses and jumps. It can differ from your own listening time. Only recordings you can still access appear in your queue and history.

@@ -56,17 +56,19 @@ For Windows, connect the owner profile to the same Audiobookshelf account and en
 
 ## Keep the newest seven
 
-This optional host setting permanently removes older downloads from each Pagewave-managed show in **Pagewave Podcasts**. The seven newest downloaded episodes are kept by publication date, regardless of age. Where a date is missing, Pagewave uses the date added. Saved, queued and unfinished episodes have no exemption. This does not enable automatic downloads, grant friends access, or remove offline copies on other devices.
+This optional host setting permanently removes older downloads from each Pagewave-managed show in **Pagewave Podcasts**. The seven newest downloaded episodes are kept by publication date, regardless of age. Where a date is missing, Pagewave uses the date added. With 26.7, an older episode stays if a listener saved it, queued it or started listening without finishing. A show can have more than seven episodes. This does not enable automatic downloads, grant friends access, or remove offline copies on other devices.
 
-To enable it, check your podcast folder and back up anything you want to keep. With v17.6.0 or later installed, run the following as the Companion service user on a Pi already configured for podcast storage.
+Before enabling it, open **Pagewave Admin → Library → Podcasts → Insights → Review cleanup** at home. The preview shows how many older episodes qualify, how many are protected and the estimated space. A missing size makes that estimate a lower bound. The preview keeps individual activity private.
+
+Back up any files you want to keep. With Companion 26.7 installed, run the following as the service user on a server already configured for podcast storage.
 
 ```sh
 printf '7\n' > ~/.config/pagewave-companion/podcast-keep-latest
 ```
 
-Keep the home owner signed in. Companion checks every five minutes and sets the Audiobookshelf limit for managed shows. Active downloads can delay cleanup. Once the shelf is full, the download picker hides episodes older than the seventh newest. The limit applies to existing and new shows.
+Keep the home owner signed in. Every five minutes Companion checks managed shows. It clears Audiobookshelf’s automatic episode limit and confirms the change before doing its own cleanup. Let it complete the first check before downloading more episodes on an upgraded show. Active downloads or missing progress data can delay cleanup. Once the shelf is full, the download picker hides episodes older than the seventh newest.
 
-To stop automatic removal, first remove the `podcast-keep-latest` file. Then clear the retention limit in Audiobookshelf on each affected show. This cannot bring deleted downloads back.
+Choose **Review cleanup → Pause cleanup** to stop automatic removal. To resume, review the latest numbers and confirm **Resume cleanup**. To disable the policy on the host, remove the `podcast-keep-latest` file and check that each managed show has no automatic limit in Audiobookshelf. Deleted server files cannot be restored from this screen.
 
 ## If the shelf is missing
 

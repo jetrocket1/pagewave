@@ -6,7 +6,7 @@ The apps are public. Each server is invite-only. Downloading Pagewave grants no 
 
 Open **Home → Find a book** and search by title or author. On accounts with both formats, switch between **All**, **Audiobook** and **EPUB**. When a complete set of results is available, Pagewave can switch formats without another catalogue lookup. Limited results and unavailable sources are labelled.
 
-On Windows and in Companion, matches in your library appear as you type. Use **Play audiobook** or **Read EPUB** to open a copy you have. On Android and Fire TV, submit the search to see your library matches alongside catalogue editions.
+In 26.7, Companion, Windows, Android and Fire TV show local library matches as you type. Check the title, author and series, then play or read an accessible copy. Choose **View request** for an existing request when available. Submit the search to check the wider catalogue.
 
 Compare the author, narrator, length and series number. A cover may be an illustration when the catalogue has no picture. Choose **Compare editions** where available, or select a name under **All narrators**. Leave the narrator filter on **All narrators** to let Pagewave select a complete recording for an eligible shared audiobook.
 

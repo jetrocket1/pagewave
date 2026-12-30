@@ -19,7 +19,7 @@ Open **My requests** on Windows, Android or Fire TV. The action appears below th
 | Action | What happens when you confirm |
 | --- | --- |
 | **Cancel search** | Stops the search and scheduled retries before a download starts. |
-| **Cancel and remove** | Checks an audiobook that has been waiting for peers. If it is still stalled, Pagewave stops that transfer and keeps any partial files. |
+| **Cancel and remove** | If a download is still waiting for peers, Pagewave stops it and checks for unused partial files. Admin activity records what was removed or kept. |
 | **Remove request** | Clears an ended request from your queue. Your library stays intact. |
 | **Leave request** | Removes your vote from a shared request. Other listeners keep their request. |
 

@@ -4,7 +4,7 @@ Pagewave moves server tasks into a single responsive dashboard. After installing
 
 Listening, reading, personal preferences, statistics, Friends, Listen Party and listener requests stay in the apps. The public Friends address always opens the listening experience, even for a linked owner at home. CavaAlign continues to provide timing to readers when available. Opening the dashboard does not start the worker.
 
-For Companion 26.7, see [release checks, client versions, warnings and installing when idle](pagewave-26-7.md#enable-updates-from-admin).
+Companion 26.8 opens on **Overview**. Use the appearance button beside the Pagewave fox to follow the device, choose light or choose dark. The same preference applies to Companion. The 26.7 listener apps remain compatible.
 
 ## Daily checks
 
@@ -23,11 +23,13 @@ On a wide desktop, the listener banner spans the page above two columns for the 
 | Smart Inbox | Open Review Smart Inbox for audio and EPUBs, or Comic imports for comics and manga |
 | Library | Inspect possible duplicates by title and author, correct titles, manage series, genre tags, podcasts and comics |
 | Processing | Follow transcription, CavaAlign and import jobs |
-| Media health | Check Jellyfin playback, video sources, VPNs, queues and VM resources |
-| Services | Open Diagnostics for service and library warnings, check search health and manage sources |
+| Health | See Pagewave and Jellyfin sessions, transfers, recent activity, service checks and storage |
+| Activity | Search recent changes by name, book, request number or event and open the relevant request history |
+| Backup & recovery | Check backup jobs, warnings and the most recent verification if the host publishes a report |
+| Search & sources | Open Diagnostics for service and library warnings, check search health and manage sources |
 | System | Open Server Manager for backups, restore checks and hardware, check the installed version and open release notes |
 
-The menu groups sections under **People**, **Content** and **Server**. Escape closes the phone menu. **Refresh** checks the current section immediately. Switching sections reuses recent results in memory. Signing out clears them. An access denial during a dashboard refresh clears the dashboard and prompts you to sign in with the local owner account.
+The menu groups sections under **People**, **Library** and **Server**. Escape closes the phone menu. **Refresh** checks the current section immediately. Switching sections reuses recent results in memory. Signing out clears them. An access denial during a dashboard refresh clears the dashboard and prompts you to sign in with the local owner account.
 
 **Needs attention** combines Smart Inbox items into one row. If a queue is too large to display in full, open the row to check the remaining items. **Download cleanup** remains available under Downloads.
 
@@ -39,15 +41,60 @@ In **Library → Book details**, search by title, author or series across the fu
 
 In **System → Server Manager**, check the verification result for the current backup before relying on it. A failed repeat verification clears the previous successful result. Keep the backup key private and preserve a separate copy of the media.
 
-## Media health
+## Health
 
-Open **Media health** from the sidebar or mobile menu. On narrow screens there is also a shortcut under Server health on Overview. The owner link ends in `/admin#media`. The dashboard is read-only. It never starts a download, retries a search or resets a cooldown.
+Open **Health** from the navigation menu or use the three live shortcuts on Overview. The old `/admin#media` bookmark still works. Opening Health reads status only. It never starts a download, retries a search or resets a cooldown.
 
-* **Video searches** counts answered queries, including zero matches. **With results** counts responses containing at least one hit. Response times average successful queries. The window covers 24 hours and the latest 500 local history events. The screen flags a shorter sample. Enabled with no history means the indexer has no measured queries in the sample.
-* **Video queues** include items awaiting import. A plus sign marks a partial count when the queue exceeds 100 items. Jellyfin counts playing sessions and excludes paused sessions. Quick Sync is sampled video engine activity across the VM, so direct playback can show zero.
-* **Pagewave** shows the current listener count, book search connection and review queues. Open Search health or Transfers for details. Use Refresh to read the latest video snapshot and reload book checks. Video snapshots refresh approximately every 30 seconds and infrastructure checks every five minutes.
+| View | What to look for |
+| --- | --- |
+| Connections | Filter by service, person, title, device or playback state. Pagewave counts valid signed-in devices separately from active playback. A stream without a recent playback signal is labelled Streaming. Paused devices remain for up to 15 minutes. Jellyfin shows sessions seen within five minutes and identifies direct playback and transcodes. |
+| Torrents | Filter by name or state. Download and upload rates are live totals. Errors and stalled downloads come first. Complete transfers waiting for peers count as seeding. Use Transfers & imports for Pagewave's own download and verification process. |
+| Services & storage | Review failing checks, when a change was first observed, the suggested next step, recent recoveries, server capacity, VPNs, video sources and queues. Select View history for the service timeline. |
 
-Video data requires a local collector. If it stops, the dashboard hides expired readings after 100 seconds. Book checks remain available. Keep the collector and its credentials off the public web server.
+Pagewave reads the local collector. For setup and supported modes, see `media-health/README.md` in the Companion server archive. On a host with an existing summary writer, use the private-only drop-in. Private samples expire after 100 seconds. If a service is missing, check the sample time and the collector before assuming nobody is using it. Up to 100 Pagewave sessions, 80 Jellyfin sessions and 120 transfers appear in the lists. Totals include the full sample.
+
+Only authenticated Admin requests receive the new live details. The collector excludes IP addresses, device nicknames, tracker URLs, paths and keys from its output. The private file contains names and titles and must stay outside shared dashboards. The history monitor stores five-minute peaks sampled once a minute, with one day of numeric history and the most recent 200 service changes within seven days. The file is under `~/.local/share/pagewave-companion/health/`. It contains no names, titles or device IDs. Charts show either the last hour or 24 hours. Gaps mean a reading was unavailable.
+
+Video searches count answered queries, including zero matches. Response times average successful queries. The view covers the latest 500 history events in 24 hours and flags shorter samples. Video queues include items awaiting import. A plus sign marks a partial count above 100 items. Quick Sync measures video engine activity across the VM, so direct playback can show zero.
+
+## Following a change
+
+Use **Activity** for service changes, account edits, sign-ins, book decisions, updates and recorded backups. Times use the device's local clock. Choose a category and search for a name, title or `#` followed by a request number. A **History** button opens the matching request in the full review tool. Account changes show changed settings and before-and-after values or rule counts. Secrets and individual library keys stay out of these summaries.
+
+This is a recent operations view. It draws on the existing last 200 account records, up to 250 request events and 100 new requests, 64 update stages, service changes and the host's backup report. A request card shows up to 24 recent events plus its creation. A newly installed monitor cannot reconstruct earlier service outages.
+
+## Failed and cancelled downloads
+
+Open **Downloads → Failed downloads** or **Downloads → Cancelled downloads**. In **Activity**, select **Download cleanup** to see both together. Search the most recent 100 checks by book or reason. Each entry shows the local time, what ended the transfer and what happened to its files.
+
+Pagewave waits two minutes, then checks for unused partial files on the next maintenance pass, usually within a minute. A successful entry lists the file count and the disk space those files occupied. **Files kept** explains why the files stayed. A client outage or busy service can trigger up to three more safety checks. These checks never restart the download or repeat an interrupted deletion.
+
+For a failed download, Pagewave also checks automatic searches, pending approvals, replacement attempts and other transfers for the same book or recording. If a retry is possible or its status is uncertain, Pagewave keeps the files. A download that disappeared from the client has no verifiable file list and stays untouched. A source that disappears before a transfer starts gets a log entry only.
+
+Only new Pagewave qBittorrent failures and cancellations with a matching receipt qualify. Older jobs, private tracker holds, shared or open files, active transfers and library copies stay in place. Completed duplicate copies still need explicit approval under **Downloads → Download cleanup**.
+
+## Listeners and approvals
+
+1. Open **Listeners** and filter by role, invitation, access state, signed-in devices or access ending within a week. Expand a listener to check permissions, expiry, request allowance and devices. **Manage access** opens that person's settings. **Listener devices** shows just that person's sessions. **Show everyone** restores the full list and global controls.
+2. **Invite a listener** opens the new account form and the existing-user option. Share any invitation privately. Check the guest preview before saving guest access. The editor checks for concurrent changes when saving, suspending, restoring or revoking access. If it cannot confirm the change, reopen the listener and review the latest settings.
+3. **Requests** puts pending decisions first, oldest first. Check the requester, votes, edition, instructions and recent history. **Approve & fulfil** starts matching for an eligible audiobook. **Approve manually** changes the status and leaves the import to you. **Decline** closes the request for every voter. Confirm the action and optionally select an internal reason or add a separate message for requesters.
+4. A changed request needs a fresh review. A previously submitted transfer, uncertain receipt or Smart Inbox match goes through **Inspect request**. Check the receipt before retrying. Verify the library link before marking a manual import available. **Approval settings** retains the existing individual, audiobook and eligible free EPUB rules. Opening this screen changes no rules.
+
+## Maintenance windows
+
+Open **System** on the home connection. Review the installed server version, activity, backup verification, free space and any blockers. **Check for updates** reads the published release. An available, verified server package offers **Install when idle** or **Choose a maintenance window**. A one-off window uses the device's local clock, shows the time zone and must finish within seven days. You can cancel before the updater claims the job. If the window closes while waiting, the server keeps running its installed version.
+
+Pagewave checks for playback, open parties, imports, storage, backup status and conflicting jobs. Unknown worker state blocks a restart. A verified independent speech service can stay running. A confirmed external audiobook transfer with an existing tracking receipt can resume monitoring after the restart. The updater samples activity twice, checks the release and package, makes a profile backup and checks activity again immediately before switching. If the new service fails its health checks, the updater attempts to restore the previous unit and verifies it. Check **System → Update history** for the outcome. Manual changes to the service can require host intervention.
+
+The independent update service is optional. After updating from 26.7, run the following as the normal Companion service user to enable the new window support. Finish or cancel any earlier job first. Use the installed directory, with no release in progress.
+
+```sh
+cd "$(systemctl --user show pagewave-companion.service -p WorkingDirectory --value)" &&
+python3 -B update_agent.py enable
+systemctl --user status pagewave-update.service
+```
+
+Refresh System. The previous updater supports idle installation but cannot read maintenance windows. A Companion upgrade leaves the standalone worker, collector and listener apps in place. See also the [original updater and recovery instructions](pagewave-26-7.md#enable-updates-from-admin).
 
 Duplicate suggestions do not merge or delete files. Editing a title requires a root owner, a matching current title and unlocked metadata. Check edition differences before editing. Host updates, disk management and VM controls stay in Proxmox. Pagewave does not need a Proxmox token.
 
@@ -81,7 +128,7 @@ This is a server update. Existing CPU workers need the matching `audio/jobs.py` 
 
 ## Listen Parties
 
-On the home network open **Pagewave Admin → Listen Parties**. The Overview banner links here when a room is open. Live rooms show the host, current participants, title, local start time and playback state. The page refreshes every 20 seconds. Waiting rooms that never started leave no history.
+On the home network open **Pagewave Admin → Listen Parties**. The Overview banner links here when a room is open. Live rooms show the host, current participants, title, local start time and playback state. The page refreshes every five seconds while open. Waiting rooms that never started leave no history.
 
 The last 30 days list each played room once, with the participants who joined and the start and end times. If Companion restarts, the last checkpoint serves as the end time. No invite codes or reactions are recorded. Tracking begins with the server update. Existing personal cards are left alone.
 

@@ -1,5 +1,37 @@
 # Pagewave Companion for Linux servers
 
+## Companion 26.9.0 · Private reading lists
+
+In **Library → Audiobooks**, choose **TBR** (to be read) or **Favourites**. Tap the book with a plus or the heart on the shelf, in the player or in **Find a book**. Saving a title doesn’t start a download. A title saved before it reaches your library becomes playable when its title and author match one available recording.
+
+Each signed-in listener has separate lists. The server stores them in the private profile database alongside ratings, in a separate table excluded from shared ratings and recommendations. The lists require profile storage and do not require social permissions.
+
+## Companion 26.8.5
+
+Open **Admin → Downloads → Failed downloads** to see why a transfer failed and which partial files Pagewave kept or removed. The matching Wizarrd tracker preserves files when a download fails. After two minutes the cleanup worker checks for retries, other transfers, open files and library references. Uncertain cases and older failures stay untouched. **Activity → Download cleanup** includes both cancellations and failures.
+
+## Companion 26.8.4
+
+Open **Admin → Activity → Download cleanup** to see what happened after a cancellation. The matching Wizarrd update checks for unused partial files after two minutes. The audit shows the title, time, reason, removal count and allocated space, or why Pagewave kept the files. It leaves older cancellations and completed imports alone. Install the matching Wizarrd modules to enable the worker.
+
+## Companion 26.8.3
+
+Admin tracks Library checks separately from search, transfer and VPN alerts. When a library warning is open, the existing health monitor rechecks it through the signed local bridge every five minutes. A fresh report with no findings records a recovery in Activity. A failed connection keeps the warning open. Once healthy, the monitor stops making these extra requests.
+
+The matching Wizarrd diagnostics update verifies cross-listed editions and import receipts against Audiobookshelf and checks cancelled download folders for leftover files. The diagnostics are read-only. They leave ownership, approvals, transfers and files untouched.
+
+## Companion 26.8.2
+
+Reduced-data playback now skips redundant embedded chapter lookups when converting M4B and M4A recordings. The player still uses the library's chapters. Large constant-rate MP3s use byte ranges to seek within the existing read limit. When bitrate checks on an MP3 over 96 MiB are inconclusive, Pagewave serves the original throughout the track to preserve timing. This may use more mobile data. Recordings, saved progress and quality preferences are unchanged. Existing 26.7 apps can use this server update.
+
+## Companion 26.8.1
+
+This patch fixes starting and resuming long M4B recordings at reduced streaming quality. It also keeps the private health directory restricted when the host already has a media monitor. Existing recordings, progress and quality preferences stay in place.
+
+This server update opens [Pagewave Admin](../docs/pagewave-admin.md) on Overview. Health combines Pagewave connections, Jellyfin playback, torrents, service checks and a day of activity. Activity records server changes, access edits and request decisions. Requests separates approval for manual import from approval to start matching. Existing automatic rules are preserved.
+
+Install the server package while the service is idle. Refresh the browser. Existing 26.7 players can stay in place. The private activity collector (see `media-health/README.md` in the server archive) and [scheduled updates](../docs/pagewave-admin.md#maintenance-windows) are optional host steps. A host with an existing video summary service should use the collector's private-only mode.
+
 ## Companion 26.7.0
 
 This build adds streaming position recovery, offline trip checks, optional EPUB passages, phone-assisted TV sign-in, group reminders and an owner-controlled update service. See [the 26.7 guide](../docs/pagewave-26-7.md). Install this release once using the instructions below. To manage future Companion updates from Admin, [enable the updater](../docs/pagewave-26-7.md#enable-updates-from-admin).
@@ -45,13 +77,13 @@ Use `journalctl --user -u pagewave-covers.service -n 20` to check the results. A
 
 [Share a device, follow audio on a phone and choose by ear](../docs/shared-reading.md). Install FFmpeg on the server for managed opening samples. The server runs up to two preview decoders at once. For [request tracking and import review](../docs/reading-across-devices.md#admin-review), update any separate Smart Inbox worker before using its new review folders.
 
-Download `Pagewave-26.7.0-Pi.tar.gz` and its matching checksum. Follow the [install steps](#install) below. Back up the existing Companion data and configuration first. Verify the checksum, extract into a fresh directory and use the existing install procedure for your server. The installer restarts Companion, so finish active parties before upgrading. Update the players afterwards.
+Download `Pagewave-26.9.0-Pi.tar.gz` and its matching checksum. Follow the [install steps](#install) below. Back up the existing Companion data and configuration first. Verify the checksum, extract into a fresh directory and use the existing install procedure for your server. The installer restarts Companion, so finish active parties before upgrading. Update the players afterwards.
 
 The server creates the additional tables as needed. Members use **Listen Party → My listening groups** for a persistent group and **Statistics → Privacy** to opt into detailed playback, private recaps, mutual comparisons or monthly leaderboards. Group membership gives no additional access to recordings. The host enables discussion for each live room. Messages, polls and short voice notes expire with the room.
 
 **[Pagewave Offline in v26.2.0](#pagewave-offline)** · Offer offline audiobooks, episodes, EPUBs, comics and manga on personal devices.
 
-**DarkPeers seeding and Admin improvements** · Open [Media health](https://github.com/jetrocket1/pagewave/blob/v26.7.0/docs/pagewave-admin.md#media-health) in Pagewave Admin. The optional Linux video collector is under `media-health/` in this archive. Companion does not install or start it automatically.
+**DarkPeers seeding and Admin improvements** · Open [Health → Torrents](../docs/pagewave-admin.md#health) in Pagewave Admin. The optional Linux video collector is under `media-health/` in this archive. Companion does not install or start it automatically.
 
 For [Smart Inbox](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/wizarrd.md#smart-inbox), search recovery, System health and approval history on an existing supported Wizarrd setup, use the [combined server upgrade](https://github.com/jetrocket1/pagewave/blob/v15.2.2/docs/reliability.md#upgrade-an-existing-pi). It includes Companion v15.2.2. Install the Companion update below afterwards for [book requests from Home](https://github.com/jetrocket1/pagewave/blob/v19.4.0/docs/friends.md#request-a-book-from-home).
 
@@ -126,7 +158,7 @@ If you run a supported Pagewave Wizarrd integration with Companion 12.2 through 
 
 ## Optional audiobook lookup
 
-The owner can choose **Pagewave Admin → Services → Search sources** to compare Wizarrd recordings with I Am Going To Read. The default is Wizarrd only. Shared shelf matching happens locally. Live search sends titles directly from the server to the site, including each eligible series volume. The extra listings are for comparison only. See [Check another source](https://github.com/jetrocket1/pagewave/blob/main/docs/wizarrd.md#check-another-source).
+The owner can choose **Pagewave Admin → Search & sources → Search sources** to compare Wizarrd recordings with I Am Going To Read. The default is Wizarrd only. Shared shelf matching happens locally. Live search sends titles directly from the server to the site, including each eligible series volume. The extra listings are for comparison only. See [Check another source](https://github.com/jetrocket1/pagewave/blob/main/docs/wizarrd.md#check-another-source).
 
 ## Shared listening statistics
 
@@ -168,7 +200,7 @@ The worker still waits two minutes for a stable copy. It takes one item at a tim
 
 ## Comics and manga
 
-For an existing comics shelf, install Companion v26.7.0 when idle. The comic scanner runs in Companion. See [automatic comic matching](https://github.com/jetrocket1/pagewave/blob/v19.5.0/docs/guide.md#automatic-comic-matching). Keep reading copies outside shared folders. The shelf is private until you choose **Comics > Inbox > Share with friends** at home. This shares every published volume, including mature material, with all active friends.
+For an existing comics shelf, install Companion v26.9.0 when idle. The comic scanner runs in Companion. See [automatic comic matching](https://github.com/jetrocket1/pagewave/blob/v19.5.0/docs/guide.md#automatic-comic-matching). Keep reading copies outside shared folders. The shelf is private until you choose **Comics > Inbox > Share with friends** at home. This shares every published volume, including mature material, with all active friends.
 
 Local checks are automatic. To allow public title and number lookups via Apple Books and Open Library, run the following as the Companion service user after setting up comics storage. Write `disabled` instead of `enabled` to turn off external matching. The next new file uses the new setting.
 
@@ -186,12 +218,12 @@ Version 10 keeps up to seven daily snapshots of Pagewave listening history, rati
 
 Use a Linux server with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Get the **Pagewave-26.7.0-Pi.tar.gz** archive and its **.sha256** file from the [server release](https://github.com/jetrocket1/pagewave/releases/tag/v26.7.0) and put them in a fresh directory on the server.
+1. Put the **Pagewave-26.9.0-Pi.tar.gz** server archive and its matching **.sha256** file in a fresh directory on the server. Check that both came from the same trusted build.
 2. In that directory run these commands as your normal user. Replace the example IP with the server's home network address.
 
 ```sh
-sha256sum -c Pagewave-26.7.0-Pi.tar.gz.sha256
-tar -xzf Pagewave-26.7.0-Pi.tar.gz
+sha256sum -c Pagewave-26.9.0-Pi.tar.gz.sha256
+tar -xzf Pagewave-26.9.0-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 

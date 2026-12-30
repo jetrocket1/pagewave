@@ -418,6 +418,18 @@ Choose **Save PNG** and pick a location on your PC. The 1440 × 1800 image conta
 
 Unlock a golden cup for your first finish, a crescent moon for ten listening hours, a lighthouse for a seven-day streak and a compass for finishing books by five distinct authors. Resetting statistics clears progress and stamps.
 
+## TBR and Favourites
+
+Use the **book with a plus** to add a title to your TBR (to be read) list. A tick replaces the plus when the title is saved. Use the **heart** for Favourites. A book can be on both lists. Select either icon again to remove it from that list. Your listening position, bookmarks and star rating stay as they are.
+
+You can save books from the library, the expanded player or **Find a book**. Saving a search result keeps the title and author for later. It doesn’t request a copy or start a download. Pagewave links it to a playable copy when your library has a single matching title and author. If there are several recordings, you can choose the one you want in the library.
+
+- In Companion, open **Library → Audiobooks** and select **TBR** or **Favourites**. Select **All** to return to the full shelf. Search and filters work inside each list. Choose a title marked **Not in library** to find it again when search is available.
+- On Windows, choose **TBR** or **Favourites** in the sidebar or library tabs. Local books stay with your Windows listener profile. If Companion is unreachable, Windows keeps changes to connected library books on this PC and retries when the same account reconnects.
+- On Android and Fire TV, open **Library → My lists**.
+
+Lists are private to the signed-in account. Use the same Pagewave account and an enabled Companion connection to see your saved books across devices. Removing a title from a list leaves the library copy in place.
+
 ## Smart shelves and discovery
 
 Choose **Create a shelf** or **+** beside **My shelves**, name the shelf and tick **Smart shelf**. Combine reading status, minimum stars, maximum hours, title or creator text, favourites and EPUB availability. Every rule must match. Use **Edit rules** to change them. Smart shelves update from your library and travel with backups.
@@ -577,7 +589,7 @@ In the Windows owner profile, open **My Library → Series → Missing books →
 
 - **Pause** keeps your place in the download. You can close Pagewave. The server skips its stalled transfer timeout while paused.
 - **Resume** starts the same transfer and restarts the timeout. It may have to wait for peers or a free queue slot.
-- **Cancel** asks for confirmation. Choose **Keep transfer** to go back. Confirming removes the transfer from qBittorrent and keeps partial files on the Pi. They still take up space. Imported books stay in your library.
+- **Cancel** asks for confirmation. Choose **Keep transfer** to go back. Confirming stops the transfer. Pagewave checks for unused partial files after two minutes and logs the outcome in **Admin → Activity → Download cleanup**. Imported books stay in your library.
 - Cancelled books return to **Missing** for manual search. The server skips automatic retries for that book while the cancellation record exists. A new search may start a fresh download.
 
 Controls disappear when live data is unavailable, a book finishes or the server cannot verify a single matching transfer. Check Activity again if an action could not be confirmed.

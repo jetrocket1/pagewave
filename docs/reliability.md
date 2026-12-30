@@ -64,7 +64,7 @@ The shared queue keeps up to 40 distinct recent volume searches at a time. If so
 
 - **No confirmation**. Check System health → Activity. The server compares the release identifier and transfer record and never automatically resends an approval. A matching title alone is insufficient. If an uncertain claim remains after checking Wizarrd and the client, keep its reference for administrator review. There is no automatic override.
 - **Cooldown or VPN unavailable**. Wait for the source or VPN to recover. Refresh Search health before trying again. A configured indexer can still be offline. The dashboard reports observations and the last known VPN reading, and does not change routing.
-- **Stalled**. Check peers, storage and the connection. Cancelling keeps partial files. Review old staging folders on the server before removing anything. Pagewave never auto-deletes these files.
+- For a **stalled** transfer, check peers, storage and the connection. After cancellation, Pagewave checks whether any partial files can safely be removed. Open **Admin → Activity → Download cleanup** for the outcome. Older cancellations still need manual review.
 - **Review**. The server checks the import plan, samples audio near the beginning and end of each track, reports chapter and artwork metadata, and flags possible duration, numbering or tag mismatches. Sampling cannot guarantee every frame plays. A failed probe or changed destination blocks import.
 - **Awaiting indexing**. Wizarrd requests an Audiobookshelf scan on import. Allow time for its normal scan retry and library sync. The ledger refreshes about once a minute. Indexed means Wizarrd linked an owned Audiobookshelf item. Refresh Pagewave to see it. Ownership discrepancies and possible missing parts require review.
 

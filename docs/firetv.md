@@ -4,7 +4,7 @@ Open **Statistics** on Home or in the Fire TV navigation bar. With a supported P
 
 Choose **Search series** in Missing books or Find a book. On Fire TV use the centre button to choose a recording, then move down to **Review** to check the selection and combined size. [Series and download guide](wizarrd.md#search-a-whole-series)
 
-[Overview](../README.md) · [Latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v26.7.0) · [Update from Pagewave](#update-from-pagewave) · [Pair with Windows](connect.md) · [Direct sign-in](#listen)
+[Overview](../README.md) · [Latest APK](https://github.com/jetrocket1/pagewave/releases/tag/v26.9.0) · [Update from Pagewave](#update-from-pagewave) · [Pair with Windows](connect.md) · [Direct sign-in](#listen)
 
 The same APK runs on phones and Android-based Fire TV devices. Phones use a touch layout with offline downloads. Fire TV uses a landscape player with remote controls. The screenshots below show a sample book in the Android emulator.
 
@@ -30,6 +30,12 @@ When signed in directly to Audiobookshelf, select a completed book and choose **
 **Downloads** opens offline books for your current connection. **Open downloads** on the welcome screen covers direct and PC copies. For Pagewave Server, use the same saved listener connection. See the [trip and handoff guide](reading-across-devices.md).
 
 Use **Settings** to personalise this device or disconnect. To switch between shared profiles, choose the profile control on Home or select your name on the shelf. **Switch profile** appears in Settings when the current screen has no profile control. Look for **Refresh library** on the shelf or in Settings.
+
+## TBR and Favourites
+
+With a connected Pagewave account, open **Library → My lists** to see your **TBR** (to be read) and **Favourites**. On Fire TV, move down from an individual cover to the book icon, then down again to the heart. On a phone, tap either icon. A tick in the book means the title is on your TBR. A filled heart marks a favourite. Select the same icon again to remove it.
+
+The player and **Find a book** have the same controls. Saving a search result leaves requests and downloads up to you. If a title isn’t available yet, it appears under **Not in library** until Pagewave can match it to one audiobook in your library.
 
 ## Read along with an EPUB
 
@@ -77,7 +83,7 @@ Install v26.0.1 or later over your existing app once using the [phone](#install-
 
 ## Install on a phone
 
-On Android 7.1 or later, open the [Android and Fire TV release](https://github.com/jetrocket1/pagewave/releases/tag/v26.7.0) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again.
+On Android 7.1 or later, open the [Android and Fire TV release](https://github.com/jetrocket1/pagewave/releases/tag/v26.9.0) and download the file ending in `-Android.apk`. Open the file and follow the installer. If prompted, allow installation from that source just for this install, then turn the permission off again.
 
 Choose your PC, Jellyfin or Audiobookshelf. The **Listen** section below covers pairing and direct sign-in. Tap a cover to play. Tap the timeline to seek, use **Library** to stop, or leave the player open to listen with the screen locked.
 

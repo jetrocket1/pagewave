@@ -1,5 +1,11 @@
 # Pagewave Companion for Linux servers
 
+## Companion 26.9.1 · Playback and previews
+
+New books and replays enter listening history after 30 seconds of playback. Pauses, loading and jumps do not count. Short sessions on books in progress still save your place.
+
+On iPhone and iPad, eligible books use short audio segments with Smart buffering. The Lock Screen keeps your paused position and speed. See [Data & Streaming](../docs/data-streaming.md#lock-screen-playback-on-iphone-and-ipad).
+
 ## Companion 26.9.0 · Private reading lists
 
 In **Library → Audiobooks**, choose **TBR** (to be read) or **Favourites**. Tap the book with a plus or the heart on the shelf, in the player or in **Find a book**. Saving a title doesn’t start a download. A title saved before it reaches your library becomes playable when its title and author match one available recording.
@@ -77,7 +83,7 @@ Use `journalctl --user -u pagewave-covers.service -n 20` to check the results. A
 
 [Share a device, follow audio on a phone and choose by ear](../docs/shared-reading.md). Install FFmpeg on the server for managed opening samples. The server runs up to two preview decoders at once. For [request tracking and import review](../docs/reading-across-devices.md#admin-review), update any separate Smart Inbox worker before using its new review folders.
 
-Download `Pagewave-26.9.0-Pi.tar.gz` and its matching checksum. Follow the [install steps](#install) below. Back up the existing Companion data and configuration first. Verify the checksum, extract into a fresh directory and use the existing install procedure for your server. The installer restarts Companion, so finish active parties before upgrading. Update the players afterwards.
+Download `Pagewave-26.9.1-Pi.tar.gz` and its matching checksum. Follow the [install steps](#install) below. Back up the existing Companion data and configuration first. Verify the checksum, extract into a fresh directory and use the existing install procedure for your server. The installer restarts Companion, so finish active parties before upgrading. Update the players afterwards.
 
 The server creates the additional tables as needed. Members use **Listen Party → My listening groups** for a persistent group and **Statistics → Privacy** to opt into detailed playback, private recaps, mutual comparisons or monthly leaderboards. Group membership gives no additional access to recordings. The host enables discussion for each live room. Messages, polls and short voice notes expire with the room.
 
@@ -200,7 +206,7 @@ The worker still waits two minutes for a stable copy. It takes one item at a tim
 
 ## Comics and manga
 
-For an existing comics shelf, install Companion v26.9.0 when idle. The comic scanner runs in Companion. See [automatic comic matching](https://github.com/jetrocket1/pagewave/blob/v19.5.0/docs/guide.md#automatic-comic-matching). Keep reading copies outside shared folders. The shelf is private until you choose **Comics > Inbox > Share with friends** at home. This shares every published volume, including mature material, with all active friends.
+For an existing comics shelf, install Companion v26.9.1 when idle. The comic scanner runs in Companion. See [automatic comic matching](https://github.com/jetrocket1/pagewave/blob/v19.5.0/docs/guide.md#automatic-comic-matching). Keep reading copies outside shared folders. The shelf is private until you choose **Comics > Inbox > Share with friends** at home. This shares every published volume, including mature material, with all active friends.
 
 Local checks are automatic. To allow public title and number lookups via Apple Books and Open Library, run the following as the Companion service user after setting up comics storage. Write `disabled` instead of `enabled` to turn off external matching. The next new file uses the new setting.
 
@@ -218,12 +224,12 @@ Version 10 keeps up to seven daily snapshots of Pagewave listening history, rati
 
 Use a Linux server with Python 3.9 or newer, iproute2, systemd user services and a configured Audiobookshelf instance at `http://127.0.0.1:13378`. The installer checks that address before changing anything. No pip packages or changes to the Audiobookshelf container are needed.
 
-1. Put the **Pagewave-26.9.0-Pi.tar.gz** server archive and its matching **.sha256** file in a fresh directory on the server. Check that both came from the same trusted build.
+1. Put the **Pagewave-26.9.1-Pi.tar.gz** server archive and its matching **.sha256** file in a fresh directory on the server. Check that both came from the same trusted build.
 2. In that directory run these commands as your normal user. Replace the example IP with the server's home network address.
 
 ```sh
-sha256sum -c Pagewave-26.9.0-Pi.tar.gz.sha256
-tar -xzf Pagewave-26.9.0-Pi.tar.gz
+sha256sum -c Pagewave-26.9.1-Pi.tar.gz.sha256
+tar -xzf Pagewave-26.9.1-Pi.tar.gz
 sh install.sh 192.168.1.50
 ```
 
@@ -354,7 +360,9 @@ In the player, tap **☆ Rate** by the cover. Slide along the six stars or tap a
 
 ### Lock-screen playback
 
-After upgrading, close Companion from the app switcher and reopen it from the same Home Screen icon. Start a book, lock the iPhone, pause from the Lock Screen, wait a few minutes and tap Play there. Companion uses the iPhone's audio controls directly. If Play changes to Pause and the clock stalls, give it a few seconds. Companion tries the buffered audio first when available and can reopen the same track once at your position and speed. This also applies to podcast episodes. If iOS suspends the app, recovery may have to wait until you unlock. The skip buttons and intervals on the Lock Screen can differ from the in-app controls. Open Companion to use your chosen skip interval or change chapters.
+After upgrading, close Companion from the app switcher and reopen it from the same Home Screen icon. Start a book, lock the iPhone, pause from the Lock Screen, wait at least five minutes and tap Play there. Safari and the installed app use the iPhone's audio controls directly. A locked resume keeps your place and narration speed. Smart Resume still works when you return in the open app.
+
+With Smart buffering enabled, eligible mobile streams show **Native HLS** in **Data & Streaming**. If Play changes to Pause and the clock stalls, give it a few seconds. Companion checks for actual movement after a Play command and can reopen a frozen track once. If iOS has suspended the app, recovery may have to wait until you unlock. The system chooses the Lock Screen skip buttons and intervals. Open Companion to use your preferred skip interval or change chapters.
 
 If playback still stalls, compare the same book in a regular Safari tab. Note whether playback starts by itself when you unlock, whether you need to tap Play again and how long you paused. Include your iOS version when reporting the issue. Keep passwords, invites and device links private.
 

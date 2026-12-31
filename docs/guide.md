@@ -440,6 +440,14 @@ Choose **Create a shelf** or **+** beside **My shelves**, name the shelf and tic
 
 ## Listening tools
 
+### When a book counts as started
+
+You can try a new audiobook or replay a finished one for **30 seconds of listening** before Pagewave saves progress. A quick preview leaves your Continue Listening shelf, finish date and listening statistics alone. Autoplay still works.
+
+The timer follows real listening time at any speed. Pauses, buffering and skipped audio do not count. You can pause, resume or change chapters in the same player. Closing the book or switching books before 30 seconds discards the preview. Once you reach 30 seconds, Pagewave saves your current position and includes the first 30 seconds in enabled listening statistics.
+
+If the book is already in progress, even a short listen saves your place as usual. You can still add bookmarks or mark a book finished yourself.
+
 ### Narrator Studio
 
 Open the equaliser in the expanded player or choose **Settings → Narrator Studio**. Select **Warm**, **Clarity**, **Soft** or **Flat**, or adjust the five frequency bands. Voice enhancement brings out consonants. Volume normalisation automatically adjusts the level during playback, with compression for louder passages. It leaves the original file and background soundscapes alone.

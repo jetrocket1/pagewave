@@ -28,10 +28,18 @@ Pagewave Server can supply smaller versions of eligible audiobooks and podcasts.
 
 ## Buffering and reconnection
 
-- **Smart buffering** starts with a short request on compatible players and prepares more audio as you listen. The target is about two minutes on Wi-Fi, three on cellular and five on a weak link. The browser, device, playback speed and remaining track length affect the actual reserve. Safari and other native players control their own buffers.
+- **Smart buffering** starts with a short request on compatible players and prepares more audio as you listen. Companion's range reader targets about two minutes of listening on Wi-Fi, three on cellular and five on a weak link. At 1.5×, three minutes of listening takes four and a half minutes of audio. The reserve is limited by memory, link speed and the remaining track length. Safari and other native players control their own buffers.
 - **Automatic reconnection** retries interrupted transfers and playback while the app is running. Pausing stops playback retries. An unsynced position stays attached to the listener and recording. Reopen the library if another device moved the saved position. Check Downloads for any conflict that needs a choice.
 - **Cache cover artwork** allows supported clients to reuse artwork. On mobile, shelf thumbnails are smaller. Disabling the setting limits new caching and leaves existing downloads alone.
 - **Connection check** shows recent startup time and buffer pauses where available. **Check speed** requests a 256 KiB sample from your Pagewave Server. It measures the route to this device, including startup latency. It does not run in the background. Wait 20 seconds between checks.
+
+### Lock-screen playback on iPhone and iPad
+
+Safari and the Home Screen app use the system's audio controls. When you resume while locked, the player keeps the paused position and speed. Smart Resume can still rewind a few seconds when you return to a book in the open app. Simply unlocking the screen or regaining signal leaves a paused book paused.
+
+With **Smart buffering** on, eligible mobile-quality books use short audio segments. Look for **Native HLS** in **Data & Streaming** during playback. If the phone rejects a playlist, Companion tries a direct stream of the same recording at the chosen quality. Original quality, saved copies and older servers continue to use direct playback.
+
+The system can suspend a browser while paused. If the clock stays frozen after pressing Play, give the phone a few seconds to reconnect. If necessary, open Companion and tap Play. For a long journey with unreliable coverage, save the book before leaving.
 
 ## Save for a trip
 
@@ -43,5 +51,7 @@ Pagewave Server can supply smaller versions of eligible audiobooks and podcasts.
 ## Server requirements
 
 The Companion service uses FFmpeg with the libmp3lame encoder on its executable path. It produces mono 24 kHz MP3 in one-minute segments on demand. A bounded 64 MiB memory cache holds recently used segments and up to two encoders can run at once. It never rewrites the library or saves a second permanent copy. Original audio remains available without conversion.
+
+Native HLS divides those same cached minutes into roughly six-second pieces. Each request checks the current login, book access and recording version. Playlists contain relative paths and no access tokens. Both native and direct playback can reopen the same recording after a service restart if the remembered login is still valid. A replaced recording requires reopening the book from the library.
 
 An existing authorized remote Pagewave Server connection is still required away from home. Local-only addresses and Windows Connect keep their existing reachability. For a useful check, compare the same book on home Wi-Fi and cellular, with a normal seek and a brief interruption on each.

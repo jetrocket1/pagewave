@@ -50,6 +50,9 @@ Open **Health** from the navigation menu or use the three live shortcuts on Over
 | Connections | Filter by service, person, title, device or playback state. Pagewave counts valid signed-in devices separately from active playback. A stream without a recent playback signal is labelled Streaming. Paused devices remain for up to 15 minutes. Jellyfin shows sessions seen within five minutes and identifies direct playback and transcodes. |
 | Torrents | Filter by name or state. Download and upload rates are live totals. Errors and stalled downloads come first. Complete transfers waiting for peers count as seeding. Use Transfers & imports for Pagewave's own download and verification process. |
 | Services & storage | Review failing checks, when a change was first observed, the suggested next step, recent recoveries, server capacity, VPNs, video sources and queues. Select View history for the service timeline. |
+| Playback | Compare anonymous playback totals, investigate a report a listener chose to send, recheck a recording and read the weekly summary. [Playback guide](pagewave-26-14.md#check-a-recording-as-the-owner) |
+
+From home, expand **Health → Playback → Schedule and recovery checks** to enable overnight checks or an isolated weekly test restore. Both start off. See [Health and recovery](pagewave-26-14.md#health-and-recovery) for timing, storage forecasts and the staged recovery procedure.
 
 Pagewave reads the local collector. For setup and supported modes, see `media-health/README.md` in the Companion server archive. On a host with an existing summary writer, use the private-only drop-in. Private samples expire after 100 seconds. If a service is missing, check the sample time and the collector before assuming nobody is using it. Up to 100 Pagewave sessions, 80 Jellyfin sessions and 120 transfers appear in the lists. Totals include the full sample.
 
@@ -74,6 +77,10 @@ For a failed download, Pagewave also checks automatic searches, pending approval
 Only new Pagewave qBittorrent failures and cancellations with a matching receipt qualify. Older jobs, private tracker holds, shared or open files, active transfers and library copies stay in place. Completed duplicate copies still need explicit approval under **Downloads → Download cleanup**.
 
 ## Listeners and approvals
+
+Use **Manage listeners → Invite a listener → Family** for an approved-books-only profile. Preview the exact shelf before confirming. Existing profiles keep their permissions. [Family and group settings](pagewave-26-14.md#2614--together-and-family)
+
+Under **Requests → Approval rules**, test the draft against recent requests before saving. The preview explains which requests would need review. It does not start searches or transfers. [Rules and safeguards](pagewave-26-14.md#2613--control-automatic-decisions)
 
 1. Open **Listeners** and filter by role, invitation, access state, signed-in devices or access ending within a week. Expand a listener to check permissions, expiry, request allowance and devices. **Manage access** opens that person's settings. **Listener devices** shows just that person's sessions. **Show everyone** restores the full list and global controls.
 2. **Invite a listener** opens the new account form and the existing-user option. Share any invitation privately. Check the guest preview before saving guest access. The editor checks for concurrent changes when saving, suspending, restoring or revoking access. If it cannot confirm the change, reopen the listener and review the latest settings.

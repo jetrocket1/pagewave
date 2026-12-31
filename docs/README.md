@@ -1,5 +1,7 @@
 # Pagewave guides
 
+[Pagewave 26.14](pagewave-26-14.md) covers listening plans, travel reserves, group picks, playback reports, approval rules and Family access.
+
 [Pagewave 26.9](guide.md#tbr-and-favourites) introduces private TBR and Favourites lists across the library, player and Find a book.
 
 [Pagewave 26.7](pagewave-26-7.md) covers listening position recovery, offline trips, reading handoffs, groups and server updates.
